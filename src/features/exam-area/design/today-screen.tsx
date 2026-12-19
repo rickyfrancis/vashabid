@@ -1,0 +1,72 @@
+import { ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+
+import { buttonClass, Card } from '@/components/ds'
+import { AppFrame } from '@/components/frame/app-frame'
+import type { DesignPreferences } from '@/features/design/preferences'
+import { examParts } from '@/features/exam/parts'
+import { Link } from '@/features/i18n/navigation'
+import type { AreaReadiness } from '../readiness/readiness'
+import type { TodayView } from '../today-service'
+import { areaClass, AreaTile } from './areas'
+import type { Continue } from './continue-card'
+import { MockNote } from './mock-note'
+import { PlanList } from './plan-list'
+import { ReadinessMeters } from './readiness-meters'
+import { SettingsSheet } from './settings-sheet'
+import { DaysCard, MinutesCard, StatusColumn } from './status-column'
+import type { WeekDay } from './week'
+import { WeekChart } from './week-chart'
+
+/**
+ * Today in the new design (#174): the count-down and minutes, Continue on top where a task is unfinished, readiness per
+ * area, today's plan and the next mock exam; on wide screens the status column. Every number is the old page's.
+ */
+export function TodayScreen({ continueTo, preferences, readiness, today, week }: {
+  continueTo: Continue | null
+  preferences: DesignPreferences
+  readiness: readonly AreaReadiness[]
+  today: TodayView
+  week: readonly WeekDay[]
+}) {
+  const t = useTranslations('ExamHome.today')
+  const r = useTranslations('ExamArea.readiness')
+  return (
+    <AppFrame
+      actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
+      statusColumn={<StatusColumn areas={readiness} today={today} week={week} />}
+      title={t('title')}
+    >
+      <div className="ed-xl-hidden ed-two"><DaysCard today={today} /><MinutesCard today={today} /></div>
+      {continueTo ? <ContinueCard to={continueTo} /> : null}
+      <section aria-labelledby="ed-ready-title" className="ed-stack ed-xl-hidden" role="region">
+        <div className="ed-section-head">
+          <h2 className="ds-t-section" id="ed-ready-title">{r('title')}</h2>
+          <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+        </div>
+        <Card><ReadinessMeters areas={readiness} /></Card>
+      </section>
+      <PlanList today={today} />
+      {today.mock ? <MockNote /> : null}
+      <div className="ed-xl-hidden"><Card><WeekChart week={week} /></Card></div>
+    </AppFrame>
+  )
+}
+
+function ContinueCard({ to: { area, href, part } }: { to: Continue }) {
+  const t = useTranslations('ExamHome.today')
+  const p = useTranslations('ExamArea.practise')
+  return (
+    <Card aria-label={t('unfinished')} className={`ed-continue ${areaClass(area ?? 'neutral')}`} role="region">
+      <div className="ed-continue-head">
+        <AreaTile area={area ?? 'neutral'} />
+        <div>
+          <p className="ds-t-meta">{t('unfinished')}</p>
+          <p className="ed-continue-title" lang={part ? 'de' : undefined}>{part ? examParts[part].label : t('mockExam')}</p>
+        </div>
+      </div>
+      <p>{part ? `${p(`parts.${part}`)}. ${t('continuePart')}` : t('continueMock')}</p>
+      <Link className={buttonClass({ block: true, size: 'lg' })} href={href}>{t('continue')}</Link>
+    </Card>
+  )
+}

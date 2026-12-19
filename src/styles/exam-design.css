@@ -1,0 +1,94 @@
+/*
+  The exam area in the new design (#174): Today, Practise, Progress and the settings sheet. Class names start with ed-
+  (frame ones with ds-frame-, until the app frame of #173 takes those over). Semantic and component tokens only.
+*/
+.ds-frame { min-height: 100%; }
+.ds-frame-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; width: 100%; max-width: calc(var(--page-max) + var(--status-w) + 24px); margin: 0 auto; padding: 16px var(--gutter) calc(24px + var(--safe-bottom)); }
+.ds-frame-main { display: grid; gap: 20px; align-content: start; min-width: 0; max-width: var(--page-max); }
+.ds-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.ds-frame-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.ds-frame-actions { display: flex; align-items: center; gap: 8px; }
+.ds-frame-status { display: none; }
+@media (min-width: 1280px) {
+  .ds-frame-body { grid-template-columns: minmax(0, 1fr) var(--status-w); }
+  .ds-frame-status { display: grid; gap: 16px; align-content: start; }
+  .ed-xl-hidden { display: none !important; }
+}
+
+.ed-stack { display: grid; gap: 12px; }
+.ed-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ed-section-head h2 { min-width: 0; }
+.ed-quiet-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 650; text-decoration: none; }
+
+/* Count-down strip (below 1280 px) and the status column's cards */
+.ed-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ed-strip-days { font: var(--text-numeral--font-weight) 28px / 1 var(--font-numeral); font-variant-numeric: lining-nums tabular-nums; }
+.ed-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ed-minutes { display: flex; align-items: center; gap: 14px; }
+.ed-minutes-num { display: grid; gap: 2px; }
+
+/* Continue */
+.ed-continue { position: relative; display: grid; gap: 12px; overflow: hidden; border-top: 4px solid var(--area); }
+.ed-continue-head { display: flex; align-items: center; gap: 14px; }
+.ed-area-tile { display: var(--area-icon-display); place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-ds-md); background: var(--area-soft); color: var(--area); }
+.ed-continue-title { font: 700 22px / 1.2 var(--font-title1); }
+
+/* Readiness meters */
+.ed-ready { display: grid; gap: 0; }
+.ed-ready-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 0; }
+.ed-ready-row + .ed-ready-row { border-top: 1px solid var(--color-border-subtle); }
+.ed-ready-row .ed-area-tile { grid-row: 1 / span 2; }
+.ed-ready-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 700; }
+.ed-ready-state { font-weight: 500; color: var(--color-fg-muted); text-align: end; }
+.ed-ready-state strong { color: var(--color-fg); }
+.ed-ready-note { grid-column: 2; font-size: var(--text-meta); color: var(--color-fg-muted); }
+
+/* Plan */
+.ed-plan-row { display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding-inline-end: 14px; }
+.ed-plan-tick { display: grid; place-items: center; flex: none; width: 48px; height: 48px; cursor: pointer; }
+.ed-plan-tick input { appearance: none; width: 26px; height: 26px; margin: 0; border-radius: 50%; border: 2.5px solid var(--area); background: transparent; display: grid; place-content: center; cursor: pointer; }
+.ed-plan-tick input:checked { background: var(--color-ds-success); border-color: var(--color-ds-success); }
+.ed-plan-tick input:checked::after { content: ""; width: 6px; height: 12px; margin-top: -2px; border: solid var(--color-on-primary); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.ed-plan-tick input:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 3px; }
+.ed-plan-link { flex: 1; min-width: 0; display: grid; padding: 8px 0; color: var(--color-fg); text-decoration: none; }
+.ed-plan-link .ds-row-title { overflow-wrap: anywhere; }
+.ed-plan-done .ds-row-title { color: var(--color-fg-muted); }
+.ed-plan-min { flex: none; font-size: var(--text-meta); color: var(--color-fg-muted); font-variant-numeric: tabular-nums lining-nums; }
+.ed-note { font-size: var(--text-meta); color: var(--color-fg-muted); }
+.ed-ok { color: var(--color-ds-success); font-weight: 700; }
+
+/* Week chart */
+.ed-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 6px; height: 96px; }
+.ed-week li { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; height: 100%; }
+.ed-week-bar { align-self: end; width: 100%; max-width: 28px; min-height: 4px; border-radius: 6px 6px 3px 3px; background: var(--color-track); }
+.ed-week-bar[data-on] { background: var(--color-accent); }
+.ed-week-day { font-size: var(--text-caption); color: var(--color-fg-muted); }
+
+/* Practise */
+.ed-filter { display: flex; gap: 8px; overflow-x: auto; padding-block: 2px; scrollbar-width: none; }
+.ed-filter label { flex: none; }
+.ed-filter input { position: absolute; opacity: 0; pointer-events: none; }
+.ed-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-ds-full); border: var(--border-w-control) solid var(--color-border-control); font-weight: 650; cursor: pointer; background: var(--color-raised); }
+.ed-filter input:checked + .ed-chip { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.ed-filter input:focus-visible + .ed-chip { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.ed-part-head { display: flex; align-items: center; gap: 12px; }
+.ed-part-head > :first-child { flex: 1; min-width: 0; }
+
+/* Progress */
+.ed-trend { width: 100%; height: auto; display: block; color: var(--area); }
+.ed-trend line { stroke: var(--color-border-control); }
+.ed-trend text { fill: var(--color-fg-muted); font-size: 10px; }
+.ed-table { width: 100%; border-collapse: collapse; text-align: start; }
+.ed-table th, .ed-table td { padding: 10px 0; border-top: 1px solid var(--color-border-subtle); vertical-align: top; }
+.ed-table td:last-child { text-align: end; font-variant-numeric: tabular-nums lining-nums; }
+
+/* Settings sheet */
+.ed-settings { display: grid; gap: 24px; padding: 8px 20px calc(24px + var(--safe-bottom)); }
+.ed-settings section { display: grid; gap: 12px; }
+.ed-stepper { display: flex; align-items: center; gap: 12px; }
+.ed-stepper-value { min-width: 8ch; text-align: center; font: 700 22px / 1 var(--font-numeral); font-variant-numeric: lining-nums tabular-nums; }
+.ed-form-actions { display: flex; align-items: center; gap: 16px; }
+
+@media (prefers-reduced-motion: reduce) { .ed-chip { transition: none; } }
+.ed-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 420px) { .ed-two { grid-template-columns: minmax(0, 1fr); } }

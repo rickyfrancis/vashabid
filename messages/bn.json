@@ -3328,5 +3328,73 @@
         "spinnerLabel": "লোড হচ্ছে"
       }
     }
+  },
+  "ExamHome": {
+    "today": {
+      "title": "আজ",
+      "examOn": "পরীক্ষা {date}",
+      "daysUnit": "পরীক্ষার আগে বাকি দিন",
+      "unfinished": "অসমাপ্ত",
+      "continue": "চালিয়ে যান",
+      "continueMock": "আপনার মক পরীক্ষা খোলা আছে। যেখানে থেমেছিলেন সেখান থেকে শুরু করুন।",
+      "continuePart": "যেখানে থেমেছিলেন সেখান থেকে শুরু করুন।",
+      "mockExam": "মক পরীক্ষা",
+      "planTitle": "আজকের পরিকল্পনা",
+      "minutesLeft": "আর {minutes, number} মিনিট বাকি",
+      "doneTitle": "আজ করা হয়েছে",
+      "ringLabel": "আজ {total, number} মিনিটের মধ্যে {done, number} মিনিট",
+      "ringOf": "মিনিটের মধ্যে, আজ {total, number} মিনিট ধরে",
+      "weekTitle": "এই সপ্তাহ",
+      "weekTotal": "৭ দিনে {minutes, number} মিনিট",
+      "dayMinutes": "{minutes, number} মিনিট",
+      "nextMockTitle": "পরের মক পরীক্ষা",
+      "readinessDetails": "বিস্তারিত",
+      "settings": "সেটিংস",
+      "statusLabel": "এক নজরে আপনার পরীক্ষা"
+    },
+    "readiness": {
+      "markA2": "A2 চিহ্ন",
+      "markB1": "B1 চিহ্ন",
+      "markPass": "পাসের চিহ্ন"
+    },
+    "practise": {
+      "filterLabel": "দেখান",
+      "filterAll": "সব",
+      "parts": "{count, plural, one {#টি টাস্ক} other {#টি টাস্ক}}",
+      "partDone": "{total, number}-এর মধ্যে {done, number}টি করা হয়েছে",
+      "noTasks": "এখানে এখনো কোনো টাস্ক নেই।",
+      "open": "অসমাপ্ত",
+      "again": "{count, plural, one {#টি প্রশ্ন আবার করতে হবে} other {#টি প্রশ্ন আবার করতে হবে}}",
+      "dictation": "ডিকটেশন",
+      "officialTitle": "অফিসিয়াল অনুশীলন পরীক্ষা",
+      "voiceTitle": "কণ্ঠের রেকর্ডিং"
+    },
+    "progress": {
+      "title": "অগ্রগতি",
+      "readinessTitle": "সময়ের সঙ্গে আপনার প্রস্তুতি",
+      "trendLabel": "{area}: সময়ের সঙ্গে ফলাফল",
+      "weekTitle": "অনুশীলনের মিনিট",
+      "mocksTitle": "মক পরীক্ষা ও অনুশীলন পরীক্ষা",
+      "noMocks": "আপনি এখনো কোনো মক পরীক্ষা দেননি, বা অনুশীলন পরীক্ষার পয়েন্ট লেখেননি।",
+      "mockRow": "মক পরীক্ষা",
+      "paperRow": "কাগজে অনুশীলন পরীক্ষা",
+      "addPaper": "অনুশীলন পরীক্ষার পয়েন্ট লিখুন",
+      "firstTryTitle": "প্রথম চেষ্টায় সঠিক",
+      "lettersTitle": "আপনার চিঠি"
+    },
+    "settings": {
+      "title": "সেটিংস",
+      "close": "সেটিংস বন্ধ করুন",
+      "done": "সম্পন্ন",
+      "examTitle": "পরীক্ষা",
+      "minutesPerDay": "দিনে কত মিনিট",
+      "minutesFewer": "মিনিট কমান",
+      "minutesMore": "মিনিট বাড়ান",
+      "minutesValue": "দিনে {minutes, number} মিনিট",
+      "notificationsTitle": "বিজ্ঞপ্তি",
+      "accountTitle": "অ্যাকাউন্ট",
+      "accountLink": "অ্যাকাউন্ট ও সেটিংস",
+      "optional": "তারিখ খালি রাখতে পারেন।"
+    }
   }
 }

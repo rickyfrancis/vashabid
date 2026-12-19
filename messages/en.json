@@ -3328,5 +3328,73 @@
         "spinnerLabel": "Loading"
       }
     }
+  },
+  "ExamHome": {
+    "today": {
+      "title": "Today",
+      "examOn": "Exam on {date}",
+      "daysUnit": "{days, plural, one {day} other {days}} until the exam",
+      "unfinished": "Unfinished",
+      "continue": "Continue",
+      "continueMock": "Your mock exam is open. Pick up where you stopped.",
+      "continuePart": "Pick up where you stopped.",
+      "mockExam": "Mock exam",
+      "planTitle": "Today’s plan",
+      "minutesLeft": "{minutes, number} min left",
+      "doneTitle": "Done today",
+      "ringLabel": "{done, number} of {total, number} minutes today",
+      "ringOf": "of {total, number} minutes today",
+      "weekTitle": "This week",
+      "weekTotal": "{minutes, number} min in 7 days",
+      "dayMinutes": "{minutes, number} minutes",
+      "nextMockTitle": "The next mock exam",
+      "readinessDetails": "Details",
+      "settings": "Settings",
+      "statusLabel": "Your exam at a glance"
+    },
+    "readiness": {
+      "markA2": "A2 mark",
+      "markB1": "B1 mark",
+      "markPass": "Pass mark"
+    },
+    "practise": {
+      "filterLabel": "Show",
+      "filterAll": "All",
+      "parts": "{count, plural, one {# task} other {# tasks}}",
+      "partDone": "{done, number} of {total, number} done",
+      "noTasks": "No tasks here yet.",
+      "open": "Unfinished",
+      "again": "{count, plural, one {# item to do again} other {# items to do again}}",
+      "dictation": "Dictation",
+      "officialTitle": "Official practice exams",
+      "voiceTitle": "Voice samples"
+    },
+    "progress": {
+      "title": "Progress",
+      "readinessTitle": "How ready you are, over time",
+      "trendLabel": "{area}: results over time",
+      "weekTitle": "Minutes practised",
+      "mocksTitle": "Mock exams and practice exams",
+      "noMocks": "You have not done a mock exam or entered the points of a practice exam yet.",
+      "mockRow": "Mock exam",
+      "paperRow": "Practice exam on paper",
+      "addPaper": "Enter the points of a practice exam",
+      "firstTryTitle": "Right at first try",
+      "lettersTitle": "Your letters"
+    },
+    "settings": {
+      "title": "Settings",
+      "close": "Close settings",
+      "done": "Done",
+      "examTitle": "Exam",
+      "minutesPerDay": "Minutes a day",
+      "minutesFewer": "Fewer minutes",
+      "minutesMore": "More minutes",
+      "minutesValue": "{minutes, number} minutes a day",
+      "notificationsTitle": "Notifications",
+      "accountTitle": "Account",
+      "accountLink": "Account and settings",
+      "optional": "You can leave the date empty."
+    }
   }
 }

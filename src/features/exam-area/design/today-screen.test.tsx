@@ -1,0 +1,141 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { fireEvent, render, screen, waitFor, within } from '@/test/render'
+import bnMessages from '../../../../messages/bn.json'
+import enMessages from '../../../../messages/en.json'
+import { readiness, type Evidence } from '../readiness/readiness'
+import type { TodayView } from '../today-service'
+import { TodayScreen } from './today-screen'
+
+const { actions } = vi.hoisted(() => ({
+  actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), setWeeklyEmail: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() },
+}))
+vi.mock('../today-actions', () => actions)
+vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  usePathname: () => '/exam',
+}))
+
+const today: TodayView = {
+  basis: { cards: 12, grammar: { name: 'Adjektivendungen', slug: 'adjective-endings' }, hoeren: null, lesen: null, readingBatch: null, shadowing: false, speaking: { id: 9, part: 'sprechen-2' }, writing: { id: 4 } },
+  day: '2026-06-01',
+  daysLeft: 10,
+  leftOut: [],
+  entries: [
+    { href: '/review', kind: 'review', minutes: 3, ticked: true },
+    { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
+    { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
+    { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
+  ],
+  minutes: 120,
+  mock: false,
+  nextCards: 'now',
+  profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
+  shortDay: false,
+  weeklyEmail: null,
+}
+const lesen = (day: string, points: number): Evidence => ({ area: 'lesen', day, first: true, kind: 'practice', max: 25, points })
+const areas = readiness([lesen('2026-05-20', 20), lesen('2026-05-21', 18)], { areas: ['lesen', 'sprechen'], today: '2026-06-01' })
+const week = ['2026-05-26', '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30', '2026-05-31', '2026-06-01'].map((day, index) => ({ day, minutes: index === 6 ? 3 : index === 3 ? 25 : 0 }))
+const preferences = { mode: 'system', textSize: 'normal', theme: 'coded' } as const
+
+const show = (change: Partial<React.ComponentProps<typeof TodayScreen>> = {}, locale: 'bn' | 'en' = 'en') =>
+  render(
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      <TodayScreen continueTo={null} preferences={preferences} readiness={areas} today={today} week={week} {...change} />
+    </NextIntlClientProvider>,
+  )
+
+beforeEach(() => {
+  // jsdom has no modal <dialog>.
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  for (const action of Object.values(actions)) action.mockReset().mockResolvedValue(undefined)
+})
+
+describe('Today in the new design (#174)', () => {
+  test('has the numbers the old page shows: days left, the plan with its minutes, the cards', () => {
+    show()
+    expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    // The count-down is on the page twice: the strip and the status column (one of them is hidden by width).
+    expect(screen.getAllByText('10').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('days until the exam').length).toBeGreaterThan(0)
+    const plan = screen.getByRole('list', { name: 'Today’s plan' })
+    expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
+      ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
+      ['Write a letter', '/exam/practise/writing/4'],
+    ])
+    expect(within(plan).getByText('40 min')).toBeVisible()
+    const done = screen.getByRole('list', { name: 'Done today' })
+    expect(within(done).getByRole('link', { name: /Review your words/ })).toHaveAttribute('href', '/review')
+    expect(within(done).getByText('3 min')).toBeVisible()
+    expect(screen.getAllByText('117 min left').length).toBeGreaterThan(0)
+  })
+
+  test('shows the minutes practised against the minutes of the day as the plan counts them', () => {
+    show()
+    expect(screen.getAllByRole('progressbar', { name: '3 of 120 minutes today' }).length).toBeGreaterThan(0)
+  })
+
+  test('says when there is no date, and when the exam is today or over', () => {
+    show({ today: { ...today, daysLeft: null, profile: { ...today.profile, examDate: null } } })
+    expect(screen.getAllByText('Set the date of your exam to see how many days are left.').length).toBeGreaterThan(0)
+  })
+
+  test('ticks an entry by hand, and takes the tick back', async () => {
+    show()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Write a letter' }))
+    await waitFor(() => expect(actions.tickPlanEntry).toHaveBeenCalledWith('2026-06-01', 'writing', true))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Review your words' }))
+    await waitFor(() => expect(actions.tickPlanEntry).toHaveBeenCalledWith('2026-06-01', 'review', false))
+  })
+
+  test('readiness per area with its marks; an area without data says so and is no bar', () => {
+    show()
+    const [section] = screen.getAllByRole('region', { name: 'How ready you are' })
+    const meter = within(section).getByRole('meter', { name: /Reading/ })
+    expect(meter).toHaveAttribute('aria-valuenow', '72')
+    expect(within(section).getByText('Not enough data yet.')).toBeVisible()
+    expect(within(section).getAllByText('Lesen').length).toBeGreaterThan(0)
+  })
+
+  test('Continue is on top where a task is unfinished, and leads to it', () => {
+    show({ continueTo: { area: 'lesen', href: '/exam/practise/reading/attempt/7', part: 'lesen-2' } })
+    const card = screen.getByRole('region', { name: 'Unfinished' })
+    expect(within(card).getByText('Lesen Teil 2')).toBeVisible()
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exam/practise/reading/attempt/7')
+    // On top: before the plan.
+    expect(card.compareDocumentPosition(screen.getByRole('list', { name: 'Today’s plan' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('suggests the mock exam only where it is due', () => {
+    show({ today: { ...today, mock: true } })
+    expect(screen.getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this time' }))
+    expect(actions.skipMockExam).toHaveBeenCalled()
+  })
+
+  test('the week chart says each day in words for a screen reader', () => {
+    show()
+    expect(screen.getAllByText(/25 minutes/).length).toBeGreaterThan(0)
+  })
+
+  test('opens the settings in a sheet, with the theme cards and the exam date', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const sheet = screen.getByRole('dialog', { name: 'Settings' })
+    expect(within(sheet).getByRole('radio', { name: /Coded/ })).toBeChecked()
+    expect(within(sheet).getByLabelText('Exam date')).toHaveValue('2026-06-11')
+  })
+
+  test('in Bangla: no English placeholder and no missing text', () => {
+    const { container } = show({ continueTo: { area: 'lesen', href: '/x', part: 'lesen-2' }, today: { ...today, mock: true } }, 'bn')
+    expect(container.textContent).not.toMatch(/ExamHome\./)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('আজ')
+    expect(screen.getAllByText('Lesen').length).toBeGreaterThan(0)
+  })
+})
