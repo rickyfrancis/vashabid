@@ -90,7 +90,7 @@ describe.skipIf(!url)('the figures of the personal Home (real Postgres)', () => 
   })
 
   test('counts reviews per day, only from the start of the window', async () => {
-    const [{ id: cardId }] = (await payload.find({ collection: 'review-cards', limit: 1, overrideAccess: true })).docs as unknown as [{ id: number }]
+    const { id: cardId } = await card(word.Angst!, 'gender-and-plural')
     for (const [number, reviewedAt] of [[1, '2025-01-01T10:00:00.000Z'], [2, '2026-11-30T23:59:00.000Z'], [3, '2026-12-01T08:00:00.000Z']] as const) {
       await database().execute(sql`
         INSERT INTO "review_logs" ("learner_id", "card_id", "word_id", "rating", "reviewed_at", "review_number",

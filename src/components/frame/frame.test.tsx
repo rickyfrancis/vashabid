@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -229,6 +231,13 @@ describe('what round 1 of the review asked of the frame', () => {
       </NextIntlClientProvider>,
     )
     expect(screen.getByRole('status')).not.toHaveClass('ds-page')
+  })
+})
+
+describe('the loading page', () => {
+  // jsdom cannot tell a server component from a client one; a server component that calls `useInFrame` fails on the server.
+  it('is a client component, as it asks whether it stands in the frame', () => {
+    expect(readFileSync('src/components/layout/site-loading.tsx', 'utf8')).toMatch(/^'use client'/)
   })
 })
 

@@ -19,12 +19,15 @@ With the switch off nothing changes.
 - `src/components/frame/`: `frameNavigation(user)` decides the places; `FrameShell` replaces `AppShell` in the root
   layout; `AppFrame` and `SignedOutFrame` are what pages of other slices render into.
 - The old components inside the frame take the theme through the variables they already read (`src/styles/frame.css`).
-- `personalHome()` is pure; `personalHomeForSession()` feeds it from the review service and the review log.
+- `personalHome()` is pure; `personalHomeForSession()` feeds it from two small queries (`PayloadHomeFigures`: due cards,
+  and reviews per day over 400 days). If they fail, Home shows its links without figures.
+- The design gallery is left bare by the layout and brings the old shell itself, so one shell is made per request.
 
 ## Tests added
 
 - `components/frame/navigation.test.ts`, `frame.test.tsx`, `frame-css.test.ts`
 - `features/home/personal-home.test.ts`, `features/home/new-home.test.tsx`
+- `features/home/home-figures-postgres.test.ts`, `personal-home.server.test.ts`, `features/design/actions.test.ts`
 - `tests/e2e/frame.spec.ts`: switch off and on, sheet focus, sign out, axe, 360 px, layout shift, snapshots.
 
 ## What can be learned
@@ -36,10 +39,14 @@ With the switch off nothing changes.
 - Class names under `ds-` are shared with the components; `frame-css.test.ts` keeps the frame from restyling one.
 - The theme picker in the account sheet makes `saveDesignChoice` an action of the open pages of a members-only site.
 
+- A frame around every page has to keep what single headers did: the full page load to Shadowing (the microphone
+  policy comes with the document) and the support-mode switch were both lost at first.
+- A page's own preview service is rarely fit for a summary on a start screen: it builds what the page needs.
+
 ## Known follow-ups
 
 - The sign-in pages have no header in the frame until they render through `SignedOutFrame`.
 - Snapshots are taken on Linux Chromium only.
 - The "bar" page title of the Coded theme on phones (title in the top bar) is not built; the logo stands there.
-- `AppFrame` gets its colours from the frame around it; with `exam` on and `frame` off a page using it needs its own
-  `ds-root`.
+- Home counts due cards a little more generously than the review: it does not ask Wörter whether a pair or form is
+  still there, or hide words the learner hides.

@@ -1,3 +1,5 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 import { useInFrame } from '@/components/frame/shell-mode'
 import { Skeleton as FrameSkeleton } from '@/components/ds'

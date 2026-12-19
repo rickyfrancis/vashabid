@@ -20,14 +20,18 @@ vi.mock('./home-figures', () => ({
 
 import { personalHomeForSession } from './personal-home.server'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.clearAllMocks()
+  vi.restoreAllMocks()
+})
 
 describe('personalHomeForSession', () => {
   it('still gives a Home, without figures, when they cannot be read, and logs no values', async () => {
     review.mockRejectedValue(new TypeError('a secret value'))
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(await personalHomeForSession()).toEqual({ home: { continue: { kind: 'browse' }, figures: null }, name: 'Test Learner' })
-    expect(JSON.stringify(log.mock.calls)).not.toContain('secret')
+    // The kind of the error alone: exactly these two strings, so no message or value goes with it.
+    expect(log.mock.calls).toEqual([['The figures of the personal Home could not be read:', 'TypeError']])
   })
 
   it('reads the reviews of a window of 400 days, not the whole log', async () => {
