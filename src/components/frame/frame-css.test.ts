@@ -27,6 +27,10 @@ describe('a page of today’s interface inside the frame', () => {
     expect(variant).toContain(':not(:where(.ds-frame *))')
   })
 
+  it('gives Bangla text its font over what a component says, as before', () => {
+    expect(unlayered('src/styles/ds-components.css')).toContain('.ds-root :lang(bn), .ds-root:lang(bn) {')
+  })
+
   it.each(['success', 'warning', 'error'])('shows %s in the colour of the chosen mode, not of the system’s', (status) => {
     expect(readFileSync('src/styles/frame.css', 'utf8')).toMatch(new RegExp(`--color-${status}: var\\(--color-(ds-|danger)`))
   })
