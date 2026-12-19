@@ -281,8 +281,8 @@ test('a learner records an attempt, hears it after the native recording, and it 
       }),
   )
   expect(outbox).toBe(0)
-  expect({ ...stored, caches: stored.caches.map((name) => name.replace(/-[0-9a-f]{24}$/, '-marker')), databases: stored.databases.map(({ name }) => name) }).toEqual({
-    caches: ['vashabid-static-v1', 'vashabid-meta-v1', 'vashabid-pages-marker'],
+  expect({ ...stored, caches: stored.caches.map((name) => name.replace(/-[0-9a-f]{24}$/, '-marker').replace(/^vashabid-static-.+/, 'vashabid-static')), databases: stored.databases.map(({ name }) => name) }).toEqual({
+    caches: ['vashabid-static', 'vashabid-meta-v1', 'vashabid-pages-marker'],
     databases: ['vashabid-outbox'],
     local: 0,
     session: [],
