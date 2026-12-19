@@ -43,6 +43,10 @@ body:has([data-player]) :is(header, nav, footer, [data-app-chrome]):not([data-pl
   font-weight: 600;
 }
 
+/* Their filled buttons and tinted boxes, which would lose contrast with the colours above. */
+.ds-pl .bg-brand-700 { background: var(--color-primary); color: var(--color-on-primary); }
+.ds-pl :is(.bg-brand-50, .bg-accent-100) { background: var(--color-primary-soft); color: var(--color-on-primary-soft); }
+
 /* ---- the bar ---- */
 .ds-pl-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: calc(var(--pbar-h) + var(--safe-top)); padding: var(--safe-top) calc(10px + env(safe-area-inset-right, 0px)) 0 calc(4px + env(safe-area-inset-left, 0px)); background: var(--pbar-bg); -webkit-backdrop-filter: var(--pbar-backdrop); backdrop-filter: var(--pbar-backdrop); border-bottom: var(--pbar-border); }
 .ds-pl .ds-pl-title { flex: 1 1 7rem; min-width: 0; font: var(--pbar-title); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

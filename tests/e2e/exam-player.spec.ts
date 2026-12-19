@@ -103,7 +103,7 @@ async function accessibleEverywhere(page: Page) {
         await page.emulateMedia({ colorScheme: mode as 'dark' | 'light', reducedMotion: 'reduce' })
         await look(page, theme, mode)
         const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-        for (const violation of violations) found.push(`${theme} ${mode} ${width}: ${violation.id} ${violation.nodes.map(({ target }) => target.join(' ')).slice(0, 3).join(', ')}`)
+        for (const violation of violations) found.push(`${theme} ${mode} ${width}: ${violation.id} ${violation.nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''}]`).slice(0, 3).join(', ')}`)
       }
     }
   }
@@ -117,6 +117,9 @@ async function look(page: Page, theme: string, mode: string) {
   await page.evaluate(async ([theme, mode]) => {
     Object.assign(document.documentElement.dataset, { dialogStyle: theme === 'native' ? 'alert' : 'card', mode, theme })
     await document.fonts.ready
+    // Colours that fade over are read once they have arrived.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => {})))
   }, [theme, mode])
 }
 
@@ -187,8 +190,12 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await expect(question(4).getByRole('radio', { name: new RegExp(`^${items[3].answer} `) })).toBeChecked()
   await expect(page.getByRole('progressbar', { name: `4 of ${items.length} answered` })).toBeAttached()
 
-  await accessibleEverywhere(page)
+  // As the page was loaded, before the test changes its look and size.
+  await page.reload()
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await page.waitForLoadState('networkidle')
   expect(await shift(page)).toBeLessThan(0.05)
+  await accessibleEverywhere(page)
 
   // How it looks, per theme: on a phone and on a laptop.
   for (const theme of themes) {
@@ -235,10 +242,13 @@ test('listening: the recording with the keyboard, the questions and the result',
   await page.keyboard.press('Space')
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
   await expect(key).toBeFocused()
+  await page.reload()
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await shift(page)).toBeLessThan(0.05)
   await accessibleEverywhere(page)
   await page.setViewportSize({ height: 740, width: 360 })
   expect(await overflow(page)).toBe(0)
-  expect(await shift(page)).toBeLessThan(0.05)
   await page.setViewportSize({ height: 956, width: 440 })
 
   await page.getByRole('button', { name: 'Check answers' }).click()
