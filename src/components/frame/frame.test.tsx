@@ -224,6 +224,8 @@ describe('what round 1 of the review asked of the frame', () => {
   it('shows a loading page in the look of the frame', () => {
     show(plain, '/grammar', { page: <SiteLoading /> })
     expect(screen.getByRole('status', { name: messages.Common.loading })).toHaveClass('ds-page')
+    // It fills the screen, so that the footer does not jump down when the page arrives.
+    expect(screen.getByRole('status')).toHaveStyle({ minHeight: '100dvh' })
     cleanup()
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

@@ -16,14 +16,17 @@
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
-.ds-root :lang(bn), .ds-root:lang(bn) { font-family: var(--font-ds-bangla); line-height: 1.65; letter-spacing: 0; }
-.ds-root *, .ds-root *::before, .ds-root *::after { box-sizing: border-box; }
-.ds-root :where(h1, h2, h3, h4, p, ul, ol, fieldset, figure) { margin: 0; padding: 0; }
-.ds-root :where(ul, ol) { list-style: none; }
-.ds-root :where(a) { color: var(--color-link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.ds-root :where(button, input, select, textarea) { font: inherit; color: inherit; }
-.ds-root :where(button) { cursor: pointer; }
-.ds-root :where(svg) { display: block; }
+/* In the base layer: a page of today's interface inside the frame (#172) keeps what its utilities say. */
+@layer base {
+  .ds-root :lang(bn), .ds-root:lang(bn) { font-family: var(--font-ds-bangla); line-height: 1.65; letter-spacing: 0; }
+  .ds-root *, .ds-root *::before, .ds-root *::after { box-sizing: border-box; }
+  .ds-root :where(h1, h2, h3, h4, p, ul, ol, fieldset, figure) { margin: 0; padding: 0; }
+  .ds-root :where(ul, ol) { list-style: none; }
+  .ds-root :where(a) { color: var(--color-link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .ds-root :where(button, input, select, textarea) { font: inherit; color: inherit; }
+  .ds-root :where(button) { cursor: pointer; }
+  .ds-root :where(svg) { display: block; }
+}
 .ds-root :focus-visible, .ds-sheet :focus-visible, .ds-dialog :focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 .ds-root :focus:not(:focus-visible) { outline: none; }
 

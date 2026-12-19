@@ -17,7 +17,7 @@ export function SiteLoading() {
 
   if (inFrame) {
     return (
-      <div aria-label={t('loading')} className="ds-page" role="status">
+      <div aria-label={t('loading')} className="ds-page" role="status" style={{ alignContent: 'start', minHeight: '100dvh' }}>
         <span className="sr-only">{t('loading')}</span>
         <FrameSkeleton style={{ display: 'block', height: 32, width: '60%' }} />
         <FrameSkeleton style={{ display: 'block', height: 160 }} />
