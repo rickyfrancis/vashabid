@@ -13,7 +13,7 @@ vi.mock('@/features/i18n/navigation', () => ({
 const lesen = (day: string, points: number): Evidence => ({ area: 'lesen', day, first: true, kind: 'practice', max: 25, points })
 const areas = readiness([lesen('2026-05-20', 20), lesen('2026-05-21', 18)], { areas: ['lesen', 'sprechen'], today: '2026-06-01' })
 const week = ['2026-05-26','2026-05-27','2026-05-28','2026-05-29','2026-05-30','2026-05-31','2026-06-01'].map((day, i) => ({ day, minutes: i === 3 ? 25 : 0 }))
-const unpractised = { isEnough: false, latest: null, speed: [] }
+const unpractised = { answers: 0, isEnough: false, latest: null, speed: [] }
 const speaking = { 'sprechen-1': unpractised, 'sprechen-2': unpractised, 'sprechen-3': unpractised }
 const mistakes = { kinds: [{ area: 'sprechen' as const, criterion: 'fluency', times: 3 }], topics: [] }
 const base = { mistakes, speaking, areas, letters: [], listening: {}, mocks: [], papers: [], reading: {}, today: '2026-06-01', week }
