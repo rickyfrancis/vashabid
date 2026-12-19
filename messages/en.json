@@ -3347,10 +3347,7 @@
       "weekTitle": "This week",
       "weekTotal": "{minutes, number} min in 7 days",
       "dayMinutes": "{minutes, number} minutes",
-      "nextMockTitle": "The next mock exam",
       "readinessDetails": "Details",
-      "settings": "Settings",
-      "statusLabel": "Your exam at a glance",
       "answered": "{answered, number} of {total, number} answered"
     },
     "readiness": {
@@ -3361,14 +3358,11 @@
     "practise": {
       "filterLabel": "Show",
       "filterAll": "All",
-      "parts": "{count, plural, one {# task} other {# tasks}}",
       "partDone": "{done, number} of {total, number} done",
       "noTasks": "No tasks here yet.",
       "open": "Unfinished",
-      "again": "{count, plural, one {# item to do again} other {# items to do again}}",
       "dictation": "Dictation",
-      "officialTitle": "Official practice exams",
-      "voiceTitle": "Voice samples"
+      "officialTitle": "Official practice exams"
     },
     "progress": {
       "title": "Progress",
@@ -3377,8 +3371,6 @@
       "weekTitle": "Minutes practised",
       "mocksTitle": "Mock exams and practice exams",
       "noMocks": "You have not done a mock exam or entered the points of a practice exam yet.",
-      "mockRow": "Mock exam",
-      "paperRow": "Practice exam on paper",
       "addPaper": "Enter the points of a practice exam",
       "firstTryTitle": "Right at first try",
       "lettersTitle": "Your letters"

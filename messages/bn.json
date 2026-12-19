@@ -3347,10 +3347,7 @@
       "weekTitle": "এই সপ্তাহ",
       "weekTotal": "৭ দিনে {minutes, number} মিনিট",
       "dayMinutes": "{minutes, number} মিনিট",
-      "nextMockTitle": "পরের মক পরীক্ষা",
       "readinessDetails": "বিস্তারিত",
-      "settings": "সেটিংস",
-      "statusLabel": "এক নজরে আপনার পরীক্ষা",
       "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে"
     },
     "readiness": {
@@ -3361,14 +3358,11 @@
     "practise": {
       "filterLabel": "দেখান",
       "filterAll": "সব",
-      "parts": "{count, plural, one {#টি টাস্ক} other {#টি টাস্ক}}",
       "partDone": "{total, number}-এর মধ্যে {done, number}টি করা হয়েছে",
       "noTasks": "এখানে এখনো কোনো টাস্ক নেই।",
       "open": "অসমাপ্ত",
-      "again": "{count, plural, one {#টি প্রশ্ন আবার করতে হবে} other {#টি প্রশ্ন আবার করতে হবে}}",
       "dictation": "ডিকটেশন",
-      "officialTitle": "অফিসিয়াল অনুশীলন পরীক্ষা",
-      "voiceTitle": "কণ্ঠের রেকর্ডিং"
+      "officialTitle": "অফিসিয়াল অনুশীলন পরীক্ষা"
     },
     "progress": {
       "title": "অগ্রগতি",
@@ -3377,8 +3371,6 @@
       "weekTitle": "অনুশীলনের মিনিট",
       "mocksTitle": "মক পরীক্ষা ও অনুশীলন পরীক্ষা",
       "noMocks": "আপনি এখনো কোনো মক পরীক্ষা দেননি, বা অনুশীলন পরীক্ষার পয়েন্ট লেখেননি।",
-      "mockRow": "মক পরীক্ষা",
-      "paperRow": "কাগজে অনুশীলন পরীক্ষা",
       "addPaper": "অনুশীলন পরীক্ষার পয়েন্ট লিখুন",
       "firstTryTitle": "প্রথম চেষ্টায় সঠিক",
       "lettersTitle": "আপনার চিঠি"

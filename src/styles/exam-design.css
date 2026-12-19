@@ -2,9 +2,22 @@
   The exam area in the new design (#174): Today, Practise, Progress and the settings sheet. Class names start with ed-
   (frame ones with ds-frame-, until the app frame of #173 takes those over). Semantic and component tokens only.
 */
-.ds-frame { min-height: 100%; }
+/*
+  Parts of today's interface that these pages still use (the practice exam form, the mistakes, speaking practice) follow
+  the theme and its mode: inside the frame, today's colour tokens mean the new ones.
+*/
+.ds-frame {
+  min-height: 100%;
+  --foreground: var(--color-fg); --foreground-muted: var(--color-fg-muted); --canvas: var(--color-canvas);
+  --surface: var(--color-ds-surface); --surface-raised: var(--color-raised); --surface-muted: var(--color-sunken);
+  --border: var(--color-ds-border); --border-strong: var(--color-border-control); --focus: var(--color-ds-focus);
+  --color-brand-200: var(--color-primary-hover); --color-brand-300: var(--color-primary); --color-brand-700: var(--color-primary);
+  --color-brand-800: var(--color-primary-hover); --color-brand-900: var(--color-primary-pressed); --color-brand-950: var(--color-on-primary);
+  --color-white: var(--color-on-primary); --color-error: var(--color-danger); --color-accent-300: var(--color-danger);
+  --color-success: var(--color-ds-success);
+}
 .ds-frame-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; width: 100%; max-width: calc(var(--page-max) + var(--status-w) + 24px); margin: 0 auto; padding: 16px var(--gutter) calc(24px + var(--safe-bottom)); }
-.ds-frame-main { display: grid; gap: 20px; align-content: start; min-width: 0; max-width: var(--page-max); }
+.ds-frame-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; min-width: 0; max-width: var(--page-max); }
 .ds-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .ds-frame-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
 .ds-frame-actions { display: flex; align-items: center; gap: 8px; }
@@ -15,7 +28,7 @@
   .ed-xl-hidden { display: none !important; }
 }
 
-.ed-stack { display: grid; gap: 12px; }
+.ed-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ed-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ed-section-head h2 { min-width: 0; }
 .ed-quiet-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 650; text-decoration: none; }
@@ -35,13 +48,13 @@
 
 /* Readiness meters */
 .ed-ready { display: grid; gap: 0; }
-.ed-ready-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 12px 0; }
+/* A flex row, not columns: some themes hide the tile, and the meter takes its place. */
+.ed-ready-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; }
+.ed-ready-row > div { flex: 1; min-width: 0; }
 .ed-ready-row + .ed-ready-row { border-top: 1px solid var(--color-border-subtle); }
-.ed-ready-row .ed-area-tile { grid-row: 1 / span 2; }
 .ed-ready-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 700; }
 .ed-ready-state { font-weight: 500; color: var(--color-fg-muted); text-align: end; }
 .ed-ready-state strong { color: var(--color-fg); }
-.ed-ready-note { grid-column: 2; font-size: var(--text-meta); color: var(--color-fg-muted); }
 
 /* Plan */
 .ed-plan-row { display: flex; align-items: center; gap: 4px; min-height: var(--row-min); padding-inline-end: 14px; }
@@ -66,7 +79,8 @@
 
 /* Practise */
 .ed-filter { display: flex; gap: 8px; overflow-x: auto; padding-block: 2px; scrollbar-width: none; }
-.ed-filter label { flex: none; }
+/* The label holds its hidden radio: left to itself, one far along the row widens the whole page. */
+.ed-filter label { position: relative; flex: none; }
 .ed-filter input { position: absolute; opacity: 0; pointer-events: none; }
 .ed-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-ds-full); border: var(--border-w-control) solid var(--color-border-control); font-weight: 650; cursor: pointer; background: var(--color-raised); }
 .ed-filter input:checked + .ed-chip { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }

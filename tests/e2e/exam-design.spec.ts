@@ -56,12 +56,15 @@ async function setExamProfile(page: Page) {
 /** What the old Today page says: the plan's entries with their minutes. */
 async function oldPlan(page: Page) {
   const items = page.getByRole('list', { name: 'Your plan for today' }).getByRole('listitem')
-  return (await items.evaluateAll((lis) => lis.map((li) => `${li.querySelector('a')?.textContent?.trim()}|${li.textContent?.match(/(\d+) min/)?.[1]}`))).sort()
+  // The page streams in: counting at once would count nothing.
+  await expect(items.first()).toBeVisible()
+  return (await items.evaluateAll((lis) => lis.map((li) => `${li.querySelector('a')?.textContent?.trim()}|${li.querySelector(':scope > span:last-child')?.textContent?.match(/(\d+) min/)?.[1]}`))).sort()
 }
 
 /** The same on the new page: what is left and what is done. */
 async function newPlan(page: Page) {
   const rows = page.locator('.ed-plan-row')
+  await expect(rows.first()).toBeVisible()
   return (await rows.evaluateAll((lis) => lis.map((li) => `${li.querySelector('a')?.textContent?.trim().replace(/\d+ cards?.*$/, '')}|${li.querySelector('.ed-plan-min')?.textContent?.match(/(\d+) min/)?.[1]}`))).sort()
 }
 
@@ -91,7 +94,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await expect(page.locator('.ds-root').first()).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     expect(await newPlan(page)).toEqual(old)
-    await expect(page.getByText('10', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('10', { exact: true }).filter({ visible: true }).first()).toBeVisible()
     expect(oldMinutes).toContain('60')
     await expect(page.getByRole('progressbar', { name: '0 of 60 minutes today' }).first()).toBeAttached()
 
@@ -120,17 +123,18 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await expect(sheet.getByText('Saved.')).toBeVisible()
     await sheet.getByRole('radio', { name: /Native/ }).check()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'native')
-    await sheet.getByRole('button', { name: 'Close settings' }).click()
+    await sheet.getByRole('button', { name: /^(Close settings|Done)$/ }).click()
     await page.reload()
-    await expect(page.getByText('20', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('20', { exact: true }).filter({ visible: true }).first()).toBeVisible()
     await expect(page.getByRole('progressbar', { name: '0 of 125 minutes today' }).first()).toBeAttached()
   })
 
   test('no axe violations in four themes, light and dark, at 440, 1536 and 2048 px; the sheet too', async ({ browser, page }) => {
     test.setTimeout(600_000)
-    await switchExam(browser, true)
+    await switchExam(browser, false)
     const id = await signIn(page, await account(browser))
     await setExamProfile(page)
+    await switchExam(browser, true)
     for (const theme of themes) {
       for (const mode of modes) {
         const stored = await page.request.patch(`/api/users/${id}`, { data: { colorMode: mode, textSize: 'normal', theme } })
@@ -140,6 +144,8 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
           for (const path of pages) {
             await page.goto(path)
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+            // Not the loading state, which streams first.
+            await expect(page.locator('.ds-root h1')).toBeVisible()
             await page.evaluate(() => document.fonts.ready)
             const { violations } = await new AxeBuilder({ page }).analyze()
             expect(violations.map(({ id: rule, nodes }) => `${theme}/${mode}/${width}${path}: ${rule} ${nodes[0]?.target}`)).toEqual([])
@@ -157,31 +163,40 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
 
   test('layout shift under 0.05, nothing sticks out at 360 px (also in Bangla), a picture per theme', async ({ browser, page }) => {
     test.setTimeout(300_000)
-    await switchExam(browser, true)
+    await switchExam(browser, false)
     const id = await signIn(page, await account(browser))
     await setExamProfile(page)
+    await switchExam(browser, true)
     await page.setViewportSize({ height: 740, width: 360 })
     for (const path of [...pages, '/bn/exam', '/bn/exam/practise', '/bn/exam/results']) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
+      await expect(page.locator('.ds-root h1')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0)
     }
+    // Once: every script added runs on every load after it, and each would count the shifts again.
+    await page.addInitScript(() => {
+      ;(window as unknown as { shift: number }).shift = 0
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; value: number }[]) if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value
+      }).observe({ buffered: true, type: 'layout-shift' })
+    })
     for (const path of pages) {
-      await page.addInitScript(() => {
-        ;(window as unknown as { shift: number }).shift = 0
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; value: number }[]) if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value
-        }).observe({ buffered: true, type: 'layout-shift' })
-      })
       await page.goto(path)
       await page.waitForLoadState('networkidle')
+      await expect(page.locator('.ds-root h1')).toBeVisible()
       expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.05)
     }
     await page.setViewportSize({ height: 956, width: 440 })
     for (const theme of themes) {
       expect((await page.request.patch(`/api/users/${id}`, { data: { colorMode: 'light', textSize: 'normal', theme } })).ok()).toBe(true)
       await page.goto('/en/exam')
+      // Not the loading state, which streams first.
+      await expect(page.locator('.ds-root h1')).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
+      // A readiness meter takes its row, also in the themes that have no area tile beside it.
+      const meter = await page.locator('.ed-ready-row:visible .ed-ready-top').first().boundingBox()
+      expect(meter!.width, theme).toBeGreaterThan(300)
       await expect(page).toHaveScreenshot(`today-${theme}.png`, {
         mask: [page.locator('.ds-t-numeral'), page.locator('.ed-plan-row'), page.locator('.ed-week'), page.locator('.ds-t-meta')],
         maxDiffPixelRatio: 0.03,

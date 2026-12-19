@@ -7,11 +7,11 @@
   untouched: the page asks `newDesign('exam', user)` and returns the old component otherwise.
 - **Today**: count-down and minutes cards (the status column from 1280 px), **Continue** on top where a task is
   unfinished, readiness per area as meters with the exam's lines as marks ("not enough data yet" shows no bar),
-  today's plan (what is left, then "Done today"), the mock exam suggestion, the week chart.
+  today's plan (what is left, then "Done today"), the mock exam suggestion, the week chart, the exam-day page.
 - **Practise**: filter chips by area, each part as a row with "x of y done" that leads to the next task never done,
-  unfinished attempts on top, the mock exam, dictation, the official practice exams and the voice samples.
+  unfinished attempts on top, what was wrong to do again, every task of a part, each letter's status and points, the mock exam, dictation, the official practice exams and the voice samples.
 - **Progress**: readiness over time per area (the same results as the Results page, with a table), the week chart,
-  mock exams and practice exams on paper, right at first try, the letters' points.
+  mock exams and practice exams on paper, right at first try, the letters' points, recurring mistakes, speaking practice.
 - **Settings** is a sheet over any of the three: the four theme cards (the foundation's picker), mode, German text size,
   a stepper for the minutes a day, the exam date, the weekly email, and the way to the account.
 
@@ -33,16 +33,23 @@
   sheet; axe in 4 themes × light/dark at 440, 1536 and 2048 px (and the sheet); layout shift; no overflow at 360 px
   in English and Bangla; one picture per theme.
 
+## Changes to the foundation (#168)
+
+- The element defaults under `.ds-root` (`:where(h1, p, ul, a, button, …)`) are now in `@layer base`. Unlayered, they
+  beat every utility inside the frame: a reused button lost its own text colour, a card its padding.
+- `ThemePicker` paints each theme card as a light and a dark half (the slice's criterion).
+
 ## What can be learned
 
+- Look at a visual snapshot before accepting it: the first run had saved loading states as baselines, and one theme's
+  meters had collapsed (a hidden tile left the meter in the tile's grid column).
+- An absolutely positioned radio inside a scrolling row needs a positioned label, or it widens the whole page.
 - A readiness meter shows the newest first attempts that reach the rule's 20 items, not an average of everything:
   18 of 25 shows 72 %, which is what the Results page says too.
-- The old plan's link text carries the cards line, so a link's accessible name is title plus description.
 
 ## Known follow-ups
 
-- Papers on paper keep the old cards (correct, delete) inside the new Progress page; restyling is for the sweep (#9).
-- Speaking progress (latest points per criterion, speed) is only on the old Results page.
-- Continue shows the part and leads to the attempt; it has no "3 of 5 answered" yet because an open attempt's count of
-  answers is not in the overview.
-- `AppFrame` here is a stub: lane u4's frame replaces it at merge.
+- The practice exam form and cards, the mistakes and the speaking practice are today's components, coloured with the new
+  tokens through `.ds-frame`; restyling them is for the sweep (#167, slice 9).
+- The loading state of the three pages is still today's skeleton (layout shift stays under 0.05).
+- `AppFrame` here is a stand-in: the frame slice's one replaces it at merge.
