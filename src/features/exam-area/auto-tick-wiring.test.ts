@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { finishSpeaking, finishTest, requireFeature, tickFinished } = vi.hoisted(() => ({
+const { checkedTest, finishSpeaking, finishTest, requireFeature, tickFinished } = vi.hoisted(() => ({
+  checkedTest: vi.fn(),
   finishSpeaking: vi.fn(),
   finishTest: vi.fn(),
   requireFeature: vi.fn(),
@@ -11,7 +12,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/features/account-features/require-feature.server', () => ({ featureSession: async () => ({ session: { user: { id: 7 } } }), requireFeature }))
 vi.mock('./auto-tick.server', () => ({ tickFinished }))
 vi.mock('./speaking/service', () => ({ speakingServiceFor: () => ({ finish: finishSpeaking }) }))
-vi.mock('./lid/service', () => ({ lidServiceFor: () => ({ finishTest, saveTest: vi.fn(), test: async () => null }) }))
+vi.mock('./lid/service', () => ({ lidServiceFor: () => ({ finishTest, saveTest: vi.fn(), test: checkedTest }) }))
 
 const learner = { id: 7 }
 
@@ -44,7 +45,13 @@ describe('the plan of the day ticks what is finished (#170)', () => {
     await send({ answers: {}, end: true })
     expect(tickFinished).not.toHaveBeenCalled()
 
+    // Handed in without a single answer: nothing was practised.
     finishTest.mockResolvedValue(true)
+    checkedTest.mockResolvedValue({ checked: [{ given: null }], kind: 'finished' })
+    await send({ answers: {}, end: true })
+    expect(tickFinished).not.toHaveBeenCalled()
+
+    checkedTest.mockResolvedValue({ checked: [{ given: null }, { given: 'b' }], kind: 'finished' })
     await send({ answers: {}, end: true })
     expect(tickFinished).toHaveBeenCalledExactlyOnceWith({ id: 7 }, { href: '/exam/lid', kind: 'lid' }, expect.any(Date))
   })

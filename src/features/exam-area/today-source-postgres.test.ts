@@ -183,4 +183,29 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     expect(await source.lid(day)).toBeNull()
     await profiles.saveLid({ date: null, state: null })
   })
+
+  test('what was finished that day, as the plan leads to it: the learner’s own hand-ins with an answer (#170)', async () => {
+    const make = (collection: string, data: Record<string, unknown>) => payload.create({ collection, data: { learner: learnerId, ...data }, overrideAccess: true } as never)
+    const today = '2026-07-06'
+    const at = '2026-07-06T10:00:00.000Z'
+    const items = { answeredAt: {}, asked: [0], attemptNumber: 1, day: '2026-07-06T00:00:00.000Z', finishedAt: at, kind: 'items', mode: 'practice', results: {}, startedAt: at }
+    const reading = speakingIds['beispiel-lesen-3']
+    const listening = speakingIds['beispiel-hoeren-1']
+    await make('exam-attempts', { ...items, answers: { 0: 'a' }, part: 'lesen-3', task: reading })
+    // Without an answer, ended by the clock, or another day: not finished by the learner today.
+    await make('exam-attempts', { ...items, answers: {}, part: 'hoeren-1', task: listening })
+    await make('exam-attempts', { ...items, answers: { 0: 'a' }, attemptNumber: 2, deadline: at, mode: 'exam', part: 'hoeren-1', task: listening })
+    await make('exam-attempts', { ...items, answers: { 0: 'a' }, attemptNumber: 3, day: '2026-07-05T00:00:00.000Z', finishedAt: '2026-07-05T10:00:00.000Z', part: 'hoeren-1', task: listening })
+    await make('exam-attempts', { day: '2026-07-06T00:00:00.000Z', kind: 'speaking', task: speakingIds['frei-1'] })
+    await make('grammar-done-marks', { done: true, topic: topicIds['with-exercises'] })
+
+    expect(await source.finished(today)).toEqual(expect.arrayContaining([
+      { href: `/exam/practise/reading/${reading}`, kind: 'lesen' },
+      { href: `/exam/practise/speaking/${speakingIds['frei-1']}`, kind: 'speaking' },
+    ]))
+    expect((await source.finished(today)).filter(({ kind }) => kind === 'hoeren')).toEqual([])
+    // The mark is as old as this run.
+    const { siteDay } = await import('./days')
+    expect(await source.finished(siteDay(new Date()))).toContainEqual({ href: '/grammar/with-exercises', kind: 'grammar' })
+  })
 })

@@ -55,9 +55,10 @@ export async function answerLidTest(request: Request, attempt: string): Promise<
     const service = lidServiceFor(session.user)
     if (end !== true) return privateJson((await service.saveTest(id, answers, now)) satisfies AttemptReply<never>)
     // Handed in here, or already: from another window, or by the end of the time.
-    // Only the hand-in that happens here ticks the plan (#170).
-    if (await service.finishTest(id, answers, now)) await tickFinished(session.user, { href: '/exam/lid', kind: 'lid' }, now)
+    const handedIn = await service.finishTest(id, answers, now)
     const result = await service.test(id, now)
+    // Only the hand-in that happens here ticks the plan, and only with an answer (#170).
+    if (handedIn && result?.kind === 'finished' && result.checked.some(({ given }) => given !== null)) await tickFinished(session.user, { href: '/exam/lid', kind: 'lid' }, now)
     return privateJson((result?.kind === 'finished' ? { kind: 'result', result } : { kind: 'gone' }) satisfies AttemptReply<FinishedLidTest>)
   } catch (error) {
     console.error(`Answers to a test "Leben in Deutschland" could not be kept (${kindOf(error)}).`)
