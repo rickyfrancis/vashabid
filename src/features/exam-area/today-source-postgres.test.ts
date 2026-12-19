@@ -199,6 +199,12 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     await make('exam-attempts', { day: '2026-07-06T00:00:00.000Z', kind: 'speaking', task: speakingIds['frei-1'] })
     await make('grammar-done-marks', { done: true, topic: topicIds['with-exercises'] })
 
+    // A letter handed in that day counts; a draft does not.
+    const letter = { mode: 'practice', round: 1, task: listening, version: 1 }
+    await make('exam-submissions', { ...letter, handedInAt: at, state: 'done' })
+    await make('exam-submissions', { ...letter, round: 2, state: 'draft', task: reading })
+    expect((await source.finished(today)).filter(({ kind }) => kind === 'writing')).toEqual([{ href: `/exam/practise/writing/${listening}`, kind: 'writing' }])
+
     expect(await source.finished(today)).toEqual(expect.arrayContaining([
       { href: `/exam/practise/reading/${reading}`, kind: 'lesen' },
       { href: `/exam/practise/speaking/${speakingIds['frei-1']}`, kind: 'speaking' },
