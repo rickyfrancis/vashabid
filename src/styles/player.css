@@ -77,6 +77,8 @@ body:has([data-player], [data-player-route]) :is(header, nav, footer, [data-app-
 .ds-pl-switch { border: 0; position: sticky; top: calc(var(--pbar-h) + var(--safe-top)); z-index: 10; padding: 8px var(--gutter); background: var(--color-canvas); border-bottom: var(--pbar-border); }
 .ds-pl-switch .ds-seg { width: 100%; }
 .ds-pl-switch .ds-seg label { flex: 1; }
+/* The design system's segment styles every span inside it: the label's own parts stay a line of text. */
+.ds-pl-switch .ds-seg span span { display: inline; flex: none; min-height: 0; padding: 0; font: inherit; color: inherit; }
 .ds-pl-switch .ds-seg label:has(input:checked) { box-shadow: var(--ps-thumb-shadow), inset 0 calc(-1 * var(--ps-underline)) 0 var(--area); }
 @media (max-width: 899.98px) {
   .ds-pl-split[data-pane="source"] > .ds-pl-questions, .ds-pl-split[data-pane="questions"] > .ds-pl-source { display: none; }
