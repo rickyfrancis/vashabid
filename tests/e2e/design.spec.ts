@@ -183,6 +183,39 @@ test.describe('switching', () => {
   })
 })
 
+test.describe('System follows the device', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`with the device in ${scheme} mode the page ends up ${scheme}, before anything is clicked`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme: scheme })
+      const page = await context.newPage()
+      await page.goto('/en')
+      await expect(page.locator('html')).toHaveAttribute('data-mode-pref', 'system')
+      await expect(page.locator('html')).toHaveAttribute('data-mode', scheme)
+      await page.emulateMedia({ colorScheme: scheme === 'dark' ? 'light' : 'dark' })
+      await expect(page.locator('html')).toHaveAttribute('data-mode', scheme === 'dark' ? 'light' : 'dark')
+      await context.close()
+    })
+  }
+
+  test('the browser bar takes the colour of the theme', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ colorScheme: 'light' })
+    await setDesign(context, 'native', 'dark', baseURL!)
+    const page = await context.newPage()
+    await page.goto('/en')
+    await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', '#000000')
+    await context.close()
+  })
+})
+
+test('the gallery does not overflow sideways at 360 px', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } })
+  const page = await context.newPage()
+  await signInAdmin(page)
+  await page.goto('/en/admin-design')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await context.close()
+})
+
 for (const width of [440, 1536]) {
   test.describe(`the gallery at ${width} px`, () => {
     test.use({ viewport: { width, height: width > 800 ? 864 : 956 } })
