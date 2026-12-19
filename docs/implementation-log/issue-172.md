@@ -43,6 +43,11 @@ With the switch off nothing changes.
   policy comes with the document) and the support-mode switch were both lost at first.
 - A page's own preview service is rarely fit for a summary on a start screen: it builds what the page needs.
 
+- Style sheets outside a CSS layer beat every Tailwind utility. A shell around pages that are not redesigned must keep
+  its resets in `@layer base`, and its `dark:` variant and status colours must follow the chosen mode.
+- A client hook called from a server component passes jsdom tests and fails only on the server: read the server log of
+  an e2e run.
+
 ## Known follow-ups
 
 - The sign-in pages have no header in the frame until they render through `SignedOutFrame`.
