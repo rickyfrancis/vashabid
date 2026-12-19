@@ -60,6 +60,7 @@ import * as migration_20261218_102500_issue_155_ai_partner from './20261218_1025
 import * as migration_20261218_164800_issue_151_mock_exams from './20261218_164800_issue_151_mock_exams';
 import * as migration_20261218_175117_issue_157_handwritten_letters from './20261218_175117_issue_157_handwritten_letters';
 import * as migration_20261218_192857_issue_161_readiness_weekly_email from './20261218_192857_issue_161_readiness_weekly_email';
+import * as migration_20261219_130233_issue_168_design_foundation from './20261219_130233_issue_168_design_foundation';
 
 export const migrations = [
   {
@@ -370,6 +371,11 @@ export const migrations = [
   {
     up: migration_20261218_192857_issue_161_readiness_weekly_email.up,
     down: migration_20261218_192857_issue_161_readiness_weekly_email.down,
-    name: '20261218_192857_issue_161_readiness_weekly_email'
+    name: '20261218_192857_issue_161_readiness_weekly_email',
+  },
+  {
+    up: migration_20261219_130233_issue_168_design_foundation.up,
+    down: migration_20261219_130233_issue_168_design_foundation.down,
+    name: '20261219_130233_issue_168_design_foundation'
   },
 ];

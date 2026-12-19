@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
+import { forgetDesignOfThisBrowser } from '@/features/design/forget.server'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 
@@ -146,6 +147,7 @@ export async function logout(formData: FormData): Promise<void> {
 
   await new AuthService().logout(await headers())
   await clearAuthCookie()
+  await forgetDesignOfThisBrowser()
 
   // The home page is closed to them now on a site for members only.
   redirect(`/${locale}${isMembersOnly() ? '/login' : ''}`)

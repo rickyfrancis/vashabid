@@ -56,6 +56,12 @@ describe('the cookies in the privacy policy', () => {
     'src/features/exam-area/listening/listening-screen.tsx': [],
     // No cookie: the same in a mock exam's Hören (#151), and which recording played when the page went (#166).
     'src/features/exam-area/mock/mock-screen.tsx': [],
+    // Theme, mode and text size (#168): the server action writes them, the script in the head copies the account's choice.
+    'src/features/design/actions.ts': ['vb-theme', 'vb-mode', 'vb-text', 'vb-design'],
+    'src/features/design/boot-script.ts': ['vb-theme'],
+    'src/features/design/forget.server.ts': [],
+    'src/features/design/preferences.server.ts': [],
+    'src/features/design/rollout.server.ts': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
     'src/features/learning-options/learning-setup.server.ts': [LEARNING_OPTIONS_COOKIE],
@@ -77,6 +83,12 @@ describe('the cookies in the privacy policy', () => {
     generateExpiredPayloadCookie: 'payload-token',
     generatePayloadCookie: 'payload-token',
     serializeSupportModeCookie: SUPPORT_MODE_COOKIE,
+    themeCookie: 'vb-theme',
+    modeCookie: 'vb-mode',
+    textSizeCookie: 'vb-text',
+    viewOldCookie: 'vb-design',
+    // The script in the head: one write in a loop over the three cookies of the look (vb-theme, vb-mode, vb-text).
+    "k+'='+c[k]+'": 'vb-theme',
   }
 
   /** The cookie of each write in this code; what it says instead where the test can't tell the name. */

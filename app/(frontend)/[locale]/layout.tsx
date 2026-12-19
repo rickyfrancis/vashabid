@@ -7,6 +7,7 @@ import {
   Noto_Serif_Bengali,
 } from 'next/font/google'
 import { notFound } from 'next/navigation'
+import ReactDOM from 'react-dom'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
@@ -18,6 +19,12 @@ import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { RenewSession } from '@/features/auth/renew-session'
 import { getSession, isSessionDueForRenewal } from '@/features/auth/session.server'
+import { themeBootScript } from '@/features/design/boot-script'
+import { fontFilesFor, fontUrl } from '@/features/design/fonts'
+import { cspNonce } from '@/features/design/nonce.server'
+import { themeBarColour, themeFlags } from '@/features/design/preferences'
+import { getDesignState } from '@/features/design/preferences.server'
+import { anyNewDesign } from '@/features/design/rollout.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -86,6 +93,13 @@ export async function generateMetadata({
   return {
     title: t('title'),
     description: t('description'),
+    icons: {
+      apple: '/icons/apple-touch-icon.png',
+      icon: [
+        { type: 'image/svg+xml', url: '/icons/icon.svg' },
+        { sizes: '32x32', type: 'image/png', url: '/icons/favicon-32.png' },
+      ],
+    },
   }
 }
 
@@ -101,21 +115,57 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode, renewsSession, examHome] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, examHome] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
     session ? isSessionDueForRenewal() : false,
+    getDesignState(),
+    cspNonce(),
+    anyNewDesign(),
     // The same test the exam area uses to show itself, and the sign-in uses to land there (#136). Only a link depends on
     // it, so a failure of the lookup leaves the logo at the start page and does not take the page down.
     session && hasFeature(session.user, 'exam') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
   ])
+  // "System" is resolved before first paint by the script in the head; until then the page guesses light.
+  const design = designState.preferences
+  const paintedMode = design.mode === 'dark' ? 'dark' : 'light'
+  // Only the active theme's fonts are preloaded, and only where somebody sees the new design.
+  if (showsNewDesign) {
+    for (const file of fontFilesFor(design.theme, typedLocale)) {
+      ReactDOM.preload(fontUrl(file), { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' })
+    }
+  }
+
+  // Today's interface carries none of this: the attributes, the colour of the browser bar and the script are for
+  // whoever is shown the new design (admins, and learners and visitors once an area is on).
+  const designAttributes = showsNewDesign
+    ? {
+        'data-dialog-style': themeFlags[design.theme].dialogStyle,
+        'data-mode': paintedMode,
+        'data-mode-pref': design.mode,
+        'data-text-size': design.textSize,
+        'data-theme': design.theme,
+        'data-title-style': themeFlags[design.theme].titleStyle,
+      }
+    : {}
 
   return (
     <html
       lang={typedLocale}
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${notoSansBengali.variable} ${notoSerifBengali.variable} h-full antialiased`}
+      {...designAttributes}
+      suppressHydrationWarning
     >
+      {showsNewDesign ? (
+        <head>
+          <meta content={themeBarColour(design.theme, paintedMode)} name="theme-color" />
+          <script
+            dangerouslySetInnerHTML={{ __html: themeBootScript(design, { syncCookies: designState.syncCookies }) }}
+            nonce={nonce}
+          />
+        </head>
+      ) : null}
       <body className="flex min-h-full flex-col">
         <ForgetOldLetters />
         {renewsSession ? <RenewSession locale={typedLocale} /> : null}

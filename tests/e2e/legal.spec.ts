@@ -103,6 +103,16 @@ test('the privacy policy names every cookie a browser has after using the site a
   await page.getByText('Dark', { exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
+  // The look (#168): choosing sets the three cookies of the theme; an admin looking at the old interface sets the fourth.
+  await page.goto('/en/admin-design')
+  await page.locator('.ds-picker').getByRole('radio', { name: /Native/ }).check()
+  await page.locator('.ds-picker').getByRole('radio', { name: 'Dark' }).check()
+  await page.locator('.ds-picker').getByRole('radio', { name: 'Largest' }).check()
+  await expect.poll(async () => (await page.context().cookies()).some(({ name }) => name === 'vb-text')).toBe(true)
+  await page.getByRole('button', { name: 'View the old interface' }).click()
+  await expect.poll(async () => (await page.context().cookies()).some(({ name }) => name === 'vb-design')).toBe(true)
+  await page.locator('.ds-picker').getByRole('radio', { name: 'System' }).check()
+
   await page.goto('/en/privacy')
   const named = await page.getByTestId('cookies').getByRole('term').allTextContents()
   const set = (await page.context().cookies()).map(({ name }) => name).sort()

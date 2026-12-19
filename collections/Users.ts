@@ -16,6 +16,7 @@ import {
 import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
+import { modePreferences, textSizes, themes } from '../src/features/design/themes'
 import { loginLock, sessionRules } from '../src/features/auth/sign-in-rules'
 import { noteDecisions } from '../src/lib/payload/old-decisions'
 import { parseHttpsOnly } from '../src/lib/security-headers/https-only'
@@ -227,6 +228,25 @@ export const Users: CollectionConfig = {
         value: mode,
       })),
       required: true,
+    },
+    // How the interface looks (#168): the account's choice follows the learner to another browser. Empty until chosen.
+    {
+      name: 'theme',
+      type: 'select',
+      label: 'Theme',
+      options: themes.map((theme) => ({ label: theme, value: theme })),
+    },
+    {
+      name: 'colorMode',
+      type: 'select',
+      label: 'Light or dark',
+      options: modePreferences.map((mode) => ({ label: mode, value: mode })),
+    },
+    {
+      name: 'textSize',
+      type: 'select',
+      label: 'German text size',
+      options: textSizes.map((size) => ({ label: size, value: size })),
     },
   ],
 }
