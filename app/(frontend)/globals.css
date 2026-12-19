@@ -3,8 +3,24 @@
 @import "../../src/styles/design-tokens.css";
 @import "../../src/styles/fonts.css";
 @import "../../src/styles/ds-components.css";
+@import "../../src/styles/frame.css";
 @import "../../src/styles/exam-design.css";
 @import "../../src/styles/account-flows.css";
+
+/*
+ * `dark:` follows the system, as ever; inside the app frame (#172) it follows the mode the person chose, as the colours
+ * around it do.
+ */
+@custom-variant dark {
+  &:where([data-mode="dark"] .ds-frame *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where(.ds-frame *)) {
+      @slot;
+    }
+  }
+}
 
 /* In the base layer, so that the border colours of utilities (focus, invalid, chosen) apply over it. */
 @layer base {

@@ -18,9 +18,8 @@ export function ExamHomeLoading({ cards }: { cards: number }) {
   const t = useTranslations('Common')
   if (!useContext(NewLook)) return <ExamOverviewLoading cards={cards} />
   return (
-    <div className="ds-root ds-frame">
-      <div className="ds-frame-body">
-        <div aria-label={t('loading')} className="ds-frame-main" role="status">
+    <div className="ds-root ds-app-cols ed-old-tokens">
+      <div aria-label={t('loading')} className="ds-page" role="status">
           <span className="ds-sr-only">{t('loading')}</span>
           <Skeleton style={{ height: 40, width: '40%' }} />
           {Array.from({ length: cards }, (_, index) => (
@@ -30,7 +29,6 @@ export function ExamHomeLoading({ cards }: { cards: number }) {
               <Skeleton style={{ height: 44 }} />
             </Card>
           ))}
-        </div>
       </div>
     </div>
   )

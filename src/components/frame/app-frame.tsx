@@ -1,10 +1,10 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+
+import { Link } from '@/features/i18n/navigation'
 
 /**
- * A minimal stand-in for the app frame of slice 4 (#173, u4), with exactly its signature: the title, the status column
- * from 1280 px, actions beside the title and a way back. The real frame replaces this file at merge. It stays inside
- * the site's `<main>`, so it makes none of its own.
+ * A page inside the frame (#172): the h1 with an optional back link and actions, the content, and from 1280 px a status
+ * column beside it where the page gives one. The navigation itself stands in the layout, around every page.
  */
 export function AppFrame({
   actions,
@@ -13,25 +13,31 @@ export function AppFrame({
   statusColumn,
   title,
 }: {
-  actions?: ReactNode
+  actions?: React.ReactNode
   back?: { href: string; label: string }
-  children: ReactNode
-  statusColumn?: ReactNode
+  children: React.ReactNode
+  statusColumn?: React.ReactNode
   title: string
 }) {
   return (
-    <div className="ds-root ds-frame">
-      <div className="ds-frame-body">
-        <div className="ds-frame-main">
-          {back ? <Link className="ds-frame-back" href={back.href}>{back.label}</Link> : null}
-          <header className="ds-frame-head">
+    // Its own root: the frame around pages may be off while the area of the page is on. Twice over does no harm.
+    <div className="ds-root ds-app-cols" data-with-status={statusColumn ? 'true' : undefined}>
+      <div className="ds-page">
+        <div className="ds-page-head">
+          {back ? (
+            <Link className="ds-back" href={back.href}>
+              <ArrowLeft aria-hidden="true" className="ds-icon" />
+              {back.label}
+            </Link>
+          ) : null}
+          <div className="ds-page-title-row">
             <h1 className="ds-t-display">{title}</h1>
-            {actions ? <div className="ds-frame-actions">{actions}</div> : null}
-          </header>
-          {children}
+            {actions ? <div className="ds-page-actions">{actions}</div> : null}
+          </div>
         </div>
-        {statusColumn ? <aside className="ds-frame-status">{statusColumn}</aside> : null}
+        {children}
       </div>
+      {statusColumn ? <aside className="ds-status-col">{statusColumn}</aside> : null}
     </div>
   )
 }

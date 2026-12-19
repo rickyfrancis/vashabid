@@ -1,6 +1,10 @@
 import { AccountDeletedNotice } from '@/features/account/account-deleted-notice'
 import { getSession } from '@/features/auth/session.server'
+import { newDesign } from '@/features/design/rollout.server'
 import { HomePageContent } from '@/features/home/home-page-content'
+import { PersonalHomeContent } from '@/features/home/personal-home-content'
+import { personalHomeForSession } from '@/features/home/personal-home.server'
+import { PublicStartContent } from '@/features/home/public-start-content'
 import { HomeService } from '@/features/home/service'
 
 type HomePageProps = {
@@ -8,12 +12,29 @@ type HomePageProps = {
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const [home, { account }, session] = await Promise.all([new HomeService().getHomePage(), searchParams, getSession()])
+  const sessionRead = getSession()
+  const framedRead = newDesign('frame')
+  // Read side by side. Only a signed-in account in the frame has no use for the start page's words.
+  const [session, framed, home, { account }] = await Promise.all([
+    sessionRead,
+    framedRead,
+    framedRead.then(async (framed) => (framed && (await sessionRead) ? null : new HomeService().getHomePage())),
+    searchParams,
+  ])
 
+  // Where the frame is on, a signed-in account gets a personal Home and a visitor the restyled start page.
+  if (!home) {
+    const personal = await personalHomeForSession()
+    return personal ? (
+      <div className="ds-page">
+        <PersonalHomeContent home={personal.home} name={personal.name} />
+      </div>
+    ) : null
+  }
   return (
     <>
       {account === 'deleted' && !session ? <AccountDeletedNotice /> : null}
-      <HomePageContent home={home} />
+      {framed ? <PublicStartContent home={home} /> : <HomePageContent home={home} />}
     </>
   )
 }

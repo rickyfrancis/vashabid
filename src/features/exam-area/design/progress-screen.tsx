@@ -50,37 +50,39 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
     .map((each, order) => ({ ...each, order }))
     .sort((a, b) => b.day.localeCompare(a.day) || a.order - b.order)
   return (
-    <AppFrame actions={settings} title={t('title')}>
-      <section aria-labelledby="ed-trends-title" className="ed-stack">
-        <h2 className="ds-t-section" id="ed-trends-title">{t('readinessTitle')}</h2>
-        <p className="ds-t-meta">{a('intro')}</p>
-        {areas.map((area) => <Trend key={area.area} readiness={area} />)}
-      </section>
-
-      <MistakesSection mistakes={mistakes} />
-
-      <Card><WeekChart week={week} /></Card>
-
-      <section aria-labelledby="ed-mocks-title" className="ed-stack">
-        <h2 className="ds-t-section" id="ed-mocks-title">{t('mocksTitle')}</h2>
-        <p className="ds-t-meta">{r('intro')}</p>
-        {listed.length === 0 ? <p>{t('noMocks')}</p> : null}
-        {listed.map((each) => (each.kind === 'mock' ? <MockCard key={`mock-${each.mock.id}`} mock={each.mock} /> : <PaperCard key={each.paper.id} paper={each.paper} today={today} />))}
-        <Card>
-          <details open={papers.length === 0 && mocks.length === 0}>
-            <summary className="ds-t-title2">{t('addPaper')}</summary>
-            <PaperForm id={null} today={today} values={emptyFormValues(today)} />
-          </details>
-        </Card>
-        <p className="ds-t-meta">{r('unofficial')}</p>
-      </section>
-
-      <PointsOverTime mocks={mocks} papers={papers} />
-      <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
-      <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
-      <WritingResults letters={letters} />
-      <SpeakingProgress speaking={speaking} />
-    </AppFrame>
+    <div className="ed-old-tokens">
+      <AppFrame actions={settings} title={t('title')}>
+        <section aria-labelledby="ed-trends-title" className="ed-stack">
+          <h2 className="ds-t-section" id="ed-trends-title">{t('readinessTitle')}</h2>
+          <p className="ds-t-meta">{a('intro')}</p>
+          {areas.map((area) => <Trend key={area.area} readiness={area} />)}
+        </section>
+  
+        <MistakesSection mistakes={mistakes} />
+  
+        <Card><WeekChart week={week} /></Card>
+  
+        <section aria-labelledby="ed-mocks-title" className="ed-stack">
+          <h2 className="ds-t-section" id="ed-mocks-title">{t('mocksTitle')}</h2>
+          <p className="ds-t-meta">{r('intro')}</p>
+          {listed.length === 0 ? <p>{t('noMocks')}</p> : null}
+          {listed.map((each) => (each.kind === 'mock' ? <MockCard key={`mock-${each.mock.id}`} mock={each.mock} /> : <PaperCard key={each.paper.id} paper={each.paper} today={today} />))}
+          <Card>
+            <details open={papers.length === 0 && mocks.length === 0}>
+              <summary className="ds-t-title2">{t('addPaper')}</summary>
+              <PaperForm id={null} today={today} values={emptyFormValues(today)} />
+            </details>
+          </Card>
+          <p className="ds-t-meta">{r('unofficial')}</p>
+        </section>
+  
+        <PointsOverTime mocks={mocks} papers={papers} />
+        <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
+        <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
+        <WritingResults letters={letters} />
+        <SpeakingProgress speaking={speaking} />
+      </AppFrame>
+    </div>
   )
 }
 

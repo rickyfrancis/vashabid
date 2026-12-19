@@ -20,9 +20,11 @@ export function PractiseScreen({ letters, listening, mock = null, reading, setti
 }) {
   const t = useTranslations('ExamArea.practise')
   return (
-    <AppFrame actions={settings} title={t('title')}>
-      <PractiseList letters={letters} listening={listening} mock={mock} reading={reading} tasks={tasks} />
-    </AppFrame>
+    <div className="ed-old-tokens">
+      <AppFrame actions={settings} title={t('title')}>
+        <PractiseList letters={letters} listening={listening} mock={mock} reading={reading} tasks={tasks} />
+      </AppFrame>
+    </div>
   )
 }
 

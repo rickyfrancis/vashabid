@@ -35,25 +35,27 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
   const d = useTranslations('ExamArea.today')
   return (
     <SettingsScope>
-      <AppFrame
-        actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
-        statusColumn={<StatusColumn areas={readiness} today={today} week={week} />}
-        title={t('title')}
-      >
-        <div className="ed-xl-hidden ed-two"><DaysCard today={today} /><MinutesCard today={today} /></div>
-        {continueTo ? <ContinueCard to={continueTo} /> : null}
-        <section aria-labelledby="ed-ready-title" className="ed-stack ed-xl-hidden" role="region">
-          <div className="ed-section-head">
-            <h2 className="ds-t-section" id="ed-ready-title">{r('title')}</h2>
-            <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
-          </div>
-          <Card><ReadinessMeters areas={readiness} /></Card>
-        </section>
-        <PlanList offerNext={!continueTo} today={today} />
-        {today.mock ? <MockNote /> : null}
-        <div className="ed-xl-hidden"><Card><WeekChart week={week} /></Card></div>
-        <Link className="ed-quiet-link" href="/exam/day">{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
-      </AppFrame>
+      <div className="ed-old-tokens">
+        <AppFrame
+          actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
+          statusColumn={<StatusColumn areas={readiness} today={today} week={week} />}
+          title={t('title')}
+        >
+          <div className="ed-xl-hidden ed-two"><DaysCard today={today} /><MinutesCard today={today} /></div>
+          {continueTo ? <ContinueCard to={continueTo} /> : null}
+          <section aria-labelledby="ed-ready-title" className="ed-stack ed-xl-hidden" role="region">
+            <div className="ed-section-head">
+              <h2 className="ds-t-section" id="ed-ready-title">{r('title')}</h2>
+              <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+            </div>
+            <Card><ReadinessMeters areas={readiness} /></Card>
+          </section>
+          <PlanList offerNext={!continueTo} today={today} />
+          {today.mock ? <MockNote /> : null}
+          <div className="ed-xl-hidden"><Card><WeekChart week={week} /></Card></div>
+          <Link className="ed-quiet-link" href="/exam/day">{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+        </AppFrame>
+      </div>
     </SettingsScope>
   )
 }

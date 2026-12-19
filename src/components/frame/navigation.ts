@@ -1,0 +1,56 @@
+import { hasFeature } from '@/features/account-features/features'
+
+type NavUser = Parameters<typeof hasFeature>[0]
+
+export type NavName =
+  | 'batches' | 'browseWords' | 'grammar' | 'home' | 'lid' | 'phrases' | 'practise' | 'progress' | 'review'
+  | 'scenarios' | 'search' | 'siteProgress' | 'shadowing' | 'today' | 'translate' | 'words'
+
+export interface NavItem {
+  href: string
+  name: NavName
+}
+
+const item = (href: string, name: NavName): NavItem => ({ href, name })
+
+/**
+ * The frame's navigation. `tabs` are the places of the bottom bar, the rail and the sidebar (an exam account's five, #172);
+ * `more` are the other sections of the site, which stay reachable in the sidebar and the account sheet.
+ */
+export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem[] } {
+  const signedIn = Boolean(user)
+  const sections = [
+    item('/batches', 'batches'),
+    item('/phrases', 'phrases'),
+    item('/grammar', 'grammar'),
+    item('/scenarios', 'scenarios'),
+    item('/shadowing', 'shadowing'),
+    item('/search', 'search'),
+    item('/translate', 'translate'),
+  ]
+  if (hasFeature(user, 'exam')) {
+    return {
+      more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review'), item('/progress', 'siteProgress')],
+      tabs: [
+        item('/exam', 'today'),
+        item('/exam/practise', 'practise'),
+        item('/exam/words', 'words'),
+        item('/exam/lid', 'lid'),
+        item('/exam/results', 'progress'),
+      ],
+    }
+  }
+  // A visitor has no app tabs: the signed-out header lists every section.
+  if (!signedIn) return { more: [item('/', 'home'), item('/words', 'browseWords'), ...sections], tabs: [] }
+  // The site's own words page is "Browse words" (/words); the exam account's Words is the exam word list.
+  const tabs = [item('/', 'home'), item('/words', 'words'), item('/phrases', 'phrases'), item('/grammar', 'grammar')]
+  const rest = sections.filter(({ href }) => href !== '/phrases' && href !== '/grammar')
+  tabs.push(item('/review', 'review'))
+  return { more: [...rest, item('/progress', 'progress')], tabs }
+}
+
+/** Whether `href` is the page shown or a section above it. The exam start only counts for itself: its tabs are below it. */
+export function isCurrentPage(pathname: string, href: string): boolean {
+  if (href === '/' || href === '/exam') return pathname === href
+  return pathname === href || pathname.startsWith(`${href}/`)
+}

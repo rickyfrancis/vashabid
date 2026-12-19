@@ -62,7 +62,7 @@ export function MinutesCard({ today }: { today: TodayView }) {
 export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadiness[]; today: TodayView; week: readonly WeekDay[] }) {
   const r = useTranslations('ExamArea.readiness')
   return (
-    <>
+    <div className="ed-stack">
       <DaysCard today={today} />
       <MinutesCard today={today} />
       <Card aria-labelledby="ed-status-ready" className="ed-stack" role="region">
@@ -70,6 +70,6 @@ export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadi
         <ReadinessMeters areas={areas} />
       </Card>
       <Card><WeekChart week={week} /></Card>
-    </>
+    </div>
   )
 }

@@ -88,6 +88,8 @@ describe('where visitors are asked to sign up', () => {
       .filter((file) => /['"`/]signup['"`?#]/.test(readFileSync(file, 'utf8').replace(/variant="signup"|\(['"]signup['"]\)/g, '')))
 
     expect(linking.sort()).toEqual([
+      // No link: the frame's list of the pages that have no navigation (#172).
+      'src/components/frame/shell-mode.tsx',
       // Sends whoever posts the form to a closed page there; which texts the page has.
       'src/features/auth/actions.ts',
       'src/features/auth/auth-page-content.tsx',

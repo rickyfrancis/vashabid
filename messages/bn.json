@@ -3416,5 +3416,68 @@
     "passwordMissing": "আপনার পাসওয়ার্ড লিখুন।",
     "sideLabel": "Vashabid সম্পর্কে",
     "sideLine": "ইংরেজি ও বাংলাভাষীদের জন্য জার্মান, ধাপে ধাপে।"
+  },
+  "Frame": {
+    "skipToContent": "মূল অংশে যান",
+    "mainNav": "প্রধান ন্যাভিগেশন",
+    "tabsNav": "ট্যাব",
+    "moreSections": "সাইটের আরও অংশ",
+    "openAccount": "অ্যাকাউন্ট ও সেটিংস",
+    "accountTitle": "অ্যাকাউন্ট",
+    "closeAccount": "বন্ধ করুন",
+    "nav": {
+      "home": "হোম",
+      "today": "আজ",
+      "practise": "অনুশীলন",
+      "words": "শব্দ",
+      "lid": "LiD",
+      "progress": "অগ্রগতি",
+      "review": "রিভিউ",
+      "browseWords": "শব্দ দেখুন",
+      "batches": "ব্যাচ",
+      "phrases": "বাগধারা",
+      "grammar": "ব্যাকরণ",
+      "scenarios": "পরিস্থিতি",
+      "shadowing": "শ্যাডোয়িং",
+      "search": "খুঁজুন",
+      "translate": "অনুবাদক",
+      "siteProgress": "অগ্রগতি"
+    },
+    "account": {
+      "signedInAs": "{name} হিসেবে সাইন ইন করা আছে",
+      "signedOut": "আপনি সাইন ইন করেননি।",
+      "settings": "সেটিংস ও শেখার বিকল্প",
+      "language": "ভাষা",
+      "appearance": "চেহারা",
+      "about": "পরিচিতি ও উৎস",
+      "signOut": "সাইন আউট",
+      "signIn": "সাইন ইন",
+      "signUp": "অ্যাকাউন্ট খুলুন"
+    },
+    "personal": {
+      "title": "আবার স্বাগতম, {name}",
+      "subtitle": "আপনার জার্মান শেখা, যেখানে থামিয়েছিলেন সেখান থেকে।",
+      "continueTitle": "যেখানে থেমেছিলেন সেখান থেকে চালিয়ে যান",
+      "continueReview": "রিভিউতে {count}টি কার্ড অপেক্ষা করছে।",
+      "continueNone": "এখন কিছু বাকি নেই। এগিয়ে যেতে একটি শব্দের ব্যাচ বা ব্যাকরণের বিষয় বেছে নিন।",
+      "continueAction": "রিভিউ শুরু করুন",
+      "continueBrowse": "ব্যাচ দেখুন",
+      "todayTitle": "আজকের রিভিউ",
+      "due": "বাকি আছে",
+      "allDone": "কোনো পুনরাবৃত্তি বাকি নেই।",
+      "activityTitle": "সাম্প্রতিক কাজ",
+      "streak": "টানা {count} দিন",
+      "last7": "গত ৭ দিনে রিভিউ: {count}",
+      "noActivity": "এখনও কোনো রিভিউ নেই। প্রথম রিভিউ এখানে দেখা যাবে।",
+      "sectionsTitle": "যান",
+      "continueToday": "আজকের পাতা খুলুন",
+      "todayText": "আপনার পরীক্ষার প্রস্তুতি \"আজ\" পাতায় চলছে।",
+      "continueUnknown": "আপনার শব্দ ও ব্যাকরণ চর্চা চালিয়ে যান।"
+    },
+    "start": {
+      "signIn": "সাইন ইন",
+      "signUp": "অ্যাকাউন্ট খুলুন",
+      "browse": "শব্দ দেখুন"
+    }
   }
 }

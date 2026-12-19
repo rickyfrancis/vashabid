@@ -244,4 +244,11 @@ describe('Today in the new design (#174)', () => {
     show({ continueTo: { answered: 0, area: 'lesen', href: '/x', part: 'lesen-2', total: 5 } })
     expect(screen.getAllByRole('link', { name: /^Continue/ })).toHaveLength(1)
   })
+
+  test('stands in the app frame’s page, and takes none of the classes of its shell (#172)', () => {
+    const { container } = show()
+    expect(container.querySelector('.ed-old-tokens > .ds-app-cols .ds-page')).not.toBeNull()
+    expect(container.querySelector('.ds-frame, .ds-frame-main')).toBeNull()
+    expect(container.querySelector('.ds-status-col > .ed-stack')).not.toBeNull()
+  })
 })

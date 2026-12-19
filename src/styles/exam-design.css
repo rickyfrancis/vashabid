@@ -1,13 +1,12 @@
 /*
-  The exam area in the new design (#174): Today, Practise, Progress and the settings sheet. Class names start with ed-
-  (frame ones with ds-frame-, until the app frame of #173 takes those over). Semantic and component tokens only.
+  The exam area in the new design (#174): Today, Practise, Progress and the settings sheet. Class names start with ed-.
+  Semantic and component tokens only.
 */
 /*
   Parts of today's interface that these pages still use (the practice exam form, the mistakes, speaking practice) follow
-  the theme and its mode: inside the frame, today's colour tokens mean the new ones.
+  the theme and its mode: on these pages, today's colour tokens mean the new ones.
 */
-.ds-frame {
-  min-height: 100%;
+.ed-old-tokens {
   --foreground: var(--color-fg); --foreground-muted: var(--color-fg-muted); --canvas: var(--color-canvas);
   --surface: var(--color-ds-surface); --surface-raised: var(--color-raised); --surface-muted: var(--color-sunken);
   --border: var(--color-ds-border); --border-strong: var(--color-border-control); --focus: var(--color-ds-focus);
@@ -16,17 +15,9 @@
   --color-white: var(--color-on-primary); --color-error: var(--color-danger); --color-accent-300: var(--color-danger);
   --color-success: var(--color-ds-success);
 }
-.ds-frame-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; width: 100%; max-width: calc(var(--page-max) + var(--status-w) + 24px); margin: 0 auto; padding: 16px var(--gutter) calc(24px + var(--safe-bottom)); }
-.ds-frame-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; min-width: 0; max-width: var(--page-max); }
-.ds-frame-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.ds-frame-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
-.ds-frame-actions { display: flex; align-items: center; gap: 8px; }
-.ds-frame-status { display: none; }
-@media (min-width: 1280px) {
-  .ds-frame-body { grid-template-columns: minmax(0, 1fr) var(--status-w); }
-  .ds-frame-status { display: grid; gap: 16px; align-content: start; }
-  .ed-xl-hidden { display: none !important; }
-}
+/* A column that may be narrower than what is in it, or a scrolling row would widen the page. */
+.ed-old-tokens .ds-page { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1280px) { .ed-xl-hidden { display: none !important; } }
 
 .ed-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ed-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
