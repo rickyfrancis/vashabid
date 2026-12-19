@@ -233,6 +233,7 @@ describe('a recording without a connection, in the installable app (#169)', () =
     expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
     expect((await outbox.state('k1')).waiting).toBe(1)
 
+    expect(requests.readPractice).not.toHaveBeenCalled()
     await act(async () => outbox.flush('k1'))
 
     expect(sentFromOutbox).toHaveBeenCalledTimes(1)
