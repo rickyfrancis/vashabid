@@ -53,8 +53,8 @@ describe('the page Today (#136)', () => {
     show()
     const plan = screen.getByRole('list', { name: 'Your plan for today' })
     expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Review your words', '/review'],
-      ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
+      ['Review your words', '/review?from=exam'],
+      ['Grammar: Adjektivendungen', '/grammar/adjective-endings?from=exam'],
       ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
       ['Write a letter', '/exam/practise/writing/4'],
     ])
@@ -92,7 +92,7 @@ describe('the page Today (#136)', () => {
   test('shadowing opens as a page of its own, or the browser would not give it the microphone', () => {
     show({ entries: [{ href: '/shadowing', kind: 'shadowing', minutes: 5, ticked: false }] })
     const link = screen.getByRole('link', { name: 'Listen and repeat sentences' })
-    expect(link).toHaveAttribute('href', '/en/shadowing')
+    expect(link).toHaveAttribute('href', '/en/shadowing?from=exam')
     expect(link).not.toHaveAttribute('data-router-link')
   })
 

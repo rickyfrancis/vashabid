@@ -13,9 +13,11 @@ import type { SentenceRef } from './choice'
  * page it loads, and only this one may ask for the microphone
  * (`recordingPages` in the security headers).
  */
-export function ShadowingLink({ sentence, ...props }: Omit<ComponentProps<'a'>, 'href'> & { sentence?: SentenceRef }) {
+export function ShadowingLink({ from, sentence, ...props }: Omit<ComponentProps<'a'>, 'href'> & { from?: 'exam'; sentence?: SentenceRef }) {
   const locale = useLocale()
-  return <a {...props} href={`/${locale}/shadowing${sentence ? `?sentence=${sentence}` : ''}`} />
+  // `from`: opened from the exam plan, which gives the page its frame and a way back (#170).
+  const query = [sentence ? `sentence=${sentence}` : null, from ? `from=${from}` : null].filter(Boolean).join('&')
+  return <a {...props} href={`/${locale}/shadowing${query ? `?${query}` : ''}`} />
 }
 
 /** "Shadow" on a sentence with a recording: opens a session on it. */

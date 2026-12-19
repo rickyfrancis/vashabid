@@ -10,6 +10,7 @@ import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { cn } from '@/lib/cn'
 import { SITE_TIME_ZONE } from './days'
+import { withOrigin } from './origin'
 import type { DayBasis, PlanKind } from './plan'
 import { setShortDay, tickPlanEntry } from './today-actions'
 import type { TodayView } from './today-service'
@@ -123,8 +124,10 @@ function Cards({ today: { basis, nextCards } }: { today: TodayView }) {
 
 /** Shadowing is a page to load, not to go to within the site: only then may it ask for the microphone. */
 function EntryLink({ children, className, href, kind }: { children: string; className: string; href: string; kind: PlanKind }) {
-  if (kind === 'shadowing') return <ShadowingLink className={className}>{children}</ShadowingLink>
-  return <Link className={className} href={href}>{children}</Link>
+  if (kind === 'shadowing') return <ShadowingLink className={className} from="exam">{children}</ShadowingLink>
+  // These three pages are the site's, and open inside the exam frame from here (#170).
+  const inFrame = kind === 'review' || kind === 'grammar'
+  return <Link className={className} href={inFrame ? withOrigin(href) : href}>{children}</Link>
 }
 
 function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, hoeren, lesen, speaking }: DayBasis): string {
