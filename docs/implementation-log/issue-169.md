@@ -3,7 +3,7 @@
 ## What was achieved
 
 - The site can be installed as an app: a web manifest (`/manifest.webmanifest`, named in the learner's language for its
-  shortcuts), temporary icons made from the new logo, the tags Apple needs, `viewport-fit=cover` with safe-area padding,
+  shortcuts, using the icons of the design foundation, #168), the tags Apple needs, `viewport-fit=cover` with safe-area padding,
   and an "Install app" entry in settings (a button where the browser offers it, the steps for Safari on iOS where it
   does not).
 - A hand-written service worker (`public/sw.js`): it precaches two offline pages (English and Bangla), keeps the hashed
@@ -54,6 +54,11 @@
 
 ## What can be learned
 
+- With a service worker in control, Playwright's `page.route` can miss the page's requests: specs that hang or drop
+  requests block service workers. `setOffline` does not flip `navigator.onLine`, hence the worker's own report.
+- A value that differs between server and browser during hydration (a browser-only store read while rendering) made
+  React render the pages not yet hydrated again and show their content twice.
+
 - A page rendered for one account must not enter any cache before the page itself says whose it is: two events (a
   navigation and a sign-in) are not ordered, the page's own message is.
 - `Cache-Control: no-store` on every dynamic page of Next.js leaves no header to tell a private page from a public
@@ -72,6 +77,6 @@
 - Voice samples do not use the outbox.
 - "New version ready" appears when `sw.js` itself changes, not on every deploy of the app.
 - The `start_url` is `/`, which does not yet lead an exam account to its Today page.
+- The worker does not keep the self-hosted fonts of the new design, so offline pages fall back to system fonts.
 - The install button is missed if the browser offers installing before settings is open, and does not notice
   `appinstalled`.
-- The temporary icons are replaced when the foundation lane's icons land.
