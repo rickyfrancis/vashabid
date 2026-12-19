@@ -1,3 +1,5 @@
+import { modeCookie, textSizeCookie, themeCookie } from '@/features/design/preferences'
+import { viewOldCookie } from '@/features/design/view-old'
 import { SUPPORT_MODE_COOKIE } from '@/features/i18n/support-mode'
 import { LEARNING_OPTIONS_COOKIE } from '@/features/learning-options/options'
 
@@ -10,6 +12,10 @@ export const siteCookies = [
   { days: 365, key: 'language', name: 'NEXT_LOCALE' },
   { days: 365, key: 'support', name: SUPPORT_MODE_COOKIE },
   { days: 365, key: 'options', name: LEARNING_OPTIONS_COOKIE },
+  { days: 365, key: 'theme', name: themeCookie },
+  { days: 365, key: 'mode', name: modeCookie },
+  { days: 365, key: 'textSize', name: textSizeCookie },
+  { days: 365, key: 'design', name: viewOldCookie },
   { days: 365, key: 'adminTheme', name: 'payload-theme' },
   { days: 365, key: 'adminLanguage', name: 'payload-lng' },
 ] as const

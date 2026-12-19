@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vashabid">
-  <!-- App icon, "Quiet study": an ink-blue tile, a paper-white serif V, and the warm highlighter stroke used for looked-up words. -->
-  <rect width="512" height="512" rx="112" fill="#284A8A"/>
-  <rect x="136" y="352" width="240" height="40" rx="8" fill="#F2D27A"/>
-  <path d="M120 128h92v18l-30 6 78 190 78-190-30-6v-18h84v18l-26 7-108 254h-24L134 153l-14-7z" fill="#FFFEFB"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#284A8A"/><rect x="136" y="352" width="240" height="40" rx="8" fill="#F2D27A"/><path d="M120 128h92v18l-30 6 78 190 78-190-30-6v-18h84v18l-26 7-108 254h-24L134 153l-14-7z" fill="#FFFEFB"/></svg>
