@@ -345,25 +345,19 @@ test.describe('with the frame area on', () => {
     await page.getByLabel('New password', { exact: true }).focus()
     await page.keyboard.type(NEW_PASSWORD)
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('new-password-done')).toBeVisible()
-    await page.keyboard.press('Tab')
-    // Reaches the sign-in button of the card.
-    await page.getByTestId('new-password-done').focus()
-    await page.keyboard.press('Enter')
-    await expect(page).toHaveURL(/\/en\/login/)
-    await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD)
-    await page.getByTestId('login-submit').click()
-    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    // The link signs in with the new password and leads home.
+    await expect(page).toHaveURL(/\/en\/?$/)
+    expect((await (await page.request.get(at('/api/users/me'))).json()).user.email).toBe(email)
   })
 
   test('an invitation with the keyboard alone', async ({ page }) => {
     await page.goto(await openInvitation())
     await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Vashabid' })).toBeVisible()
+    await expect(page.getByTestId('link-for')).toContainText('•••@')
     await page.getByLabel('Password', { exact: true }).focus()
     await page.keyboard.type(PASSWORD)
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('invitation-done')).toBeVisible()
+    await expect(page).toHaveURL(/\/en\/onboarding$/)
   })
 
   test('the managers get the right attributes on every flow', async ({ page }) => {

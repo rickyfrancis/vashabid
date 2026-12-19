@@ -23,6 +23,7 @@ so an admin cannot preview them while the area is off.
 - The card takes its surface from the theme's `--auth-*` tokens and stands in its own `ds-root`, so fonts and the
   Bangla line height hold whichever frame is around it. Inside the new frame, that frame's logo and footer are hidden on
   these pages: the flow has its own.
+- As on today's pages since #170, the invitation and reset forms show the masked address of the account and sign it in.
 - The dead-link texts and done pages are shared with today's pages (`account-links/link-texts.ts`).
 - Two fixes to the foundation: the password button has one name and says its state with `aria-pressed`; the segmented
   control passes `aria-describedby` and `aria-invalid` to its group.

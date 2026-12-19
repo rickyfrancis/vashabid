@@ -93,6 +93,11 @@ describe('NewPasswordFlowForm', () => {
     expect(screen.getByRole('button', { name: 'Show password' })).toBeTruthy()
   })
 
+  test('says which account the link signs into, masked', () => {
+    show(<NewPasswordFlowForm address="s•••@example.com" kind="invitation" token="t" />)
+    expect(screen.getByTestId('link-for').textContent).toBe('This link is for s•••@example.com.')
+  })
+
   test('says before the button whose session ends', () => {
     show(<NewPasswordFlowForm kind="reset-password" signedInAs="Amina" token="t" />)
     expect(screen.getByTestId('signed-in-here').textContent).toContain('signed in as Amina')

@@ -59,8 +59,14 @@ export async function LinkPage({ done, kind, locale, token }: { done: boolean; k
       </FlowCard>
     )
   }
-  const [works, session] = await Promise.all([new AccountLinkService().linkWorks(kind, token), getSession()])
-  const form = kind === 'confirm-address' ? <ConfirmAddressFlowForm token={token} /> : <NewPasswordFlowForm kind={kind} signedInAs={session?.user.displayName} token={token} />
+  const service = new AccountLinkService()
+  // A link that sets a password signs in, so its page says for which account; a dead link names none.
+  const [works, session, address] = await Promise.all([
+    service.linkWorks(kind, token),
+    getSession(),
+    kind === 'confirm-address' ? null : service.addressOf(kind, token),
+  ])
+  const form = kind === 'confirm-address' ? <ConfirmAddressFlowForm token={token} /> : <NewPasswordFlowForm address={address ?? undefined} kind={kind} signedInAs={session?.user.displayName} token={token} />
   return (
     <FlowCard description={t(`${key}Description`)} side title={t(`${key}Title`)}>
       {works ? form : <DeadLinkNotice kind={kind} />}

@@ -13,7 +13,9 @@ import { ErrorSummary, FlowSubmit } from './flow-parts'
 const initialState: NewPasswordFormState = { status: 'idle' }
 
 /** Sets the password of an account: a new one with a reset link, the first one with an invitation. */
-export function NewPasswordFlowForm({ kind, signedInAs, token }: {
+export function NewPasswordFlowForm({ address, kind, signedInAs, token }: {
+  /** The masked address of the account the link is for: the link signs into it. */
+  address?: string
   kind: Exclude<LinkKind, 'confirm-address'>
   /** The name of whoever is signed in in this browser; their session ends. */
   signedInAs?: string
@@ -34,6 +36,7 @@ export function NewPasswordFlowForm({ kind, signedInAs, token }: {
     <form action={formAction} className="flow-form" data-testid="new-password-form" noValidate>
       <input name="locale" type="hidden" value={locale} />
       <input name="token" type="hidden" value={token} />
+      {address ? <p className="flow-aside" data-testid="link-for">{t('linkFor', { address })}</p> : null}
       <ErrorSummary answer={state} items={error ? [{ id, message: error }] : []} />
       {state.status === 'failed' ? <div data-testid="new-password-error"><Notice tone="warning">{t('errorFailed')}</Notice></div> : null}
 
