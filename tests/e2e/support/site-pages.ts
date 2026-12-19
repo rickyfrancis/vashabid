@@ -41,3 +41,6 @@ if (withoutExample.length > 0) throw new Error(`Give these pages an example in E
 
 /** Whether only an account with the exam feature has this page: anybody else gets a 404 (#166). */
 export const isExamPage = (page: string) => page === 'exam' || page.startsWith('exam/')
+
+/** Pages a member without the exam feature, or a visitor, cannot open: they answer 404 (#166, #168). */
+export const isHiddenFromMembers = (page: string) => isExamPage(page) || page === 'admin-design'

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { findExamFocus, getSession, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), getSession: vi.fn(), service: { introduce: vi.fn(), login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
+const { findExamFocus, forgetDesign, getSession, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), forgetDesign: vi.fn(), getSession: vi.fn(), service: { introduce: vi.fn(), login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect to ${to}`)
   },
 }))
+vi.mock('@/features/design/forget.server', () => ({ forgetDesignOfThisBrowser: forgetDesign }))
 vi.mock('next/server', () => ({ after: vi.fn() }))
 vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {} }))
 vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
@@ -67,6 +68,8 @@ test.each([
 
   await expect(logout(form({}))).rejects.toThrow(new Error(`redirect to ${arrives}`))
   expect(service.logout).toHaveBeenCalled()
+  // The look of whoever left must not become the next person's on this browser.
+  expect(forgetDesign).toHaveBeenCalled()
 })
 
 describe('after signing in', () => {

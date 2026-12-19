@@ -1,3 +1,4 @@
+import type { StoredDesignPreferences } from '@/features/design/preferences'
 import type { AccountFeature } from '@/features/account-features/features'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import type { Locale } from '@/features/i18n/types'
@@ -32,6 +33,8 @@ export interface SessionUser {
   email: string
   /** What an admin switched on for this account (#130); ask `hasFeature`. */
   features: AccountFeature[]
+  /** What the account stored of theme, mode and text size (#168); absent where a test builds a session by hand. */
+  design?: StoredDesignPreferences
   id: number | string
   role: UserRole
   supportMode: SupportMode
