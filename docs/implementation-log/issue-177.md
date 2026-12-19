@@ -42,3 +42,12 @@ today's pages.
 
 - The begin pages of reading and listening keep today's look.
 - The Sprechen pages of a mock and the letter editor are for slice 8.
+
+## Review round
+
+- On phones and tablets the recording stays under the bar, with icon buttons that keep their names, and holds the room
+  of its tallest turn; the answer bar repeats the "press Play" prompt.
+- Under exam conditions "Hand in" asks once. The save state is quiet until the first answer and speaks only of a failed
+  save and its recovery. The Text / Questions switch returns to where each side was read.
+- A button that removes itself has to hand its focus on; a state said about a German answer belongs in a description
+  with its own language, not in the key's name.
