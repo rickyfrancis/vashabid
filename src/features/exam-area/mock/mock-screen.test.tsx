@@ -169,6 +169,11 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
     test('ending the section reads what follows from the server', async () => {
       show(lesen)
       fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+      // The new design's button is always under the thumb, so it asks once (#177).
+      if (screen.queryByRole('button', { name: 'Keep working' })) {
+        expect(told).not.toContainEqual(expect.objectContaining({ end: true }))
+        fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+      }
       await wait(100)
       expect(told).toContainEqual(expect.objectContaining({ end: true, section: 'lesen' }))
       expect(refresh).toHaveBeenCalled()

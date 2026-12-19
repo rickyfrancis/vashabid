@@ -22,12 +22,12 @@ export const refusalOf = (sending: Sending) => (sending in refusalTexts ? (sendi
  * Handing in with items left empty asks first. The button that was pressed is gone then: the focus goes to the question,
  * and to the button again after a "no". Where the question goes because the last item was answered, the focus stays there.
  */
-export function useEndQuestion({ answered, isTimeUp, total }: { answered: number; isTimeUp: boolean; total: number }) {
+export function useEndQuestion({ always = false, answered, isTimeUp, total }: { always?: boolean; answered: number; isTimeUp: boolean; total: number }) {
   const [isAsking, setIsAsking] = useState(false)
   const missing = total - answered
-  const question = useRef<HTMLParagraphElement>(null)
+  const question = useRef<HTMLParagraphElement & HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const asksAboutMissing = isAsking && missing > 0 && !isTimeUp
+  const asksAboutMissing = isAsking && (always || missing > 0) && !isTimeUp
   const hasPressed = useRef(false)
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function useEndQuestion({ answered, isTimeUp, total }: { answered: number
     if (asksAboutMissing) question.current?.focus()
     else button.current?.focus()
   }, [asksAboutMissing])
-  if (isAsking && missing === 0) setIsAsking(false)
+  if (isAsking && missing === 0 && !always) setIsAsking(false)
 
   function ask(asks: boolean) {
     hasPressed.current = true

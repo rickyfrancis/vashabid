@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { buttonClass } from '@/components/ds'
@@ -37,6 +37,7 @@ export function Question({ answer, disabled, item, onAnswer, targets }: {
   targets?: MatchTargets
 }) {
   const t = useTranslations('Player')
+  const locale = useLocale()
   return (
     <div className="ds-pl-question" lang="de">
       <AnswerKeys
@@ -45,7 +46,14 @@ export function Question({ answer, disabled, item, onAnswer, targets }: {
         footer={
           item.type === 'match' && answer !== null && !disabled ? (
             // A match may be left open again, as a list can.
-            <button className={buttonClass({ size: 'sm', variant: 'quiet' })} lang="" onClick={() => onAnswer(null)} type="button">{t('clearAnswer')}</button>
+            <button className={buttonClass({ size: 'sm', variant: 'quiet' })} lang={locale}
+              onClick={(event) => {
+                // The button goes with the answer: the focus moves to the first key.
+                event.currentTarget.closest('fieldset')?.querySelector('input')?.focus()
+                onAnswer(null)
+              }}
+              type="button"
+            >{t('clearAnswer')}</button>
           ) : null
         }
         legend={`${item.number}. ${item.prompt ?? ''}`}

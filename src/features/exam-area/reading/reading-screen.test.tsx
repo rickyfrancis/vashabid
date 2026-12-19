@@ -140,6 +140,8 @@ function expectEmpty(prompt: RegExp) {
 const answerKeys = () => screen.queryAllByRole('radio').filter((radio) => !radio.closest('.ds-pl-switch'))
 const SAVED = /^(Your answers are saved\.|Saved)$/
 const SAVING = /^Saving…?$/
+/** What is on the screen, not what is only read out. */
+const SEEN = { ignore: '.ds-sr-only, script, style' }
 
 beforeEach(() => {
   vi.useRealTimers()
@@ -278,7 +280,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       await act(() => vi.advanceTimersByTimeAsync(4000))
       expect(save).toHaveBeenLastCalledWith(11, { 0: 'richtig' })
       expect(screen.queryByRole('alert')).toBeNull()
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
     })
 
     test.each([
@@ -306,13 +308,13 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       save.mockImplementation(hangs)
       fireEvent.click(screen.getByRole('radio', { name: 'richtig' }))
       await act(() => vi.advanceTimersByTimeAsync(9000))
-      expect(screen.getByText(SAVING)).toBeVisible()
+      expect(screen.getByText(SAVING, SEEN)).toBeVisible()
       await act(() => vi.advanceTimersByTimeAsync(1500))
       expect(screen.getByText(/Not saved yet/)).toBeVisible()
       keeping()
       await act(() => vi.advanceTimersByTimeAsync(3000))
       expect(save).toHaveBeenLastCalledWith(11, { 0: 'richtig' })
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
     })
 
     test('back online, a request that hangs is given up at once', async () => {
@@ -324,7 +326,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       fireEvent(window, new Event('online'))
       await waitFor(() => expect(save).toHaveBeenCalledTimes(3))
       expect(save).toHaveBeenLastCalledWith(11, { 0: 'richtig' })
-      expect(await screen.findByText(SAVED)).toBeVisible()
+      expect(await screen.findByText(SAVED, SEEN)).toBeVisible()
     })
 
     test('checking does not wait for an answer that hangs, and takes it along', async () => {
@@ -378,7 +380,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       await pass(100)
       expect(kept.answers).toEqual({ 0: null })
       expectEmpty(/Herr Sander/)
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
     })
 
     test('when a save hangs and then checking fails, the answer is still sent, without another tap', async () => {
@@ -394,11 +396,11 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       await pass(100)
       expect(screen.getByText('That did not work. Please try again.')).toBeVisible()
       expect(screen.getByText(/Not saved yet/)).toBeVisible()
-      expect(screen.queryByText(SAVING)).toBeNull()
+      expect(screen.queryByText(SAVING, SEEN)).toBeNull()
       keeping()
       await pass(3000)
       expect(kept.answers).toEqual({ 0: 'richtig', 1: 'b' })
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
       expect(finish).toHaveBeenCalledTimes(1)
     })
 
@@ -435,7 +437,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       await pass(3000)
       expect(kept.answers).toEqual({ 0: 'falsch' })
       expect(screen.getByRole('radio', { name: 'falsch' })).toBeChecked()
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
       const requests = save.mock.calls.length
       await pass(20_000)
       expect(save).toHaveBeenCalledTimes(requests)
@@ -467,7 +469,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       expect(save.mock.calls.length).toBeLessThanOrEqual(5)
       keeping()
       await pass(3000)
-      expect(screen.getByText(SAVED)).toBeVisible()
+      expect(screen.getByText(SAVED, SEEN)).toBeVisible()
     })
 
     test('a word of the text shows its meaning', async () => {

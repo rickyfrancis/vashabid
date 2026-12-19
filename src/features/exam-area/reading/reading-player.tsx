@@ -62,8 +62,8 @@ function Source({ attempt, gap, instructions }: { attempt: ReadingAttemptView; g
           <span className="ds-sr-only"> {t('wordsHintKeyboard')}</span>
         </p>
       ) : null}
-      {/* A keyboard scrolls what has the focus. */}
-      <section aria-label={name} className="ds-pl-text ds-t-reading" tabIndex={0}>
+      {/* The pane around it takes the keyboard where it scrolls. */}
+      <section aria-label={name} className="ds-pl-text ds-t-reading">
         <ReadingTexts gap={gap} lettered={attempt.part === 'lesen-2'} onWord={hasWords ? (slug, element) => setTapped({ element, slug }) : undefined} texts={attempt.texts} />
       </section>
       {tapped ? (

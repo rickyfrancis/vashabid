@@ -1,0 +1,152 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { expect, test, vi } from 'vitest'
+
+import { fireEvent, render, screen } from '@/test/render'
+import enMessages from '../../../../messages/en.json'
+import { AnswerBar, AttemptSaveState } from './answer-bar'
+import { Question } from './question'
+
+const wrap = (ui: React.ReactNode) => (
+  <NextIntlClientProvider locale="en" messages={enMessages}>
+    {ui}
+  </NextIntlClientProvider>
+)
+const show = (ui: React.ReactNode) => {
+  const view = render(wrap(ui))
+  return { ...view, rerender: (next: React.ReactNode) => view.rerender(wrap(next)) }
+}
+
+test('Question: "Clear answer" clears the match answer, reports null and focuses the first radio', () => {
+  const onAnswer = vi.fn()
+  const item = { type: 'match', number: 3, prompt: 'Wer?', options: [] }
+  const targets = { labels: ['A', 'B'] }
+
+  show(
+    <Question
+      answer="a"
+      disabled={false}
+      item={item as never}
+      onAnswer={onAnswer}
+      targets={targets}
+    />
+  )
+
+  const clear = screen.getByRole('button', { name: 'Clear answer' })
+  expect(clear).toHaveAttribute('lang', 'en')
+
+  fireEvent.click(clear)
+
+  expect(onAnswer).toHaveBeenCalledWith(null)
+
+  expect(screen.getAllByRole('radio')[0]).toHaveFocus()
+})
+
+test('AnswerBar (exam): "Hand in" asks for confirmation before ending', () => {
+  const onEnd = vi.fn()
+  const total = 2
+
+  show(
+    <AnswerBar
+      answered={total}
+      ending="none"
+      isTimeUp={false}
+      mayBeLate={null}
+      mode="exam"
+      onEnd={onEnd}
+      sending="saved"
+      total={total}
+    />
+  )
+
+  const question = "Hand in this part? Answers can't be changed afterwards."
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+
+  expect(onEnd).not.toHaveBeenCalled()
+  expect(screen.getByText(question)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hand in' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Keep working' })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Keep working' }))
+
+  expect(onEnd).not.toHaveBeenCalled()
+  expect(screen.queryByText(question)).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+
+  expect(onEnd).toHaveBeenCalledTimes(1)
+})
+
+test('AnswerBar (practice): "Check answers" ends immediately', () => {
+  const onEnd = vi.fn()
+  const total = 2
+
+  show(
+    <AnswerBar
+      answered={total}
+      ending="none"
+      isTimeUp={false}
+      mayBeLate={null}
+      mode="practice"
+      onEnd={onEnd}
+      sending="saved"
+      total={total}
+    />
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
+
+  expect(onEnd).toHaveBeenCalledTimes(1)
+  expect(
+    screen.queryByText("Hand in this part? Answers can't be changed afterwards.")
+  ).not.toBeInTheDocument()
+})
+
+test('AnswerBar: when time is up nothing is asked and no button is left', () => {
+  show(<AnswerBar answered={2} ending="none" isTimeUp mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />)
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+test('AnswerBar: the "Not saved yet" hint is announced via role=status', () => {
+  show(
+    <AnswerBar
+      answered={1}
+      ending="none"
+      isTimeUp={false}
+      mayBeLate={null}
+      mode="exam"
+      onEnd={vi.fn()}
+      sending="failed"
+      total={2}
+    />
+  )
+
+  const hint = screen.getByText(/^Not saved yet/)
+  const status = hint.getAttribute('role') === 'status' ? hint : hint.closest('[role="status"]')
+
+  expect(status).not.toBeNull()
+  expect(status).toHaveTextContent('Not saved yet')
+})
+
+test('AttemptSaveState: announces saving state changes through role=status', () => {
+  const { rerender } = show(<AttemptSaveState isTimeUp={false} sending="saved" />)
+
+  expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+
+  rerender(<AttemptSaveState isTimeUp={false} sending="saving" />)
+  expect(screen.getByText('Saving')).toBeInTheDocument()
+
+  rerender(<AttemptSaveState isTimeUp={false} sending="saved" />)
+  expect(screen.getByText('Saved')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+  rerender(<AttemptSaveState isTimeUp={false} sending="failed" />)
+  expect(screen.getByRole('status')).toHaveTextContent('Not sent yet')
+
+  rerender(<AttemptSaveState isTimeUp={false} sending="saving" />)
+  expect(screen.getByRole('status')).toHaveTextContent('Not sent yet')
+
+  rerender(<AttemptSaveState isTimeUp={false} sending="saved" />)
+  expect(screen.getByRole('status')).toHaveTextContent('Saved')
+})

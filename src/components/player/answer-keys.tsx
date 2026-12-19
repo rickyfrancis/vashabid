@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useId, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
@@ -35,6 +35,7 @@ export function AnswerKeys({ children, disabled, footer, lang, legend, onChange,
 }) {
   const t = useTranslations('Player.key')
   const name = useId()
+  const locale = useLocale()
   const stateName = { correct: t('right'), 'given-correct': t('givenRight'), wrong: t('givenWrong') }
   return (
     <fieldset className="ds-pl-keys" disabled={disabled} lang={lang}>
@@ -46,7 +47,8 @@ export function AnswerKeys({ children, disabled, footer, lang, legend, onChange,
           return (
             <label className="ds-pl-option" data-state={option.state} key={option.value}>
               <input
-                aria-label={option.state ? `${label} (${stateName[option.state]})` : label || undefined}
+                aria-describedby={option.state ? `${name}-${option.value}` : undefined}
+                aria-label={label || undefined}
                 checked={value === option.value}
                 name={name}
                 onChange={() => onChange?.(option.value)}
@@ -56,7 +58,13 @@ export function AnswerKeys({ children, disabled, footer, lang, legend, onChange,
               />
               {option.keyLabel ? <span aria-hidden="true" className="ds-pl-key">{option.keyLabel}</span> : null}
               {option.text === undefined ? null : <span aria-hidden="true" className="ds-pl-option-text">{option.text}</span>}
-              {option.state ? <span aria-hidden="true" className="ds-pl-mark">{option.state === 'wrong' ? '✕' : '✓'}</span> : null}
+              {option.state ? (
+                <>
+                  <span aria-hidden="true" className="ds-pl-mark">{option.state === 'wrong' ? '✕' : '✓'}</span>
+                  {/* Read with the key, in the page's language: the answer beside it is German. */}
+                  <span hidden id={`${name}-${option.value}`} lang={locale}>{stateName[option.state]}</span>
+                </>
+              ) : null}
             </label>
           )
         })}
