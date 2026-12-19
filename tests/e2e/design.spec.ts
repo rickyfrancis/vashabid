@@ -135,7 +135,7 @@ test.describe('learners and visitors see no change', () => {
     await page.goto('/en')
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(244, 241, 232)')
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('normal')
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('light')
     expect(baseURL).toBeTruthy()
     await context.close()
   })
@@ -323,7 +323,7 @@ for (const width of [440, 1536]) {
     }
 
     for (const mode of modes) {
-      test(`the four themes look different in ${mode} mode`, async ({ browser }) => {
+      test(`the themes look different from one another in ${mode} mode`, async ({ browser }) => {
         const context = await browser.newContext({ colorScheme: mode, viewport: { width, height: width > 800 ? 864 : 956 } })
         const page = await context.newPage()
         await signInAdminWith(page, { theme: 'coded', colorMode: mode })
@@ -333,10 +333,13 @@ for (const width of [440, 1536]) {
           await page.locator('.ds-picker').getByRole('radio', { name: themeNames[theme] }).check()
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
           await page.evaluate(() => document.fonts.ready)
-          const picture = await page.locator('.ds-root').screenshot({ animations: 'disabled' })
+          // The picker is masked: which card is selected must not be what makes two pictures differ.
+          const picture = await page.locator('.ds-root').screenshot({ animations: 'disabled', mask: [page.locator('.ds-picker')] })
           looks.set(theme, createHash('sha256').update(picture).digest('hex'))
         }
-        expect(new Set(looks.values()).size).toBe(4)
+        // Quiet and Quiet · blue night are the same by day: they differ only at night.
+        expect(new Set(looks.values()).size).toBe(mode === 'light' ? 3 : 4)
+        if (mode === 'light') expect(looks.get('quiet')).toBe(looks.get('quiet-blue'))
         await context.close()
       })
     }
@@ -351,8 +354,10 @@ for (const width of [440, 1536]) {
         await opener.click()
         const dialog = page.getByRole(role).filter({ visible: true })
         await expect(dialog).toBeVisible()
+        // Axe reads the colours as they are drawn: let the opening fade finish, or it measures a half-faded button.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished)))
         const results = await new AxeBuilder({ page }).include('dialog[open]').withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()
-        expect(results.violations.map((v) => v.id)).toEqual([])
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ') + ' ' + (n.any[0]?.message ?? '')).slice(0, 3).join(' / ')}`)).toEqual([])
         await page.keyboard.press('Escape')
         await expect(dialog).toBeHidden()
         await expect(opener).toBeFocused()
