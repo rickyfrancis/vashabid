@@ -100,10 +100,12 @@ for (const locale of ['en', 'bn'] as const) {
     await page.goto(linkIn(reset))
     await page.locator('input[name="password"]').fill(NEW_PASSWORD)
     await page.getByTestId('new-password-submit').click()
-    await expect(page.getByTestId('new-password-done')).toBeVisible()
-    await expect(page).not.toHaveURL(/token/)
+    // Setting the password signs in, and leads to the account's home instead of to the sign-in form (#170).
+    await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    await expect(page).not.toHaveURL(/token|reset-password/)
     expect((await mail.to(email, 3))[2].subject).toBe(texts[locale].changed)
 
+    await page.context().clearCookies()
     await signIn(page, locale, email, PASSWORD)
     await expect(page.getByTestId('login-error')).toBeVisible()
     await signIn(page, locale, email, NEW_PASSWORD)
@@ -111,7 +113,7 @@ for (const locale of ['en', 'bn'] as const) {
   })
 }
 
-test('setting a new password signs out every browser, the one it happens in too', async ({ browser, page }) => {
+test('setting a new password signs out every other browser, and signs in the one it happens in (#170)', async ({ browser, page }) => {
   const email = await confirmedLearner(browser, 'signed-out')
   const other = await (await browser.newContext()).newPage()
   for (const device of [page, other]) {
@@ -124,8 +126,7 @@ test('setting a new password signs out every browser, the one it happens in too'
   await page.locator('input[name="password"]').fill(NEW_PASSWORD)
   await page.getByTestId('new-password-submit').click()
 
-  await expect(page.getByTestId('new-password-done')).toBeVisible()
-  await expect(page.getByTestId('account-signed-out')).toBeVisible()
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
   await other.goto(at('/en'))
   await expect(other.getByTestId('account-signed-out')).toBeVisible()
   await other.context().close()
@@ -181,7 +182,7 @@ test('a link used in another tab meanwhile says so after the button', async ({ b
     await tab.getByTestId('new-password-submit').click()
   }
 
-  await expect(page.getByTestId('new-password-done')).toBeVisible()
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
   await expect(other.getByTestId('dead-link')).toBeVisible()
 })
 
@@ -196,7 +197,7 @@ test('a short password is refused, and the link still works', async ({ browser, 
   await page.locator('input[name="password"]').fill(NEW_PASSWORD)
   await page.getByTestId('new-password-submit').click()
 
-  await expect(page.getByTestId('new-password-done')).toBeVisible()
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
 })
 
 test('the reminder sends the link again', async ({ page }) => {
@@ -319,7 +320,7 @@ test('the log names no address, link or token', async ({ browser, page }) => {
   mail.setMood('refuses')
   await page.locator('input[name="password"]').fill(NEW_PASSWORD)
   await page.getByTestId('new-password-submit').click()
-  await expect(page.getByTestId('new-password-done')).toBeVisible()
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
 
   await expect.poll(() => app.output()).toContain('An email could not be sent')
   expect(app.output()).not.toMatch(/@example\.com|token=/)

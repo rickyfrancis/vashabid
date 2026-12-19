@@ -473,13 +473,13 @@ test.describe('an invitation', () => {
       await expect(person.locator('input[name="password"]')).toHaveValue('')
       await person.locator('input[name="password"]').fill(PASSWORD)
       await person.getByTestId('new-password-submit').click()
-      await expect(person.getByTestId('invitation-done')).toBeVisible()
-      await expect(person).not.toHaveURL(/token/)
+      // Signed in by the link, and on the way to their first page (#170).
+      await expect(person).toHaveURL(at(`/${locale}/onboarding`))
+      await expect(person.getByTestId('account-signed-in')).toBeVisible()
       await person.goto(linkIn(second))
       await expect(person.getByTestId('dead-link')).toBeVisible()
 
-      await person.goto(at(`/${locale}/invitation?done=1`))
-      await person.getByTestId('invitation-done').click()
+      await person.context().clearCookies()
       await signIn(person, { email, password: PASSWORD })
       await expect(person).toHaveURL(at(`/${locale}/onboarding`))
       await expect(person.getByTestId('confirm-address-reminder')).toHaveCount(0)
@@ -501,12 +501,10 @@ test.describe('an invitation', () => {
     await expect(page.getByTestId('signed-in-here')).toContainText('signed in as Somebody Else')
     await page.locator('input[name="password"]').fill(PASSWORD)
     await page.getByTestId('new-password-submit').click()
-    await page.getByTestId('invitation-done').click()
 
-    await expect(page.getByTestId('login-form')).toBeVisible()
-    expect((await send(app.port, '/en/words', { headers: cookieOf(other.token) })).status).toBe(307)
-    await signIn(page, { email, password: PASSWORD })
+    // The browser is the new person's now; the other one's session is over (#170).
     await expect(page).toHaveURL(at('/en/onboarding'))
+    expect((await send(app.port, '/en/words', { headers: cookieOf(other.token) })).status).toBe(307)
     await expect(page.getByTestId('account-signed-in')).not.toContainText('Somebody Else')
   })
 
@@ -540,8 +538,6 @@ test('an invited person with the exam feature comes from the link to the exam ar
   await page.goto(linkIn((await mail.to(email))[0]))
   await page.locator('input[name="password"]').fill(PASSWORD)
   await page.getByTestId('new-password-submit').click()
-  await page.getByTestId('invitation-done').click()
-  await signIn(page, { email, password: PASSWORD })
   await expect(page).toHaveURL(at('/en/onboarding'))
   // They were invited for the exam, so that is their goal unless they choose another.
   await expect(page.getByRole('combobox', { name: 'Why are you learning German?' })).toHaveValue('exam')

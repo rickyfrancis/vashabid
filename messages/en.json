@@ -1357,7 +1357,7 @@
     "inviteDoneDescription": "Sign in with your email address and the password you have just chosen.",
     "inviteDead": "It was used already, is older than 7 days, or a newer invitation has replaced it. Nothing was changed.",
     "inviteDeadHelp": "If you have chosen a password already, sign in with it, or set a new one if you forgot it. If you never chose one, ask the person who invited you for a new invitation.",
-    "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here, and the sign-in form comes next."
+    "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here and signs you in with the new password instead."
   },
   "Shadowing": {
     "fullStop": ".",

@@ -27,6 +27,16 @@ test.each([
   expect(note.compareDocumentPosition(screen.getByRole('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
+test.each([
+  ['en', /signs Amina out here and signs you in with the new password instead\.$/],
+  ['bn', /নতুন পাসওয়ার্ড দিয়ে আপনি সাইন ইন হবেন/],
+] as const)('says that the new password signs in, not that a sign-in form comes next (%s, #170)', (locale, text) => {
+  show({ kind: 'invitation', signedInAs: 'Amina' }, locale)
+
+  expect(screen.getByTestId('signed-in-here').textContent).toMatch(text)
+  expect(screen.getByTestId('signed-in-here').textContent).not.toMatch(/sign-in form comes next|তারপর সাইন ইন করতে হবে/)
+})
+
 test('says nothing of it when nobody is signed in', () => {
   show({})
 
