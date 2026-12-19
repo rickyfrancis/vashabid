@@ -48,7 +48,7 @@ export function SideNav({ more, tabs }: { more: NavItem[]; tabs: NavItem[] }) {
           ))}
         </ul>
       </nav>
-      <div className="ds-sidenav-account">
+      <div className="ds-sidenav-account" data-testid="account-signed-in">
         <AccountButton wide />
       </div>
     </aside>

@@ -31,7 +31,7 @@ export function SignedOutHeader({ sections }: { sections: NavItem[] }) {
           ))}
         </ul>
       </nav>
-      <div className="ds-public-actions">
+      <div className="ds-public-actions" data-testid="account-signed-out">
         <Link className={buttonClass({ variant: 'secondary' })} href="/login">
           {t('account.signIn')}
         </Link>

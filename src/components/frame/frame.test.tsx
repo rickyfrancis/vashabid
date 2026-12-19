@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,6 +33,7 @@ vi.mock('@/features/design/theme-picker', async () => {
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
 import { AppFrame } from './app-frame'
+import { FrameSwitch } from './frame-switch'
 import { FrameShell } from './frame-shell'
 import { SignedOutFrame } from './signed-out-frame'
 
@@ -75,6 +76,14 @@ describe('FrameShell', () => {
     }
   })
 
+  it('says who is in, or that nobody is, where the old header said it', () => {
+    show(plain)
+    expect(screen.getByTestId('account-signed-in')).toHaveTextContent('Test Learner')
+    cleanup()
+    show(null)
+    expect(screen.getByTestId('account-signed-out')).toHaveTextContent('Sign in')
+  })
+
   it('marks the current tab of an exam account', () => {
     show(exam, '/exam/practise/reading/1')
     const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
@@ -105,6 +114,7 @@ describe('FrameShell', () => {
   it('shows the name beside the avatar in the sidebar, and names that button with all it shows', () => {
     show(plain)
     const button = screen.getByRole('button', { name: 'TL Test Learner Account and settings' })
+    expect(button.textContent).toMatch(/^TL Test Learner/)
     // The words are apart as the eye reads them: axe compares them with the name.
     expect(button).toHaveTextContent('Test Learner Account and settings')
   })
@@ -154,6 +164,17 @@ describe('FrameShell', () => {
     for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/shadowing', '/search', '/translate', '/review', '/progress', '/settings']) {
       expect(hrefs).toContain(href)
     }
+  })
+})
+
+describe('FrameSwitch', () => {
+  it('shows the frame on the site’s pages, and the design gallery as it stood', () => {
+    const at = (path: string) => {
+      pathname.current = path
+      return render(<FrameSwitch framed={<p>framed</p>} plain={<p>plain</p>} />)
+    }
+    expect(at('/grammar').container).toHaveTextContent(/^framed$/)
+    expect(at('/admin-design').container).toHaveTextContent(/^plain$/)
   })
 })
 

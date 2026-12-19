@@ -119,6 +119,8 @@ export function AccountButton({ wide = false }: { wide?: boolean }) {
   return (
     <button aria-haspopup="dialog" aria-label={name ? [initialsOf(name), wide ? name : null, t('openAccount')].filter(Boolean).join(' ') : t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
       {name === null ? <UserRound aria-hidden="true" className="ds-icon" /> : <Avatar name={name} />}
+      {/* Words apart, as axe reads the text: a flex box leaves these spaces out of the layout. */}
+      {wide && name ? ' ' : null}
       {wide && name ? (
         <span className="ds-account-text">
           {name}{' '}

@@ -23,7 +23,7 @@ import { cspNonce } from '@/features/design/nonce.server'
 import { themeBarColour, themeFlags } from '@/features/design/preferences'
 import { getDesignState } from '@/features/design/preferences.server'
 import { anyNewDesign, newDesign } from '@/features/design/rollout.server'
-import { FrameShell } from '@/components/frame'
+import { FrameShell, FrameSwitch } from '@/components/frame'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -186,14 +186,21 @@ export default async function LocaleLayout({
                     session && !session.user.addressConfirmed && parseEmailSettings() ? (
                       <ConfirmAddressReminder email={session.user.email} />
                     ) : null
-                  return showsFrame ? (
-                    <FrameShell design={design} notice={notice} user={session?.user ?? null}>
-                      {children}
-                    </FrameShell>
-                  ) : (
+                  const old = (
                     <AppShell notice={notice} session={session}>
                       {children}
                     </AppShell>
+                  )
+                  if (!showsFrame) return old
+                  return (
+                    <FrameSwitch
+                      framed={
+                        <FrameShell design={design} notice={notice} user={session?.user ?? null}>
+                          {children}
+                        </FrameShell>
+                      }
+                      plain={old}
+                    />
                   )
                 })()}
               </SessionEndBoundary>
