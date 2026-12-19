@@ -150,4 +150,13 @@ describe('Today in the new design (#174)', () => {
     expect(card).toHaveTextContent('3 of 5 answered')
     expect(within(card).getByRole('progressbar', { name: '3 of 5 answered' })).toBeTruthy()
   })
+
+  test('keeps the keyboard’s place when a ticked entry moves under "Done today"', async () => {
+    actions.tickPlanEntry.mockReturnValue(new Promise(() => {}))
+    show()
+    const tick = screen.getByRole('checkbox', { name: 'Done: Write a letter' })
+    tick.focus()
+    fireEvent.click(tick)
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Done today' })).getByRole('checkbox', { name: 'Done: Write a letter' })).toHaveFocus())
+  })
 })

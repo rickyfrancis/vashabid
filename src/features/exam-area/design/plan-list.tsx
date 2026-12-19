@@ -1,7 +1,7 @@
 'use client'
 
 import { useFormatter, useTranslations } from 'next-intl'
-import { useOptimistic, useState, useTransition } from 'react'
+import { useLayoutEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 
 import { Switch } from '@/components/ds'
 import { examParts } from '@/features/exam/parts'
@@ -42,6 +42,12 @@ export function PlanList({ today }: { today: TodayView }) {
       }
     })
 
+  // A tick moves its row to the other list, which makes a new checkbox: the keyboard stays on it, unless it went elsewhere.
+  const moved = useRef<null | PlanKind>(null)
+  useLayoutEffect(() => {
+    if (moved.current && document.activeElement === document.body) document.getElementById(`ed-tick-${moved.current}`)?.focus({ preventScroll: true })
+  }, [entries])
+
   const left = entries.filter(({ ticked }) => !ticked)
   const done = entries.filter(({ ticked }) => ticked)
   const minutesLeft = Math.max(0, today.minutes - done.reduce((sum, { minutes }) => sum + minutes, 0))
@@ -51,7 +57,15 @@ export function PlanList({ today }: { today: TodayView }) {
       <li className={cn('ds-list-item ed-plan-row', areaClass(areaOfKind(kind)), ticked && 'ed-plan-done')} key={kind}>
         <label className="ed-plan-tick">
           <span className="ds-sr-only">{t('tick', { entry: name })}</span>
-          <input checked={ticked} onChange={() => change(() => showTick({ kind, ticked: !ticked }), () => tickPlanEntry(today.day, kind, !ticked))} type="checkbox" />
+          <input
+            checked={ticked}
+            id={`ed-tick-${kind}`}
+            onChange={(event) => {
+              moved.current = document.activeElement === event.currentTarget ? kind : null
+              change(() => showTick({ kind, ticked: !ticked }), () => tickPlanEntry(today.day, kind, !ticked))
+            }}
+            type="checkbox"
+          />
         </label>
         <EntryLink className="ed-plan-link" href={href} kind={kind}>
           <span className="ds-row-title">{name}</span>
