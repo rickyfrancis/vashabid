@@ -44,18 +44,23 @@ export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, pr
         )}
         <h1 className="ds-pl-title" lang={titleLang} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{title}</h1>
         {timer}
-        {progress ? (
-          <>
-            <span aria-hidden="true" className="ds-pl-count">{progress.done}/{progress.total}</span>
-            <div aria-label={progress.label} aria-valuemax={progress.total} aria-valuemin={0} aria-valuenow={progress.done} className="ds-pl-progress" role="progressbar">
-              <span style={{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }} />
-            </div>
-          </>
-        ) : null}
+        {progress ? <PlayerProgress {...progress} /> : null}
       </header>
       <div className="ds-pl-main">{children}</div>
       {answerBar ? <div className="ds-pl-answerbar">{answerBar}</div> : null}
       {leaveGuard}
     </div>
+  )
+}
+
+/** How far one is: the count and the line under the bar. */
+export function PlayerProgress({ done, label, total }: { done: number; label: string; total: number }) {
+  return (
+    <>
+      <span aria-hidden="true" className="ds-pl-count">{done}/{total}</span>
+      <div aria-label={label} aria-valuemax={total} aria-valuemin={0} aria-valuenow={done} className="ds-pl-progress" role="progressbar">
+        <span style={{ width: `${total ? (100 * done) / total : 0}%` }} />
+      </div>
+    </>
   )
 }

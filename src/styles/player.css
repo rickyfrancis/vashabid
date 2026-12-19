@@ -202,3 +202,8 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 .ds-pl-ask { display: grid; gap: 8px; font-weight: 600; }
 .ds-pl-ask > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .ds-pl-alert { color: var(--color-danger); font-weight: 600; display: grid; gap: 6px; }
+
+/* ---- today's tasks in the player (#178, task-player) ---- */
+.ds-pl-barslot { display: contents; }
+.ds-pl-answerbar:has(> .ds-pl-slot:empty) { display: none; }
+.ds-pl-slot { display: grid; gap: 8px; }
