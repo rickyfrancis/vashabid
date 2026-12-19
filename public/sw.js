@@ -17,6 +17,15 @@ const MARKER_KEY = '/__marker'
 /** Next.js answers `Vary: Sec-CH-Prefers-Color-Scheme` and the like; the address says all that matters here. */
 const VARY = { ignoreVary: true }
 
+/** Whether the last request to the site got an answer. The browser's own idea of "online" is wrong on a weak or captive network. */
+let reachable = true
+
+async function reach(value) {
+  if (value === reachable) return
+  reachable = value
+  for (const client of await self.clients.matchAll()) client.postMessage({ reachable, type: 'network' })
+}
+
 /** A page that was fetched and waits for the page itself to say whose it is: by address. */
 const waiting = new Map()
 
@@ -38,6 +47,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const data = event.data || {}
   if (data.type === 'skip-waiting') return void self.skipWaiting()
+  if (event.source && data.type === 'account') event.source.postMessage({ reachable, type: 'network' })
   if (data.type === 'account') event.waitUntil(Promise.all([setAccount(String(data.account), data.url), keepFiles(data.files || [])]))
   if (data.type === 'forget') event.waitUntil(forgetPages())
 })
@@ -100,9 +110,11 @@ function isPage(response) {
 async function page(request, url) {
   try {
     const response = await fetch(request)
+    await reach(true)
     if (isPage(response) && !isNeverKept(url)) waiting.set(url.pathname + url.search, response.clone())
     return response
   } catch {
+    await reach(false)
     const account = await marker()
     const kept = account && !isNeverKept(url) ? await (await pagesCache(account)).match(url.pathname + url.search, VARY) : undefined
     return kept || (await caches.match(url.pathname.startsWith('/bn') ? OFFLINE[1] : OFFLINE[0], VARY)) || Response.error()

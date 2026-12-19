@@ -13,9 +13,10 @@ function fakeWorker({ waiting = false } = {}) {
   const active = { postMessage: vi.fn() }
   const waitingWorker = { postMessage: vi.fn() }
   const registration = { active, addEventListener: vi.fn(), installing: null, update: vi.fn(), waiting: waiting ? waitingWorker : null }
-  const container = { addEventListener: vi.fn(), controller: active, ready: Promise.resolve(registration), register: vi.fn(async () => registration) }
+  const handlers: Record<string, (event: unknown) => void> = {}
+  const container = { addEventListener: vi.fn((type: string, handler: (event: unknown) => void) => void (handlers[type] = handler)), controller: active, removeEventListener: vi.fn(), ready: Promise.resolve(registration), register: vi.fn(async () => registration) }
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: container })
-  return { active, container, registration, waitingWorker }
+  return { active, container, handlers, registration, waitingWorker }
 }
 
 function setOnline(value: boolean) {
@@ -61,6 +62,23 @@ describe('the installable app around the pages', () => {
       window.dispatchEvent(new Event('offline'))
     })
     expect(screen.getByText(/You are offline/)).toBeInTheDocument()
+  })
+
+  it('shows the banner when the worker says the site can not be reached, though the browser thinks it is online, and takes it away when the site answers again', async () => {
+    const { handlers } = fakeWorker()
+    const probe = vi.fn(async () => new Response('', { status: 200 }))
+    vi.stubGlobal('fetch', probe)
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    show()
+    await act(async () => handlers.message({ data: { reachable: false, type: 'network' } }))
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument()
+
+    // It looks again by itself.
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)))
+    expect(probe).toHaveBeenCalled()
+    expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('says it in Bangla too', () => {

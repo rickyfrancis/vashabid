@@ -11,6 +11,7 @@ import type { Outbox } from './outbox/outbox'
 import { OutboxContext } from './outbox-context'
 
 const FLUSH_EVERY_MS = 10_000
+const LOOK_AGAIN_MS = 4_000
 
 const noSubscription = () => () => {}
 
@@ -36,7 +37,10 @@ export function useOnline(): boolean {
 export function AppRuntime({ account, children, outbox: given }: { account: string; children: ReactNode; outbox?: Outbox }) {
   const t = useTranslations('InstallableApp')
   const pathname = usePathname()
-  const online = useOnline()
+  const browserOnline = useOnline()
+  // What the worker found: the site did or did not answer, whatever the browser thinks.
+  const [reachable, setReachable] = useState(true)
+  const online = browserOnline && reachable
   // The browser's outbox exists in the browser only: the server renders the page without one.
   const outbox = useSyncExternalStore(noSubscription, () => given ?? browserOutbox(), () => given ?? null)
   const [waiting, setWaiting] = useState<null | ServiceWorker>(null)
@@ -57,6 +61,30 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
     })
     return () => void (cancelled = true)
   }, [])
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const heard = (event: MessageEvent) => {
+      if (event.data?.type === 'network') setReachable(Boolean(event.data.reachable))
+    }
+    const container = navigator.serviceWorker
+    container.addEventListener('message', heard)
+    const back = () => setReachable(true)
+    window.addEventListener('online', back)
+    return () => {
+      container.removeEventListener('message', heard)
+      window.removeEventListener('online', back)
+    }
+  }, [])
+
+  // While the site can't be reached, it is asked for now and then: the banner goes when it answers.
+  useEffect(() => {
+    if (reachable) return
+    const timer = setInterval(() => {
+      void fetch('/manifest.webmanifest', { cache: 'no-store', method: 'HEAD' }).then((response) => response.ok && setReachable(true), () => {})
+    }, LOOK_AGAIN_MS)
+    return () => clearInterval(timer)
+  }, [reachable])
 
   useEffect(() => {
     if (!('serviceWorker' in navigator) || process.env.NODE_ENV === 'development') return

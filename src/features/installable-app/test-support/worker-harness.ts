@@ -56,7 +56,7 @@ export function startWorker(network: (request: Request) => Promise<Response> | R
   const scope = {
     addEventListener: (type: string, listener: Listener) => void (listeners[type] = listener),
     caches,
-    clients: { claim: async () => void (clients.claimed = true), matchAll: async () => [] },
+    clients: { claim: async () => void (clients.claimed = true), matchAll: async () => [{ postMessage: (data: unknown) => clients.messages.push(data) }] },
     fetch: async (input: Request | string) => network(typeof input === 'string' ? new Request(new URL(input, 'http://app.test')) : input),
     location: new URL('http://app.test/sw.js'),
     registration: {},
@@ -95,9 +95,9 @@ export function startWorker(network: (request: Request) => Promise<Response> | R
   }
 
   /** What the page tells the worker. */
-  async function message(data: unknown) {
+  async function message(data: unknown, source = { postMessage: (answer: unknown) => void clients.messages.push(answer) }) {
     const waits: Promise<unknown>[] = []
-    listeners.message?.({ data, waitUntil: (work: Promise<unknown>) => waits.push(work) })
+    listeners.message?.({ data, source, waitUntil: (work: Promise<unknown>) => waits.push(work) })
     await Promise.all(waits)
   }
 

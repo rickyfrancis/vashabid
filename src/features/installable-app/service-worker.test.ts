@@ -145,4 +145,33 @@ describe('the service worker', () => {
     expect(await (await worker.fetchOf('/_next/static/chunks/early.js', { mode: 'no-cors' }))?.text()).toBe('early code')
     expect(worker.online.asked).not.toContain('/api/secret')
   })
+
+  it('tells the pages when the site can not be reached, and when it can again, whatever the browser thinks', async () => {
+    const worker = await ready({ '/en/progress': 'progress' })
+    await worker.fetchOf('/en/progress')
+    expect(worker.clients.messages).toEqual([])
+
+    worker.online.down = true
+    await worker.fetchOf('/en/progress')
+    expect(worker.clients.messages).toEqual([{ reachable: false, type: 'network' }])
+
+    // Said once, not at every request.
+    await worker.fetchOf('/en/progress')
+    expect(worker.clients.messages).toHaveLength(1)
+
+    worker.online.down = false
+    await worker.fetchOf('/en/progress')
+    expect(worker.clients.messages.at(-1)).toEqual({ reachable: true, type: 'network' })
+  })
+
+  it('answers a page that has just opened, and asks what the network is like now', async () => {
+    const worker = await ready({})
+    worker.online.down = true
+    await worker.fetchOf('/en/words')
+    worker.clients.messages.length = 0
+
+    await worker.message({ account: 'a1', type: 'account', url: '/en/' })
+
+    expect(worker.clients.messages).toContainEqual({ reachable: false, type: 'network' })
+  })
 })
