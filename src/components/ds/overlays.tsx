@@ -13,6 +13,17 @@ import {
 } from 'react'
 import { cn } from '@/lib/cn'
 
+let scrollLocks = 0
+
+/** Holds the page still behind a modal (a browser scrolls it under one); returns how to let go again. */
+function lockScroll() {
+  const { style } = document.documentElement
+  if (scrollLocks++ === 0) style.overflow = 'hidden'
+  return () => {
+    if (--scrollLocks === 0) style.overflow = ''
+  }
+}
+
 /**
  * Opens and closes a native <dialog> as the owner's `open` says. `showModal` makes everything else inert, traps focus,
  * closes on Escape and returns focus to what had it before: no focus library is needed.
@@ -26,6 +37,7 @@ function useModal(open: boolean, onClose: () => void, backdropCloses: boolean) {
   const asked = useRef(false)
   const opener = useRef<HTMLElement | null>(null)
   const shown = useRef(false)
+  useEffect(() => (open ? lockScroll() : undefined), [open])
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return

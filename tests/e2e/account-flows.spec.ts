@@ -249,14 +249,8 @@ test.describe('with the frame area on', () => {
   test('inside the new frame there is one logo and one footer', async ({ page }) => {
     await page.goto(at('/en/login'))
     // The frame of #172 puts a logo above its card and a footer below the page; the flow brings its own.
-    await page.evaluate(() => {
-      const flow = document.querySelector('.flow-auth')!
-      const frame = document.body.appendChild(document.createElement('div'))
-      frame.className = 'ds-frame'
-      frame.dataset.shell = 'auth'
-      frame.innerHTML = '<div class="ds-frame-main"><main><div class="ds-signed-out"><span class="ds-signed-out-logo">logo</span><div class="ds-signed-out-card"></div></div></main><footer class="ds-footer">footer</footer></div>'
-      frame.querySelector('.ds-signed-out-card')!.append(flow)
-    })
+    await expect(page.locator('.ds-frame[data-shell="auth"] .ds-signed-out .flow-auth')).toHaveCount(1)
+    await expect(page.locator('.ds-footer')).toHaveCount(1)
     await expect(page.locator('.ds-signed-out-logo')).toBeHidden()
     await expect(page.locator('.ds-footer')).toBeHidden()
   })

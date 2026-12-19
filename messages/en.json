@@ -1933,11 +1933,11 @@
     "bothSpeak": "{a} and {b} talk with each other",
     "readsAloud": "{name} is the examiner and reads aloud:",
     "stages": {
-      "3": "Make a plan together. Go through every point: suggest something, say what you think of the other idea, and agree.",
       "1A": "Introduce yourself. Say something about each word on the sheet, in whole sentences.",
       "1B": "Answer the question. The examiner can also ask a question of their own about what you said.",
       "2A": "Describe the photo. Who and what do you see? What is happening?",
-      "2B": "Talk about your own experience. How is this in your life, and in your home country?"
+      "2B": "Talk about your own experience. How is this in your life, and in your home country?",
+      "3": "Make a plan together. Go through every point: suggest something, say what you think of the other idea, and agree."
     },
     "sheet": "Task sheet",
     "timeLeft": "Time left",
@@ -2714,11 +2714,11 @@
       "sheetIntro": "The partner gives the points, as an examiner would: for each step how well its task was done, then for the whole of Sprechen. Half points are allowed.",
       "upTo": "0 to {max, number} points",
       "criteria": {
-        "3": "Task of part 3 (Aufgabenbewältigung)",
         "1A": "Task of part 1A (Aufgabenbewältigung)",
         "1B": "Task of part 1B (Aufgabenbewältigung)",
         "2A": "Task of part 2A (Aufgabenbewältigung)",
         "2B": "Task of part 2B (Aufgabenbewältigung)",
+        "3": "Task of part 3 (Aufgabenbewältigung)",
         "correctness": "Grammar (Korrektheit)",
         "fluency": "Fluency (Flüssigkeit)",
         "pronunciation": "Pronunciation (Aussprache)",
@@ -2926,14 +2926,14 @@
       "other-topic": "What you said is not about the task. The exam then gives 0 points for everything. Read the questions again.",
       "too-short": "You said too little to grade it. Answer every question in a few whole sentences.",
       "criteria": {
-        "3": "Planning together",
         "1A": "Introducing yourself",
         "1B": "Answering questions about yourself",
         "2A": "Describing the photo",
         "2B": "Telling about your own experience",
         "fluency": "Speaking fluently",
         "correctness": "Grammar",
-        "vocabulary": "Words"
+        "vocabulary": "Words",
+        "3": "Planning together"
       },
       "task": "Aufgabe {stage}",
       "evidence": "From what you said:",
@@ -3345,6 +3345,79 @@
       }
     }
   },
+  "Frame": {
+    "skipToContent": "Skip to content",
+    "mainNav": "Main navigation",
+    "tabsNav": "Tabs",
+    "moreSections": "More of the site",
+    "openAccount": "Account and settings",
+    "accountTitle": "Account",
+    "closeAccount": "Close",
+    "nav": {
+      "home": "Home",
+      "today": "Today",
+      "practise": "Practise",
+      "words": "Words",
+      "lid": "LiD",
+      "progress": "Progress",
+      "review": "Review",
+      "browseWords": "Browse words",
+      "batches": "Batches",
+      "phrases": "Phrases",
+      "grammar": "Grammar",
+      "scenarios": "Scenarios",
+      "shadowing": "Shadowing",
+      "search": "Search",
+      "translate": "Translate",
+      "siteProgress": "Progress"
+    },
+    "account": {
+      "signedInAs": "Signed in as {name}",
+      "signedOut": "You are not signed in.",
+      "settings": "Settings and learning options",
+      "language": "Language",
+      "appearance": "Appearance",
+      "about": "About and sources",
+      "signOut": "Sign out",
+      "signIn": "Sign in",
+      "signUp": "Create an account"
+    },
+    "personal": {
+      "title": "Welcome back, {name}",
+      "subtitle": "Your German, where you left it.",
+      "continueTitle": "Continue where you left off",
+      "continueReview": "{count, plural, one {# card is waiting} other {# cards are waiting}} in your review.",
+      "continueNone": "Nothing is due. Pick a batch of words or a grammar topic to go on.",
+      "continueAction": "Start the review",
+      "continueBrowse": "Browse batches",
+      "todayTitle": "Today's review",
+      "due": "Due",
+      "allDone": "No reviews are due.",
+      "activityTitle": "Recent activity",
+      "streak": "{count, plural, one {# day in a row} other {# days in a row}}",
+      "last7": "Reviews in the last 7 days: {count}",
+      "noActivity": "No reviews yet. Your first review will show here.",
+      "sectionsTitle": "Go to",
+      "continueToday": "Open Today",
+      "todayText": "Your exam preparation goes on in Today.",
+      "continueUnknown": "Go on with your words and grammar."
+    },
+    "start": {
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "browse": "Browse words"
+    }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
+    "signOutTitle": "Sign out of Vashabid?",
+    "signOutText": "You will need your email and password to come back. Your answers are saved.",
+    "signOutStay": "Stay signed in",
+    "signOutWorking": "Signing out…",
+    "passwordMissing": "Enter your password.",
+    "sideLabel": "About Vashabid",
+    "sideLine": "German for English and Bangla speakers, one step at a time."
+  },
   "InstallableApp": {
     "signOut": {
       "warningLetters": "{letters, plural, one {# letter has not been sent yet and will be deleted.} other {# letters have not been sent yet and will be deleted.}}",
@@ -3375,15 +3448,5 @@
       "other": "Your browser can install this site as an app from its menu."
     },
     "needsConnection": "This needs an internet connection."
-  },
-  "AccountFlow": {
-    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
-    "signOutTitle": "Sign out of Vashabid?",
-    "signOutText": "You will need your email and password to come back. Your answers are saved.",
-    "signOutStay": "Stay signed in",
-    "signOutWorking": "Signing out…",
-    "passwordMissing": "Enter your password.",
-    "sideLabel": "About Vashabid",
-    "sideLine": "German for English and Bangla speakers, one step at a time."
   }
 }

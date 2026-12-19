@@ -195,8 +195,10 @@ test.describe('a visitor', () => {
     }
     // An open page runs only what is on it. Next.js passes the rest on to the page it belongs to, which is closed.
     const onOpenPages = ofTheSite.filter(([, { workers }]) => Object.keys(workers).some((page) => OPEN.some((open) => page.includes(`/${open}/page`))))
+    // saveDesignChoice: the frame's account sheet (#172) offers the appearance on every page. It sets the caller's own
+    // look cookies, and writes to an account only for that account's own session.
     expect(onOpenPages.map(([, { exportedName }]) => exportedName).sort()).toEqual([
-      'acceptInvitation', 'confirmAddress', 'endSession', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'stopWeeklyEmail', 'submitOnboarding',
+      'acceptInvitation', 'confirmAddress', 'endSession', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'saveDesignChoice', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'stopWeeklyEmail', 'submitOnboarding',
     ])
     for (const [id, { exportedName }] of ofTheSite.filter((action) => !onOpenPages.includes(action))) {
       for (const path of ['/en/login', '/bn/privacy']) {
