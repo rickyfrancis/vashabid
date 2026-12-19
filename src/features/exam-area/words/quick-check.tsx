@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 
+import { PlayerProgress } from '@/components/player/player-frame'
+import { InAnswerBar, InBar, useInPlayer } from '@/components/player/task-player'
 import { Button, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { useArrival } from '../speaking/use-arrival'
@@ -123,6 +125,11 @@ export function QuickCheck({ from, group: first }: { from: GroupSource; group: Q
         />
       ) : null}
       {step.kind === 'asking' ? (
+        <InBar>
+          <PlayerProgress done={step.answers.length} label={t('question', { count: step.questions.length, number: step.answers.length + 1 })} total={step.questions.length} />
+        </InBar>
+      ) : null}
+      {step.kind === 'asking' ? (
         <Question
           count={step.questions.length}
           key={`${round}-${number}-${step.answers.length}`}
@@ -174,6 +181,7 @@ function Ticking({
 }) {
   const t = useTranslations('ExamArea.words')
   const heading = useArrival<HTMLHeadingElement>(arrived)
+  const inPlayer = useInPlayer()
   if (group.words.length === 0) return <p className="leading-7 text-muted">{t('noneLeft')}</p>
 
   return (
@@ -201,12 +209,15 @@ function Ticking({
           ))}
         </ul>
       </fieldset>
-      <div className="sticky bottom-16 flex items-center justify-between gap-3 rounded-xl bg-surface/95 py-2 sm:static">
-        <p className="text-sm text-muted">{t('ticked', { count: ticked.length })}</p>
-        <Button aria-disabled={pending} onClick={onGoOn} size="lg">
-          {t('goOn')}
-        </Button>
-      </div>
+      <InAnswerBar>
+        {/* Above the bottom tabs on a phone; the player's answer bar holds itself in view. */}
+        <div className={inPlayer ? 'flex items-center justify-between gap-3' : 'sticky bottom-16 flex items-center justify-between gap-3 rounded-xl bg-surface/95 py-2 sm:static'}>
+          <p className="text-sm text-muted">{t('ticked', { count: ticked.length })}</p>
+          <Button aria-disabled={pending} onClick={onGoOn} size="lg">
+            {t('goOn')}
+          </Button>
+        </div>
+      </InAnswerBar>
     </section>
   )
 }
