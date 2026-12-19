@@ -87,6 +87,8 @@ export class SpeakingPracticeService {
         part,
         photo: part === 'sprechen-2' ? await this.tasks.findPhoto(task.id, { inForm: found.mock !== null }) : null,
         points: task.points,
+        // What one could answer is not shown before a mock exam's task is done.
+        steps: found.mock === null ? found.steps.map(({ model, question, stage }) => ({ model, question, stage })) : [],
         title: found.title,
         topic: task.topic,
       },

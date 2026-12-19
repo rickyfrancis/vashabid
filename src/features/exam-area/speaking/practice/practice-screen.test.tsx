@@ -16,12 +16,22 @@ const requests = vi.hoisted(() => ({
   transcribeAgain: vi.fn(),
 }))
 vi.mock('./requests', async (original) => ({ ...(await original<object>()), ...requests }))
+const finishing = vi.hoisted(() => ({ finishSpeakingTask: vi.fn() }))
+vi.mock('../actions', () => finishing)
 const sending = vi.hoisted(() => ({ sendSpokenRecording: vi.fn() }))
 vi.mock('./send', () => sending)
 
 const { SpeakingPractice } = await import('./practice-screen')
 
-const task: PracticeView['task'] = { id: 9, part: 'sprechen-1', photo: null, points: ['Name', 'Wohnort'], title: 'Sich vorstellen', topic: 'person' }
+const task: PracticeView['task'] = {
+  id: 9,
+  part: 'sprechen-1',
+  photo: null,
+  points: ['Name', 'Wohnort'],
+  steps: [{ model: ['Ich heiße Ada und wohne in Köln.'], question: 'Bitte stellen Sie sich vor.', stage: '1A' }],
+  title: 'Sich vorstellen',
+  topic: 'person',
+}
 const recording = (more: Partial<RecordingView> = {}): RecordingView => ({
   confirmed: false,
   failure: null,
@@ -56,6 +66,7 @@ beforeEach(() => {
   recorder = new FakeRecorder()
   for (const request of Object.values(requests)) request.mockReset()
   sending.sendSpokenRecording.mockReset()
+  finishing.finishSpeakingTask.mockReset().mockResolvedValue(true)
   vi.stubGlobal('isSecureContext', true)
   URL.createObjectURL = () => 'blob:1'
   URL.revokeObjectURL = () => {}
@@ -85,12 +96,57 @@ async function speak(seconds: number) {
   act(() => recorder.heard?.onStop(new Blob([new Uint8Array(8)], { type: 'audio/webm' })))
 }
 
-describe('without a speech service', () => {
-  test('says that nothing can be written down, and leads to the task for two', () => {
+describe('without a speech service (#170)', () => {
+  test('says that nothing can be written down, and still leads to the task for two', () => {
     open(view({ answer: null, canTranscribe: false }))
     expect(screen.getByText(/Writing down what you say is not available/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Practise with a partner' })).toHaveAttribute('href', '/en/exam/practise/speaking/9')
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+  })
+
+  test('the learner records, listens back and compares with the model answer; nothing leaves the device, and the task counts as practised', async () => {
+    open(view({ answer: null, canTranscribe: false }))
+    expect(screen.getByText('Bitte stellen Sie sich vor.')).toHaveAttribute('lang', 'de')
+    expect(screen.queryByText('Ich heiße Ada und wohne in Köln.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'I have practised this task' })).toBeNull()
+
+    await speak(5)
+    expect(document.querySelector('audio')).toHaveAttribute('src', 'blob:1')
+    expect(screen.getByText('Ich heiße Ada und wohne in Köln.')).toHaveAttribute('lang', 'de')
+    expect(sending.sendSpokenRecording).not.toHaveBeenCalled()
+
+    click('I have practised this task')
+    await waitFor(() => expect(screen.getByText('Kept as practised today, without a transcript.')).toBeInTheDocument())
+    expect(finishing.finishSpeakingTask).toHaveBeenCalledExactlyOnceWith(9)
+  })
+
+  test('says so when the task could not be kept as practised, and lets the learner try again', async () => {
+    finishing.finishSpeakingTask.mockResolvedValueOnce(false)
+    open(view({ answer: null, canTranscribe: false }))
+    await speak(3)
+    click('I have practised this task')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('could not be kept'))
+    click('I have practised this task')
+    await waitFor(() => expect(screen.getByText('Kept as practised today, without a transcript.')).toBeInTheDocument())
+  })
+
+  test('is in Bangla too, with the German words as they are', async () => {
+    open(view({ answer: null, canTranscribe: false }), { locale: 'bn' })
+    click('রেকর্ড শুরু করুন')
+    act(() => recorder.heard?.onStart())
+    await pass(3000)
+    click('রেকর্ড থামান')
+    act(() => recorder.heard?.onStop(new Blob([new Uint8Array(8)], { type: 'audio/webm' })))
+    expect(screen.getByText('Ich heiße Ada und wohne in Köln.')).toBeInTheDocument()
+    expect(screen.queryByText(/I have practised|Your recording|model answer/i)).toBeNull()
+  })
+
+  test('a transcription that failed leaves the sound to listen to, the model answer and the way to count the task', async () => {
+    open(view({ answer: answer({ steps: [{ ...answer().steps[0], recording: recording({ failure: 'failed', transcription: 'failed' }) }] }) }))
+    expect(document.querySelector('audio')).toHaveAttribute('src', '/en/exam/practise/speaking/recordings/40')
+    expect(screen.getByText('Ich heiße Ada und wohne in Köln.')).toBeInTheDocument()
+    click('I have practised this task')
+    await waitFor(() => expect(finishing.finishSpeakingTask).toHaveBeenCalledWith(9))
   })
 })
 

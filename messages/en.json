@@ -2799,6 +2799,16 @@
     "alone": "Practise alone with recordings",
     "intro": "You get each question as in the exam and answer it aloud, without time to prepare. An answer can be up to 2 minutes long. You can record it again before you go on.",
     "unavailable": "Writing down what you say is not available right now, so nothing can be recorded here. You can still practise this task with a partner.",
+    "local": {
+      "intro": "Writing down what you say is not available right now. You can still record yourself, listen back and compare with the model answer. Your recording stays on this device and is not sent anywhere.",
+      "yourRecording": "Your recording",
+      "model": "A model answer",
+      "compare": "Listen to yourself and compare it with this.",
+      "practised": "I have practised this task",
+      "kept": "Kept as practised today, without a transcript.",
+      "keepFailed": "This could not be kept. Try again.",
+      "failedHint": "The transcript is not available, but you can listen to your recording and compare it with the model answer."
+    },
     "begin": "Start",
     "practiseAgain": "Practise again",
     "sheet": "The words on your sheet",
