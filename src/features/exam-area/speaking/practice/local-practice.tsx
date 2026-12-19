@@ -103,7 +103,6 @@ function LocalStep({ createRecorder, index, onRecorded, step, total }: { createR
       {recording ? (
         <div className="space-y-3">
           <p className="text-sm font-semibold text-foreground">{local('yourRecording')}</p>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption -- the learner's own voice, kept on this device */}
           <audio aria-label={local('yourRecording')} controls src={recording.url} />
           <ModelAnswer lines={step.model} />
         </div>
@@ -119,7 +118,6 @@ export function WithoutTranscript({ model, recording }: { model: string[]; recor
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">{t('failedHint')}</p>
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption -- the learner's own voice */}
       <audio aria-label={t('yourRecording')} controls src={`/${locale}/exam/practise/speaking/recordings/${recording}`} />
       <ModelAnswer lines={model} />
     </div>
