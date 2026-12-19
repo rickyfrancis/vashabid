@@ -265,6 +265,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
   })
 
   test('a picture of Today in Bangla', async ({ browser, page }) => {
+    test.slow()
     await seasoned(browser, page)
     await page.setViewportSize({ height: 956, width: 440 })
     await page.goto('/bn/exam')

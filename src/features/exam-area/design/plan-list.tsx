@@ -3,13 +3,14 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { useLayoutEffect, useOptimistic, useRef, useState, useTransition } from 'react'
 
-import { Switch } from '@/components/ds'
+import { buttonClass, Switch } from '@/components/ds'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { cn } from '@/lib/cn'
 import { SITE_TIME_ZONE } from '../days'
+import { withOrigin } from '../origin'
 import type { DayBasis, PlanKind } from '../plan'
 import { setShortDay, tickPlanEntry } from '../today-actions'
 import type { TodayView } from '../today-service'
@@ -19,7 +20,11 @@ import { areaClass, areaOfKind } from './areas'
  * Today's plan (#174) to tick off, in the new design: what is left on top, what is ticked under "Done today". Each
  * change shows at once and is taken back if it could not be kept; the tick stays a manual override (untick and tick).
  */
-export function PlanList({ today }: { today: TodayView }) {
+export function PlanList({ offerNext, today }: {
+  /** Whether to lead on to the first entry not ticked (#170): not where an unfinished task is offered instead. */
+  offerNext: boolean
+  today: TodayView
+}) {
   const t = useTranslations('ExamArea.today')
   const h = useTranslations('ExamHome.today')
   const [entries, showTick] = useOptimistic(today.entries, (current, change: { kind: PlanKind; ticked: boolean }) =>
@@ -54,6 +59,7 @@ export function PlanList({ today }: { today: TodayView }) {
 
   const left = entries.filter(({ ticked }) => !ticked)
   const done = entries.filter(({ ticked }) => ticked)
+  const next = offerNext ? left[0] : undefined
   const minutesLeft = left.reduce((sum, { minutes }) => sum + minutes, 0)
   const row = ({ href, kind, minutes, ticked }: TodayView['entries'][number]) => {
     const name = entryName(t, kind, today.basis)
@@ -82,6 +88,11 @@ export function PlanList({ today }: { today: TodayView }) {
 
   return (
     <section aria-labelledby="ed-plan-title" className="ed-stack">
+      {next ? (
+        <EntryLink className={buttonClass({ block: true, size: 'lg' })} href={next.href} kind={next.kind}>
+          {t('continue', { entry: entryName(t, next.kind, today.basis) })}
+        </EntryLink>
+      ) : null}
       <div className="ed-section-head">
         <h2 className="ds-t-section" id="ed-plan-title">{h('planTitle')}</h2>
         {entries.length > 0 ? <p className="ds-t-meta">{h('minutesLeft', { minutes: minutesLeft })}</p> : null}
@@ -126,8 +137,10 @@ function Cards({ today: { basis, nextCards } }: { today: TodayView }) {
 
 /** Shadowing is a page to load, not to go to within the site: only then may it ask for the microphone. */
 function EntryLink({ children, className, href, kind }: { children: React.ReactNode; className: string; href: string; kind: PlanKind }) {
-  if (kind === 'shadowing') return <ShadowingLink className={className}>{children}</ShadowingLink>
-  return <Link className={className} href={href}>{children}</Link>
+  if (kind === 'shadowing') return <ShadowingLink className={className} from="exam">{children}</ShadowingLink>
+  // These pages are the site's, and open inside the exam frame from here (#170).
+  const inFrame = kind === 'review' || kind === 'grammar'
+  return <Link className={className} href={inFrame ? withOrigin(href) : href}>{children}</Link>
 }
 
 function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, hoeren, lesen, speaking }: DayBasis): string {

@@ -72,13 +72,13 @@ describe('Today in the new design (#174)', () => {
     expect(screen.getAllByText('days until the exam').length).toBeGreaterThan(0)
     const plan = screen.getByRole('list', { name: 'Today’s plan' })
     expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Grammar: Adjektivendungen', '/grammar/adjective-endings'],
+      ['Grammar: Adjektivendungen', '/grammar/adjective-endings?from=exam'],
       ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
       ['Write a letter', '/exam/practise/writing/4'],
     ])
     expect(within(plan).getByText('40 min')).toBeVisible()
     const done = screen.getByRole('list', { name: 'Done today' })
-    expect(within(done).getByRole('link', { name: /Review your words/ })).toHaveAttribute('href', '/review')
+    expect(within(done).getByRole('link', { name: /Review your words/ })).toHaveAttribute('href', '/review?from=exam')
     expect(within(done).getByText('3 min')).toBeVisible()
     expect(screen.getAllByText('90 min left').length).toBeGreaterThan(0)
   })
@@ -226,5 +226,20 @@ describe('Today in the new design (#174)', () => {
     rerender(view({ ...today, entries: today.entries.map((entry) => ({ ...entry })) }))
     expect(document.body).toHaveFocus()
     await finish()
+  })
+
+  test('without an unfinished task, Continue leads to the first entry not ticked, as on the old page (#170)', () => {
+    const { unmount } = show()
+    const next = screen.getByRole('link', { name: 'Continue: Grammar: Adjektivendungen' })
+    expect(next).toHaveAttribute('href', '/grammar/adjective-endings?from=exam')
+    expect(next.compareDocumentPosition(screen.getByRole('list', { name: 'Today’s plan' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+    show({ today: { ...today, entries: today.entries.map((entry) => ({ ...entry, ticked: true })) } })
+    expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
+  })
+
+  test('the unfinished task takes its place where there is one', () => {
+    show({ continueTo: { answered: 0, area: 'lesen', href: '/x', part: 'lesen-2', total: 5 } })
+    expect(screen.getAllByRole('link', { name: /^Continue/ })).toHaveLength(1)
   })
 })

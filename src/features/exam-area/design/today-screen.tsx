@@ -49,7 +49,7 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
           </div>
           <Card><ReadinessMeters areas={readiness} /></Card>
         </section>
-        <PlanList today={today} />
+        <PlanList offerNext={!continueTo} today={today} />
         {today.mock ? <MockNote /> : null}
         <div className="ed-xl-hidden"><Card><WeekChart week={week} /></Card></div>
         <Link className="ed-quiet-link" href="/exam/day">{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
