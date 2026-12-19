@@ -2025,7 +2025,7 @@
     },
     "spoken": {
       "title": "When you answer speaking tasks aloud",
-      "purpose": "If exam practice is switched on for your account, you can answer speaking tasks alone: you record each answer, and the turns you say to the AI partner, and our own speech recognition writes down what you said, so that you can correct it and get feedback.",
+      "purpose": "If exam practice is switched on for your account, you can answer speaking tasks alone: you record each answer, and the turns you say to the AI partner, and our own speech recognition writes down what you said, so that you can correct it and get feedback. Without speech recognition you can record yourself, listen back and compare with the model answer. That recording stays on your device and is not sent. Saying that you practised the task is kept for the day, without anything of what you said.",
       "service": "The speech recognition is faster-whisper with a freely licensed model for German. It runs on our server, beside the site. It keeps neither the sound nor the text, and the sound goes to no other service.",
       "stored": "We store the sound of each answer, its length, size and file type and when you sent it, the transcript and your corrections, the times of the words, and the grade if you asked for one.",
       "kept": "The sound is deleted as soon as you confirm the transcript or send the turn, and 7 days after you sent it at the latest. If its file can't be removed at once, the app tries again every hour. Only you can listen to it. The transcript stays in your account until you delete it with the account. Only the text you confirmed goes to the AI, never the sound."
@@ -2044,7 +2044,7 @@
     },
     "emails": {
       "title": "Emails",
-      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter, but for the weekly email below.",
+      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. Setting a password with the link of an invitation or of a reset also signs you in on that device. It sends nothing else by itself, such as a newsletter, but for the weekly email below.",
       "weekly": "With exam practice, you can switch on a weekly email in the exam settings. Once a week it says how many minutes you practised, what you did, how ready you are in each area and when the next mock exam is suggested. It never holds your answers, letters or transcripts. It is off until you switch it on, and its link switches it off without signing in.",
       "provider": "An email delivery service gets your address and the text of the email to deliver it. To limit how many emails one address gets, the app keeps the address in its working memory, where it counts for an hour and is dropped like the code from your IP address."
     },
