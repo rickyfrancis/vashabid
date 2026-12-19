@@ -91,7 +91,15 @@ export class SpeakingPracticeService {
         photo: part === 'sprechen-2' ? await this.tasks.findPhoto(task.id, { inForm: found.mock !== null }) : null,
         points: task.points,
         // What one could answer is not shown before a mock exam's task is done.
-        steps: found.mock === null ? found.steps.slice(0, reached).map(({ model, question, stage }) => ({ model, question, stage })) : [],
+        // With a speech service, a model answer comes only for a step that is answered.
+        steps:
+          found.mock === null
+            ? found.steps.slice(0, reached).map(({ model, question, stage }, index) => ({
+                model: this.speech() === null || answer?.steps[index]?.recording ? model : [],
+                question,
+                stage,
+              }))
+            : [],
         title: found.title,
         topic: task.topic,
       },
