@@ -105,7 +105,8 @@ describe('FrameShell', () => {
   it('shows the name beside the avatar in the sidebar, and names that button with all it shows', () => {
     show(plain)
     const button = screen.getByRole('button', { name: 'TL Test Learner Account and settings' })
-    expect(button).toHaveTextContent('Test Learner')
+    // The words are apart as the eye reads them: axe compares them with the name.
+    expect(button).toHaveTextContent('Test Learner Account and settings')
   })
 
   it('offers sign in and sign up to a visitor, and no sign out', () => {

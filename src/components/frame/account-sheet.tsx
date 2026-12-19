@@ -121,7 +121,7 @@ export function AccountButton({ wide = false }: { wide?: boolean }) {
       {name === null ? <UserRound aria-hidden="true" className="ds-icon" /> : <Avatar name={name} />}
       {wide && name ? (
         <span className="ds-account-text">
-          {name}
+          {name}{' '}
           <small>{t('openAccount')}</small>
         </span>
       ) : null}
