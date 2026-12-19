@@ -9,7 +9,8 @@ import { hasBuild, startApp } from './support/app-server'
  * the clock shortened to a fifth: Hören closes by itself, Lesen keeps its answers through a reload, Schreiben is handed
  * in, and only then come the right answers.
  */
-test.use({ viewport: { height: 740, width: 360 } })
+// Without a tap on the page itself, a browser may refuse to play by itself: this one is told it may (#170).
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, viewport: { height: 740, width: 360 } })
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
 
 const password = 'a-long-enough-password'
@@ -116,7 +117,9 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   // Hören: time to read, the recording once, no way to stop it.
   await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeFocused()
   await expect(page.getByRole('timer', { name: 'Time left in Hören' })).toBeVisible()
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
+  // The recording starts by itself when the time to read is over (#170).
+  await expect(page.getByText('Listen. The recording plays once.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0)
   for (const name of ['Pause', 'Back 5 seconds', 'From the start']) await expect(page.getByRole('button', { name })).toHaveCount(0)
   await page.getByRole('group', { name: hoeren.items[0].prompt }).getByRole('radio', { name: new RegExp(`^${hoeren.items[0].answer} `) }).check()
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
@@ -141,7 +144,10 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await expect(page.getByRole('list', { name: 'Parts of the written exam' }).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
 
   const first = page.getByRole('group', { name: lesen.items[0].prompt }).getByRole('radio', { name: lesen.items[0].answer })
+  // The request that carries the answer: the page says "saved" also while its first request is still on its way.
+  const sent = page.waitForResponse((response) => response.url().endsWith('/answers') && Object.keys(response.request().postDataJSON()?.answers ?? {}).length > 0)
   await first.check()
+  await sent
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('group', { name: lesen.items[0].prompt }).getByRole('radio', { name: lesen.items[0].answer })).toBeChecked()
@@ -214,14 +220,14 @@ test('Hören: leaving while the recording plays asks first, and back on the page
   const isPlaying = () => page.evaluate(() => { const audio = document.querySelector('audio'); return audio !== null && !audio.paused })
 
   // Before the recording, a link just goes, and so does the way back here.
-  await page.getByRole('button', { name: 'Play' }).waitFor({ timeout: 15_000 })
+  await expect(page.getByText('Then the recording starts by itself.')).toBeVisible()
   await practise.click()
   await expect(page).toHaveURL(/\/en\/exam\/practise$/)
   await page.goBack()
   await expect(page).toHaveURL(mockPage)
 
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
-  await expect.poll(isPlaying).toBe(true)
+  // The recording starts by itself when the time to read is over (#170).
+  await expect.poll(() => isPlaying().catch(() => false), { timeout: 20_000 }).toBe(true)
 
   // A link of the site asks; Escape stays, and the recording goes on.
   await practise.click()
@@ -276,8 +282,9 @@ async function playingFirstRecording(browser: Browser, beforePlaying?: (page: Pa
   await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
   const mockPage = page.url()
   await beforePlaying?.(page, mockPage)
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
-  await expect.poll(() => page.evaluate(() => !document.querySelector('audio')?.paused)).toBe(true)
+  await expect
+    .poll(() => page.evaluate(() => { const audio = document.querySelector('audio'); return audio !== null && !audio.paused }).catch(() => false), { timeout: 20_000 })
+    .toBe(true)
   return { mockPage, page }
 }
 

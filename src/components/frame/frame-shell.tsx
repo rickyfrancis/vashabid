@@ -21,16 +21,21 @@ type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string 
 export function FrameShell({
   children,
   design,
+  examHome = false,
   notice,
   user,
 }: {
   children: React.ReactNode
   design: DesignPreferences
+  /** The account's goal is the exam: the exam overview is its home (#170), and the logo leads there. */
+  examHome?: boolean
   notice?: React.ReactNode
   user: FrameUser | null
 }) {
   const t = useTranslations('Frame')
   const { more, tabs } = frameNavigation(user)
+  const navigation = useTranslations('Navigation')
+  const logo = { href: examHome ? '/exam' : '/', label: `Vashabid. ${navigation(examHome ? 'examHome' : 'home')}` }
 
   return (
     <FrameBody signedOut={!user}>
@@ -41,12 +46,12 @@ export function FrameShell({
         {user ? (
           <>
             <header className="ds-chrome ds-topbar">
-              <Link aria-label={`Vashabid. ${t('nav.home')}`} href="/">
+              <Link aria-label={logo.label} href={logo.href}>
                 <Logo />
               </Link>
               <AccountButton />
             </header>
-            <SideNav more={more} tabs={tabs} />
+            <SideNav logo={logo} more={more} tabs={tabs} />
           </>
         ) : (
           <SignedOutHeader sections={more} />

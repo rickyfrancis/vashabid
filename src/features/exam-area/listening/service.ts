@@ -6,6 +6,7 @@ import { ExamService } from '@/features/exam/service'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { listeningTime } from '../item-tasks/rules'
+import { tickWhenFinished } from '../auto-tick.server'
 import { itemTaskServiceFor, type ItemTaskService } from '../item-tasks/service'
 import { provingPassages } from '../reading/proving-passages'
 import { textPieces } from '../reading/text-pieces'
@@ -110,5 +111,5 @@ export function listeningServiceFor(
   payload: () => Promise<Payload> = getPayloadClient,
   audio: ExamAudioRepository = new ExamAudioRepository(payload),
 ): ListeningService {
-  return new ListeningService(itemTaskServiceFor(learner, listeningParts, payload, audio), new ExamService(payload), audio)
+  return new ListeningService(itemTaskServiceFor(learner, listeningParts, payload, audio, tickWhenFinished(learner, 'hoeren', 'listening')), new ExamService(payload), audio)
 }

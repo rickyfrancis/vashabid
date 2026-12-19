@@ -31,7 +31,7 @@ import { PageContainer } from './page-container'
 const navLinkStyles =
   'inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-muted px-4 text-sm font-semibold text-foreground transition hover:border-brand-300 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus dark:hover:border-brand-700'
 
-export function Header({ session }: { session: Session | null }) {
+export function Header({ examHome = false, session }: { examHome?: boolean; session: Session | null }) {
   const home = useTranslations('Home')
   const navigation = useTranslations('Navigation')
 
@@ -45,9 +45,9 @@ export function Header({ session }: { session: Session | null }) {
           <div>
             <div className="flex items-center justify-between gap-4">
               <Link
-                aria-label={`Vashabid. ${navigation('home')}`}
+                aria-label={`Vashabid. ${navigation(examHome ? 'examHome' : 'home')}`}
                 className="group inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-4 focus-visible:ring-offset-surface"
-                href="/"
+                href={examHome ? '/exam' : '/'}
               >
                 <span className="grid size-10 place-items-center rounded-xl bg-brand-800 text-white shadow-sm transition group-hover:-rotate-2 dark:bg-brand-300 dark:text-brand-950">
                   <BookMarked aria-hidden="true" size={20} strokeWidth={1.8} />

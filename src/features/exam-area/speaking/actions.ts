@@ -1,6 +1,7 @@
 'use server'
 
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { tickFinished } from '../auto-tick.server'
 import { speakingServiceFor } from './service'
 
 /** What one could say in this step, for two people who asked for it; null when there is no such task. */
@@ -12,5 +13,7 @@ export async function showPossibleAnswers(task: number, stage: string): Promise<
 /** Keeps that the learner did this task today. The browser names the task and sends nothing else. */
 export async function finishSpeakingTask(task: number): Promise<boolean> {
   const { user } = await requireFeature('exam')
-  return speakingServiceFor(user).finish(task, new Date())
+  const kept = await speakingServiceFor(user).finish(task, new Date())
+  if (kept) await tickFinished(user, { href: `/exam/practise/speaking/${task}`, kind: 'speaking' })
+  return kept
 }

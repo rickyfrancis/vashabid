@@ -24,11 +24,11 @@ function NavLink({ item }: { item: NavItem }) {
 }
 
 /** A rail from 600 px (icons with small labels) and a sidebar from 1024 px (the logo, the places, the rest of the site). */
-export function SideNav({ more, tabs }: { more: NavItem[]; tabs: NavItem[] }) {
+export function SideNav({ logo, more, tabs }: { logo: { href: string; label: string }; more: NavItem[]; tabs: NavItem[] }) {
   const t = useTranslations('Frame')
   return (
     <aside className="ds-chrome ds-sidenav">
-      <Link aria-label={`Vashabid. ${t('nav.home')}`} className="ds-sidenav-logo" href="/">
+      <Link aria-label={logo.label} className="ds-sidenav-logo" href={logo.href}>
         <Logo />
       </Link>
       <nav aria-label={t('mainNav')}>

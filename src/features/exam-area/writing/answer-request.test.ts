@@ -9,6 +9,8 @@ const { getSession, service, writingServiceFor } = vi.hoisted(() => {
 })
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ writingServiceFor }))
+const { tickFinished } = vi.hoisted(() => ({ tickFinished: vi.fn(async () => {}) }))
+vi.mock('../auto-tick.server', () => ({ tickFinished }))
 
 const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
 const ask = async (body: unknown, type = 'application/json') => {
@@ -110,4 +112,17 @@ test('an account without AI agrees to nothing', async () => {
 
 test.each([['no JSON'], [{}], [{ what: 'toString' }], [{ what: 'constructor' }]])('refuses what it does not know: %j', async (body) => {
   expect((await ask(body)).status).toBe(400)
+})
+
+test("handing a letter in ticks the plan entry of its task, and nothing else does (#170)", async () => {
+  service.open.mockResolvedValue({ mode: 'practice' })
+  service.handIn.mockResolvedValue({ kind: 'unchanged' })
+  await ask({ sent: { id: 1 }, task: 9, what: 'hand-in' })
+  service.save.mockResolvedValue({ kind: 'saved' })
+  await ask({ sent: { id: 1 }, what: 'save' })
+  expect(tickFinished).not.toHaveBeenCalled()
+
+  service.handIn.mockResolvedValue({ kind: 'handed-in' })
+  await ask({ sent: { id: 1 }, task: 9, what: 'hand-in' })
+  expect(tickFinished).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 7 }), { href: '/exam/practise/writing/9', kind: 'writing' })
 })

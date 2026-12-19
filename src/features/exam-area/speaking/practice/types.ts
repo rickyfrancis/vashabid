@@ -71,7 +71,8 @@ export interface PracticeView {
   answer: AnswerView | null
   /** Whether there is a speech service: without one nothing can be recorded here. */
   canTranscribe: boolean
-  task: { id: number; part: RecordedPart; photo: HookImage | null; points: string[]; title: string; topic: ExamTopic }
+  /** `steps`: with what one could answer, for the practice without a speech service (#170); none in a mock exam. */
+  task: { id: number; part: RecordedPart; photo: HookImage | null; points: string[]; steps: { model: string[]; question: string; stage: SpeakingStage }[]; title: string; topic: ExamTopic }
 }
 
 /** A recording on its way from the browser. `take` is the page's name for it: the same recording sent again keeps it. */
