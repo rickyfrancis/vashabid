@@ -1,10 +1,10 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
 
 /** The installable app (#169) on a narrow phone, against the production build: the manifest, the offline pages, the outbox. */
-// Lets `context.route` see the request for the worker's own script, to make a new version.
-process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
 test.use({ viewport: { height: 740, width: 360 } })
 test.skip(!hasBuild, 'needs the production build')
 
@@ -179,10 +179,17 @@ test('after sign-out nothing of the account is read from the cache, also not by 
   await context.close()
 })
 
-async function newVersion(context: BrowserContext, page: Page) {
-  const original = await (await context.request.get(`${baseURL}/sw.js`)).text()
-  await context.route('**/sw.js', (route) => route.fulfill({ body: `${original}\n// a newer version`, contentType: 'text/javascript', headers: { 'cache-control': 'no-cache' } }))
-  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()))
+/** A new version of the worker: the file the server serves changes (and is put back after the test). */
+async function newVersion(page: Page) {
+  const file = 'public/sw.js'
+  const original = readFileSync(file, 'utf8')
+  writeFileSync(file, `${original}\n// a newer version\n`)
+  try {
+    await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()))
+    await expect(page.getByText('New version ready')).toBeVisible({ timeout: 20_000 })
+  } finally {
+    writeFileSync(file, original)
+  }
 }
 
 test('a new version shows its notice, and activates without losing typed text', async ({ browser }) => {
@@ -194,9 +201,7 @@ test('a new version shows its notice, and activates without losing typed text', 
   await startLetter(page)
   const box = page.getByRole('textbox', { name: 'Your letter' })
   await box.fill(written)
-  await newVersion(context, page)
-
-  await expect(page.getByText('New version ready')).toBeVisible({ timeout: 20_000 })
+  await newVersion(page)
   await page.getByRole('button', { name: 'Update' }).click()
   await expect(page.getByText('New version ready')).toHaveCount(0)
   await expect(box).toHaveValue(written)
