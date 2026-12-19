@@ -204,6 +204,34 @@ describe('the service worker: a switch of account without a signed-out page in b
     expect(held(worker.caches)).toEqual([])
   })
 
+  it('does not file a late page of the earlier account after the next one reported, while nothing was kept yet', async () => {
+    const gates: Record<string, () => void> = {}
+    const state = { down: false }
+    const worker = startWorker(async (request: Request) => {
+      if (state.down) throw new TypeError('Failed to fetch')
+      const { pathname } = new URL(request.url)
+      if (pathname === '/manifest.webmanifest') return new Response('')
+      await new Promise<void>((resolve) => (gates[pathname] = resolve))
+      return pathname === '/en/exam' ? rendered({ account: 'a1', body: 'home of A' }) : rendered({ account: 'b2', body: 'progress of B' })
+    })
+    await worker.lifecycle('install')
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+    // A's page is on its way, slowly; B has signed in and says so before it arrives.
+    const late = worker.fetchOf('/en/exam')
+    await settle()
+    const heard = worker.message({ account: 'b2', files: [], type: 'account', url: '/en/progress' })
+    await settle()
+    gates['/en/exam']()
+    await late
+    await settle()
+    gates['/en/progress']()
+    await heard
+    state.down = true
+
+    expect(await (await worker.fetchOf('/en/exam'))?.text()).not.toContain('home of A')
+    expect((await worker.fetchOf('/start'))?.status).not.toBe(302)
+  })
+
   it('shows the offline page, not a failure, when nothing can be written for want of room', async () => {
     const worker = await ready({ '/en/progress': { body: 'pages of A', until: NOW + DAY } })
     await worker.visit('/en/progress')

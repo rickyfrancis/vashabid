@@ -6,6 +6,7 @@ import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui'
 import { letterBackup } from '@/features/exam-area/writing/letter-backup'
 import { useOutbox } from '@/features/installable-app/outbox-context'
+import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { endSession } from './actions'
 
 interface Waiting {
@@ -44,7 +45,9 @@ export function useSignOutGuard(account: null | number) {
     let next: string
     try {
       next = await endSession(form)
-    } catch {
+    } catch (error) {
+      // The session had ended before: that deletes nothing (only signing out does), and there is no session to end.
+      if (isSessionEnded(error)) return window.location.assign(`/${String(form.get('locale'))}/login`)
       setWaiting({ form, ...rest, hasFailed: true })
       return setIsBusy(false)
     }

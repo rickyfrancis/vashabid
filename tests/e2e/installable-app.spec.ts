@@ -46,6 +46,16 @@ async function signIn(page: Page, email: string) {
   await expect(page).toHaveURL(/\/en\/exam$/)
 }
 
+/**
+ * The sign-out of the page's header. With the new frame (#172) it is in the account sheet; whether that is on is the
+ * database's, which other specs switch, and the site keeps the answer for a minute.
+ */
+async function signOut(page: Page) {
+  await expect(page.getByTestId('logout').or(page.getByRole('button', { name: /Account and settings/ })).first()).toBeVisible()
+  if (!(await page.getByTestId('logout').isVisible())) await page.getByRole('button', { name: /Account and settings/ }).first().click()
+  await page.getByTestId('logout').click()
+}
+
 /** Whether the worker keeps this page for the account that is signed in. */
 const isKept = (page: Page, pathname: string) =>
   page.evaluate(async (wanted) => {
@@ -169,7 +179,7 @@ test('after sign-out nothing of the account is read from the cache, also not by 
   await page.goto('/en/progress')
   await expect.poll(() => isKept(page, '/en/progress')).toBe(true)
 
-  await page.getByTestId('logout').click()
+  await signOut(page)
   await expect(page).toHaveURL(/\/en\/login/)
   await expect.poll(() => hasPages(page)).toBe(0)
   await context.setOffline(true)
@@ -327,14 +337,14 @@ test('signing out with an unsent letter warns, keeps it while the sign-out can n
   const leaving = await context.newPage()
   // A page with today's header, which has the account menu; the exam frame of the writing page has none.
   await leaving.goto('/en/progress')
-  await expect(leaving.getByTestId('logout')).toBeVisible()
+  await expect(leaving.getByRole('heading', { level: 1 })).toBeVisible()
   const unsent = () => leaving.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('vashabid-letter-')).length)
 
   await context.setOffline(true)
   await page.getByRole('textbox', { name: 'Your letter' }).fill(written)
   await expect.poll(unsent).toBe(1)
   await page.close()
-  await leaving.getByTestId('logout').click()
+  await signOut(leaving)
   await expect(leaving.getByText('1 letter has not been sent yet and will be deleted.')).toBeVisible()
   await leaving.getByRole('button', { name: 'Sign out anyway' }).click()
   await expect(leaving.getByText('This needs an internet connection.')).toBeVisible()

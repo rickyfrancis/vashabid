@@ -170,7 +170,7 @@ async function heard(account, address) {
   if (account === 'none') return inTurn(forgetPages)
   // Another account than the kept pages': they go at once, before anything is asked for, which may fail.
   const current = (await owner()).account
-  if (current !== 'none' && current !== account) await inTurn(forgetPages)
+  if (current !== account) await inTurn(forgetPages)
   if (!address) return
   const url = new URL(address, self.location.origin)
   if (url.origin !== self.location.origin || isNeverKept(url)) return

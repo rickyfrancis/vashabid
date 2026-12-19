@@ -93,6 +93,17 @@ describe('signing out with things that wait on the device (#169)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('1 recording has not been sent yet')
   })
 
+  it('leads to the sign-in page, keeping everything, when the session had already ended', async () => {
+    endSession.mockRejectedValueOnce(new Error('session-ended'))
+    const { press, waiting } = await show({ letters: 1, recordings: 1 })
+    await press('Sign out')
+    await press('Sign out anyway')
+
+    expect(assign).toHaveBeenCalledWith('/en/login')
+    expect(screen.queryByText('This needs an internet connection.')).not.toBeInTheDocument()
+    expect(await waiting()).toEqual({ letters: 1, recordings: 1 })
+  })
+
   it('signs out at once when nothing waits, and checks anew the next time', async () => {
     const { outbox, press, submitted } = await show()
     await press('Sign out')
