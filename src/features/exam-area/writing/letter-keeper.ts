@@ -307,7 +307,17 @@ export class LetterKeeper {
   }
 
   private async open(): Promise<void> {
-    const view = await this.server.load()
+    const view = await this.server.load().catch((error) => {
+      // Without a connection, the installed app shows this page from its cache (#169): what was typed here stays on this device,
+      // so the learner goes on with it. Whatever the server has meanwhile is met when the connection is back (`save`).
+      const others = this.found().filter((kept) => kept.window !== this.place.window)
+      const [latest] = whyRefused(error) || (this.isOwn(this.revision) && !this.isConfirmed) ? [] : others
+      if (!latest) throw error
+      this.hasOpened = true
+      this.remaining = others.slice(1)
+      this.update({ at: latest.at, isRead: true, letter: this.adopt(latest), origin: 'kept', status: 'offline' })
+      throw error
+    })
     this.hasOpened = true
     const theirs = this.draftIn(view)
     if (!theirs) {
