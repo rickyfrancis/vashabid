@@ -21,7 +21,8 @@ export type ResetPasswordResult =
 
 export type AcceptInvitationResult =
   | { error: AuthErrorMessageKey; kind: 'invalid' }
-  | { kind: 'accepted' | 'dead-link' }
+  | { account: Recipient; kind: 'accepted' }
+  | { kind: 'dead-link' }
 
 export interface ConfirmAddressResult {
   kind: 'confirmed' | 'dead-link'
@@ -77,7 +78,8 @@ export class AccountLinkService {
     if (error) return { error, kind: 'invalid' }
 
     const data = { addressConfirmed: true, lockUntil: null, loginAttempts: 0, password }
-    return { kind: (await this.setPassword('invitation', token, mayBeInvited, data)) ? 'accepted' : 'dead-link' }
+    const user = await this.setPassword('invitation', token, mayBeInvited, data)
+    return user ? { account: { email: user.email, uiLocale: user.uiLocale }, kind: 'accepted' } : { kind: 'dead-link' }
   }
 
   /** Sends an invitation again at an admin's wish and says what came of it. The link of the last one stops working. */

@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { calls, clearAuthCookie, getSession, logout, service, tasks } = vi.hoisted(() => ({
+const { calls, clearAuthCookie, getSession, landingPage, login, logout, service, setAuthCookie, tasks } = vi.hoisted(() => ({
   calls: [] as unknown[][],
   clearAuthCookie: vi.fn(),
+  landingPage: vi.fn(),
+  login: vi.fn(),
+  setAuthCookie: vi.fn(),
   getSession: vi.fn(),
   logout: vi.fn(),
   service: { acceptInvitation: vi.fn(), confirmAddress: vi.fn(), resetPassword: vi.fn() },
@@ -21,9 +24,10 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect to ${to}`)
   },
 }))
-vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie }))
+vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie, setAuthCookie }))
+vi.mock('@/features/exam-area/landing.server', () => ({ landingPage }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
-vi.mock('@/features/auth/service', () => ({ AuthService: class { logout = logout } }))
+vi.mock('@/features/auth/service', () => ({ AuthService: class { login = login; logout = logout } }))
 vi.mock('./service', () => {
   const sends = (name: string) =>
     async (...args: unknown[]) => void calls.push([name, ...args])
@@ -57,8 +61,11 @@ beforeEach(() => {
   tasks.splice(0)
   clearAuthCookie.mockReset()
   logout.mockReset()
+  login.mockReset().mockResolvedValue({ kind: 'success', token: 'new-session', user: { id: 7 } })
+  setAuthCookie.mockReset()
+  landingPage.mockReset().mockResolvedValue('/bn')
   getSession.mockReset().mockResolvedValue(null)
-  service.acceptInvitation.mockReset().mockResolvedValue({ kind: 'accepted' })
+  service.acceptInvitation.mockReset().mockResolvedValue({ account, kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
   service.resetPassword.mockReset().mockResolvedValue({ account, kind: 'reset' })
   for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
@@ -86,8 +93,8 @@ describe('asking for a new password', () => {
 describe('setting a new password', () => {
   const submit = () => setNewPassword({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
-  test('ends on a page without the token, and tells the account afterwards', async () => {
-    await expect(submit()).rejects.toThrow('redirect to /bn/reset-password?done=1')
+  test('tells the account afterwards', async () => {
+    await expect(submit()).rejects.toThrow('redirect')
 
     expect(service.resetPassword).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(calls).toEqual([])
@@ -127,6 +134,26 @@ describe.each([
     expect(logout).toHaveBeenCalledExactlyOnceWith(expect.any(Headers))
     expect(clearAuthCookie).toHaveBeenCalledOnce()
     expect(work().mock.invocationCallOrder[0]).toBeLessThan(logout.mock.invocationCallOrder[0])
+  })
+
+  test('signs the account in as a sign-in does, and leads to its home', async () => {
+    landingPage.mockResolvedValue('/bn/exam')
+
+    await expect(submit()).rejects.toThrow('redirect to /bn/exam')
+
+    expect(login).toHaveBeenCalledExactlyOnceWith({ email: 'learner@example.com', password: 'another-long-password' }, expect.any(Headers))
+    expect(setAuthCookie).toHaveBeenCalledExactlyOnceWith('new-session')
+    expect(landingPage).toHaveBeenCalledWith({ id: 7 }, 'bn')
+    // The old session of this browser ends first, then the new one starts.
+    expect(logout.mock.invocationCallOrder[0]).toBeLessThan(login.mock.invocationCallOrder[0])
+    expect(clearAuthCookie.mock.invocationCallOrder[0]).toBeLessThan(setAuthCookie.mock.invocationCallOrder[0])
+  })
+
+  test('falls back to the page without the token when the sign-in does not take (locked, suspended)', async () => {
+    login.mockResolvedValue({ kind: 'invalid-credentials' })
+
+    await expect(submit()).rejects.toThrow(`redirect to /bn/${_what === 'an invitation' ? 'invitation' : 'reset-password'}?done=1`)
+    expect(setAuthCookie).not.toHaveBeenCalled()
   })
 
   test('leaves the session alone when the link does not work', async () => {
@@ -189,8 +216,8 @@ test('without email settings there is nothing to ask for', async () => {
 describe('accepting an invitation', () => {
   const submit = () => acceptInvitation({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
-  test('ends on a page without the token, with no other email', async () => {
-    await expect(submit()).rejects.toThrow('redirect to /bn/invitation?done=1')
+  test('sends no other email', async () => {
+    await expect(submit()).rejects.toThrow('redirect')
 
     expect(service.acceptInvitation).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(tasks).toEqual([])
