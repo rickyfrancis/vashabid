@@ -1,0 +1,38 @@
+# Issue #172: app frame, navigation, public pages and Home
+
+## What was achieved
+
+Where the `frame` area of the preview switch is on (admins always):
+
+- A signed-in account gets bottom tabs below 600 px, a rail from 600 px and a sidebar from 1024 px. Accounts with the
+  exam goal have Today, Practise, Words, LiD and Progress; other accounts the site's main sections.
+- A visitor gets a header (logo, sections from 1024 px, sign in, account sheet) instead of app navigation.
+- The account sheet holds the account, settings, language, appearance (the theme picker of #168), the sections of the
+  site and sign out.
+- The public start page and the personal Home (continue, today's review, recent activity, sections) are new; the legal
+  pages keep their content and take the theme's colours. A footer with the legal links and the language.
+
+With the switch off nothing changes.
+
+## How
+
+- `src/components/frame/`: `frameNavigation(user)` decides the places; `FrameShell` replaces `AppShell` in the root
+  layout; `AppFrame` and `SignedOutFrame` are what pages of other slices render into.
+- The old components inside the frame take the theme through the variables they already read (`src/styles/frame.css`).
+- `personalHome()` is pure; `personalHomeForSession()` feeds it from the review service and the review log.
+
+## Tests added
+
+- `components/frame/navigation.test.ts`, `components/frame/frame.test.tsx`
+- `features/home/personal-home.test.ts`, `features/home/new-home.test.tsx`
+- `tests/e2e/frame.spec.ts`: switch off and on, sheet focus, sign out, axe, 360 px, layout shift, snapshots.
+
+## What can be learned
+
+- A shell chosen in the root layout restyles every page at once; mapping the old CSS variables onto the new tokens
+  keeps pages that are not redesigned yet readable.
+
+## Known follow-ups
+
+- The sign-in pages have no header in the frame until they render through `SignedOutFrame`.
+- Snapshots are taken on Linux Chromium only.
