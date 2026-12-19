@@ -199,8 +199,8 @@ describe('a section of a mock exam (#151)', () => {
   /** Plays the first recording of Hören. */
   async function playFirst() {
     show(hoeren)
+    // The recording starts by itself when the time to read is over (#170).
     await wait(10_000)
-    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
     await wait(0)
   }
   const unload = () => {
@@ -230,10 +230,10 @@ describe('a section of a mock exam (#151)', () => {
 
   test('Hören: the browser asks before the page goes only while a recording plays (#166)', async () => {
     show(hoeren)
-    await wait(10_000)
+    await wait(1_000)
     expect(unload()).toBe(false)
     expect(followLink()).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
+    await wait(9_000)
     await wait(0)
     expect(unload()).toBe(true)
     fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
@@ -281,7 +281,8 @@ describe('a section of a mock exam (#151)', () => {
 
   test('Hören: before a recording, the language changes at once (#166)', async () => {
     show(hoeren)
-    await wait(10_000)
+    // Still reading: nothing plays yet.
+    await wait(1_000)
     fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
     expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
     expect(screen.queryByRole('dialog')).toBeNull()
