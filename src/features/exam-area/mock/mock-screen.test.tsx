@@ -1,13 +1,16 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { cleanup } from '@testing-library/react'
+
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { MockScreen } from './mock-screen'
 import type { MockSectionView } from './types'
 
-const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
+const { leavePage, refresh } = vi.hoisted(() => ({ leavePage: vi.fn(), refresh: vi.fn() }))
+vi.mock('./leave-page', () => ({ leavePage }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -94,6 +97,14 @@ beforeEach(() => {
   urls = []
   stored = { answeredAt: {}, answers: { 21: 'b' } }
   refresh.mockReset()
+  leavePage.mockReset()
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
   vi.stubGlobal('fetch', vi.fn(server))
   URL.createObjectURL = vi.fn(() => 'blob:recording')
   URL.revokeObjectURL = vi.fn()
@@ -114,6 +125,9 @@ afterEach(() => {
 const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+      {/* A link of the site, as the exam's navigation has (a plain one here: the test has no router). */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/en/exam/practise">Practise</a>
       <MockScreen offer={{ kind: 'unavailable' } as never} view={view} />
     </NextIntlClientProvider>,
   )
@@ -175,6 +189,78 @@ describe('a section of a mock exam (#151)', () => {
     // The page tells the server what it had not heard yet, and then forgets it.
     expect(told).toContainEqual(expect.objectContaining({ played: 31 }))
     expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+  })
+
+  /** Plays the first recording of Hören. */
+  async function playFirst() {
+    show(hoeren)
+    await wait(10_000)
+    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
+    await wait(0)
+  }
+  const unload = () => {
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  const followLink = () => fireEvent.click(screen.getByRole('link', { name: 'Practise' }))
+
+  test('Hören: while a recording plays, a link of the site asks first, and staying keeps the page (#166)', async () => {
+    await playFirst()
+    expect(followLink()).toBe(false)
+    const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
+    expect(dialog).toHaveTextContent('Recording 1 of 2 is playing. If you leave, it counts as played and does not play again.')
+    expect(within(dialog).getByRole('button', { name: 'Stay' })).toHaveFocus()
+    // Escape is staying.
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    ;(dialog as HTMLDialogElement).close()
+    await wait(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(leavePage).not.toHaveBeenCalled()
+
+    followLink()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+    expect(leavePage).toHaveBeenCalledWith(new URL('/en/exam/practise', location.href).href)
+  })
+
+  test('Hören: the browser asks before the page goes only while a recording plays (#166)', async () => {
+    show(hoeren)
+    await wait(10_000)
+    expect(unload()).toBe(false)
+    expect(followLink()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
+    await wait(0)
+    expect(unload()).toBe(true)
+    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+    await wait(0)
+    expect(unload()).toBe(false)
+    expect(followLink()).toBe(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('Hören: back on the page, it says which recording played while the learner was away (#166)', async () => {
+    await playFirst()
+    cleanup()
+    // Away while it played: the page went before the recording ended.
+    show({ ...hoeren, played: [31] })
+    await wait(0)
+    expect(screen.getByText('Recording 1 of 2 played while you were away. It counts as played and does not play again.')).toBeInTheDocument()
+    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+    cleanup()
+    // Said once.
+    show({ ...hoeren, played: [31] })
+    await wait(0)
+    expect(screen.queryByText(/while you were away/)).toBeNull()
+  })
+
+  test('Hören: a recording heard to its end is not said to have played while away (#166)', async () => {
+    await playFirst()
+    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+    await wait(0)
+    cleanup()
+    show({ ...hoeren, played: [31] })
+    await wait(0)
+    expect(screen.queryByText(/while you were away/)).toBeNull()
   })
 
   test('Schreiben: task A and task B, and the choice is sent', async () => {

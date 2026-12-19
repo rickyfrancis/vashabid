@@ -53,7 +53,7 @@ describe('the cookies in the privacy policy', () => {
     'src/features/exam-area/writing/letter-backup.ts': [],
     // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
     'src/features/exam-area/listening/listening-screen.tsx': [],
-    // No cookie: the same in a mock exam's Hören (#151).
+    // No cookie: the same in a mock exam's Hören (#151), and which recording played when the page went (#166).
     'src/features/exam-area/mock/mock-screen.tsx': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
@@ -275,8 +275,8 @@ describe('the AI in the privacy policy (#140)', () => {
   })
 
   test.each([
-    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/, /that the recording of a listening task under exam conditions has begun to play, until the site has stored that too/]],
-    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/, /রেকর্ডিং বাজানো শুরু হয়েছে/]],
+    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/, /that the recording of a listening task under exam conditions has begun to play, until the site has stored that too/, /which recording of a mock exam was playing when you left its page, until the page has told you on your return/]],
+    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/, /রেকর্ডিং বাজানো শুরু হয়েছে/, /পাতা ছেড়ে যাওয়ার সময় মক পরীক্ষার কোন রেকর্ডিং বাজছিল/]],
   ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
     const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
     for (const text of said) expect(container).toHaveTextContent(text)
