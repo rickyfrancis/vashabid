@@ -17,12 +17,15 @@ import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import { modePreferences, textSizes, themes } from '../src/features/design/themes'
+import { loginLock, sessionRules } from '../src/features/auth/sign-in-rules'
 import { noteDecisions } from '../src/lib/payload/old-decisions'
 import { parseHttpsOnly } from '../src/lib/security-headers/https-only'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import { invitationEndpoint } from './endpoints/invitation'
 import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
 import { forgetSuccessfulLogin, limitFailedLogins } from './hooks/login-limit'
+import { keepSessionEnd } from './hooks/session-end'
+import { hashWherePayloadWillNot } from './hooks/sign-in-timing'
 import {
   confirmEditorialAddress,
   endOpenLinks,
@@ -76,12 +79,13 @@ export const Users: CollectionConfig = {
     // Read when the app starts, like the header that keeps browsers on HTTPS.
     cookies: { secure: parseHttpsOnly(process.env.HTTPS_ONLY) },
     // Stated rather than inherited, because the signup and login rules below
-    // depend on them. Seven days suits a learning app that people return to a
-    // few times a week; the lockout is Payload's own brute-force defence and
+    // depend on them. A session lasts 30 days and is renewed while it is used
+    // (`SessionKeeper`); the lockout is Payload's own brute-force defence and
     // complements the per-client limiters of signups and failed logins.
-    lockTime: 10 * 60 * 1000,
-    maxLoginAttempts: 5,
-    tokenExpiration: 60 * 60 * 24 * 7,
+    // The sign-in form tells every failed sign-in about the pause (#166).
+    lockTime: loginLock.minutes * 60 * 1000,
+    maxLoginAttempts: loginLock.attempts,
+    tokenExpiration: sessionRules.lastsSeconds,
     verify: false,
   },
   endpoints: [...forgottenPasswordEndpoints, invitationEndpoint],
@@ -92,7 +96,8 @@ export const Users: CollectionConfig = {
     beforeChange: [endOpenLinks, noteDecisions],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
-    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
+    // `hashWherePayloadWillNot` after the limit: a refused visitor costs no hash.
+    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, hashWherePayloadWillNot, keepSessionEnd, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.

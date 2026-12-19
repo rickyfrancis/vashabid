@@ -6,6 +6,7 @@ import { lidTopics } from '@/features/exam/lid'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { LidPractice } from '@/features/exam-area/lid/practice-screen'
 import { lidServiceFor } from '@/features/exam-area/lid/service'
+import { lidQuizTopic } from '@/features/exam-area/page-lookups.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import type { Locale } from '@/features/i18n/types'
 
@@ -15,11 +16,10 @@ export const generateMetadata = ({ params }: LidQuizPageProps): Promise<Metadata
 
 /** A round of a quiz by topic "Leben in Deutschland" (#152): no clock, the right answer after each question. */
 export default async function LidQuizPage({ params }: LidQuizPageProps) {
-  const { user } = await requireFeature('exam')
-  const { topic } = await params
-  if (!Object.hasOwn(lidTopics, topic)) notFound()
-  const key = topic as keyof typeof lidTopics
-  const questions = await lidServiceFor(user).quiz(key, Math.random)
+  const session = await requireFeature('exam')
+  const key = await lidQuizTopic(session, (await params).topic)
+  if (!key) notFound()
+  const questions = await lidServiceFor(session.user).quiz(key, Math.random)
   return (
     <ExamPageFrame lang="de" title={lidTopics[key]}>
       <LidPractice kind="quiz" questions={questions} topic={key} />

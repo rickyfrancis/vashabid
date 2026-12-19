@@ -5,7 +5,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { ListeningScreen } from '@/features/exam-area/listening/listening-screen'
 import { listeningPageMetadata } from '@/features/exam-area/listening/page.server'
-import { listeningServiceFor } from '@/features/exam-area/listening/service'
+import { listeningAttempt } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
 type ListeningAttemptPageProps = { params: Promise<{ attempt: string; locale: Locale }> }
@@ -14,9 +14,9 @@ export const generateMetadata = ({ params }: ListeningAttemptPageProps): Promise
 
 /** An attempt at a listening task (#146): to go on with, or with its result and transcript. */
 export default async function ListeningAttemptPage({ params }: ListeningAttemptPageProps) {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
   const { attempt: id } = await params
-  const found = /^\d+$/.test(id) ? await listeningServiceFor(user).result(Number(id), new Date()) : null
+  const found = await listeningAttempt(session, id)
   if (!found) notFound()
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">

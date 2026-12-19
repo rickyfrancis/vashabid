@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { useId, useTransition } from 'react'
 import { Select } from '@/components/ui'
+import { leaveWith } from '@/lib/leave-question'
 import { inLanguage, RETURN_PARAMETER, returnAddress } from '@/lib/private-installation/return-address'
 import { usePathname, useRouter } from './navigation'
 import { locales, type Locale } from './types'
@@ -28,9 +29,12 @@ export function LanguageSwitcher() {
     const hash = window.location.hash
     const href = `${pathname}${query ? `?${query}` : ''}${hash}`
 
-    startTransition(() => {
-      router.replace(href, { locale: nextLocale })
-    })
+    // A page may ask first, as for any way out of it (#166).
+    leaveWith(() =>
+      startTransition(() => {
+        router.replace(href, { locale: nextLocale })
+      }),
+    )
   }
 
   return (

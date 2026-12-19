@@ -36,8 +36,8 @@ export async function typeMockPoints(mock: number, area: 'schreiben', _previous:
   const points = typed === '' ? null : /^\d{1,3}(?:[.,]\d)?$/.test(typed) ? Number(typed.replace(',', '.')) : Number.NaN
   if (Number.isNaN(points)) return { status: 'invalid' }
   if (!(await mockServiceFor(user).typePoints(mock, area, points))) return { status: 'invalid' }
-  revalidatePath('/[locale]/exam/mock/[mock]', 'page')
-  revalidatePath('/[locale]/exam/results', 'page')
+  revalidatePath('/(frontend)/[locale]/exam/mock/[mock]/(sitting)', 'page')
+  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
   return { status: 'saved' }
 }
 
@@ -52,7 +52,7 @@ export async function gradeMockLetterAgain(mock: number): Promise<GradeAgainStat
     console.error(`A letter of a mock exam could not be sent to be graded again (${kindOf(error)}).`)
     return { status: 'failed' }
   }
-  revalidatePath('/[locale]/exam/mock/[mock]', 'page')
+  revalidatePath('/(frontend)/[locale]/exam/mock/[mock]/(sitting)', 'page')
   return { status: 'idle' }
 }
 
@@ -68,7 +68,7 @@ export async function typeSheetMarks(form: number, locale: string, _previous: { 
     return { kind: 'failed' }
   }
   if (typed.kind !== 'typed') return { kind: 'failed' }
-  revalidatePath('/[locale]/exam/results', 'page')
+  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
   return redirect({ href: `/exam/mock/${typed.mock}`, locale: isLocale(locale) ? locale : defaultLocale })
 }
 
@@ -86,6 +86,6 @@ export async function rateMockSprechen(mock: number, locale: string, _previous: 
     }),
   )
   if (!(await mockServiceFor(user).rateSprechen(mock, sheet))) return { status: 'invalid', values }
-  revalidatePath('/[locale]/exam/results', 'page')
+  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
   return redirect({ href: `/exam/mock/${mock}`, locale: isLocale(locale) ? locale : defaultLocale })
 }

@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl'
 import { PageContainer } from '@/components/layout'
 import { Card, Skeleton } from '@/components/ui'
 
-export default function BatchLoading() {
+export function BatchLoading() {
   const t = useTranslations('Common')
 
   return (

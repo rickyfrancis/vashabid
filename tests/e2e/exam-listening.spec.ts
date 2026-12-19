@@ -197,7 +197,8 @@ test('a checked task of Hören 1 gives its sentences for dictation, each with it
   const first = page.getByRole('region', { name: 'Sentence 1' })
   await plays(page, first)
   await first.getByRole('button', { name: 'Slower' }).click()
-  await first.getByRole('textbox', { name: 'What you hear' }).fill(sentence.toLowerCase())
+  // The first word in small letters is only a hint; nouns keep their capitals (#166).
+  await first.getByRole('textbox', { name: 'What you hear' }).fill(sentence[0].toLowerCase() + sentence.slice(1))
   await first.getByRole('button', { name: 'Check' }).click()
   await expect(first.getByText('Right', { exact: true })).toBeVisible()
   await expect(first.getByText(sentence, { exact: true })).toBeVisible()

@@ -657,6 +657,8 @@
     "errorPasswordTooShort": "Use at least 10 characters.",
     "errorPasswordTooLong": "Choose a shorter password.",
     "errorInvalidCredentials": "That email and password do not match an account.",
+    "errorLoginPause": "After several wrong tries, signing in pauses for {minutes, number} minutes.",
+    "newPasswordLink": "Set a new password",
     "errorRateLimited": "That is a lot of attempts in a short time. Please try again in a few minutes.",
     "errorSecondaryLanguageDuplicate": "Choose a different second language, or leave it blank.",
     "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again.",
@@ -1538,6 +1540,7 @@
   "ExamArea": {
     "area": "Exam practice",
     "restOfSite": "All of Vashabid",
+    "backToArea": "Back to exam practice",
     "nav": {
       "today": "Today",
       "practise": "Practise",
@@ -2032,7 +2035,7 @@
     "cookies": {
       "title": "Cookies",
       "intro": "Cookies are small entries a site leaves in your browser. This site sets only these, and none of them is for advertising or for following you on other sites:",
-      "session": "Keeps you signed in. Set when you sign in, removed when you sign out.",
+      "session": "Keeps you signed in. Set when you sign in and renewed at most once a day while you use the site, it ends 90 days after you signed in at the latest: then you sign in again. Removed when you sign out.",
       "language": "Remembers the language of the site. Set when you switch it, or open a page in another language than your browser asks for.",
       "support": "Remembers whether you want explanations in English, Bangla or both. Set when you choose.",
       "options": "Remembers your learning options and your batch. Set when you save them.",
@@ -2043,7 +2046,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once. The letter is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also after you sign out or delete your account, until you open this site more than 30 days after you last changed it. The admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once, and which recording of a mock exam was playing when you left its page, until you open that mock exam again. The letter is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also after you sign out or delete your account, until you open this site more than 30 days after you last changed it. The admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -2623,6 +2626,11 @@
     "recordings": "Recordings",
     "recordingOf": "Recording {number, number} of {total, number}",
     "allPlayed": "All recordings have been played. Check your answers until Hören ends.",
+    "leaveTitle": "Leave while the recording plays?",
+    "leaveText": "Recording {number, number} of {total, number} is playing. If you leave, it counts as played and does not play again.",
+    "stay": "Stay",
+    "leave": "Leave",
+    "playedAway": "Recording {number, number} of {total, number} played while you were away. It counts as played and does not play again.",
     "chooseHint": "Choose one of the two tasks. You cannot change it afterwards.",
     "taskA": "Task A",
     "taskB": "Task B",
@@ -2756,6 +2764,7 @@
     "marks": {
       "right": "right",
       "wrong": "wrong, it is {word}",
+      "capital": "capital letter: {word}",
       "missing": "missing",
       "added": "not in the sentence"
     },
