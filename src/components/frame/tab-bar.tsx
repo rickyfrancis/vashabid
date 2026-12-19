@@ -19,8 +19,8 @@ export function TabBar({ items }: { items: NavItem[] }) {
           const current = isCurrentPage(pathname, href)
           return (
             <li key={href}>
-              <Link aria-current={current ? 'page' : undefined} className="ds-tab" href={href}>
-                <span className="ds-tab-pill">
+              <Link aria-current={current ? 'page' : undefined} className="ds-tabbar-item" href={href}>
+                <span className="ds-tabbar-pill">
                   <Icon aria-hidden="true" className="ds-icon" />
                 </span>
                 <span>{t(`nav.${name}`)}</span>
