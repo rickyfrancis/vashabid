@@ -31,24 +31,32 @@ async function verified(token: string | undefined, secret: string) {
   }
 }
 
-interface StoredSession {
+export interface StoredSession {
   createdAt?: Date | string | null
   expiresAt: Date | string
   id: string
 }
 
-/** A session may go on when it was last renewed a day ago or more, and signed in at most 90 days ago. */
-function mayGoOn(session: StoredSession, now: number): boolean {
-  const lastRenewed = new Date(session.expiresAt).getTime() - sessionRules.lastsSeconds * 1000
+/**
+ * Whether a session may be renewed now (#166): only while the renewed session still ends within 90 days of signing in,
+ * so that it ends then, whatever renews it. The last renewal is on day 60.
+ */
+export function mayRenewSession(session: Pick<StoredSession, 'createdAt'>, now = Date.now()): boolean {
   const signedIn = session.createdAt ? new Date(session.createdAt).getTime() : Number.NaN
-  return now - lastRenewed >= sessionRules.renewAfterSeconds * 1000 && now - signedIn <= sessionRules.signInAgainAfterSeconds * 1000
+  return now - signedIn + sessionRules.lastsSeconds * 1000 <= sessionRules.signInAgainAfterSeconds * 1000
+}
+
+/** Whether a session was last renewed (or begun) a day ago or more: renewed at most once a day. */
+function isDayOld(session: StoredSession, now: number): boolean {
+  const lastRenewed = new Date(session.expiresAt).getTime() - sessionRules.lastsSeconds * 1000
+  return now - lastRenewed >= sessionRules.renewAfterSeconds * 1000
 }
 
 /**
  * Renews the session of a signed-in request (#166) with Payload's own refresh operation: the session row in the
  * database ends 30 days from now, and a new token says the same. Only the session cookie counts, verified with the
- * site's secret; it is renewed when it is a day old or more, once a day, and not 90 days or more after signing in. The
- * user's row is locked before its sessions are read, so that a sign-out meanwhile waits and is not undone. A token of less
+ * site's secret; it is renewed when it is a day old or more, once a day, and only while it still ends within 90 days of
+ * signing in (`mayRenewSession`). The user's row is locked before its sessions are read, so that a sign-out meanwhile waits and is not undone. A token of less
  * than a day, an ended session and a suspended account get nothing.
  */
 export class SessionKeeper {
@@ -73,7 +81,7 @@ export class SessionKeeper {
         ? await payload.db.findOne<{ id: number; sessions?: StoredSession[] | null }>({ collection: 'users', req, where: { id: { equals: user.id } } })
         : null
       const session = row?.sessions?.find(({ id }) => id === claims.sid)
-      if (!session || !mayGoOn(session, now)) {
+      if (!session || !isDayOld(session, now) || !mayRenewSession(session, now)) {
         await killTransaction(req)
         return null
       }

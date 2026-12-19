@@ -143,8 +143,8 @@ describe('the cookies in the privacy policy', () => {
     expect(named.get('payload-token')).toContain('renewed at most once a day while you use the site')
     expect(named.get('payload-token')).toContain('30 days')
     expect((Users.auth as { tokenExpiration: number }).tokenExpiration).toBe(30 * 24 * 60 * 60)
-    // And no longer than 90 days after signing in.
-    expect(named.get('payload-token')).toContain('not renewed 90 days after you signed in: then you sign in again')
+    // And it ends 90 days after signing in, however it is used.
+    expect(named.get('payload-token')).toContain('ends 90 days after you signed in at the latest: then you sign in again')
     expect(sessionRules.signInAgainAfterSeconds).toBe(90 * 24 * 60 * 60)
 
     const year = 365 * 24 * 60 * 60

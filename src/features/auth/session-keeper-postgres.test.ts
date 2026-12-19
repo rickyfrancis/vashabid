@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vite
 
 import { createAccount, PASSWORD } from '@/features/account/test-support/accounts'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { restApi } from '@/test/rest-api'
 import { SessionKeeper } from './session-keeper'
 import { sessionRules } from './sign-in-rules'
 
@@ -114,19 +115,43 @@ describe.skipIf(!url)('a session that is used goes on (real Postgres)', { timeou
     expect(await sessionEnds(id)).toEqual(once)
   })
 
-  test(`a session is not renewed ${sessionRules.signInAgainAfterSeconds / 86_400} days after signing in: the learner signs in again (#166)`, async () => {
+  test(`a session ends ${sessionRules.signInAgainAfterSeconds / 86_400} days after signing in: renewed only while it still ends by then (#166)`, async () => {
     const { id, token: first } = await signedIn()
     const limit = START.getTime() + sessionRules.signInAgainAfterSeconds * 1000
     let token = first
-    for (let time = START.getTime() + 29 * DAY; time < limit - DAY; time += 29 * DAY) {
-      at(time)
+    for (const day of [29, 58]) {
+      at(START.getTime() + day * DAY)
       const renewed = await keeper.extend(cookie(token))
-      expect(renewed, new Date(time).toISOString()).not.toBeNull()
+      expect(renewed, `day ${day}`).not.toBeNull()
       token = renewed!.token
     }
+    // Renewed on day 60, it ends just on day 90.
+    at(limit - 30 * DAY)
+    const last = await keeper.extend(cookie(token))
+    expect(last).not.toBeNull()
+    expect(await sessionEnds(id)).toEqual([limit])
+    // On day 61 it would go on past day 90.
+    at(limit - 29 * DAY)
+    expect(await keeper.extend(cookie(last!.token))).toBeNull()
+
+    at(limit - 60_000)
+    expect((await payload.auth({ headers: cookie(last!.token) })).user?.id).toBe(id)
     at(limit + 60_000)
-    expect((await payload.auth({ headers: cookie(token) })).user?.id).toBe(id)
-    expect(await keeper.extend(cookie(token))).toBeNull()
+    expect((await payload.auth({ headers: cookie(last!.token) })).user).toBeNull()
+  })
+
+  test('Payload\'s own refresh over the API keeps to the same end (#166)', async () => {
+    const { token } = await signedIn()
+    const refresh = (as: string) => restApi(payload).call('POST', 'users/refresh-token', { email: '', id: 0, token: as })
+    let renewed = token
+    for (const day of [29, 58]) {
+      at(START.getTime() + day * DAY)
+      const allowed = await refresh(renewed)
+      expect(allowed.status, `day ${day}`).toBe(200)
+      renewed = (allowed.body as { refreshedToken: string }).refreshedToken
+    }
+    at(START.getTime() + sessionRules.signInAgainAfterSeconds * 1000 - 29 * DAY)
+    expect((await refresh(renewed)).status).toBe(403)
   })
 
   test('a sign-out while the session is renewed leaves it ended (#166)', async () => {
@@ -149,7 +174,9 @@ describe.skipIf(!url)('a session that is used goes on (real Postgres)', { timeou
       return found
     })
     try {
-      await keeper.extend(cookie(token)).catch(() => null)
+      const renewal = await keeper.extend(cookie(token))
+      // Whichever came first, the renewal ends without an error.
+      expect(renewal === null || typeof renewal.token === 'string').toBe(true)
       await signedOut
     } finally {
       spy.mockRestore()

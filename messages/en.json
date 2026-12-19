@@ -2035,7 +2035,7 @@
     "cookies": {
       "title": "Cookies",
       "intro": "Cookies are small entries a site leaves in your browser. This site sets only these, and none of them is for advertising or for following you on other sites:",
-      "session": "Keeps you signed in. Set when you sign in, renewed at most once a day while you use the site, but not renewed 90 days after you signed in: then you sign in again. Removed when you sign out.",
+      "session": "Keeps you signed in. Set when you sign in and renewed at most once a day while you use the site, it ends 90 days after you signed in at the latest: then you sign in again. Removed when you sign out.",
       "language": "Remembers the language of the site. Set when you switch it, or open a page in another language than your browser asks for.",
       "support": "Remembers whether you want explanations in English, Bangla or both. Set when you choose.",
       "options": "Remembers your learning options and your batch. Set when you save them.",
