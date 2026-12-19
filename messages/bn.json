@@ -1554,6 +1554,7 @@
       "examOver": "পরীক্ষা ছিল {date}।",
       "noDate": "আর কত দিন বাকি তা দেখতে পরীক্ষার তারিখ দিন।",
       "planTitle": "আপনার আজকের পরিকল্পনা",
+      "continue": "চালিয়ে যান: {entry}",
       "planTime": "{minutes, number} মিনিটের মধ্যে প্রায় {planned, number} মিনিট",
       "entryMinutes": "{minutes, number} মিনিট",
       "entries": {

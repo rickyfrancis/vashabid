@@ -1554,6 +1554,7 @@
       "examOver": "The exam was on {date}.",
       "noDate": "Set the date of your exam to see how many days are left.",
       "planTitle": "Your plan for today",
+      "continue": "Continue: {entry}",
       "planTime": "About {planned, number} of {minutes, number} minutes",
       "entryMinutes": "{minutes, number} min",
       "entries": {

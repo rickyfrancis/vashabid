@@ -3,7 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { useOptimistic, useState, useTransition } from 'react'
 
-import { Card } from '@/components/ui'
+import { buttonStyles, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { ShadowingLink } from '@/features/shadowing/shadowing-link'
@@ -40,9 +40,16 @@ export function TodayPlan({ today }: { today: TodayView }) {
       }
     })
 
+  const next = entries.find(({ ticked }) => !ticked)
   const planned = entries.reduce((sum, { minutes }) => sum + minutes, 0)
   return (
     <section aria-labelledby="plan-title" className="space-y-3">
+      {/* On top, so that the way on is one tap (#170); it follows the ticks as they are made. */}
+      {next ? (
+        <EntryLink className={cn(buttonStyles({ size: 'lg' }), 'w-full justify-center text-center')} href={next.href} kind={next.kind}>
+          {t('continue', { entry: entryName(t, next.kind, today.basis) })}
+        </EntryLink>
+      ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="font-display text-2xl font-semibold text-foreground" id="plan-title">{t('planTitle')}</h2>
         {entries.length > 0 ? <p className="text-sm text-muted">{t('planTime', { minutes: today.minutes, planned })}</p> : null}

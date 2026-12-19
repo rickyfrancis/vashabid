@@ -63,6 +63,18 @@ describe('the page Today (#136)', () => {
     expect(screen.getByText('About 93 of 120 minutes')).toBeVisible()
   })
 
+  test('"Continue" stands on top and leads to the first entry that is not ticked off yet (#170)', () => {
+    show()
+    expect(screen.getByRole('link', { name: 'Continue: Grammar: Adjektivendungen' })).toHaveAttribute('href', '/grammar/adjective-endings?from=exam')
+    // On top: before the plan itself.
+    const plan = screen.getByRole('list', { name: 'Your plan for today' })
+    expect(screen.getByRole('link', { name: /^Continue/ }).compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    document.body.innerHTML = ''
+    show({ entries: today.entries.map((entry) => ({ ...entry, ticked: true })) })
+    expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
+  })
+
   test('a reading task is named by its part (#139)', () => {
     const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
     show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
