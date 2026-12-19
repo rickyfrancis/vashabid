@@ -11,14 +11,10 @@ import { viewOldCookie } from './view-old'
 import { isNewDesign, noDesignSwitches, type DesignArea, type DesignSwitches } from './rollout'
 
 
-/** The switches as stored; a database that is not there yet (the build, a first start) means nothing is switched on. */
+/** The switches as stored. A database error escapes, so the cache never keeps a failure. */
 export async function readDesignSwitches(payload: Payload): Promise<DesignSwitches> {
-  try {
-    const stored = await payload.findGlobal({ depth: 0, overrideAccess: true, slug: 'design-preview' })
-    return { frame: stored.frame === true, exam: stored.exam === true, players: stored.players === true }
-  } catch {
-    return noDesignSwitches
-  }
+  const stored = await payload.findGlobal({ depth: 0, overrideAccess: true, slug: 'design-preview' })
+  return { frame: stored.frame === true, exam: stored.exam === true, players: stored.players === true }
 }
 
 /** Every request asks, so the answer is kept for a short while and forgotten at once when an admin saves the global. */
@@ -26,7 +22,14 @@ const cachedSwitches = unstable_cache(async () => readDesignSwitches(await getPa
   revalidate: 60,
   tags: ['design-preview'],
 })
-const readSwitches = cache(() => cachedSwitches())
+const readSwitches = cache(async (): Promise<DesignSwitches> => {
+  try {
+    return await cachedSwitches()
+  } catch {
+    // A database that is not there yet (the build, a first start): nothing is switched on, for this request only.
+    return noDesignSwitches
+  }
+})
 
 /** Whether the person asking sees the new design in `area`: admins always, everyone else once the area is on. */
 export async function newDesign(area: DesignArea, user?: { role: string } | null): Promise<boolean> {
