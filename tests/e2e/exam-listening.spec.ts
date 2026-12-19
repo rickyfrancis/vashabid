@@ -6,7 +6,8 @@ import { expect, test, type APIRequestContext, type Browser, type Page, type Req
  * Listening practice (#146) on a narrow phone, with the example's short recordings: a task of each part of Hören, one
  * under exam conditions with a reload while it plays, and a dictation. No speech model runs here.
  */
-test.use({ viewport: { height: 740, width: 360 } })
+// Without a tap on the page itself, a browser may refuse to play by itself: this one is told it may (#170).
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, viewport: { height: 740, width: 360 } })
 
 const password = 'a-long-enough-password'
 const exampleTask = (part: number) => JSON.parse(readFileSync(`src/lib/exam-import/example/tasks/beispiel-hoeren-${part}.json`, 'utf8'))
@@ -162,8 +163,10 @@ test('under exam conditions: time to read, the recording once, and not again aft
   await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0)
   await page.screenshot({ path: 'test-results/listening-exam-reading.png' })
 
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
-  await expect(page.getByText('Listen. The recording plays once.')).toBeVisible()
+  // The recording starts by itself when the time to read is over (#170): no tap, a count-down on the way.
+  await expect(page.getByText(/^The recording starts by itself in \d seconds?$/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Listen. The recording plays once.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0)
   for (const name of ['Pause', 'Back 5 seconds', 'From the start', 'Slower']) await expect(page.getByRole('button', { name })).toHaveCount(0)
   await page.waitForTimeout(1500)
   const attempt = page.url().match(/(\d+)$/)?.[1]

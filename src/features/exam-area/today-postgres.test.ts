@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { restApi, type ApiAccount } from '@/test/rest-api'
 import type { DayBasis } from './plan'
-import type { DaySource, TodayService } from './today-service'
+import type { DaySource, PlanTarget, TodayService } from './today-service'
 
 // Read when the collections are loaded.
 vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
@@ -22,9 +22,10 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
-  let there: DayBasis & { gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
+  let there: DayBasis & { finished?: PlanTarget[]; gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
+    finished: vi.fn(async () => there.finished ?? []),
     gaps: vi.fn(async () => there.gaps ?? {}),
     lastMock: async () => there.lastMock ?? null,
     grammar: async (kept) => (kept && !there.gone.includes(kept.slug) ? kept : there.grammar),
@@ -261,6 +262,77 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect(await named()).toContainEqual(['reading', '/batches/1/reading', true])
     // The next day knows nothing of it.
     expect((await named(tuesday)).every(([, , done]) => !done)).toBe(true)
+  })
+
+  test('a plan item is ticked when its task is finished, not by opening it, and a tick taken back by hand stays taken back (#170)', async () => {
+    there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
+    const service = serviceOf(learner)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    // A task that is not in today's plan ticks nothing, and neither does another task of the same kind.
+    await service.tickFinished({ href: '/exam/practise/reading/99', kind: 'lesen' }, monday)
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'hoeren' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', true])
+    // The minutes practised follow, for the weekly email.
+    expect(Object.values(await new (await import('./profile-repository')).PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).every((minutes) => minutes > 0)).toBe(true)
+
+    await service.tick('2026-06-01', 'lesen', false)
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+
+    // Another day does not carry it over.
+    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, tuesday)
+    expect((await named()).every(([, , done]) => done === false)).toBe(true)
+  })
+
+  test('two results saved at once keep the minutes of both (#170)', async () => {
+    there = { ...there, hoeren: { id: 31, part: 'hoeren-2' }, lesen: { id: 21, part: 'lesen-1' } }
+    const service = serviceOf(learner)
+    const { entries } = await service.today(monday)
+    const minutes = entries.filter(({ kind }) => kind === 'hoeren' || kind === 'lesen').reduce((sum, entry) => sum + entry.minutes, 0)
+
+    // Both read the plan before either writes, as two requests at once may.
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const { tickFinishedTask } = await import('./today-service')
+    let waiting = 0
+    let go = () => {}
+    const both = new Promise<void>((resolve) => (go = resolve))
+    const meeting = () => {
+      const profiles = new PayloadExamProfiles({ id: learner.id }, async () => payload)
+      const find = profiles.find.bind(profiles)
+      let first = true
+      profiles.find = async () => {
+        const found = await find()
+        if (first) {
+          first = false
+          waiting += 1
+          if (waiting === 2) go()
+          await both
+        }
+        return found
+      }
+      return profiles
+    }
+    await Promise.all([
+      tickFinishedTask(meeting(), { href: '/exam/practise/reading/21', kind: 'lesen' }, monday),
+      tickFinishedTask(meeting(), { href: '/exam/practise/listening/31', kind: 'hoeren' }, monday),
+    ])
+
+    expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': minutes })
+  })
+
+  test('what was finished before the day had a plan is ticked when the plan begins, and only then (#170)', async () => {
+    there = { ...there, finished: [{ href: '/exam/practise/speaking/9', kind: 'speaking' }, { href: '/exam/practise/reading/99', kind: 'lesen' }], lesen: { id: 21, part: 'lesen-1' }, speaking: { id: 9, part: 'sprechen-2' } }
+    expect(await ticked(learner, monday)).toEqual(['speaking'])
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    expect(Object.values(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised())[0]).toBeGreaterThan(0)
+
+    // The plan exists now: what the source says later ticks nothing by itself, and a tick taken back stays back.
+    await serviceOf(learner).tick('2026-06-01', 'speaking', false)
+    expect(await ticked(learner, monday)).toEqual([])
   })
 
   test('a topic or task that is gone is replaced, and a task that arrives gets its entry', async () => {
