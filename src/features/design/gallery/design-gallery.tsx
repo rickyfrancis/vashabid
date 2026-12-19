@@ -116,7 +116,7 @@ function Gallery({ initial, viewButton }: { initial: DesignPreferences; viewButt
           <Cell caption={st('focus')}><Field data-force="focus" kind="text" label={g('emailLabel')} name="g-focus" /></Cell>
           <Cell caption={st('error')}><Field error={g('emailError')} kind="email" label={g('emailLabel')} name="g-error" /></Cell>
           <Cell caption={st('disabled')}><Field disabled kind="text" label={g('emailLabel')} name="g-disabled" /></Cell>
-          <Cell caption="password"><Field hideLabel={t('hidePassword')} kind="password" label={g('passwordLabel')} name="g-pw" showLabel={t('showPassword')} /></Cell>
+          <Cell caption="password"><Field kind="password" label={g('passwordLabel')} name="g-pw" showLabel={t('showPassword')} /></Cell>
           <Cell caption="select">
             <Field kind="select" label={g('levelLabel')} name="g-level"><option>A1</option><option>A2</option><option>B1</option></Field>
           </Cell>

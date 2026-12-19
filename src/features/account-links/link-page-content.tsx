@@ -7,24 +7,12 @@ import { getSession } from '@/features/auth/session.server'
 import { Link } from '@/features/i18n/navigation'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
-import { RETURN_PARAMETER } from '@/lib/private-installation'
 import { ConfirmAddressForm } from './confirm-address-form'
 import { DeadLink } from './dead-link'
 import type { LinkKind } from './kinds'
+import { donePages } from './link-texts'
 import { NewPasswordForm } from './new-password-form'
 import { AccountLinkService } from './service'
-
-const pages = {
-  'confirm-address': { after: () => '/', afterLabel: 'continue', key: 'confirm', testId: 'confirm-address-done' },
-  // What a person says about their learning after signing up, an invited one says after their first sign-in.
-  invitation: {
-    after: (locale: Locale) => `/login?${RETURN_PARAMETER}=${encodeURIComponent(`/${locale}/onboarding`)}`,
-    afterLabel: 'signIn',
-    key: 'invite',
-    testId: 'invitation-done',
-  },
-  'reset-password': { after: () => '/login', afterLabel: 'signIn', key: 'reset', testId: 'new-password-done' },
-} as const
 
 /**
  * The page a link from an email opens: a form with a button while the link works, else what to do next. Opening it only
@@ -33,7 +21,7 @@ const pages = {
 export async function LinkPageContent({ done, kind, locale, token }: { done: boolean; kind: LinkKind; locale: Locale; token: string }) {
   if (!parseEmailSettings()) notFound()
   const t = await getTranslations({ locale, namespace: 'AccountLinks' })
-  const { after, afterLabel, key, testId } = pages[kind]
+  const { after, afterLabel, key, testId } = donePages[kind]
 
   if (done) {
     return (

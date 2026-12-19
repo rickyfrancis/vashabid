@@ -53,13 +53,15 @@ describe('Field', () => {
     expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
   })
 
-  it('shows and hides a password', () => {
-    render(<Field label="Password" kind="password" name="pw" showLabel="Show password" hideLabel="Hide password" />)
+  it('shows and hides a password with a button of one name, pressed or not', () => {
+    render(<Field label="Password" kind="password" name="pw" showLabel="Show password" />)
     const input = screen.getByLabelText('Password')
+    const button = screen.getByRole('button', { name: 'Show password' })
     expect(input).toHaveAttribute('type', 'password')
-    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(button)
     expect(input).toHaveAttribute('type', 'text')
-    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Show password' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('renders a select and a textarea with the same label rules', () => {
@@ -107,6 +109,13 @@ describe('Switch', () => {
 })
 
 describe('SegmentedControl', () => {
+  it('passes its description and its error state to the group', () => {
+    render(<SegmentedControl aria-describedby="help" aria-invalid label="Mode" name="m" options={[{ value: 'a', label: 'A' }]} />)
+    const group = screen.getByRole('radiogroup', { name: 'Mode' })
+    expect(group).toHaveAttribute('aria-describedby', 'help')
+    expect(group).toHaveAttribute('aria-invalid', 'true')
+  })
+
   function Example({ onChange }: { onChange?: (v: string) => void }) {
     return (
       <SegmentedControl
