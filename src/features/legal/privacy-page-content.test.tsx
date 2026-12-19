@@ -331,6 +331,24 @@ describe('the microphone in the privacy policy', () => {
   })
 })
 
+describe('what the learner sees without a speech service, and signing in from a mail link (#170)', () => {
+  test.each([
+    ['en', 'When you answer speaking tasks aloud', /Without speech recognition you can record yourself, listen back and compare with the model answer\. That recording stays on your device and is not sent\./],
+    ['bn', 'যখন কথা বলার টাস্কের উত্তর জোরে বলেন', /রেকর্ডিংটি আপনার ডিভাইসেই থাকে, কোথাও পাঠানো হয় না/],
+  ] as const)('says that the recording stays on the device (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(screen.getByRole('region', { name })).toHaveTextContent(said)
+  })
+
+  test.each([
+    ['en', /Setting a password with the link of an invitation or of a reset also signs you in on that device\./],
+    ['bn', /আমন্ত্রণ বা নতুন পাসওয়ার্ডের লিংক দিয়ে পাসওয়ার্ড দিলে সেই ডিভাইসে আপনি সাইন ইনও হয়ে যান/],
+  ] as const)('says that setting a password from a link signs in (%s)', (locale, said) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(said)
+  })
+})
+
 describe('speaking tasks answered alone in the privacy policy (#149)', () => {
   test.each([
     ['en', 'When you answer speaking tasks aloud', [/our own speech recognition/, /faster-whisper/, /on our server/, /no other service/, /deleted as soon as you confirm/, /7 days after you sent it at the latest/, /The transcript stays/, /Only the text you confirmed goes to the AI/, /never the sound/]],

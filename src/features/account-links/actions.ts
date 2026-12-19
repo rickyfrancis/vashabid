@@ -5,11 +5,13 @@ import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { after } from 'next/server'
 
-import { clearAuthCookie } from '@/features/auth/cookies.server'
+import { clearAuthCookie, setAuthCookie } from '@/features/auth/cookies.server'
 import { AuthService } from '@/features/auth/service'
+import { isOnboarded } from '@/features/auth/onboarded.server'
 import { getSession } from '@/features/auth/session.server'
 import { parseEmail } from '@/features/auth/validation'
-import { defaultLocale, isLocale } from '@/features/i18n/types'
+import { landingPage } from '@/features/exam-area/landing.server'
+import { defaultLocale, isLocale, type Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { kindOf } from '@/lib/error-kind'
 import { resolveClientKey } from '@/lib/rate-limit'
@@ -55,7 +57,7 @@ export async function setNewPassword(_previousState: NewPasswordFormState, formD
 
   const { account } = result
   after(() => service.sendPasswordChanged(account))
-  return leaveForm(formData, 'reset-password')
+  return leaveForm(formData, 'reset-password', account.email)
 }
 
 /** Sets the password of an invited account with the token of its invitation. It ends on an address without the token. */
@@ -69,10 +71,15 @@ export async function acceptInvitation(_previousState: NewPasswordFormState, for
   }
   if (result.kind === 'invalid') return { error: result.error, status: 'invalid' }
   if (result.kind === 'dead-link') return { status: 'dead-link' }
-  return leaveForm(formData, 'invitation')
+  return leaveForm(formData, 'invitation', result.account.email)
 }
 
-async function leaveForm(formData: FormData, page: 'invitation' | 'reset-password'): Promise<never> {
+/**
+ * Ends the session of this browser, then signs the account in with the new password exactly as the sign-in form does
+ * (the same cookie, the same lifetime, the same lock checks), and leads it to its home. Where that does not take
+ * (locked, suspended), it ends on the page without the token, which points to the sign-in form.
+ */
+async function leaveForm(formData: FormData, page: 'invitation' | 'reset-password', email: string): Promise<never> {
   // Whoever this browser is signed in as, the next person here is the one with the link.
   try {
     await new AuthService().logout(await headers())
@@ -80,8 +87,38 @@ async function leaveForm(formData: FormData, page: 'invitation' | 'reset-passwor
     console.error(`A session could not be ended (${kindOf(error)}).`)
   }
   await clearAuthCookie()
+
+  const locale = localeOf(formData)
+  const signedIn = await signIn(email, text(formData, 'password'))
   revalidatePath('/', 'layout')
-  redirect(`/${localeOf(formData)}/${page}?done=1`)
+  if (signedIn) redirect(await homeAfter(page, signedIn.user, locale))
+  redirect(`/${locale}/${page}?done=1`)
+}
+
+/**
+ * Where the signed-in account goes: an invited one that has not said what it learns yet to the onboarding, anybody else
+ * home. The account is signed in by now, so a failed lookup leads to the start page rather than to an error.
+ */
+async function homeAfter(page: 'invitation' | 'reset-password', user: Parameters<typeof landingPage>[0], locale: Locale): Promise<string> {
+  try {
+    if (page === 'invitation' && user && !(await isOnboarded(user.id))) return `/${locale}/onboarding`
+    return await landingPage(user, locale)
+  } catch (error) {
+    console.error(`The home of a signed-in account could not be found (${kindOf(error)}).`)
+    return `/${locale}`
+  }
+}
+
+async function signIn(email: string, password: string) {
+  try {
+    const session = await new AuthService().login({ email, password }, await headers())
+    if (session.kind !== 'success' || !session.token) return null
+    await setAuthCookie(session.token)
+    return { user: session.user }
+  } catch (error) {
+    console.error(`An account could not be signed in after a new password (${kindOf(error)}).`)
+    return null
+  }
 }
 
 /** Confirms the address of an account with the token of a link. */

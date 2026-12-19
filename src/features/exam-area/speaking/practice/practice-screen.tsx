@@ -14,6 +14,7 @@ import { ActionButton } from '../../writing/action-button'
 import { ConsentQuestion } from '../../writing/consent-question'
 import { PartHeading } from '../../writing/part-heading'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
+import { LocalPractice, Practised, WithoutTranscript } from './local-practice'
 import { PlainFeedback, SayItBetter, SpokenGrade } from './feedback'
 import { SpokenRecorder } from './recorder'
 import { beginPractice, gradeSpokenAgain, handInSpoken, readPractice, transcribeAgain } from './requests'
@@ -82,7 +83,12 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
         <p className="leading-7">{mock ? inMock('aloneIntro') : t('intro')}</p>
       </header>
       <TaskSheet task={task} />
-      {!canTranscribe && (!answer || answer.state === 'draft') ? (
+      {!canTranscribe && !mock && (!answer || answer.state === 'draft') ? (
+        <div className="space-y-5">
+          <LocalPractice createRecorder={createRecorder} steps={task.steps} task={task.id} />
+          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={partner}>{t('withPartner')}</Link>
+        </div>
+      ) : !canTranscribe && (!answer || answer.state === 'draft') ? (
         <Card className="space-y-3 p-5">
           <p className="leading-7">{t('unavailable')}</p>
           <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={partner}>{mock ? inMock('link') : t('withPartner')}</Link>
@@ -90,7 +96,7 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
       ) : !answer ? (
         <ActionButton onAct={() => beginPractice(account, task.id, mock)} onView={show}>{t('begin')}</ActionButton>
       ) : answer.state === 'draft' ? (
-        <Steps account={account} answer={answer} createRecorder={createRecorder} mock={mock} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
+        <Steps account={account} answer={answer} createRecorder={createRecorder} mock={mock} model={task.steps.map(({ model }) => model)} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
       ) : (
         <Feedback account={account} answer={answer} canBegin={canTranscribe && !mock} createRecorder={createRecorder} mock={mock} offer={offer} onOffer={setOffer} onView={show} reload={reload} task={task.id} />
       )}
@@ -126,7 +132,7 @@ interface PartProps {
 }
 
 /** The questions reached so far; the next one only once the learner goes on. */
-function Steps({ account, answer, createRecorder, mock, offer, onOffer, onView, reload, task }: PartProps) {
+function Steps({ account, answer, createRecorder, mock, model, offer, onOffer, onView, reload, task }: PartProps & { model: string[][] }) {
   const t = useTranslations('ExamSpeakingPractice')
   const [wentOn, setWentOn] = useState(0)
   const [declined, setDeclined] = useState(false)
@@ -158,7 +164,7 @@ function Steps({ account, answer, createRecorder, mock, offer, onOffer, onView, 
       <ol className="space-y-5">
         {shown.map((step) => (
           <li key={step.index}>
-            <StepCard account={account} answer={answer} createRecorder={createRecorder} mock={mock} onView={onView} reload={reload} step={step} task={task} />
+            <StepCard account={account} answer={answer} createRecorder={createRecorder} mock={mock} model={model[step.index] ?? []} onView={onView} reload={reload} step={step} task={task} />
           </li>
         ))}
       </ol>
@@ -187,10 +193,12 @@ function Steps({ account, answer, createRecorder, mock, offer, onOffer, onView, 
   )
 }
 
-function StepCard({ account, answer, createRecorder, mock, onView, reload, step, task }: Omit<PartProps, 'offer' | 'onOffer'> & { step: StepView }) {
+function StepCard({ account, answer, createRecorder, mock, model, onView, reload, step, task }: Omit<PartProps, 'offer' | 'onOffer'> & { model: string[]; step: StepView }) {
   const t = useTranslations('ExamSpeakingPractice')
   const stages = useTranslations('ExamSpeaking.stages')
   const [isChanging, setIsChanging] = useState(false)
+  // Whether this visit made a recording: then a failed transcript still counts the task by itself (#170).
+  const [recordedHere, setRecordedHere] = useState(false)
   const { recording } = step
   return (
     <Card className="space-y-3 p-5">
@@ -204,7 +212,10 @@ function StepCard({ account, answer, createRecorder, mock, onView, reload, step,
           createRecorder={createRecorder}
           index={step.index}
           kind="step"
-          onSent={reload}
+          onSent={() => {
+            setRecordedHere(true)
+            return reload()
+          }}
           startLabel={recording ? t('record.again') : t('record.start')}
         />
       ) : null}
@@ -215,6 +226,13 @@ function StepCard({ account, answer, createRecorder, mock, onView, reload, step,
         <div className="space-y-2">
           <p className="font-semibold text-error dark:text-accent-300">{t('transcript.failed')}</p>
           <ActionButton onAct={() => transcribeAgain(account, task, recording.id, mock)} onView={onView} variant="secondary">{t('transcript.tryAgain')}</ActionButton>
+          {/* Without a transcript the learner can still listen and compare, and the task counts as practised (#170). */}
+          {mock || !recording.hasSound ? null : (
+            <>
+              <WithoutTranscript model={model} recording={recording.id} />
+              <Practised auto={recordedHere} task={task} />
+            </>
+          )}
         </div>
       ) : recording.confirmed && !isChanging ? (
         <div className="space-y-2">

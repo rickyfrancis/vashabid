@@ -9,6 +9,7 @@ import { accountEmail, type AccountEmailKind } from './emails'
 import { mayBeInvited, type LinkKind } from './kinds'
 import { EmailLimits } from './limits'
 import { AccountLinks } from './links'
+import { maskAddress } from './mask-address'
 import type { InvitationStatus } from './types'
 
 /** Where an email goes, and in which language. */
@@ -21,7 +22,8 @@ export type ResetPasswordResult =
 
 export type AcceptInvitationResult =
   | { error: AuthErrorMessageKey; kind: 'invalid' }
-  | { kind: 'accepted' | 'dead-link' }
+  | { account: Recipient; kind: 'accepted' }
+  | { kind: 'dead-link' }
 
 export interface ConfirmAddressResult {
   kind: 'confirmed' | 'dead-link'
@@ -62,6 +64,12 @@ export class AccountLinkService {
     return new AccountLinks(await this.getPayload()).works(kind, token)
   }
 
+  /** The address a working link is for, masked (#170): who has a link must not be signed into somebody else's account unawares. */
+  async addressOf(kind: LinkKind, token: string): Promise<string | null> {
+    const address = await new AccountLinks(await this.getPayload()).addressOf(kind, token)
+    return address === null ? null : maskAddress(address)
+  }
+
   /** Sets a new password with the token of a link. Every session of the account ends, and so does a login lock. */
   async resetPassword(token: string, password: string): Promise<ResetPasswordResult> {
     const error = newPasswordError(password)
@@ -77,7 +85,8 @@ export class AccountLinkService {
     if (error) return { error, kind: 'invalid' }
 
     const data = { addressConfirmed: true, lockUntil: null, loginAttempts: 0, password }
-    return { kind: (await this.setPassword('invitation', token, mayBeInvited, data)) ? 'accepted' : 'dead-link' }
+    const user = await this.setPassword('invitation', token, mayBeInvited, data)
+    return user ? { account: { email: user.email, uiLocale: user.uiLocale }, kind: 'accepted' } : { kind: 'dead-link' }
   }
 
   /** Sends an invitation again at an admin's wish and says what came of it. The link of the last one stops working. */

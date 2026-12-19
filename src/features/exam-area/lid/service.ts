@@ -13,7 +13,7 @@ import { siteDay, startOfSiteDay } from '../days'
 import { isDay } from '../profile-input'
 import { PayloadExamProfiles, type LidSettings } from '../profile-repository'
 import { PayloadLidCatalogue, type QuestionKey } from './catalogue-repository'
-import { GRACE_MS, isOver, msLeft, type Changes, type GivenAnswers } from '../item-tasks/rules'
+import { type Changes, endedByTime, type GivenAnswers, isOver, msLeft } from '../item-tasks/rules'
 import type { SavedAnswers } from '../item-tasks/types'
 import { chooseTestQuestions, newQuestions, scoreOf } from './rules'
 import { PayloadLidTests, type StoredLidTest, type TestKeys } from './test-repository'
@@ -272,7 +272,7 @@ export class LidService {
       id: test.id,
       kind: 'finished',
       score: this.scoreOfTest(test),
-      timeUp: test.finishedAt.getTime() > test.deadline.getTime() - GRACE_MS,
+      timeUp: endedByTime(test.deadline, test.finishedAt),
     }
   }
 

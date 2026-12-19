@@ -90,6 +90,9 @@ export function PracticePlayer({ seconds, url }: { seconds: number; url: string 
   )
 }
 
+/** From when the time to read says that the recording is about to start (#170). */
+const COUNT_DOWN_MS = 5000
+
 /** The page tells the server that the recording begins: under exam conditions it plays once. */
 export type Phase = 'played' | 'playing' | 'ready' | 'reading'
 
@@ -108,6 +111,33 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
   const { recording, retry } = useRecording(url, phase !== 'played')
   const audio = useRef<HTMLAudioElement>(null)
   useScreenOn(phase === 'playing')
+
+  // Under exam conditions the recording starts by itself when the time to read is over (#170). Only a page that was
+  // reading starts it: one that is opened after that time shows the button. Where the browser does not play without a
+  // tap, the button stays, and nothing is said to have been played.
+  const wasReading = useRef(false)
+  const [refused, setRefused] = useState(false)
+  const played = useRef(onPlay)
+  useEffect(() => {
+    played.current = onPlay
+    if (phase === 'reading') wasReading.current = true
+  })
+  useEffect(() => {
+    if (phase !== 'ready' || recording.kind !== 'ready' || !wasReading.current) return
+    let over = false
+    audio.current?.play().then(
+      () => {
+        if (!over) played.current()
+      },
+      () => {
+        if (!over) setRefused(true)
+      },
+    )
+    return () => {
+      over = true
+    }
+  }, [phase, recording.kind])
+  const startsSoon = phase === 'reading' && recording.kind === 'ready' && readingLeft <= COUNT_DOWN_MS
 
   // The keys of a headset or the lock screen do not stop it or go back either.
   useEffect(() => {
@@ -144,7 +174,7 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
     ) : null
   // Each turn of the exam in one place a screen reader reads out when it changes; the clock is not in it.
   const said =
-    phase === 'played' ? t('played') : phase === 'playing' ? t('playing') : phase === 'ready' && recording.kind === 'ready' ? t('playNow') : phase === 'ready' && recording.kind === 'loading' ? t('loading') : ''
+    phase === 'played' ? t('played') : phase === 'playing' ? t('playing') : phase === 'ready' && recording.kind === 'ready' ? t(refused ? 'pressPlay' : 'playNow') : phase === 'ready' && recording.kind === 'loading' ? t('loading') : ''
   return (
     <div className="space-y-2">
       {sound}
@@ -155,8 +185,12 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
         <div className="space-y-1">
           <p className="font-semibold tabular-nums text-foreground">{t('reading', { time: clockOf(readingLeft) })}</p>
           <p className="text-sm text-muted">{recording.kind === 'ready' ? t('readingHint') : t('loading')}</p>
+          {startsSoon ? (
+            <p aria-hidden="true" className="font-semibold tabular-nums text-foreground">{t('startsIn', { seconds: Math.max(1, Math.ceil(readingLeft / 1000)) })}</p>
+          ) : null}
         </div>
       ) : null}
+      <p className="sr-only" data-testid="starts-soon" role="status">{startsSoon ? t('startsSoon') : ''}</p>
       {phase === 'ready' && recording.kind === 'failed' ? <Loading onRetry={retry} recording="failed" /> : null}
       {phase === 'ready' && recording.kind === 'ready' ? (
         <>

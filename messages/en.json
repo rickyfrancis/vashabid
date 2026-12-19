@@ -4,6 +4,7 @@
     "description": "Learn German with explanations in English, Bangla, or both."
   },
   "Navigation": {
+    "examHome": "Exam overview",
     "home": "Home",
     "primary": "Primary navigation",
     "search": "Search",
@@ -1327,7 +1328,7 @@
     "forgotSentHelp": "Nothing after a few minutes? Look in your spam folder and check the address for typos. An address gets only a few emails an hour, so wait an hour before you try again.",
     "backToLogin": "Back to sign in",
     "resetTitle": "Set a new password",
-    "resetDescription": "This signs you out on every device. Then sign in with the new password.",
+    "resetDescription": "This signs you out on every device, and signs you in here with the new password.",
     "newPasswordLabel": "New password",
     "resetSubmit": "Set the new password",
     "resetSubmitting": "Saving…",
@@ -1353,13 +1354,14 @@
     "reminderSending": "Sending…",
     "reminderSent": "A link is on its way to {email}. It works for 3 days. Nothing after a few minutes? Look in your spam folder, or try again in an hour.",
     "inviteTitle": "Welcome to Vashabid",
-    "inviteDescription": "Choose a password for your account. Then sign in with your email address and this password.",
+    "inviteDescription": "Choose a password for your account. You are then signed in; later you sign in with your email address and this password.",
     "inviteSubmit": "Save my password",
     "inviteDoneTitle": "Your account is ready",
     "inviteDoneDescription": "Sign in with your email address and the password you have just chosen.",
     "inviteDead": "It was used already, is older than 7 days, or a newer invitation has replaced it. Nothing was changed.",
     "inviteDeadHelp": "If you have chosen a password already, sign in with it, or set a new one if you forgot it. If you never chose one, ask the person who invited you for a new invitation.",
-    "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here, and the sign-in form comes next."
+    "linkFor": "This link is for {address}.",
+    "signedInHere": "This browser is signed in as {name}. Saving this password signs {name} out here and signs you in with the new password instead."
   },
   "Shadowing": {
     "fullStop": ".",
@@ -1540,6 +1542,7 @@
   "ExamArea": {
     "area": "Exam practice",
     "restOfSite": "All of Vashabid",
+    "backToExam": "Back to the exam overview",
     "backToArea": "Back to exam practice",
     "nav": {
       "today": "Today",
@@ -1556,6 +1559,7 @@
       "examOver": "The exam was on {date}.",
       "noDate": "Set the date of your exam to see how many days are left.",
       "planTitle": "Your plan for today",
+      "continue": "Continue: {entry}",
       "planTime": "About {planned, number} of {minutes, number} minutes",
       "entryMinutes": "{minutes, number} min",
       "entries": {
@@ -2027,7 +2031,7 @@
     },
     "spoken": {
       "title": "When you answer speaking tasks aloud",
-      "purpose": "If exam practice is switched on for your account, you can answer speaking tasks alone: you record each answer, and the turns you say to the AI partner, and our own speech recognition writes down what you said, so that you can correct it and get feedback.",
+      "purpose": "If exam practice is switched on for your account, you can answer speaking tasks alone: you record each answer, and the turns you say to the AI partner, and our own speech recognition writes down what you said, so that you can correct it and get feedback. Without speech recognition you can record yourself, listen back and compare with the model answer. That recording stays on your device and is not sent. Once you have recorded yourself there, that you practised the task is kept for the day, without anything of what you said.",
       "service": "The speech recognition is faster-whisper with a freely licensed model for German. It runs on our server, beside the site. It keeps neither the sound nor the text, and the sound goes to no other service.",
       "stored": "We store the sound of each answer, its length, size and file type and when you sent it, the transcript and your corrections, the times of the words, and the grade if you asked for one.",
       "kept": "The sound is deleted as soon as you confirm the transcript or send the turn, and 7 days after you sent it at the latest. If its file can't be removed at once, the app tries again every hour. Only you can listen to it. The transcript stays in your account until you delete it with the account. Only the text you confirmed goes to the AI, never the sound."
@@ -2050,7 +2054,7 @@
     },
     "emails": {
       "title": "Emails",
-      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. It sends nothing else by itself, such as a newsletter, but for the weekly email below.",
+      "sent": "If this site is set up for email, it sends you a link to confirm your address after you sign up (it works for 3 days), an invitation with a link to set your password when an admin makes an account for you or sends it again (it works for 7 days), a link to set a new password when somebody asks for one (1 hour), and a notice when such a link has set a new password. Setting a password with the link of an invitation or of a reset also signs you in on that device. It sends nothing else by itself, such as a newsletter, but for the weekly email below.",
       "weekly": "With exam practice, you can switch on a weekly email in the exam settings. Once a week it says how many minutes you practised, what you did, how ready you are in each area and when the next mock exam is suggested. It never holds your answers, letters or transcripts. It is off until you switch it on, and its link switches it off without signing in.",
       "provider": "An email delivery service gets your address and the text of the email to deliver it. To limit how many emails one address gets, the app keeps the address in its working memory, where it counts for an hour and is dropped like the code from your IP address."
     },
@@ -2551,7 +2555,10 @@
     "howFar": "How far?",
     "position": "{at} of {length}",
     "reading": "Read the questions: {time}",
-    "readingHint": "Then you can play the recording.",
+    "readingHint": "Then the recording starts by itself.",
+    "pressPlay": "It did not start by itself. Press Play to hear the recording.",
+    "startsIn": "The recording starts by itself in {seconds, plural, one {# second} other {# seconds}}",
+    "startsSoon": "The recording starts by itself in a few seconds.",
     "playNow": "Time to read is over. You can play the recording now.",
     "once": "You hear it once, without stopping.",
     "playing": "Listen. The recording plays once.",
@@ -2809,6 +2816,16 @@
     "alone": "Practise alone with recordings",
     "intro": "You get each question as in the exam and answer it aloud, without time to prepare. An answer can be up to 2 minutes long. You can record it again before you go on.",
     "unavailable": "Writing down what you say is not available right now, so nothing can be recorded here. You can still practise this task with a partner.",
+    "local": {
+      "intro": "Writing down what you say is not available right now. You can still record yourself, listen back and compare with the model answer. Your recording stays on this device and is not sent anywhere.",
+      "yourRecording": "Your recording",
+      "model": "A model answer",
+      "compare": "Listen to yourself and compare it with this.",
+      "practised": "I have practised this task",
+      "kept": "Kept as practised today, without a transcript.",
+      "keepFailed": "This could not be kept. Try again.",
+      "failedHint": "The transcript is not available, but you can listen to your recording and compare it with the model answer."
+    },
     "begin": "Start",
     "practiseAgain": "Practise again",
     "sheet": "The words on your sheet",

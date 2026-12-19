@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
+import { tickFinished } from '@/features/exam-area/auto-tick.server'
 import { getSession } from '@/features/auth/session.server'
 import { grammarProgressService } from './grammar-path.server'
 import type { GrammarDoneFormState } from './grammar-done-form-state'
@@ -52,5 +53,6 @@ export async function setGrammarTopicDone(
     return { status: 'error' }
   }
   if (status === 'done' || status === 'not-done') revalidateGrammarPages()
+  if (status === 'done' && session) await tickFinished(session.user, { href: `/grammar/${slug}`, kind: 'grammar' })
   return { status }
 }

@@ -144,3 +144,10 @@ export const msLeft = (deadline: Date, now: Date): number => Math.max(0, deadlin
 export const isOver = (deadline: Date | null, now: Date): boolean => deadline !== null && deadline.getTime() + GRACE_MS < now.getTime()
 /** Whether the end of the time ended an attempt, and not the learner. */
 export const endedByTime = (deadline: Date | null, finished: Date): boolean => deadline !== null && finished.getTime() > deadline.getTime() - GRACE_MS
+
+/**
+ * Whether an attempt that is over was practice the learner finished (#170): with an answer, and by their own hand-in, not
+ * by the end of the time. Only such a one ticks the plan of the day, at the hand-in and when a plan begins later.
+ */
+export const finishedByLearner = (answers: GivenAnswers, deadline: Date | null, finished: Date): boolean =>
+  !endedByTime(deadline, finished) && Object.values(answers).some((answer) => answer !== null && answer !== '')

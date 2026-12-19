@@ -1,9 +1,13 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { calls, clearAuthCookie, getSession, logout, service, tasks } = vi.hoisted(() => ({
+const { calls, clearAuthCookie, getSession, isOnboarded, landingPage, login, logout, service, setAuthCookie, tasks } = vi.hoisted(() => ({
   calls: [] as unknown[][],
   clearAuthCookie: vi.fn(),
+  isOnboarded: vi.fn(),
+  landingPage: vi.fn(),
+  login: vi.fn(),
+  setAuthCookie: vi.fn(),
   getSession: vi.fn(),
   logout: vi.fn(),
   service: { acceptInvitation: vi.fn(), confirmAddress: vi.fn(), resetPassword: vi.fn() },
@@ -21,9 +25,11 @@ vi.mock('next/navigation', () => ({
     throw new Error(`redirect to ${to}`)
   },
 }))
-vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie }))
+vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie, setAuthCookie }))
+vi.mock('@/features/exam-area/landing.server', () => ({ landingPage }))
+vi.mock('@/features/auth/onboarded.server', () => ({ isOnboarded }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
-vi.mock('@/features/auth/service', () => ({ AuthService: class { logout = logout } }))
+vi.mock('@/features/auth/service', () => ({ AuthService: class { login = login; logout = logout } }))
 vi.mock('./service', () => {
   const sends = (name: string) =>
     async (...args: unknown[]) => void calls.push([name, ...args])
@@ -57,8 +63,12 @@ beforeEach(() => {
   tasks.splice(0)
   clearAuthCookie.mockReset()
   logout.mockReset()
+  login.mockReset().mockResolvedValue({ kind: 'success', token: 'new-session', user: { id: 7 } })
+  setAuthCookie.mockReset()
+  isOnboarded.mockReset().mockResolvedValue(true)
+  landingPage.mockReset().mockResolvedValue('/bn')
   getSession.mockReset().mockResolvedValue(null)
-  service.acceptInvitation.mockReset().mockResolvedValue({ kind: 'accepted' })
+  service.acceptInvitation.mockReset().mockResolvedValue({ account, kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
   service.resetPassword.mockReset().mockResolvedValue({ account, kind: 'reset' })
   for (const [name, value] of Object.entries(emailEnv(2525))) vi.stubEnv(name, value)
@@ -86,8 +96,8 @@ describe('asking for a new password', () => {
 describe('setting a new password', () => {
   const submit = () => setNewPassword({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
-  test('ends on a page without the token, and tells the account afterwards', async () => {
-    await expect(submit()).rejects.toThrow('redirect to /bn/reset-password?done=1')
+  test('tells the account afterwards', async () => {
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
 
     expect(service.resetPassword).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(calls).toEqual([])
@@ -122,11 +132,56 @@ describe.each([
   const submit = () => action({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
   test("ends the session of this browser, somebody else's too", async () => {
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
 
     expect(logout).toHaveBeenCalledExactlyOnceWith(expect.any(Headers))
     expect(clearAuthCookie).toHaveBeenCalledOnce()
     expect(work().mock.invocationCallOrder[0]).toBeLessThan(logout.mock.invocationCallOrder[0])
+  })
+
+  test('signs the account in as a sign-in does, and leads to its home', async () => {
+    landingPage.mockResolvedValue('/bn/exam')
+
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
+
+    expect(login).toHaveBeenCalledExactlyOnceWith({ email: 'learner@example.com', password: 'another-long-password' }, expect.any(Headers))
+    expect(setAuthCookie).toHaveBeenCalledExactlyOnceWith('new-session')
+    expect(landingPage).toHaveBeenCalledWith({ id: 7 }, 'bn')
+    // The old session of this browser ends first, then the new one starts.
+    expect(logout.mock.invocationCallOrder[0]).toBeLessThan(login.mock.invocationCallOrder[0])
+    expect(clearAuthCookie.mock.invocationCallOrder[0]).toBeLessThan(setAuthCookie.mock.invocationCallOrder[0])
+  })
+
+  test('falls back to the page without the token when the sign-in does not take (locked, suspended)', async () => {
+    login.mockResolvedValue({ kind: 'invalid-credentials' })
+
+    await expect(submit()).rejects.toHaveProperty('message', `redirect to /bn/${_what === 'an invitation' ? 'invitation' : 'reset-password'}?done=1`)
+    expect(setAuthCookie).not.toHaveBeenCalled()
+  })
+
+  const toTheForm = `redirect to /bn/${_what === 'an invitation' ? 'invitation' : 'reset-password'}?done=1`
+
+  test.each([
+    ['says the account may not sign in', () => login.mockResolvedValue({ kind: 'rate-limited' })],
+    ['gives no token', () => login.mockResolvedValue({ kind: 'success', token: '', user: { id: 7 } })],
+    ['fails', () => login.mockRejectedValue(new Error('connection lost for learner@example.com'))],
+  ])('falls back, without a cookie, when the sign-in %s', async (_why, arrange) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    arrange()
+
+    await expect(submit()).rejects.toHaveProperty('message', toTheForm)
+    expect(setAuthCookie).not.toHaveBeenCalled()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
+  })
+
+  test('leads to the start page when the home cannot be looked up, the account signed in (#170)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    landingPage.mockRejectedValue(new Error('connection lost for learner@example.com'))
+    isOnboarded.mockResolvedValue(true)
+
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
+    expect(setAuthCookie).toHaveBeenCalledOnce()
+    expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
   })
 
   test('leaves the session alone when the link does not work', async () => {
@@ -140,7 +195,7 @@ describe.each([
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     logout.mockRejectedValue(new Error('connection lost for learner@example.com'))
 
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
     expect(clearAuthCookie).toHaveBeenCalledOnce()
     expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
   })
@@ -150,7 +205,7 @@ describe('confirming an address', () => {
   const submit = () => confirmAddress({ status: 'idle' }, form({ token: 'the-token' }))
 
   test('ends on a page without the token', async () => {
-    await expect(submit()).rejects.toThrow('redirect to /bn/confirm-address?done=1')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/confirm-address?done=1')
     expect(service.confirmAddress).toHaveBeenCalledExactlyOnceWith('the-token')
   })
 
@@ -189,8 +244,23 @@ test('without email settings there is nothing to ask for', async () => {
 describe('accepting an invitation', () => {
   const submit = () => acceptInvitation({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
-  test('ends on a page without the token, with no other email', async () => {
-    await expect(submit()).rejects.toThrow('redirect to /bn/invitation?done=1')
+  test('leads an account that has not said what it learns yet to the onboarding, else to its home (#170)', async () => {
+    isOnboarded.mockResolvedValue(false)
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/onboarding')
+    expect(isOnboarded).toHaveBeenCalledWith(7)
+
+    isOnboarded.mockResolvedValue(true)
+    landingPage.mockResolvedValue('/bn/exam')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
+  })
+
+  test('a new password leads to the home, onboarding or not (#170)', async () => {
+    isOnboarded.mockResolvedValue(false)
+    await expect(setNewPassword({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))).rejects.toHaveProperty('message', 'redirect to /bn')
+  })
+
+  test('sends no other email', async () => {
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
 
     expect(service.acceptInvitation).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(tasks).toEqual([])

@@ -68,9 +68,11 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
 
   /** `anew` gives up a request that is on its way. */
   async function send(anew = false): Promise<void> {
-    if ((request.current && !anew) || isOver()) return
-    const sent = unconfirmed.current
+    if (isOver()) return
+    // Also while another request is on its way: what was changed since is not saved yet. That request sends it when it ends.
     if (waiting() > 0) setSending((now) => (now === 'saved' ? 'saving' : now))
+    if (request.current && !anew) return
+    const sent = unconfirmed.current
     // Counted from before the request, so that this page never believes it has more time than the server gives.
     const asked = Date.now()
     const reply = await exchange(false)

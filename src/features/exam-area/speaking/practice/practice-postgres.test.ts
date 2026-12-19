@@ -122,6 +122,20 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect(filesNow().length).toBeGreaterThan(0)
     })
 
+    test('a model answer reaches the page only for a step that is answered, and for every step without a speech service (#170)', async () => {
+      const service = serviceOf(learner)
+      const models = async (of: SpeakingPracticeService) => (await of.open(partOne()))!.task.steps.map(({ model }) => model.length > 0)
+      expect(await models(service)).toEqual([])
+
+      const answer = await begun(service)
+      expect(await models(service)).toEqual([false])
+      await record(service, answer.id, 0)
+      expect(await models(service)).toEqual([true, false])
+
+      const other = await createAccount(payload, `Another speaker ${number}`, { features: ['exam'] })
+      expect(await models(serviceOf(other, { features: ['exam'], speech: null }))).toEqual([true, true, true])
+    })
+
     test('can not be skipped, and a step can be recorded again before it is confirmed', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)

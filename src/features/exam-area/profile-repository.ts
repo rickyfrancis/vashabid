@@ -177,6 +177,16 @@ export class PayloadExamProfiles {
     `)
   }
 
+  /**
+   * Ticks an entry when a task is finished (#170), unless the learner has already ticked or unticked it that day by hand:
+   * what is there stays, so that an untick holds for the day.    */
+  async tickUnlessHeld(day: Day, kind: PlanKind): Promise<void> {
+    await this.execute(sql`
+      UPDATE "exam_profiles" SET "ticked" = jsonb_build_object(${kind}::text, true) || COALESCE("ticked", '{}'::jsonb), "updated_at" = now()
+      WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+    `)
+  }
+
   /** The minutes of the entries ticked off, by day, of the last two weeks (#161). */
   async practised(): Promise<Record<Day, number>> {
     const { docs } = await (await this.payload()).find({

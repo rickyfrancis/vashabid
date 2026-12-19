@@ -45,8 +45,14 @@ export async function LinkPageContent({ done, kind, locale, token }: { done: boo
     )
   }
 
-  const [works, session] = await Promise.all([new AccountLinkService().linkWorks(kind, token), getSession()])
-  const form = kind === 'confirm-address' ? <ConfirmAddressForm token={token} /> : <NewPasswordForm kind={kind} signedInAs={session?.user.displayName} token={token} />
+  const service = new AccountLinkService()
+  // A link that sets a password signs in, so its page says for which account; a dead link names none (#170).
+  const [works, session, address] = await Promise.all([
+    service.linkWorks(kind, token),
+    getSession(),
+    kind === 'confirm-address' ? null : service.addressOf(kind, token),
+  ])
+  const form = kind === 'confirm-address' ? <ConfirmAddressForm token={token} /> : <NewPasswordForm address={address ?? undefined} kind={kind} signedInAs={session?.user.displayName} token={token} />
   return (
     <AuthPageFrame description={t(`${key}Description`)} title={t(`${key}Title`)}>
       {works ? form : <DeadLink kind={kind} />}
