@@ -2,9 +2,11 @@
 
 ## What was achieved
 
-Where the `frame` preview area is on (admins always), sign-in, sign-up, forgotten password, reset, invitation, address
-confirmation, onboarding and a new sign-out confirmation are one centred card on wide screens and full width on phones,
-in all four themes. Where it is off, learners and visitors get today's pages.
+Where the `frame` preview area is on, sign-in, sign-up, forgotten password, reset, invitation, address confirmation,
+onboarding and a new sign-out confirmation are one card, centred on wide screens and full width on phones, in all four
+themes. From 1024 px a side panel stands beside the card, and the legal links and the other language are below it.
+Where the area is off, everybody gets today's pages. Sign-in, sign-up and forgotten password decide without a session,
+so an admin cannot preview them while the area is off.
 
 - Password fields have show/hide; password managers get `username`, `current-password` and `new-password`.
 - A refused submit shows an error summary that takes the focus and links to each field; each error is tied to its field.
@@ -17,6 +19,13 @@ in all four themes. Where it is off, learners and visitors get today's pages.
   are the existing ones. Each page route asks `newDesign('frame', …)` and renders the old or the new content.
 - `src/components/frame/signed-out-frame.tsx` is a stand-in for the frame lane's component of the same signature.
 - Exam setup (exam date, minutes a day) is in the exam area's settings (#174), not here.
+
+- The card takes its surface from the theme's `--auth-*` tokens and stands in its own `ds-root`, so fonts and the
+  Bangla line height hold whichever frame is around it. Inside the new frame, that frame's logo and footer are hidden on
+  these pages: the flow has its own.
+- The dead-link texts and done pages are shared with today's pages (`account-links/link-texts.ts`).
+- Two fixes to the foundation: the password button has one name and says its state with `aria-pressed`; the segmented
+  control passes `aria-describedby` and `aria-invalid` to its group.
 
 ## Tests added
 
