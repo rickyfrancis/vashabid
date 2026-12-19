@@ -1,7 +1,8 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -82,7 +83,7 @@ function open(
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <SpeakingPractice account={7} createRecorder={() => recorder} mock={mock} offer={offer} view={shown} />
+      {inDesign(<SpeakingPractice account={7} createRecorder={() => recorder} mock={mock} offer={offer} view={shown} />)}
     </NextIntlClientProvider>,
   )
 }
@@ -96,7 +97,7 @@ async function speak(seconds: number) {
   act(() => recorder.heard?.onStop(new Blob([new Uint8Array(8)], { type: 'audio/webm' })))
 }
 
-describe('without a speech service (#170)', () => {
+describeBothDesigns('without a speech service (#170)', () => {
   test('says that nothing can be written down, and still leads to the task for two', () => {
     open(view({ answer: null, canTranscribe: false }))
     expect(screen.getByText(/Writing down what you say is not available/)).toBeInTheDocument()
@@ -168,7 +169,7 @@ describe('without a speech service (#170)', () => {
   })
 })
 
-describe('recording', () => {
+describeBothDesigns('recording', () => {
   test('asks one question at a time, with a clock, and sends what was said', async () => {
     sending.sendSpokenRecording.mockResolvedValue({ id: 40, kind: 'recorded' })
     requests.readPractice.mockResolvedValue(view({ answer: answer({ steps: [{ ...answer().steps[0], recording: recording() }] }) }))
@@ -211,7 +212,7 @@ describe('recording', () => {
   })
 })
 
-describe('the transcript', () => {
+describeBothDesigns('the transcript', () => {
   const withTranscript = (more: Partial<RecordingView> = {}) => view({ answer: answer({ steps: [{ ...answer().steps[0], recording: { ...heard(), ...more } }] }) })
 
   test('can be corrected beside the recording, and says what the speech recognition may have done', async () => {
@@ -274,7 +275,7 @@ describe('the transcript', () => {
   })
 })
 
-describe('feedback', () => {
+describeBothDesigns('feedback', () => {
   const feedback: FeedbackView = {
     again: [],
     checklist: ['Name', 'Wohnort'],
@@ -347,7 +348,7 @@ describe('feedback', () => {
   })
 })
 
-describe('in a mock exam (#151)', () => {
+describeBothDesigns('in a mock exam (#151)', () => {
   const finished: FeedbackView = {
     again: [],
     checklist: [],
@@ -386,3 +387,21 @@ describe('in a mock exam (#151)', () => {
   })
 })
 
+
+describeBothDesigns('leaving while a recording is not saved', () => {
+  test('in the player it asks first, while recording and until the server has it', async () => {
+    requests.readPractice.mockResolvedValue(view())
+    sending.sendSpokenRecording.mockResolvedValue('send-failed')
+    const { container } = open()
+    const asks = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const inPlayer = container.querySelector('.ds-pl') !== null
+    expect(asks()).toBe(false)
+    await speak(2)
+    await pass(0)
+    expect(asks()).toBe(inPlayer)
+  })
+})

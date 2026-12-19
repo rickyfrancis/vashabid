@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
+import { useInPlayer, useTitleTag } from '@/components/player/task-player'
 import { Button, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -12,6 +13,7 @@ import { useClockTime } from '@/features/voice-samples/voice-samples'
 import { useOwnPolicy } from '@/features/voice-samples/use-own-policy'
 import { ActionButton } from '../../writing/action-button'
 import { ConsentQuestion } from '../../writing/consent-question'
+import { UnsavedGuard } from '../../player/unsaved-guard'
 import { PartHeading } from '../../writing/part-heading'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
 import { SayItBetter, SpokenGrade } from '../practice/feedback'
@@ -62,6 +64,8 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
       setIsStarting(false)
     }
   }
+  const inPlayer = useInPlayer()
+  const Title = useTitleTag()
   const reload = async () => show(await readConversation(account, task.id))
 
   useEffect(() => {
@@ -73,12 +77,12 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>
+        {inPlayer ? null : <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>}
         <PartnerModeLink task={task.id} />
       </nav>
       <header className="space-y-2">
-        <p className="text-sm font-semibold text-muted" lang="de">{examParts['sprechen-3'].label}</p>
-        <h1 className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</h1>
+        {inPlayer ? null : <p className="text-sm font-semibold text-muted" lang="de">{examParts['sprechen-3'].label}</p>}
+        <Title className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</Title>
         <p className="leading-7">{t('intro')}</p>
       </header>
       <TaskSheet task={task} />
@@ -227,6 +231,7 @@ function Conversation({ account, canTranscribe, conversation, createRecorder, on
 
   return (
     <div className="space-y-5">
+      <UnsavedGuard active={draft.trim() !== '' && !conversation.ending} />
       {left !== null && !conversation.ending ? (
         <p className="text-lg font-semibold tabular-nums text-foreground">{left > 0 ? t('timeLeft', { time: clockTime(left) }) : t('timeUp')}</p>
       ) : null}

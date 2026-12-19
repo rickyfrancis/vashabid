@@ -1,7 +1,8 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { SESSION_ENDED } from '@/lib/private-installation/session-ended'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -32,7 +33,7 @@ const tasks: Record<SpeakingPart, SpeakingTaskView> = {
 function show(part: SpeakingPart = 'sprechen-1', locale: 'bn' | 'en' = 'en', nextTaskId: null | number = 21) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <SpeakingScreen nextTaskId={nextTaskId} task={tasks[part]} />
+      {inDesign(<SpeakingScreen nextTaskId={nextTaskId} task={tasks[part]} />)}
     </NextIntlClientProvider>,
   )
 }
@@ -57,7 +58,7 @@ beforeEach(() => {
 })
 afterEach(() => void vi.useRealTimers())
 
-describe('speaking practice for two (#136)', () => {
+describeBothDesigns('speaking practice for two (#136)', () => {
   test('Teil 1 and 2 can be practised alone too, on a page that loads its own leave to record (#149)', () => {
     for (const part of ['sprechen-1', 'sprechen-2'] as const) {
       const { unmount } = show(part)
@@ -201,7 +202,7 @@ describe('speaking practice for two (#136)', () => {
     wait(60_000)
     const said = screen.getByRole('status')
     expect(said).toHaveTextContent('Time is up.')
-    expect(said.closest('.sticky')).toContainElement(screen.getByRole('button', { name: 'Next' }))
+    expect(said.closest('.sticky, .ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Next' }))
   })
 
   test('a step is brought into view again once the browser has settled, and then left alone', () => {
@@ -350,7 +351,7 @@ describe('speaking practice for two (#136)', () => {
   })
 })
 
-describe('the screen of the device', () => {
+describeBothDesigns('the screen of the device', () => {
   const release = vi.fn(async () => {})
   const request = vi.fn(async () => ({ release }))
   const withWakeLock = (value: unknown) => Object.defineProperty(navigator, 'wakeLock', { configurable: true, value })
@@ -385,5 +386,17 @@ describe('the screen of the device', () => {
     press('Begin')
     await settle()
     expect(screen.getByRole('heading', { name: 'A speaks' })).toBeVisible()
+  })
+})
+
+describeBothDesigns('the player around the task for two', () => {
+  test('the bar says how far one is and whether the practice is kept; the page has no second way out', async () => {
+    const { container } = show('sprechen-1')
+    const isPlayer = container.querySelector('.ds-pl') !== null
+    expect(screen.getAllByRole('link', { name: 'Leave' })).toHaveLength(1)
+    press('Begin')
+    if (!isPlayer) return void expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: /^Step 1 of/ })).toBeInTheDocument()
+    expect(container.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Start the time' }))
   })
 })

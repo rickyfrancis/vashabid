@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -81,17 +82,17 @@ afterEach(() => {
 function open(shown: ConversationView = view(), locale: 'bn' | 'en' = 'en') {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ConversationScreen account={7} createRecorder={() => recorder} view={shown} />
+      {inDesign(<ConversationScreen account={7} createRecorder={() => recorder} view={shown} />)}
     </NextIntlClientProvider>,
   )
 }
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
-describe('the conversation with the AI partner', () => {
+describeBothDesigns('the conversation with the AI partner', () => {
   test('shows the situation, the points and what the examiner says, in German', () => {
     open(view({ conversation: null }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Einen Ausflug planen' })).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('heading', { name: 'Einen Ausflug planen' })).toHaveAttribute('lang', 'de')
     expect(screen.getByText('Ihr Kurs macht einen Ausflug.')).toHaveAttribute('lang', 'de')
     expect(within(screen.getByRole('list', { name: 'The points on your sheet' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Wohin?', 'Wann?'])
     expect(screen.getByText('Sprechen Sie miteinander und planen Sie den Ausflug.')).toBeInTheDocument()

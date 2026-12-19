@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
+import { AppFrame } from '@/components/frame/app-frame'
+import { TaskPlayer } from '@/components/player/task-player'
+import { newDesign } from '@/features/design/rollout.server'
+import { examParts } from '@/features/exam/parts'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { SpeakingPractice } from '@/features/exam-area/speaking/practice/practice-screen'
@@ -20,6 +24,16 @@ export default async function MockRecordPage({ params }: MockRecordPageProps) {
   const { mock, task } = await params
   const [view, offer] = await Promise.all([mockRecordTask(session, mock, task), speakingPracticeFor(user).offer()])
   if (!view) notFound()
+  if (await newDesign('players', user)) {
+    const title = examParts[view.task.part].label
+    return (
+      <AppFrame title={title}>
+        <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}/speaking`} title={title}>
+          <SpeakingPractice account={Number(user.id)} key={view.task.id} mock={Number(mock)} offer={offer} view={view} />
+        </TaskPlayer>
+      </AppFrame>
+    )
+  }
 
   return (
     <PageContainer className="py-5 sm:py-10" size="narrow">

@@ -3,6 +3,10 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
+import { AppFrame } from '@/components/frame/app-frame'
+import { TaskPlayer } from '@/components/player/task-player'
+import { newDesign } from '@/features/design/rollout.server'
+import { examParts } from '@/features/exam/parts'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { speakingTask } from '@/features/exam-area/page-lookups.server'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
@@ -26,6 +30,15 @@ export default async function SpeakingPage({ params }: SpeakingPageProps) {
   if (!task) notFound()
 
   const next = tasks.find((other) => other.part === task.part && other.id !== task.id)
+  if (await newDesign('players', session.user)) {
+    return (
+      <AppFrame title={examParts[task.part].label}>
+        <TaskPlayer area="sprechen" onLeave="/exam/practise" title={examParts[task.part].label}>
+          <SpeakingScreen key={task.id} nextTaskId={next?.id ?? null} task={task} />
+        </TaskPlayer>
+      </AppFrame>
+    )
+  }
   return (
     <PageContainer className="py-5 sm:py-10" size="narrow">
       <SpeakingScreen key={task.id} nextTaskId={next?.id ?? null} task={task} />

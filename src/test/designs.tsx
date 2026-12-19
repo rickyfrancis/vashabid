@@ -20,7 +20,7 @@ export function describeBothDesigns(name: string, tests: () => void) {
 
 export const inDesign = (screen: ReactNode): ReactNode =>
   current === 'player' ? (
-    <TaskPlayer area="neutral" title="Player">
+    <TaskPlayer area="neutral" onLeave="/exam/practise" title="Player">
       {screen}
     </TaskPlayer>
   ) : (
