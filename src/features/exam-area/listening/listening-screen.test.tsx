@@ -209,8 +209,13 @@ describe('under exam conditions (#146)', () => {
     show(underExam)
     await loaded()
     expect(screen.queryByText(/starts by itself in/)).toBeNull()
+    // The live region is there before it says anything, or a screen reader may not read what comes into it.
+    const region = screen.getByTestId('starts-soon')
+    expect(region).toHaveAttribute('role', 'status')
+    expect(region).toBeEmptyDOMElement()
 
     await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)))
+    expect(region).toHaveTextContent('The recording starts by itself in a few seconds.')
     expect(screen.getByText('The recording starts by itself in 5 seconds')).toBeInTheDocument()
     expect(screen.getByText('The recording starts by itself in a few seconds.')).toHaveAttribute('role', 'status')
     expect(audio.played).toBe(0)
@@ -234,7 +239,9 @@ describe('under exam conditions (#146)', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
     await settle()
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
-    expect(screen.getByText('Time to read is over. You can play the recording now.')).toBeInTheDocument()
+    // The promise of a start by itself is taken back.
+    expect(screen.getByText('It did not start by itself. Press Play to hear the recording.')).toHaveAttribute('role', 'status')
+    expect(screen.queryByText(/starts by itself/)).toBeNull()
     expect(told.filter(({ played }) => played)).toEqual([])
 
     audio.blocked = false
@@ -282,7 +289,7 @@ describe('under exam conditions (#146)', () => {
     expect(statuses().some((status) => /0:\d\d/.test(status.textContent ?? ''))).toBe(false)
 
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
-    const [phase] = saying('Time to read is over. You can play the recording now.')
+    const [phase] = saying('It did not start by itself. Press Play to hear the recording.')
     expect(phase).toBeDefined()
     audio.blocked = false
     press('Play')
