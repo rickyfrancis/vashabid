@@ -144,7 +144,10 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await expect(page.getByRole('list', { name: 'Parts of the written exam' }).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
 
   const first = page.getByRole('group', { name: lesen.items[0].prompt }).getByRole('radio', { name: lesen.items[0].answer })
+  // The request that carries the answer: the page says "saved" also while its first request is still on its way.
+  const sent = page.waitForResponse((response) => response.url().endsWith('/answers') && Object.keys(response.request().postDataJSON()?.answers ?? {}).length > 0)
   await first.check()
+  await sent
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('group', { name: lesen.items[0].prompt }).getByRole('radio', { name: lesen.items[0].answer })).toBeChecked()
