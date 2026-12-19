@@ -379,7 +379,7 @@ test.describe('with the frame area on', () => {
             }
             await page.goto(at('/en/onboarding'))
             await clean('onboarding')
-            await page.getByRole('radiogroup', { name: 'Also show a second language' }).getByText('English').click()
+            await page.getByRole('radiogroup', { name: 'Also show a second language' }).getByRole('radio', { name: 'English' }).check()
             await page.getByTestId('onboarding-submit').click()
             await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
             await clean('onboarding error')
