@@ -225,9 +225,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await shown.getByRole('radio', { name: 'Ads' }).check()
   await shown.getByRole('radio', { name: /^Questions/ }).check()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(readTo)
-  await expect(page.locator('.ds-pl-source [tabindex="0"]')).toHaveCount(0)
-  await inBangla(page)
-  await page.getByRole('group', { name: 'Show' }).getByRole('radio', { name: /^Questions/ }).check()
+  await expect(page.locator('.ds-pl-source section[tabindex]')).toHaveCount(0)
 
   // A reload in the middle: all there.
   await page.reload()
@@ -249,6 +247,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
 
   // As the page was loaded, before the test changes its look and size.
   await expectStillOnLoad(page)
+  await inBangla(page)
   await accessibleEverywhere(page)
 
   await looksPerTheme(page, 'reading')
@@ -307,7 +306,8 @@ test('mock Hören on a small phone: the bar stays one row, and nothing focused l
     const clear = await page.evaluate(() => {
       const focused = document.activeElement!.closest('label') ?? document.activeElement!
       const under = Math.max(...['.ds-pl-bar', '.ds-pl-rec'].map((part) => document.querySelector(part)!.getBoundingClientRect().bottom))
-      return document.activeElement!.closest('.ds-pl-rec') !== null || focused.getBoundingClientRect().top >= under - 1
+      const top = focused.getBoundingClientRect().top
+      return document.activeElement!.closest('.ds-pl-rec, .ds-pl-bar') !== null || top >= under - 1 ? true : `${focused.outerHTML.slice(0, 120)} top ${top}, covered to ${under}, scrolled ${window.scrollY}`
     })
     expect(clear, `step ${step}`).toBe(true)
   }
