@@ -3353,7 +3353,7 @@
       "unfinished": "Unfinished",
       "continue": "Continue",
       "continueMock": "Your mock exam is open. Pick up where you stopped.",
-      "continuePart": "Pick up where you stopped.",
+      "continuePart": "{part}. Pick up where you stopped.",
       "mockExam": "Mock exam",
       "planTitle": "Today’s plan",
       "minutesLeft": "{minutes, number} min left",

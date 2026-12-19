@@ -142,6 +142,8 @@ describe('Today in the new design (#174)', () => {
   test('in Bangla: no English placeholder and no missing text', () => {
     const { container } = show({ continueTo: { answered: 0, area: 'lesen', href: '/x', part: 'lesen-2', total: 5 }, today: { ...today, mock: true } }, 'bn')
     expect(container.textContent).not.toMatch(/ExamHome\./)
+    // The sentence before "pick up" ends as Bangla ends one.
+    expect(screen.getByRole('region', { name: bnMessages.ExamHome.today.unfinished })).toHaveTextContent(`${bnMessages.ExamArea.practise.parts['lesen-2']}। `)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('আজ')
     expect(screen.getAllByText('Lesen').length).toBeGreaterThan(0)
   })

@@ -70,7 +70,7 @@ function ContinueCard({ to: { answered, area, href, part, total } }: { to: Conti
           <p className="ed-continue-title" lang={part ? 'de' : undefined}>{part ? examParts[part].label : t('mockExam')}</p>
         </div>
       </div>
-      <p>{part ? `${p(`parts.${part}`)}. ${t('continuePart')}` : t('continueMock')}</p>
+      <p>{part ? t('continuePart', { part: p(`parts.${part}`) }) : t('continueMock')}</p>
       {total > 0 ? (
         <>
           <SegmentedProgress done={answered} label={t('answered', { answered, total })} total={total} />

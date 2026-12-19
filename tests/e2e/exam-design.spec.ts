@@ -256,7 +256,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
           }
           await expect(page).toHaveScreenshot(`${name}-${theme}-${mode}.png`, {
             // Only what another day changes: the count-down, dates, the week and what the day's plan picks.
-            mask: [page.locator('.ed-big .ds-t-numeral'), page.getByText(/\b20\d\d\b/), page.locator('.ed-week'), page.locator('.ed-plan-row')],
+            mask: [page.locator('.ed-big .ds-t-numeral'), page.getByText(/\b20\d\d\b/).filter({ visible: true }), page.locator('.ed-week'), page.locator('.ed-plan-row')],
             maxDiffPixelRatio: 0.01,
           })
         }
