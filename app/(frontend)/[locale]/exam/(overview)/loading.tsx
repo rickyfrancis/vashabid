@@ -1,5 +1,5 @@
-import { ExamOverviewLoading } from '@/features/exam-area/loading-states'
+import { ExamHomeLoading } from '@/features/exam-area/design/home-loading'
 
 export default function Loading() {
-  return <ExamOverviewLoading cards={6} />
+  return <ExamHomeLoading cards={6} />
 }
