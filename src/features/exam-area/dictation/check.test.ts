@@ -28,15 +28,34 @@ describe('a dictation sentence, word by word (#146)', () => {
   })
 
   test('case and ß or ss are hints, and the sentence is still right', () => {
-    const { isRight, words } = checkDictation('Die Straße ist morgen gesperrt.', 'die strasse ist Morgen gesperrt')
+    const { isRight, words } = checkDictation('Die Straße ist morgen gesperrt.', 'die Strasse ist Morgen gesperrt')
     expect(isRight).toBe(true)
     expect(words.map(({ hints, mark }) => [mark, hints])).toEqual([
       ['hint', ['case']],
-      ['hint', ['case', 'ss']],
+      ['hint', ['ss']],
       ['right', []],
       ['hint', ['case']],
       ['right', []],
     ])
+  })
+
+  test('a noun without its capital letter is a mistake of its own', () => {
+    const { isRight, words } = checkDictation('Das Haus hat einen Garten.', 'das haus hat einen garten.')
+    expect(isRight).toBe(false)
+    expect(words.map(({ given, mark, written }) => [given, mark, written])).toEqual([
+      ['das', 'hint', 'Das'],
+      ['haus', 'capital', 'Haus'],
+      ['hat', 'right', 'hat'],
+      ['einen', 'right', 'einen'],
+      ['garten', 'capital', 'Garten'],
+    ])
+    expect(checkDictation('Die Straße ist morgen gesperrt.', 'Die strasse ist morgen gesperrt.').words[1]).toMatchObject({ hints: ['ss'], mark: 'capital' })
+  })
+
+  test('the first word of each sentence may differ in case, as before', () => {
+    const { isRight, words } = checkDictation('Danke für die Hilfe. Bis morgen!', 'danke für die Hilfe. bis morgen!')
+    expect(isRight).toBe(true)
+    expect(words.map(({ mark }) => mark)).toEqual(['hint', 'right', 'right', 'right', 'hint', 'right'])
   })
 
   test.each([
@@ -44,10 +63,10 @@ describe('a dictation sentence, word by word (#146)', () => {
     ['Das kostet 12,50 Euro.', 'das kostet 12,50 euro.', 'euro'],
     ['Das kostet 12,50 €.', 'das kostet zwölf euro fünfzig', 'euro'],
     ['Wir sehen uns am 1. Mai.', 'wir sehen uns am 1. mai', 'mai'],
-  ])('a unit or month in small letters is read as one, and right with a hint: %s', (sentence, given, word) => {
+  ])('a unit or month in small letters is read as one, and is a noun without its capital: %s', (sentence, given, word) => {
     const checked = checkDictation(sentence, given)
-    expect(checked.isRight).toBe(true)
-    expect(checked.words.find(({ given: written }) => written === word)).toMatchObject({ hints: ['case'], mark: 'hint' })
+    expect(checked.isRight).toBe(false)
+    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([expect.objectContaining({ given: word, mark: 'capital' })])
   })
 
   test('a number before a sentence the learner begins in small letters is still the number (#162)', () => {

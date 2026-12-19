@@ -2752,6 +2752,7 @@
     "marks": {
       "right": "right",
       "wrong": "wrong, it is {word}",
+      "capital": "capital letter: {word}",
       "missing": "missing",
       "added": "not in the sentence"
     },

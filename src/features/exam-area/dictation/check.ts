@@ -11,7 +11,8 @@ export interface CheckedWord {
   hints: Hint[]
   /** A number, time, date, price or name. */
   isKey: boolean
-  mark: 'added' | 'hint' | 'missing' | 'right' | 'wrong'
+  /** `capital`: a noun written without its capital letter, which counts as a mistake. */
+  mark: 'added' | 'capital' | 'hint' | 'missing' | 'right' | 'wrong'
   /** The word of the sentence as it is said, in lower case; null for a word that was added. */
   word: null | string
   /** The same as it is written, as it is said: `Uhr` for `uhr`. */
@@ -30,10 +31,25 @@ export interface CheckedDictation {
 const writtenWords = (text: string, anyCase = false) => spokenGerman(text, { anyCase }).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const folded = (word: string) => word.toLowerCase().replaceAll('ß', 'ss')
 
+/** For each written word, whether it begins a sentence: the first word, and each after a full stop, `!` or `?`. */
+function sentenceStarts(text: string): boolean[] {
+  const starts: boolean[] = []
+  let isStart = true
+  for (const part of spokenGerman(text).split(/([^\p{L}\p{N}]+)/u)) {
+    if (/[\p{L}\p{N}]/u.test(part)) {
+      starts.push(isStart)
+      isStart = false
+    } else if (/[.!?]/.test(part)) isStart = true
+  }
+  return starts
+}
+const startsWithCapital = (word: string) => /^\p{Lu}/u.test(word)
+
 /**
  * A dictation sentence against what the learner wrote (#146), word by word. Numbers count in digits or words alike, as
  * both are read as they are said. A name has to be spelled exactly; any other word may differ in case and in ß or ss,
- * which the learner is shown as a hint. The sentence is right when no word is wrong, missing or added.
+ * which the learner is shown as a hint. A noun (#166), which is any word written with a capital letter that does not begin a
+ * sentence, is a mistake without its capital. The sentence is right when no word is wrong, missing or added.
  */
 export function checkDictation(sentenceAsStored: string, givenAsSent: string): CheckedDictation {
   // `ü` may come as one code point or as `u` and a mark: the same letter.
@@ -41,7 +57,13 @@ export function checkDictation(sentenceAsStored: string, givenAsSent: string): C
   const given = givenAsSent.normalize('NFC')
   const said = saidWords(sentence)
   const cased = writtenWords(sentence)
-  const expected = said.map((word, index) => ({ ...word, written: cased.length === said.length ? cased[index] : word.word }))
+  const starts = sentenceStarts(sentence)
+  const isWritten = cased.length === said.length && starts.length === said.length
+  const expected = said.map((word, index) => ({
+    ...word,
+    isNoun: isWritten && !starts[index] && startsWithCapital(cased[index]),
+    written: isWritten ? cased[index] : word.word,
+  }))
   const written = given.length > MAX_GIVEN_LENGTH ? [] : writtenWords(given, true)
   const same = (word: SaidWord & { written?: string }, other: string) =>
     word.isName ? word.word === other.toLowerCase() : folded(word.word) === folded(other)
@@ -51,12 +73,13 @@ export function checkDictation(sentenceAsStored: string, givenAsSent: string): C
   let wrote = 0
   const words = alignWords(expected, written, same).map((step): CheckedWord => {
     if (step.kind === 'added') return { given: written[wrote++], hints: [], isKey: false, mark: 'added', word: null, written: null }
-    const { isKey, word, written: original } = expected[at++]
+    const { isKey, isNoun, word, written: original } = expected[at++]
     const writtenHere = step.kind === 'missing' ? null : written[wrote++]
     const base = { isKey, word, written: original }
     if (step.kind === 'missing') return { ...base, given: null, hints: [], mark: 'missing' }
     if (step.kind === 'other') return { ...base, given: writtenHere, hints: [], mark: 'wrong' }
     const hints = hintsOf(original, writtenHere ?? '')
+    if (isNoun && !startsWithCapital(writtenHere ?? '')) return { ...base, given: writtenHere, hints: hints.filter((hint) => hint !== 'case'), mark: 'capital' }
     return { ...base, given: writtenHere, hints, mark: hints.length > 0 ? 'hint' : 'right' }
   })
   return { isRight: written.length > 0 && words.every(({ mark }) => mark === 'right' || mark === 'hint'), words }

@@ -112,15 +112,17 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     const wrong = await dictation.check(ids['beispiel-hoeren-1'], 0, 'Ganz anders.', now)
     expect(wrong).toMatchObject({ isRight: false, sentence: first })
 
-    const right = await dictation.check(ids['beispiel-hoeren-1'], 0, first.toLowerCase(), now)
+    // The first word in small letters is only a hint; a noun so would be a mistake (#166).
+    const given = first[0].toLowerCase() + first.slice(1)
+    const right = await dictation.check(ids['beispiel-hoeren-1'], 0, given, now)
     expect(right).toMatchObject({ isRight: true, sentence: first })
     expect(right?.words.some(({ mark }) => mark === 'hint')).toBe(true)
 
     const page = await dictation.task(ids['beispiel-hoeren-1'], now)
-    expect(page?.sentences[0].checked).toMatchObject({ given: first.toLowerCase(), isRight: true, sentence: first })
+    expect(page?.sentences[0].checked).toMatchObject({ given, isRight: true, sentence: first })
     expect((await dictation.tasks(now)).find(({ id }) => id === ids['beispiel-hoeren-1'])).toMatchObject({ right: 1 })
     const { docs } = await payload.find({ collection: 'exam-dictations', overrideAccess: true, pagination: false, sort: 'createdAt' })
-    expect(docs.map(({ given, isRight, sentence }) => [sentence, given, isRight])).toEqual([[0, 'Ganz anders.', false], [0, first.toLowerCase(), true]])
+    expect(docs.map(({ given, isRight, sentence }) => [sentence, given, isRight])).toEqual([[0, 'Ganz anders.', false], [0, given, true]])
   })
 
   test('a check stays with its sentence when a clip that failed is imported later, and goes when its sentence is another', async () => {
