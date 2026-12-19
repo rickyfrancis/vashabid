@@ -37,7 +37,7 @@ describe.skipIf(!url)('a session that is used goes on (real Postgres)', { timeou
     return { id, token: token! }
   }
   const sessionEnds = async (id: number) => {
-    const user = await payload.db.findOne<{ sessions: { expiresAt: string }[] }>({ collection: 'users', where: { id: { equals: id } } })
+    const user = await payload.db.findOne<{ id: number; sessions: { expiresAt: string }[] }>({ collection: 'users', where: { id: { equals: id } } })
     return user!.sessions.map(({ expiresAt }) => new Date(expiresAt).getTime())
   }
 

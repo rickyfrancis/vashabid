@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { letterTask } from '@/features/exam-area/page-lookups.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import { WritingScreen } from '@/features/exam-area/writing/writing-screen'
 import type { Locale } from '@/features/i18n/types'
@@ -19,10 +20,10 @@ export async function generateMetadata({ params }: WritingPageProps): Promise<Me
 
 /** A letter task with what the learner has written for it (#140). */
 export default async function WritingPage({ params }: WritingPageProps) {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
+  const { user } = session
   const { task: id } = await params
-  const service = writingServiceFor(user)
-  const [view, offer] = await Promise.all([/^\d+$/.test(id) ? service.open(Number(id)) : null, service.offer()])
+  const [view, offer] = await Promise.all([letterTask(session, id), writingServiceFor(user).offer()])
   if (!view) notFound()
 
   return (
