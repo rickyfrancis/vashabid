@@ -2,6 +2,7 @@
 @import "../../src/styles/theme.css";
 @import "../../src/styles/design-tokens.css";
 @import "../../src/styles/fonts.css";
+@import "../../src/styles/ds-components.css";
 
 * {
   border-color: var(--border);

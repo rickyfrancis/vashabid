@@ -1,0 +1,66 @@
+'use client'
+
+import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import { cn } from '@/lib/cn'
+
+export type TabItem = { value: string; label: ReactNode; panel: ReactNode }
+
+/** Tabs with automatic activation: the arrow keys, Home and End move and select; only the selected tab is in the tab order. */
+export function Tabs({
+  className,
+  label,
+  onValueChange,
+  tabs,
+  value,
+}: {
+  className?: string
+  label: string
+  onValueChange: (value: string) => void
+  tabs: TabItem[]
+  value: string
+}) {
+  const base = useId()
+  const tabId = (v: string) => `${base}-tab-${v}`
+  const panelId = (v: string) => `${base}-panel-${v}`
+
+  function onKeyDown(event: KeyboardEvent, index: number) {
+    const last = tabs.length - 1
+    const target =
+      event.key === 'ArrowRight' ? (index === last ? 0 : index + 1)
+      : event.key === 'ArrowLeft' ? (index === 0 ? last : index - 1)
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? last
+      : null
+    if (target === null) return
+    event.preventDefault()
+    onValueChange(tabs[target].value)
+    document.getElementById(tabId(tabs[target].value))?.focus()
+  }
+
+  const current = tabs.find((tab) => tab.value === value) ?? tabs[0]
+  return (
+    <div className={cn('ds-tabs', className)}>
+      <div aria-label={label} className="ds-tablist" role="tablist">
+        {tabs.map((tab, index) => (
+          <button
+            aria-controls={panelId(tab.value)}
+            aria-selected={tab.value === current.value}
+            className="ds-tab"
+            id={tabId(tab.value)}
+            key={tab.value}
+            onClick={() => onValueChange(tab.value)}
+            onKeyDown={(event) => onKeyDown(event, index)}
+            role="tab"
+            tabIndex={tab.value === current.value ? 0 : -1}
+            type="button"
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <div aria-labelledby={tabId(current.value)} className="ds-tabpanel" id={panelId(current.value)} role="tabpanel" tabIndex={0}>
+        {current.panel}
+      </div>
+    </div>
+  )
+}
