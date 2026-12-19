@@ -11,16 +11,18 @@ Slice 3 of the interface redesign (spec #167). Six behaviour changes that go liv
   then stand in the exam header, with a link back to the exam overview. Opened any other way, they are as before.
 - **Plan auto-tick.** Finishing a task ticks the entry of today's plan that leads to it: a hand-in of Lesen or Hören, a
   speaking task kept as done, a letter handed in, a test "Leben in Deutschland" handed in, a grammar topic marked as done.
-  Opening a task ticks nothing, and a tick or untick by hand holds for the day.
+  Opening a task ticks nothing, and a tick or untick by hand holds for the day. Only the learner's own hand-in with an
+  answer counts, not the one the end of the time makes. A plan that begins later in the day is ticked for what was
+  already finished.
 - **Sign in from mail links.** Setting a password from an invitation or a reset signs the account in through the
   site's own sign-in (same cookie, same lock checks) and leads to its home. The link's one use and the end of every other
-  session stay.
+  session stay. The form names the account, masked. An invited account that has not done the onboarding is led there.
 - **Recordings by themselves.** Under exam conditions (Hören as in the exam, and the mock exam) the recording starts when
   the time to read is over, with a visible count-down for the last five seconds and an announcement for a screen reader.
-  Practice keeps its Play button.
+  Practice keeps its Play button. A browser that does not start it says to press Play.
 - **Speaking without a transcript.** Where no speech service is there, the page of a speaking task lets the learner
-  record, play back and compare with the model answer, on the device, and keep the task as practised. A recording whose
-  transcript failed offers the same beside its retry.
+  record, play back and compare with the model answer, on the device; a recording keeps the task as practised. A
+  recording whose transcript failed offers the same beside its retry.
 - **Today** has "Continue" on top, leading to the first entry that is not ticked yet.
 
 ## How it was implemented
@@ -41,10 +43,16 @@ Slice 3 of the interface redesign (spec #167). Six behaviour changes that go liv
   the letter hand-in, the test of Leben in Deutschland and the grammar mark call `tickFinished`, which never fails and
   logs only the kind of an error.
 - **Auto-start**: `ExamPlayer` plays when its phase becomes ready after it was reading, and tells the page that it
-  played only when the browser let it. A browser that refuses leaves the old button.
-- **Speaking fallback**: `PracticeView.task.steps` carries the model answers, except in a mock exam. `LocalPractice` uses
-  the shared `useRecording` hook, keeps the blob in the page and sends nothing; "I have practised this task" calls the
-  existing `finishSpeakingTask`.
+  played only when the browser let it. A browser that refuses leaves the old button. The live region for "starts soon"
+  is there before it has text.
+- **Speaking fallback**: `PracticeView.task.steps` carries the model answers (with a speech service only for answered
+  steps), except in a mock exam. `LocalPractice` uses
+  the shared `useRecording` hook, keeps the blob in the page and sends nothing; the first recording of a visit calls
+  the existing `finishSpeakingTask`, with a button left for a retry.
+- **Finished before the plan**: `finished-today.server.ts` reads the day's attempts, letters and grammar marks when a
+  plan begins.
+- **Answers during a request** (`use-attempt.ts`): the page says "saving" for what was given while a request was on its
+  way, and sends it when that one ends.
 
 ## Tests added
 
@@ -67,6 +75,8 @@ Slice 3 of the interface redesign (spec #167). Six behaviour changes that go liv
 
 ## Known follow-ups
 
+- What was finished before the plan began is ticked only where the plan's entry leads to that very task; the plan
+  often picks a new one.
 - Review, shadowing and the reading batch have no auto-tick: a session of them has no single "result saved" moment.
 - The installed app's start page needs the manifest of slice 2; `/exam` is the page to give exam accounts.
 - A mock exam's letter does not tick the plan (mock exams are not plan entries).
