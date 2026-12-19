@@ -79,11 +79,26 @@ describe('a dictation sentence, word by word (#146)', () => {
     expect(checked.words.filter(({ mark }) => mark === 'capital')).toEqual([expect.objectContaining({ given: 'sie', written: 'Sie' })])
   })
 
-  test('a hyphenated noun without its capital letter is one mistake, not two (#166)', () => {
-    const checked = checkDictation('Schreiben Sie eine E-Mail.', 'Schreiben Sie eine e-mail.')
+  test.each([
+    ['an apostrophe', "Ich hab' Hunger.", "Ich hab' hunger.", 'hunger'],
+    ["an apostrophe after a name", "Hans' Auto ist neu.", "Hans' auto ist neu.", 'auto'],
+    ['a closing quote', 'Er sagt „Danke“ Tag für Tag.', 'Er sagt „danke“ tag für Tag.', 'tag'],
+    ['a closing "', 'Er sagt "Danke" Tag für Tag.', 'Er sagt "danke" tag für Tag.', 'tag'],
+  ])('a noun after %s is still counted: only an opening quote begins a sentence (#166)', (_, sentence, given, word) => {
+    const checked = checkDictation(sentence, given)
+    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([expect.objectContaining({ given: word, mark: 'capital' })])
+  })
+
+  test.each([
+    ['Schreiben Sie eine E-Mail.', 'Schreiben Sie eine e-mail.'],
+    ['Schreiben Sie eine E-Mail.', 'Schreiben Sie eine E-mail.'],
+    ['Ich habe einen 5-Euro-Schein.', 'Ich habe einen 5-euro-schein.'],
+    ['Ich habe einen 5-Euro-Schein.', 'Ich habe einen 5-Euro-schein.'],
+  ])('a hyphenated word without a capital letter it has is one mistake: %s as %s (#166)', (sentence, given) => {
+    const checked = checkDictation(sentence, given)
     expect(checked.isRight).toBe(false)
-    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([expect.objectContaining({ given: 'e', mark: 'capital' })])
-    expect(checkDictation('Schreiben Sie eine E-Mail.', 'Schreiben Sie eine E-Mail.').isRight).toBe(true)
+    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([expect.objectContaining({ mark: 'capital' })])
+    expect(checkDictation(sentence, sentence).isRight).toBe(true)
   })
 
   test.each([
