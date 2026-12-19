@@ -14,7 +14,7 @@ function open() {
       new Promise<AttemptReply<never>>((resolve) => {
         asked.push({
           changes,
-          reply: () => resolve({ answeredAt: {}, answers: Object.fromEntries(Object.entries(changes).map(([item, { answer }]) => [item, answer])), kind: 'open', msLeft: null, now: Date.now() }),
+          reply: () => resolve({ answeredAt: Object.fromEntries(Object.entries(changes).map(([item, { at }]) => [item, at])), answers: Object.fromEntries(Object.entries(changes).map(([item, { answer }]) => [item, answer])), kind: 'open', msLeft: null, now: Date.now() }),
         })
       }),
   )
