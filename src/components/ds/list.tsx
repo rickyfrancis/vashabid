@@ -10,9 +10,11 @@ export function ListGroup({ children, className }: { children: ReactNode; classN
 export function ListRow({
   chevron,
   description,
+  force,
   href,
   leading,
   onSelect,
+  selected,
   title,
   trailing,
   value,
@@ -20,10 +22,14 @@ export function ListRow({
   /** Defaults to true for a link. */
   chevron?: boolean
   description?: ReactNode
+  /** Shows a state on purpose (the gallery); a real row gets it from the pointer. */
+  force?: 'focus' | 'hover' | 'pressed'
   href?: string
   /** A tile with an icon (a theme flag shows it in Native and Coded only). */
   leading?: ReactNode
   onSelect?: () => void
+  /** The row of the page you are on. */
+  selected?: boolean
   title: ReactNode
   trailing?: ReactNode
   value?: ReactNode
@@ -48,11 +54,11 @@ export function ListRow({
   return (
     <li className="ds-list-item">
       {href ? (
-        <Link className="ds-row" href={href}>{content}</Link>
+        <Link aria-current={selected || undefined} className="ds-row" data-force={force} href={href}>{content}</Link>
       ) : onSelect ? (
-        <button className="ds-row" onClick={onSelect} type="button">{content}</button>
+        <button aria-current={selected || undefined} className="ds-row" data-force={force} onClick={onSelect} type="button">{content}</button>
       ) : (
-        <div className="ds-row">{content}</div>
+        <div aria-current={selected || undefined} className="ds-row" data-force={force}>{content}</div>
       )}
     </li>
   )

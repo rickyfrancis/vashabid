@@ -30,8 +30,7 @@ function useModal(open: boolean, onClose: () => void) {
       closing.current = false
     }
   }, [open])
-  return {
-    ref,
+  const handlers = {
     // Escape and the close method both end here; the owner is told once, and not for a close it asked for.
     onClose: () => {
       if (!closing.current) onClose()
@@ -41,6 +40,7 @@ function useModal(open: boolean, onClose: () => void) {
       if (event.target === event.currentTarget) onClose()
     },
   }
+  return [ref, handlers] as const
 }
 
 export function Dialog({
@@ -61,7 +61,7 @@ export function Dialog({
   style?: 'alert' | 'card'
   title: string
 }) {
-  const modal = useModal(open, onClose)
+  const [ref, handlers] = useModal(open, onClose)
   const titleId = useId()
   const bodyId = useId()
   return (
@@ -70,9 +70,8 @@ export function Dialog({
       aria-labelledby={titleId}
       className={cn('ds-dialog', className)}
       data-style={style}
-      onClick={modal.onClick}
-      onClose={modal.onClose}
-      ref={modal.ref}
+      {...handlers}
+      ref={ref}
       role={style === 'alert' ? 'alertdialog' : undefined}
     >
       <h2 className="ds-dialog-title" id={titleId}>{title}</h2>
@@ -101,15 +100,14 @@ export function Sheet({
   open: boolean
   title: string
 }) {
-  const modal = useModal(open, onClose)
+  const [ref, handlers] = useModal(open, onClose)
   const titleId = useId()
   return (
     <dialog
       aria-labelledby={titleId}
       className={cn('ds-sheet', className)}
-      onClick={modal.onClick}
-      onClose={modal.onClose}
-      ref={modal.ref}
+      {...handlers}
+      ref={ref}
     >
       <div aria-hidden="true" className="ds-sheet-grabber" />
       <div className="ds-sheet-head">

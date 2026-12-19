@@ -257,3 +257,40 @@ dialog.ds-dialog, dialog.ds-sheet { color: var(--color-fg); }
   .ds-spinner { animation-duration: 1.6s; }
   .ds-skeleton::after { animation: none; }
 }
+
+/* ---- theme picker ---- */
+.ds-picker { display: grid; gap: 20px; }
+.ds-picker-group { display: grid; gap: 10px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.ds-theme-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.ds-theme-card { position: relative; display: block; }
+.ds-theme-card > input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ds-theme-card-body { display: grid; gap: 6px; height: 100%; padding: 12px; border-radius: var(--card-radius); background: var(--card-bg); border: 1px solid var(--color-border-control); }
+.ds-theme-card > input:checked + .ds-theme-card-body { border: 2px solid var(--color-ds-focus); padding: 11px; }
+.ds-theme-card > input:focus-visible + .ds-theme-card-body { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+/* The swatch is painted by the theme it names: it carries its own data-theme and data-mode. */
+.ds-theme-swatch { display: flex; gap: 6px; padding: 10px; border-radius: var(--radius-ds-md); background: var(--color-canvas); border: 1px solid var(--color-border); }
+.ds-theme-swatch > i { flex: 1; height: 28px; border-radius: var(--radius-ds-sm); background: var(--color-surface-swatch, var(--color-ds-surface)); border: 1px solid var(--color-border-subtle); }
+.ds-theme-swatch > i:first-child { background: var(--color-primary); border-color: transparent; }
+.ds-theme-swatch > i:last-child { background: var(--color-highlight); border-color: transparent; }
+
+/* ---- the gallery (admin only) ---- */
+.ds-gallery { display: grid; gap: 40px; padding: 24px var(--gutter) 64px; max-width: 1100px; margin: 0 auto; }
+.ds-gallery-section { display: grid; gap: 16px; }
+.ds-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px 16px; align-items: start; }
+.ds-gallery-cell { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.ds-gallery-cell > .ds-gallery-caption { color: var(--color-fg-muted); font-size: var(--text-meta); }
+.ds-gallery-wide { grid-column: 1 / -1; }
+.ds-gallery-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+
+/* ---- states shown on purpose, for the gallery: the same look as the real :hover, :active and :focus-visible ---- */
+.ds-btn-primary[data-force="hover"] { background: var(--color-primary-hover); }
+.ds-btn-primary[data-force="pressed"] { background: var(--color-primary-pressed); transform: scale(var(--press-scale)); }
+.ds-btn-secondary[data-force="hover"] { border-color: var(--color-fg-muted); background: color-mix(in srgb, var(--btn2-bg) 85%, var(--color-fill)); }
+.ds-btn-secondary[data-force="pressed"] { transform: scale(var(--press-scale)); background: var(--color-fill); }
+.ds-btn-quiet[data-force="hover"], .ds-btn-quiet[data-force="pressed"] { background: var(--color-fill); }
+.ds-btn-danger[data-force="hover"], .ds-btn-danger[data-force="pressed"] { background: var(--color-danger-soft); }
+.ds-icon-btn[data-force="hover"], .ds-icon-btn[data-force="pressed"] { background: var(--color-fill); }
+.ds-row[data-force="hover"] { background: color-mix(in srgb, var(--color-fill) 70%, transparent); }
+.ds-row[data-force="pressed"] { background: var(--color-fill); }
+[data-force="focus"] { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.ds-row[aria-current="true"] { background: var(--nav-current-bg); }

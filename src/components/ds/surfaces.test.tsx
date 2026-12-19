@@ -106,13 +106,13 @@ describe('small pieces', () => {
       <>
         <Badge tone="success">Done</Badge>
         <Kbd>Esc</Kbd>
-        <EmptyState title="Nothing yet" action={<a href="/x">Start</a>}>Come back soon</EmptyState>
+        <EmptyState title="Nothing yet" action={<button type="button">Start</button>}>Come back soon</EmptyState>
       </>,
     )
     expect(screen.getByText('Done')).toBeInTheDocument()
     expect(screen.getByText('Esc').tagName).toBe('KBD')
     expect(screen.getByRole('heading', { name: 'Nothing yet' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Start' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
   })
 
   it('Avatar shows the initials of a name and is not read out twice', () => {
