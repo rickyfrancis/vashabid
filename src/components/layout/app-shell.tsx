@@ -8,10 +8,13 @@ import { Header } from './header'
 
 export function AppShell({
   children,
+  examHome = false,
   notice,
   session,
 }: {
   children: React.ReactNode
+  /** The account's goal is the exam: the exam overview is its home (#170). */
+  examHome?: boolean
   /** Shown between the header and every page. */
   notice?: React.ReactNode
   session: Session | null
@@ -27,9 +30,9 @@ export function AppShell({
         {shell('skipToContent')}
       </a>
       {hasFeature(session?.user, 'exam') ? (
-        <HeaderSwitch exam={<ExamHeader />} site={<Header session={session} />} />
+        <HeaderSwitch exam={<ExamHeader />} site={<Header examHome={examHome} session={session} />} />
       ) : (
-        <Header session={session} />
+        <Header examHome={examHome} session={session} />
       )}
       {notice}
       <main className="relative z-10 flex flex-1 flex-col" id="main-content">

@@ -336,3 +336,28 @@ for (const [scheme, chosen] of [['light', 'rgb(29, 78, 216)'], ['dark', 'rgb(147
     await expect(option('falsch')).not.toHaveCSS('border-top-color', chosen)
   })
 }
+
+test('an answer given while the first request is still on its way is saved, and there after a reload (#170)', async ({ browser, page }) => {
+  await signIn(browser, page, 'reading-first-sync')
+  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.getByRole('button', { name: 'As in the exam' }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  // The request the page sends as it opens is held until the answer is given.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let asked = 0
+  await page.route(ANSWERS, async (route) => {
+    asked += 1
+    if (asked === 1) await held
+    await route.continue()
+  })
+  await page.reload()
+  await expect.poll(() => asked).toBe(1)
+  const radio = page.getByRole('group', { name: exampleTask(4).items[0].prompt }).getByRole('radio', { name: 'richtig' })
+  await radio.check()
+  await expect(page.getByText('Saving…')).toBeVisible()
+  release()
+  await expect(page.getByText('Your answers are saved.')).toBeVisible()
+  await page.reload()
+  await expect(radio).toBeChecked()
+})

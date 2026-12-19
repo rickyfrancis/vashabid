@@ -69,7 +69,7 @@ async function server(url: string, init: RequestInit = {}) {
 }
 
 /** The browser's audio, as far as the page uses it. */
-const audio = { paused: true, played: 0 }
+const audio = { blocked: false, paused: true, played: 0 }
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-06-01T10:00:00Z'), toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'Date'] })
   told = []
@@ -77,9 +77,11 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(server))
   URL.createObjectURL = vi.fn(() => 'blob:recording')
   URL.revokeObjectURL = vi.fn()
-  Object.assign(audio, { paused: true, played: 0 })
+  Object.assign(audio, { blocked: false, paused: true, played: 0 })
   vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => audio.paused)
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
+    // A browser that only plays after a tap.
+    if (audio.blocked) throw new DOMException('Play was not allowed', 'NotAllowedError')
     audio.paused = false
     audio.played += 1
     this.dispatchEvent(new Event('play'))
@@ -203,13 +205,69 @@ describe('listening practice (#146)', () => {
 })
 
 describe('under exam conditions (#146)', () => {
+  test('the recording starts by itself when the time to read is over, with a count-down and an announcement (#170)', async () => {
+    show(underExam)
+    await loaded()
+    expect(screen.queryByText(/starts by itself in/)).toBeNull()
+    // The live region is there before it says anything, or a screen reader may not read what comes into it.
+    const region = screen.getByTestId('starts-soon')
+    expect(region).toHaveAttribute('role', 'status')
+    expect(region).toBeEmptyDOMElement()
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)))
+    expect(region).toHaveTextContent('The recording starts by itself in a few seconds.')
+    expect(screen.getByText('The recording starts by itself in 5 seconds')).toBeInTheDocument()
+    expect(screen.getByText('The recording starts by itself in a few seconds.')).toHaveAttribute('role', 'status')
+    expect(audio.played).toBe(0)
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)))
+    expect(screen.getByText('The recording starts by itself in 3 seconds')).toBeInTheDocument()
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3_000)))
+    await settle()
+    expect(audio.played).toBe(1)
+    expect(told).toContainEqual(expect.objectContaining({ played: true }))
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+    expect(screen.queryByText(/starts by itself in/)).toBeNull()
+    expect(screen.getByText('Listen. The recording plays once.')).toBeInTheDocument()
+  })
+
+  test('a browser that does not play without a tap leaves the Play button, and nothing is told as played (#170)', async () => {
+    show(underExam)
+    audio.blocked = true
+    await loaded()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    await settle()
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+    // The promise of a start by itself is taken back.
+    expect(screen.getByText('It did not start by itself. Press Play to hear the recording.')).toHaveAttribute('role', 'status')
+    expect(screen.queryByText(/starts by itself/)).toBeNull()
+    expect(told.filter(({ played }) => played)).toEqual([])
+
+    audio.blocked = false
+    press('Play')
+    await settle()
+    expect(audio.played).toBe(1)
+    expect(told).toContainEqual(expect.objectContaining({ played: true }))
+  })
+
+  test('without time to read, a page that is opened does not start it by itself (#170)', async () => {
+    show({ ...underExam, readingMsLeft: 0 })
+    await loaded()
+    await settle()
+    expect(audio.played).toBe(0)
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
   test('first time to read the items, then one tap plays it once, without anything to stop or go back', async () => {
     show(underExam)
+    audio.blocked = true
     await loaded()
     expect(screen.getByText('Read the questions: 0:10')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
 
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    audio.blocked = false
     press('Play')
     await settle()
     expect(audio.played).toBe(1)
@@ -224,14 +282,16 @@ describe('under exam conditions (#146)', () => {
 
   test('says each turn of the exam in one place that is read out: reading over, listening, then answering; not the clock', async () => {
     show(underExam)
+    audio.blocked = true
     await loaded()
     const statuses = () => within(screen.getByRole('region', { name: 'Recording' })).getAllByRole('status')
     const saying = (text: string) => statuses().filter((status) => status.textContent === text)
     expect(statuses().some((status) => /0:\d\d/.test(status.textContent ?? ''))).toBe(false)
 
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
-    const [phase] = saying('Time to read is over. You can play the recording now.')
+    const [phase] = saying('It did not start by itself. Press Play to hear the recording.')
     expect(phase).toBeDefined()
+    audio.blocked = false
     press('Play')
     await settle()
     expect(saying('Listen. The recording plays once.')).toEqual([phase])
@@ -248,11 +308,13 @@ describe('under exam conditions (#146)', () => {
 
   test('and not if the server had not heard of it yet: the page tells it again', async () => {
     const { unmount } = show(underExam)
+    audio.blocked = true
     await loaded()
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
     vi.mocked(fetch).mockImplementation(async () => {
       throw new TypeError('offline')
     })
+    audio.blocked = false
     press('Play')
     await settle()
     unmount()
@@ -267,6 +329,7 @@ describe('under exam conditions (#146)', () => {
 
   test('played in another tab, this one no longer offers it', async () => {
     show(underExam)
+    audio.blocked = true
     await loaded()
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
@@ -280,12 +343,14 @@ describe('under exam conditions (#146)', () => {
 
   test('the mark that it was played leaves the browser as soon as the server has it', async () => {
     show(underExam)
+    audio.blocked = true
     await loaded()
     await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
     vi.mocked(fetch).mockImplementation(async (url, init) => {
       if (String(url).endsWith('/answers')) throw new TypeError('offline')
       return server(String(url), init)
     })
+    audio.blocked = false
     press('Play')
     await settle()
     expect(Object.keys(localStorage)).toEqual([`vashabid:listening-played:${underExam.id}`])

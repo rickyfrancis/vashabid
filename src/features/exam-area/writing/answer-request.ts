@@ -3,6 +3,7 @@ import 'server-only'
 import { hasFeature } from '@/features/account-features/features'
 import type { SessionUser } from '@/features/auth/types'
 import { ai } from '@/lib/ai'
+import { tickFinished } from '../auto-tick.server'
 import { mockServiceFor } from '../mock/service'
 import { answerPageRequest, badRequest } from '../page-requests'
 import { writingServiceFor, type WritingService } from './service'
@@ -35,7 +36,12 @@ const answers: Answers = {
     return service.open(task)
   },
   /** The grade is not waited for. */
-  'hand-in': async (service, { sent, task }) => ({ ...(await service.handIn(sent)), view: await service.open(task) }),
+  'hand-in': async (service, { sent, task }, user) => {
+    const handedIn = await service.handIn(sent)
+    // The letter counts for the plan of the day once it is kept (#170).
+    if (handedIn.kind === 'handed-in') await tickFinished(user, { href: `/exam/practise/writing/${task}`, kind: 'writing' })
+    return { ...handedIn, view: await service.open(task) }
+  },
   /** A correction becomes a card (#147), or gets the topic the learner chose. */
   practise: async (service, { correction, letter, task, topic }) => {
     await service.practise(letter, correction, topic)

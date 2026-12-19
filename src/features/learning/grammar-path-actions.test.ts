@@ -5,7 +5,9 @@ const mocks = vi.hoisted(() => ({
   recordResult: vi.fn(),
   revalidatePath: vi.fn(),
   setDone: vi.fn(),
+  tickFinished: vi.fn(async () => {}),
 }))
+vi.mock('@/features/exam-area/auto-tick.server', () => ({ tickFinished: mocks.tickFinished }))
 
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }))
 vi.mock('@/features/auth/session.server', () => ({ getSession: mocks.getSession }))
@@ -52,6 +54,16 @@ describe('recordExerciseResult', () => {
 })
 
 describe('setGrammarTopicDone', () => {
+  test("marking a topic as done ticks the topic's entry in the plan of the day; marking it as not done does not (#170)", async () => {
+    mocks.setDone.mockResolvedValue('not-done')
+    await setGrammarTopicDone({ status: 'idle' }, form({ done: 'false', slug: 'dative' }))
+    expect(mocks.tickFinished).not.toHaveBeenCalled()
+
+    mocks.setDone.mockResolvedValue('done')
+    await setGrammarTopicDone({ status: 'idle' }, form({ done: 'true', slug: 'dative' }))
+    expect(mocks.tickFinished).toHaveBeenCalledExactlyOnceWith({ id: 7 }, { href: '/grammar/dative', kind: 'grammar' })
+  })
+
   test('stores the mark from the form and revalidates the grammar pages', async () => {
     mocks.setDone.mockResolvedValue('done')
 

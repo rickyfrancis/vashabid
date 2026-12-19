@@ -3,13 +3,14 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { useOptimistic, useState, useTransition } from 'react'
 
-import { Card } from '@/components/ui'
+import { buttonStyles, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { ShadowingLink } from '@/features/shadowing/shadowing-link'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { cn } from '@/lib/cn'
 import { SITE_TIME_ZONE } from './days'
+import { withOrigin } from './origin'
 import type { DayBasis, PlanKind } from './plan'
 import { setShortDay, tickPlanEntry } from './today-actions'
 import type { TodayView } from './today-service'
@@ -39,9 +40,16 @@ export function TodayPlan({ today }: { today: TodayView }) {
       }
     })
 
+  const next = entries.find(({ ticked }) => !ticked)
   const planned = entries.reduce((sum, { minutes }) => sum + minutes, 0)
   return (
     <section aria-labelledby="plan-title" className="space-y-3">
+      {/* On top, so that the way on is one tap (#170); it follows the ticks as they are made. */}
+      {next ? (
+        <EntryLink className={cn(buttonStyles({ size: 'lg' }), 'w-full justify-center text-center')} href={next.href} kind={next.kind}>
+          {t('continue', { entry: entryName(t, next.kind, today.basis) })}
+        </EntryLink>
+      ) : null}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="font-display text-2xl font-semibold text-foreground" id="plan-title">{t('planTitle')}</h2>
         {entries.length > 0 ? <p className="text-sm text-muted">{t('planTime', { minutes: today.minutes, planned })}</p> : null}
@@ -123,8 +131,10 @@ function Cards({ today: { basis, nextCards } }: { today: TodayView }) {
 
 /** Shadowing is a page to load, not to go to within the site: only then may it ask for the microphone. */
 function EntryLink({ children, className, href, kind }: { children: string; className: string; href: string; kind: PlanKind }) {
-  if (kind === 'shadowing') return <ShadowingLink className={className}>{children}</ShadowingLink>
-  return <Link className={className} href={href}>{children}</Link>
+  if (kind === 'shadowing') return <ShadowingLink className={className} from="exam">{children}</ShadowingLink>
+  // These three pages are the site's, and open inside the exam frame from here (#170).
+  const inFrame = kind === 'review' || kind === 'grammar'
+  return <Link className={className} href={inFrame ? withOrigin(href) : href}>{children}</Link>
 }
 
 function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, hoeren, lesen, speaking }: DayBasis): string {

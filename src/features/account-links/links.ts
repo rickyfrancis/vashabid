@@ -58,6 +58,14 @@ export class AccountLinks {
     return Date.parse(link.expiresAt) > Date.now() ? { kind: 'sent', until: link.expiresAt } : { kind: 'over' }
   }
 
+  /** The address of the account a working link is for; null otherwise. Changes nothing. */
+  async addressOf(kind: LinkKind, token: string): Promise<string | null> {
+    const userId = await this.ownerOf(kind, token)
+    if (userId === null) return null
+    const user = await this.payload.findByID({ collection: 'users', depth: 0, disableErrors: true, id: userId, overrideAccess: true })
+    return user?.email ?? null
+  }
+
   /** Whether a link would work now. Changes nothing. */
   async works(kind: LinkKind, token: string): Promise<boolean> {
     return (await this.ownerOf(kind, token)) !== null

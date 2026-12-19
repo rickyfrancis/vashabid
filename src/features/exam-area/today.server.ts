@@ -13,6 +13,7 @@ import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
 import { parseEmailSettings } from '@/lib/email/settings'
 import { PayloadExamAttempts } from './attempts-repository'
 import { dayNumber, endOfSiteDay, type Day } from './days'
+import { finishedOn } from './finished-today.server'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
@@ -101,6 +102,7 @@ async function lidFor(session: Session, day: Day): Promise<DayBasis['lid']> {
 /** Asks the site itself. */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
+  finished: (day) => finishedOn(session.user, day),
   gaps: async () => planGaps(await areasOf(session.user, new Date())),
   grammar: (kept) => grammarFor(session, kept),
   hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
