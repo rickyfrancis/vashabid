@@ -70,7 +70,7 @@ async function seasoned(browser: Browser, page: Page) {
   await enterPaper(page, '15', '70')
   made.forms.push(await examHistory(id, tasks))
   await page.goto(`/en/exam/practise/reading/${tasks.lesen}`)
-  await page.getByRole('button', { name: 'Start practice' }).click()
+  await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/attempt\/\d+$/)
   await switchExam(browser, true)
   return id
