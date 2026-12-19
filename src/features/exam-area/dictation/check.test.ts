@@ -59,6 +59,34 @@ describe('a dictation sentence, word by word (#146)', () => {
   })
 
   test.each([
+    ['after a colon', 'Bitte beachten: Der Kurs fällt aus.', 'Bitte beachten: der Kurs fällt aus.'],
+    ['after „', 'Er sagt: „Kommen Sie morgen.“', 'Er sagt: „kommen Sie morgen.“'],
+    ['after "', 'Auf dem Schild steht "Bitte klingeln".', 'Auf dem Schild steht "bitte klingeln".'],
+    ['after “', 'Sie fragt “Wann kommt der Bus?”', 'Sie fragt “wann kommt der Bus?”'],
+    ['after ‚', 'Er schreibt ‚Danke schön‘.', 'Er schreibt ‚danke schön‘.'],
+    ["after '", "Sie ruft 'Hallo' durch die Tür.", "Sie ruft 'hallo' durch die Tür."],
+    ['after «', 'Er sagt «Bis bald».', 'Er sagt «bis bald».'],
+    ['after »', 'Er sagt »Bis bald«.', 'Er sagt »bis bald«.'],
+    ['after a line break', 'Liebe Grüße\nDeine Anna', 'Liebe Grüße\ndeine Anna'],
+  ])('a word that begins a sentence %s may differ in case, as before (#166)', (_, sentence, given) => {
+    const checked = checkDictation(sentence, given)
+    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([])
+    expect(checked.isRight).toBe(true)
+  })
+
+  test('formal "Sie" inside a sentence is still counted (#166)', () => {
+    const checked = checkDictation('Können Sie mir helfen?', 'können sie mir helfen?')
+    expect(checked.words.filter(({ mark }) => mark === 'capital')).toEqual([expect.objectContaining({ given: 'sie', written: 'Sie' })])
+  })
+
+  test('a hyphenated noun without its capital letter is one mistake, not two (#166)', () => {
+    const checked = checkDictation('Schreiben Sie eine E-Mail.', 'Schreiben Sie eine e-mail.')
+    expect(checked.isRight).toBe(false)
+    expect(checked.words.filter(({ mark }) => mark !== 'right' && mark !== 'hint')).toEqual([expect.objectContaining({ given: 'e', mark: 'capital' })])
+    expect(checkDictation('Schreiben Sie eine E-Mail.', 'Schreiben Sie eine E-Mail.').isRight).toBe(true)
+  })
+
+  test.each([
     ['Wir treffen uns um 9:30 Uhr.', 'wir treffen uns um 9:30 uhr.', 'uhr'],
     ['Das kostet 12,50 Euro.', 'das kostet 12,50 euro.', 'euro'],
     ['Das kostet 12,50 €.', 'das kostet zwölf euro fünfzig', 'euro'],

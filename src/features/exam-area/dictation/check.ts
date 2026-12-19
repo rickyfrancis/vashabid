@@ -31,25 +31,29 @@ export interface CheckedDictation {
 const writtenWords = (text: string, anyCase = false) => spokenGerman(text, { anyCase }).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 const folded = (word: string) => word.toLowerCase().replaceAll('ß', 'ss')
 
-/** For each written word, whether it begins a sentence: the first word, and each after a full stop, `!` or `?`. */
-function sentenceStarts(text: string): boolean[] {
-  const starts: boolean[] = []
+/**
+ * For each written word, whether it may begin with a small letter where the sentence has a capital: the first word, each
+ * after a full stop, `!`, `?` or `:`, after an opening quote or a line break (#166), and each later part of a hyphenated
+ * word, whose capital is counted once, on its first part ("E-Mail").
+ */
+function caseFree(text: string): boolean[] {
+  const free: boolean[] = []
   let isStart = true
   for (const part of spokenGerman(text).split(/([^\p{L}\p{N}]+)/u)) {
     if (/[\p{L}\p{N}]/u.test(part)) {
-      starts.push(isStart)
+      free.push(isStart)
       isStart = false
-    } else if (/[.!?]/.test(part)) isStart = true
+    } else if (/[.!?:„"“‚'«»\n]/u.test(part) || /^[-‐‑]$/u.test(part)) isStart = true
   }
-  return starts
+  return free
 }
 const startsWithCapital = (word: string) => /^\p{Lu}/u.test(word)
 
 /**
  * A dictation sentence against what the learner wrote (#146), word by word. Numbers count in digits or words alike, as
  * both are read as they are said. A name has to be spelled exactly; any other word may differ in case and in ß or ss,
- * which the learner is shown as a hint. A noun (#166), which is any word written with a capital letter that does not begin a
- * sentence, is a mistake without its capital. The sentence is right when no word is wrong, missing or added.
+ * which the learner is shown as a hint. A noun (#166), any word written with a capital letter that `caseFree` leaves
+ * out, is a mistake without its capital. The sentence is right when no word is wrong, missing or added.
  */
 export function checkDictation(sentenceAsStored: string, givenAsSent: string): CheckedDictation {
   // `ü` may come as one code point or as `u` and a mark: the same letter.
@@ -57,11 +61,11 @@ export function checkDictation(sentenceAsStored: string, givenAsSent: string): C
   const given = givenAsSent.normalize('NFC')
   const said = saidWords(sentence)
   const cased = writtenWords(sentence)
-  const starts = sentenceStarts(sentence)
-  const isWritten = cased.length === said.length && starts.length === said.length
+  const free = caseFree(sentence)
+  const isWritten = cased.length === said.length && free.length === said.length
   const expected = said.map((word, index) => ({
     ...word,
-    isNoun: isWritten && !starts[index] && startsWithCapital(cased[index]),
+    isNoun: isWritten && !free[index] && startsWithCapital(cased[index]),
     written: isWritten ? cased[index] : word.word,
   }))
   const written = given.length > MAX_GIVEN_LENGTH ? [] : writtenWords(given, true)
