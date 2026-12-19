@@ -8,6 +8,7 @@ import { FrameFooter } from './frame-footer'
 import { frameNavigation } from './navigation'
 import { FrameBody } from './shell-mode'
 import { SideNav } from './side-nav'
+import { SignedOutHeader } from './signed-out-header'
 import { TabBar } from './tab-bar'
 
 type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string }
@@ -32,18 +33,24 @@ export function FrameShell({
   const { more, tabs } = frameNavigation(user)
 
   return (
-    <FrameBody>
+    <FrameBody signedOut={!user}>
       <AccountSheetProvider design={design} more={more} name={user ? (user.displayName ?? '') : null}>
         <a className="ds-skip-link" href="#main-content">
           {t('skipToContent')}
         </a>
-        <header className="ds-chrome ds-topbar">
-          <Link aria-label={`Vashabid. ${t('nav.home')}`} href="/">
-            <Logo />
-          </Link>
-          <AccountButton />
-        </header>
-        <SideNav more={more} tabs={tabs} />
+        {user ? (
+          <>
+            <header className="ds-chrome ds-topbar">
+              <Link aria-label={`Vashabid. ${t('nav.home')}`} href="/">
+                <Logo />
+              </Link>
+              <AccountButton />
+            </header>
+            <SideNav more={more} tabs={tabs} />
+          </>
+        ) : (
+          <SignedOutHeader sections={more} />
+        )}
         <div className="ds-frame-main">
           {notice}
           <main id="main-content" tabIndex={-1}>
@@ -51,7 +58,7 @@ export function FrameShell({
           </main>
           <FrameFooter />
         </div>
-        <TabBar items={tabs} />
+        {user ? <TabBar items={tabs} /> : null}
       </AccountSheetProvider>
     </FrameBody>
   )

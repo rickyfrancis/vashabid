@@ -40,15 +40,13 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
       ],
     }
   }
+  // A visitor has no app tabs: the signed-out header lists every section.
+  if (!signedIn) return { more: [item('/', 'home'), item('/words', 'browseWords'), ...sections], tabs: [] }
   // The site's own words page is "Browse words" (/words); the exam account's Words is the exam word list.
   const tabs = [item('/', 'home'), item('/words', 'words'), item('/phrases', 'phrases'), item('/grammar', 'grammar')]
   const rest = sections.filter(({ href }) => href !== '/phrases' && href !== '/grammar')
-  if (signedIn) {
-    tabs.push(item('/review', 'review'))
-    return { more: [...rest, item('/progress', 'progress')], tabs }
-  }
-  tabs.push(item('/search', 'search'))
-  return { more: rest.filter(({ href }) => href !== '/search'), tabs }
+  tabs.push(item('/review', 'review'))
+  return { more: [...rest, item('/progress', 'progress')], tabs }
 }
 
 /** Whether `href` is the page shown or a section above it. The exam start only counts for itself: its tabs are below it. */

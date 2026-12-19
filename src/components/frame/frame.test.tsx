@@ -88,6 +88,19 @@ describe('FrameShell', () => {
     expect(sheet.queryByRole('button', { name: 'Sign out', hidden: true })).toBeNull()
   })
 
+  it('gives a visitor a header with the sections and sign in, and no app tabs or sidebar', () => {
+    show(null, '/grammar')
+    const header = within(screen.getByRole('banner'))
+    expect(header.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+    const sections = within(header.getByRole('navigation', { name: 'Main navigation' }))
+    expect(sections.getByRole('link', { name: 'Grammar' })).toHaveAttribute('aria-current', 'page')
+    for (const name of ['Home', 'Browse words', 'Batches', 'Phrases', 'Scenarios', 'Shadowing', 'Search', 'Translate']) {
+      expect(sections.getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'More of the site' })).toBeNull()
+  })
+
   it('keeps every section of the old header reachable for an exam account', () => {
     show(exam, '/exam')
     const hrefs = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))

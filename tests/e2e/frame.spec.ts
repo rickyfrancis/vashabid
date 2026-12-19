@@ -1,0 +1,198 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Browser, type Page } from '@playwright/test'
+
+const adminLogin = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
+const password = 'a-long-enough-password'
+const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
+const modes = ['light', 'dark'] as const
+const sizes = [{ height: 956, width: 440 }, { height: 864, width: 1536 }] as const
+const pages = ['/en', '/en/privacy', '/en/legal-notice', '/en/terms']
+
+async function setFrame(browser: Browser, on: boolean) {
+  const context = await browser.newContext()
+  try {
+    expect((await context.request.post('/api/users/login', { data: adminLogin })).ok()).toBe(true)
+    const saved = await context.request.post('/api/globals/design-preview', { data: { frame: on } })
+    expect(saved.ok(), await saved.text()).toBe(true)
+  } finally {
+    await context.close()
+  }
+}
+
+/** A learner nobody else uses: nothing reviewed yet, so their Home looks the same in every run. */
+async function signInNewLearner(browser: Browser, page: Page, key: string) {
+  const email = `frame-${key}-${Date.now()}@example.com`
+  const admin = await browser.newContext()
+  try {
+    await admin.request.post('/api/users/login', { data: adminLogin })
+    const created = await admin.request.post('/api/users', {
+      data: { accountStatus: 'active', displayName: 'Frame learner', email, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    })
+    expect(created.status()).toBe(201)
+  } finally {
+    await admin.close()
+  }
+  expect((await page.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
+}
+
+async function look(page: Page, theme: string, mode: string) {
+  await page.evaluate(
+    ([t, m]) => {
+      document.documentElement.dataset.theme = t
+      document.documentElement.dataset.mode = m
+    },
+    [theme, mode],
+  )
+}
+
+test.describe.serial('the app frame (#172)', () => {
+  test('with the frame off a visitor sees today’s header and footer', async ({ browser, page }) => {
+    await setFrame(browser, false)
+    await page.goto('/en')
+    await expect(page.getByTestId('site-header')).toBeVisible()
+    await expect(page.locator('.ds-frame')).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
+  })
+
+  test.describe('with the frame on', () => {
+    test.beforeAll(async ({ browser }) => setFrame(browser, true))
+    test.afterAll(async ({ browser }) => setFrame(browser, false))
+
+    test('a visitor gets a header with sign in, and the same pages as before', async ({ page }) => {
+      await page.setViewportSize({ height: 956, width: 440 })
+      await page.goto('/en')
+      const header = page.getByRole('banner')
+      await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'Tabs' })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Skip to content' })).toHaveCount(1)
+      await page.setViewportSize({ height: 864, width: 1536 })
+      await header.getByRole('link', { name: 'Grammar' }).click()
+      await expect(page).toHaveURL(/\/en\/grammar$/)
+      await expect(header.getByRole('link', { name: 'Grammar' })).toHaveAttribute('aria-current', 'page')
+    })
+
+    test('a signed-in account gets tabs on a phone and a sidebar on a laptop', async ({ page }) => {
+      await page.request.post('/api/users/login', { data: adminLogin })
+      await page.setViewportSize({ height: 956, width: 440 })
+      await page.goto('/en')
+      await expect(page.getByRole('navigation', { name: 'Tabs' })).toBeVisible()
+      await page.setViewportSize({ height: 864, width: 1536 })
+      await expect(page.getByRole('navigation', { name: 'Tabs' })).toBeHidden()
+      await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+      await expect(page.getByRole('navigation', { name: 'More of the site' })).toBeVisible()
+    })
+
+    test('the account sheet opens, takes focus and gives it back', async ({ page }) => {
+      await page.setViewportSize({ height: 956, width: 440 })
+      await page.goto('/en/privacy')
+      const open = page.getByRole('button', { name: 'Account and settings' }).first()
+      await open.click()
+      const sheet = page.getByRole('dialog', { name: 'Account' })
+      await expect(sheet.getByRole('link', { name: 'Sign in' })).toBeVisible()
+      await expect(sheet.getByRole('radio', { name: 'Coded' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+      await expect(open).toBeFocused()
+    })
+
+    test('an admin signs out from the sheet', async ({ page }) => {
+      await page.request.post('/api/users/login', { data: adminLogin })
+      await page.goto('/en')
+      await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toBeVisible()
+      await page.getByRole('button', { name: 'Account and settings' }).first().click()
+      await page.getByTestId('logout').click()
+      await expect(page).toHaveURL(/\/en/)
+      await page.goto('/en')
+      await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+    })
+
+    for (const size of sizes) {
+      test(`no axe violations on the frame, the start and legal pages in every theme and mode at ${size.width} px`, async ({ page }) => {
+        test.setTimeout(240_000)
+        await page.setViewportSize(size)
+        for (const path of pages) {
+          await page.goto(path)
+          for (const theme of themes) {
+            for (const mode of modes) {
+              await look(page, theme, mode)
+              const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+              expect(violations.map((v) => `${path} ${theme} ${mode}: ${v.id}`), JSON.stringify(violations.map((v) => v.nodes.map((n) => n.html)))).toEqual([])
+            }
+          }
+        }
+      })
+    }
+
+    test('Home of a signed-in account has no axe violations in every theme and mode at both sizes', async ({ page }) => {
+      test.setTimeout(240_000)
+      await page.request.post('/api/users/login', { data: adminLogin })
+      for (const size of sizes) {
+        await page.setViewportSize(size)
+        await page.goto('/en')
+        for (const theme of themes) {
+          for (const mode of modes) {
+            await look(page, theme, mode)
+            const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+            expect(violations.map((v) => `${size.width} ${theme} ${mode}: ${v.id}`), JSON.stringify(violations.map((v) => v.nodes.map((n) => n.html)))).toEqual([])
+          }
+        }
+      }
+    })
+
+    test('no horizontal overflow at 360 px, and the layout hardly shifts', async ({ browser, page }) => {
+      await page.setViewportSize({ height: 740, width: 360 })
+      await page.addInitScript(() => {
+        ;(window as unknown as { shift: number }).shift = 0
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as unknown as { hadRecentInput: boolean; value: number }[]) {
+            if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value
+          }
+        }).observe({ buffered: true, type: 'layout-shift' })
+      })
+      const check = async (path: string) => {
+        await page.goto(path)
+        await page.waitForLoadState('networkidle')
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true)
+        expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.05)
+      }
+      for (const path of pages) await check(path)
+      await signInNewLearner(browser, page, 'narrow')
+      await check('/en')
+    })
+
+    test('the open account sheet has no axe violations', async ({ page }) => {
+      await page.setViewportSize({ height: 956, width: 440 })
+      await page.goto('/en')
+      await page.getByRole('button', { name: 'Account and settings' }).click()
+      await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible()
+      for (const mode of modes) {
+        await look(page, 'coded', mode)
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+        const { violations } = await new AxeBuilder({ page }).include('dialog[open]').analyze()
+        expect(violations.map((v) => `${mode}: ${v.id}`)).toEqual([])
+      }
+    })
+
+    for (const size of sizes) {
+      for (const theme of themes) {
+        test(`snapshot of the start page, ${theme}, ${size.width} px`, async ({ page }) => {
+          await page.setViewportSize(size)
+          await page.goto('/en')
+          await look(page, theme, 'light')
+          await page.waitForLoadState('networkidle')
+          await expect(page).toHaveScreenshot(`frame-start-${theme}-${size.width}.png`, { maxDiffPixelRatio: 0.02 })
+        })
+
+        test(`snapshot of Home in the frame, ${theme}, ${size.width} px`, async ({ browser, page }) => {
+          await page.setViewportSize(size)
+          await signInNewLearner(browser, page, `shot-${theme}-${size.width}`)
+          await page.goto('/en')
+          await look(page, theme, 'light')
+          await page.waitForLoadState('networkidle')
+          await expect(page).toHaveScreenshot(`frame-home-${theme}-${size.width}.png`, { maxDiffPixelRatio: 0.02 })
+        })
+      }
+    }
+  })
+})

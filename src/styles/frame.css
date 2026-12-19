@@ -164,3 +164,25 @@
 /* Legal pages in the frame: the eyebrow's colours follow the theme, not the system's dark mode. */
 .ds-frame .legal-eyebrow { color: var(--color-fg-muted); }
 .ds-frame .legal-eyebrow > span { background: var(--color-accent); }
+
+/* Signed-out header: no tabs, rail or sidebar */
+.ds-public-header {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: var(--topbar-h); padding: var(--safe-top) calc(var(--gutter) - 8px) 0 var(--gutter);
+  background: var(--topbar-bg); -webkit-backdrop-filter: var(--topbar-backdrop); backdrop-filter: var(--topbar-backdrop);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.ds-public-logo { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+.ds-public-actions { display: flex; align-items: center; gap: 4px; }
+.ds-public-nav { display: none; }
+@media (min-width: 1024px) {
+  .ds-public-nav { display: block; flex: 1; min-width: 0; }
+  .ds-public-nav ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+  .ds-public-nav a {
+    display: inline-flex; min-height: 44px; align-items: center; padding: 0 10px; border-radius: var(--radius-ds-md);
+    color: var(--color-fg-muted); text-decoration: none; font-weight: 500;
+  }
+  .ds-public-nav a[aria-current="page"] { color: var(--color-fg); font-weight: 650; background: var(--color-primary-soft); }
+}
+.ds-frame[data-shell="public"] .ds-frame-main { margin-left: 0; }
+.ds-frame[data-shell="public"] .ds-footer { padding-bottom: 24px; }
