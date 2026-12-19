@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { AppFrame } from '@/components/frame/app-frame'
+import { TaskPlayer } from '@/components/player/task-player'
+import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { lidTopics } from '@/features/exam/lid'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
@@ -20,6 +23,15 @@ export default async function LidQuizPage({ params }: LidQuizPageProps) {
   const key = await lidQuizTopic(session, (await params).topic)
   if (!key) notFound()
   const questions = await lidServiceFor(session.user).quiz(key, Math.random)
+  if (await newDesign('players', session.user)) {
+    return (
+      <AppFrame title={lidTopics[key]}>
+        <TaskPlayer area="lid" onLeave="/exam/lid" title={lidTopics[key]}>
+          <LidPractice kind="quiz" questions={questions} topic={key} />
+        </TaskPlayer>
+      </AppFrame>
+    )
+  }
   return (
     <ExamPageFrame lang="de" title={lidTopics[key]}>
       <LidPractice kind="quiz" questions={questions} topic={key} />

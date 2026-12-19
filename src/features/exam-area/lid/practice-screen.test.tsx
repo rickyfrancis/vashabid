@@ -1,11 +1,12 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { LidPractice } from './practice-screen'
 import type { QuestionView } from './types'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -51,11 +52,11 @@ const wrong = { checked: { explanation: null, given: 'a', isRight: false, right:
 const show = (props: React.ComponentProps<typeof LidPractice>, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LidPractice {...props} />
+      {inDesign(<LidPractice {...props} />)}
     </NextIntlClientProvider>,
   )
 
-describe('question cards "Leben in Deutschland" (#152)', () => {
+describeBothDesigns('question cards "Leben in Deutschland" (#152)', () => {
   test('a question stays German, with its picture and its text alternative, and the options as radio buttons', () => {
     show({ cards, kind: 'cards' })
     const options = screen.getByRole('radiogroup', { name: /Frage Nummer 1\?/ })
@@ -75,7 +76,7 @@ describe('question cards "Leben in Deutschland" (#152)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Right')
     expect(screen.getByText('Weil es so ist.')).toBeInTheDocument()
     expect(screen.getByText('Because it is so.')).toBeInTheDocument()
-    expect(screen.getAllByRole('radio').every((radio) => (radio as HTMLInputElement).disabled)).toBe(true)
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled()
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this' })))
     expect(sent()).toEqual([
@@ -128,7 +129,7 @@ describe('question cards "Leben in Deutschland" (#152)', () => {
   })
 })
 
-describe('a quiz by topic (#152)', () => {
+describeBothDesigns('a quiz by topic (#152)', () => {
   test('no clock; after each question the right answer and why, and at the end how many were right', async () => {
     replies.push(wrong, right)
     show({ kind: 'quiz', questions: [question(1), question(2)] })
@@ -146,5 +147,22 @@ describe('a quiz by topic (#152)', () => {
       ['/en/exam/lid/answer', { given: 'a', question: 1 }],
       ['/en/exam/lid/answer', { given: 'b', question: 2 }],
     ])
+  })
+})
+
+describeBothDesigns('the player around the cards', () => {
+  test('in the player only: how far one is, in the bar, and the actions in the answer bar', async () => {
+    replies.push(right)
+    const { container } = show({ cards, kind: 'cards' })
+    const bar = container.querySelector('.ds-pl-bar')
+    if (!bar) {
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      return
+    }
+    expect(screen.getByRole('progressbar', { name: 'Card 1 of 2' })).toHaveAttribute('aria-valuenow', '0')
+    expect(container.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Check' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
+    expect(screen.getByRole('radio', { name: 'b Option zwei (your answer, right)' })).toBeDisabled()
   })
 })

@@ -4,6 +4,8 @@ import { Check, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId } from 'react'
 
+import { AnswerKeys } from '@/components/player/answer-keys'
+import { useInPlayer } from '@/components/player/task-player'
 import { lidAnswers, type LidAnswer } from '@/features/exam/lid'
 import { cn } from '@/lib/cn'
 import type { CheckedQuestion, QuestionView } from './types'
@@ -25,16 +27,43 @@ export function LidQuestionField({ answer, checked, disabled, number, onAnswer, 
   const locale = useLocale()
   const name = useId()
   const label = `${name}-question`
+  const inPlayer = useInPlayer()
 
-  return (
-    <div className="space-y-3 rounded-2xl border border-border bg-surface-raised p-3 sm:p-4">
-      {question.picture ? (
+  const picture = question.picture ? (
         <figure className="space-y-1">
           {/* eslint-disable-next-line @next/next/no-img-element -- a private picture from a route of its own, not for the image optimiser */}
           <img alt={question.picture.alt} className="mx-auto max-h-72 w-auto max-w-full rounded-lg bg-white" lang="de" src={`/${locale}/exam/lid/picture/${question.id}`} />
           {question.picture.credit ? <figcaption className="text-center text-xs text-muted">{t('pictureCredit', { credit: question.picture.credit })}</figcaption> : null}
         </figure>
-      ) : null}
+  ) : null
+
+  if (inPlayer) {
+    const markOf = (value: LidAnswer) =>
+      checked?.right === value ? (checked.given === value ? 'given-correct' : 'correct') : checked && !checked.isRight && checked.given === value ? 'wrong' : undefined
+    return (
+      <div className="ds-pl-question" lang="de">
+        {picture}
+        <AnswerKeys
+          disabled={disabled}
+          lang="de"
+          legend={number === undefined ? question.question : `${number}. ${question.question}`}
+          onChange={(value) => onAnswer(value as LidAnswer)}
+          options={question.options.map((text, index) => ({ keyLabel: lidAnswers[index], state: markOf(lidAnswers[index]), text, value: lidAnswers[index] }))}
+          radiogroup
+          value={answer}
+        >
+          <p aria-hidden="true" className="ds-pl-prompt">
+            {number === undefined ? null : <span className="ds-pl-number">{number}.</span>}
+            <span>{question.question}</span>
+          </p>
+        </AnswerKeys>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-surface-raised p-3 sm:p-4">
+      {picture}
       <div aria-labelledby={label} className="space-y-2" lang="de" role="radiogroup">
         <p className="px-1 font-semibold leading-7 text-foreground" id={label}>
           {number === undefined ? null : <span className="mr-1">{number}.</span>}

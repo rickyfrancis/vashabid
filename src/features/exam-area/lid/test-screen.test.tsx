@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
@@ -7,6 +7,7 @@ import enMessages from '../../../../messages/en.json'
 import type { LidTestView } from './service'
 import { LidTestScreen } from './test-screen'
 import type { QuestionView } from './types'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
@@ -54,17 +55,17 @@ beforeEach(() => {
 const show = (test: LidTestView, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LidTestScreen test={test} />
+      {inDesign(<LidTestScreen test={test} />)}
     </NextIntlClientProvider>,
   )
 
-describe('the test "Leben in Deutschland" as the real one (#152)', () => {
+describeBothDesigns('the test "Leben in Deutschland" as the real one (#152)', () => {
   test('all questions, numbered and German, under a clock; nothing tells the right answers', () => {
     show(open)
     expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('60:00')
     const groups = screen.getAllByRole('radiogroup')
     expect(groups.map((group) => group.getAttribute('lang'))).toEqual(['de', 'de', 'de'])
-    expect(within(groups[2]).getByText(/^3\./)).toBeInTheDocument()
+    expect(groups[2]).toHaveTextContent('3.')
     expect(screen.getByText('0 of 3 answered')).toBeInTheDocument()
     expect(screen.queryByText(/Right answer/)).toBeNull()
   })
@@ -108,5 +109,19 @@ describe('the test "Leben in Deutschland" as the real one (#152)', () => {
     show(all, 'bn')
     expect(screen.getByText(bnMessages.ExamLid.resultPassed.replace('{pass, number}', '১৫'))).toBeInTheDocument()
     expect(screen.getByText(bnMessages.ExamLid.allRight)).toBeInTheDocument()
+  })
+})
+
+describeBothDesigns('the player around the test', () => {
+  test('in the player the clock and the save state are in the bar, and the score heads the result', () => {
+    const { container, unmount } = show(open)
+    const bar = container.querySelector('.ds-pl-bar')
+    if (bar) {
+      expect(bar).toContainElement(screen.getByRole('timer', { name: 'Time left' }))
+      expect(screen.getByRole('progressbar', { name: '0 of 3 answered' })).toBeInTheDocument()
+    }
+    unmount()
+    const result = show(finished).container
+    expect(result.querySelectorAll('.ds-pl-result')).toHaveLength(bar ? 1 : 0)
   })
 })
