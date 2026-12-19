@@ -28,6 +28,10 @@ const EXAMPLES: Record<string, string> = {
 export const SITE_PAGES = readdirSync('app/(frontend)/[locale]', { recursive: true })
   .map(String)
   .filter((file) => basename(file) === 'page.tsx' && !file.includes('[...rest]'))
-  .map((file) => (dirname(file) === '.' ? '' : dirname(file)))
+  // A folder in brackets is a group of pages: no part of their address.
+  .map((file) => dirname(file).split('/').filter((folder) => folder !== '.' && !/^\(.*\)$/.test(folder)).join('/'))
   .map((page) => EXAMPLES[page] ?? page)
   .sort()
+
+/** Whether only an account with the exam feature has this page: anybody else gets a 404 (#166). */
+export const isExamPage = (page: string) => page === 'exam' || page.startsWith('exam/')

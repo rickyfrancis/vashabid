@@ -1540,6 +1540,7 @@
   "ExamArea": {
     "area": "Exam practice",
     "restOfSite": "All of Vashabid",
+    "backToArea": "Back to exam practice",
     "nav": {
       "today": "Today",
       "practise": "Practise",

@@ -302,3 +302,11 @@ test('a page preloads only the Latin fonts every page uses', async ({ page }) =>
     expect(preloaded, locale).toHaveLength(2)
   }
 })
+
+test('an address with no page answers 404, with the way home', async ({ page }) => {
+  for (const path of ['/en/no-such-page', '/bn/no/such/page']) {
+    const response = await page.goto(path)
+    expect(response?.status(), path).toBe(404)
+    await expect(page.getByRole('heading', { level: 1, name: /Page not found|পাতাটি পাওয়া যায়নি/ }), path).toBeVisible()
+  }
+})

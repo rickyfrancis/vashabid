@@ -1,8 +1,13 @@
 import { useTranslations } from 'next-intl'
-import { PageContainer } from '@/components/layout'
+import { PageContainer } from './page-container'
 import { Card, Skeleton } from '@/components/ui'
 
-export default function Loading() {
+/**
+ * The skeleton of an ordinary page while it loads. Each folder of the site has it as its own `loading.tsx`, the exam
+ * area and the catch-all excepted: one beside the layout would send every page below as found before it is known, so
+ * an address with no page would answer 200, not 404 (#166).
+ */
+export function SiteLoading() {
   const t = useTranslations('Common')
 
   return (
