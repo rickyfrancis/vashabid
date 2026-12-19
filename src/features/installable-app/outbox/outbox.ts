@@ -20,7 +20,7 @@ export interface OutboxItem {
 export type SendResult = 'refused' | 'retry' | 'sent'
 export type Send = (item: OutboxItem) => Promise<SendResult>
 
-/** Where the items are kept: IndexedDB in the browser (`idbStore`), memory in a test. */
+/** Where the items are kept: the browser's own database in the browser (`idbStore`), memory in a test. */
 export interface OutboxStore {
   all(): Promise<OutboxItem[]>
   put(item: OutboxItem): Promise<void>

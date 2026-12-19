@@ -49,6 +49,12 @@ describe('the cookies in the privacy policy', () => {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
     // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
     'src/features/exam-area/writing/letter-backup.ts': [],
+    // No cookie of its own: the installable app (#169) reads the language cookie for the names of its shortcuts, keeps the
+    // pages and files of the account in the cache of its service worker, and what could not be sent in IndexedDB.
+    'app/manifest.ts': [],
+    'src/features/installable-app/app-runtime.tsx': [],
+    'src/features/installable-app/outbox/browser-outbox.ts': [],
+    'src/features/installable-app/outbox/idb-store.ts': [],
     // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
     'src/features/exam-area/listening/listening-screen.tsx': [],
     // No cookie: the same in a mock exam's Hören (#151).

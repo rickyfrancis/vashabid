@@ -7,7 +7,8 @@ import type { Outbox } from './outbox/outbox'
 export interface OutboxContext {
   /** The marker of the signed-in account: what waits is kept under it. */
   account: string
-  outbox: Outbox
+  /** Made when first used, in the browser. */
+  readonly outbox: Outbox
 }
 
 export const OutboxContext = createContext<OutboxContext | null>(null)

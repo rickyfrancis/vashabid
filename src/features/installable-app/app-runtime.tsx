@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui'
 import { NO_ACCOUNT_MARKER } from './marker'
@@ -12,8 +12,6 @@ import { OutboxContext } from './outbox-context'
 
 const FLUSH_EVERY_MS = 10_000
 const LOOK_AGAIN_MS = 4_000
-
-const noSubscription = () => () => {}
 
 const subscribeToConnection = (listener: () => void) => {
   window.addEventListener('online', listener)
@@ -41,8 +39,6 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   // What the worker found: the site did or did not answer, whatever the browser thinks.
   const [reachable, setReachable] = useState(true)
   const online = browserOnline && reachable
-  // The browser's outbox exists in the browser only: the server renders the page without one.
-  const outbox = useSyncExternalStore(noSubscription, () => given ?? browserOutbox(), () => given ?? null)
   const [waiting, setWaiting] = useState<null | ServiceWorker>(null)
 
   // The worker says nothing of a page until the page says whose it is.
@@ -51,6 +47,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
     let cancelled = false
     void navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((registration) => {
       if (cancelled) return
+      if (!registration) return
       if (registration.waiting) setWaiting(registration.waiting)
       registration.addEventListener('updatefound', () => {
         const next = registration.installing
@@ -100,7 +97,8 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   }, [account, pathname])
 
   useEffect(() => {
-    if (!outbox || account === NO_ACCOUNT_MARKER) return
+    if (account === NO_ACCOUNT_MARKER) return
+    const outbox = given ?? browserOutbox()
     void outbox.forgetOld()
     const flush = () => void outbox.flush(account)
     const now = () => void outbox.flush(account, { now: true })
@@ -113,7 +111,12 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
       window.removeEventListener('focus', flush)
       clearInterval(timer)
     }
-  }, [account, outbox])
+  }, [account, given])
+
+  const context = useMemo(
+    () => (account === NO_ACCOUNT_MARKER ? null : { account, get outbox() { return given ?? browserOutbox() } }),
+    [account, given],
+  )
 
   const notices = (
     <>
@@ -142,7 +145,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   )
 
   return (
-    <OutboxContext.Provider value={outbox && account !== NO_ACCOUNT_MARKER ? { account, outbox } : null}>
+    <OutboxContext.Provider value={context}>
       {notices}
       {children}
     </OutboxContext.Provider>
