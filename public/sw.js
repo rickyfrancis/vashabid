@@ -89,7 +89,7 @@ async function page(request, url) {
     const response = await fetch(request)
     if (isPage(response) && !isNeverKept(url)) waiting.set(url.pathname + url.search, response.clone())
     return response
-  } catch (error) {
+  } catch {
     const account = await marker()
     const kept = account && !isNeverKept(url) ? await (await pagesCache(account)).match(url.pathname + url.search) : undefined
     return kept || (await caches.match(url.pathname.startsWith('/bn') ? OFFLINE[1] : OFFLINE[0])) || Response.error()

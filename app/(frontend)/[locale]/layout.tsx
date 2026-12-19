@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import {
   Geist,
   Geist_Mono,
@@ -20,6 +20,9 @@ import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
+import { accountMarker } from '@/features/installable-app/account-marker'
+import { AppRuntime } from '@/features/installable-app/app-runtime'
+import { THEME_COLOR } from '@/features/installable-app/manifest'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { isSignupOpen } from '@/lib/private-installation'
@@ -68,6 +71,9 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }
 
+/** `cover`: the installed app (#169) uses the whole screen; the page keeps clear of notches with safe-area padding. */
+export const viewport: Viewport = { themeColor: THEME_COLOR, viewportFit: 'cover' }
+
 export async function generateMetadata({
   params,
 }: LocaleLayoutProps): Promise<Metadata> {
@@ -79,6 +85,9 @@ export async function generateMetadata({
   return {
     title: t('title'),
     description: t('description'),
+    appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Vashabid' },
+    icons: { apple: '/icons/apple-touch-icon.png', icon: [{ type: 'image/svg+xml', url: '/icons/icon.svg' }] },
+    manifest: '/manifest.webmanifest',
   }
 }
 
@@ -121,6 +130,7 @@ export default async function LocaleLayout({
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
+              <AppRuntime account={accountMarker(session?.user.id ?? null)}>
               <SessionEndBoundary>
                 <AppShell
                   notice={
@@ -133,6 +143,7 @@ export default async function LocaleLayout({
                   {children}
                 </AppShell>
               </SessionEndBoundary>
+              </AppRuntime>
             </SignupProvider>
           </SupportModeProvider>
         </NextIntlClientProvider>

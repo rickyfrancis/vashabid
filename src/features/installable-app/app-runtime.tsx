@@ -12,6 +12,8 @@ import { OutboxContext } from './outbox-context'
 
 const FLUSH_EVERY_MS = 10_000
 
+const noSubscription = () => () => {}
+
 const subscribeToConnection = (listener: () => void) => {
   window.addEventListener('online', listener)
   window.addEventListener('offline', listener)
@@ -35,12 +37,9 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   const t = useTranslations('InstallableApp')
   const pathname = usePathname()
   const online = useOnline()
-  const [outbox, setOutbox] = useState<Outbox | null>(given ?? null)
+  // The browser's outbox exists in the browser only: the server renders the page without one.
+  const outbox = useSyncExternalStore(noSubscription, () => given ?? browserOutbox(), () => given ?? null)
   const [waiting, setWaiting] = useState<null | ServiceWorker>(null)
-
-  useEffect(() => {
-    if (!given) setOutbox(browserOutbox())
-  }, [given])
 
   // The worker says nothing of a page until the page says whose it is.
   useEffect(() => {

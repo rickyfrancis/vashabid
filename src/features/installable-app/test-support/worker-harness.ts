@@ -83,10 +83,10 @@ export function startWorker(network: (request: Request) => Promise<Response> | R
   async function fetchOf(url: string, init: { method?: string; mode?: RequestMode; headers?: Record<string, string> } = {}) {
     const request = new Request(new URL(url, 'http://app.test'), { headers: init.headers, method: init.method ?? 'GET' })
     Object.defineProperty(request, 'mode', { value: init.mode ?? 'navigate' })
-    let answer: Promise<Response> | null = null
+    const answered: { promise: Promise<Response> | null } = { promise: null }
     const waits: Promise<unknown>[] = []
-    listeners.fetch?.({ request, respondWith: (promise: Promise<Response>) => (answer = Promise.resolve(promise)), waitUntil: (work: Promise<unknown>) => waits.push(work) })
-    const response = answer ? await answer : null
+    listeners.fetch?.({ request, respondWith: (promise: Promise<Response>) => (answered.promise = Promise.resolve(promise)), waitUntil: (work: Promise<unknown>) => waits.push(work) })
+    const response = answered.promise ? await answered.promise : null
     await Promise.all(waits)
     return response
   }
