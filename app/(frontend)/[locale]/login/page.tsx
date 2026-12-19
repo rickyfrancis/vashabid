@@ -37,7 +37,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     return (
       <>
         {account === 'deleted' ? <AccountDeletedNotice /> : null}
-        <SignInPage locale={locale} next={next ?? undefined} variant="login" />
+        <SignInPage locale={locale} next={next ?? undefined} variant="sign-in" />
       </>
     )
   }

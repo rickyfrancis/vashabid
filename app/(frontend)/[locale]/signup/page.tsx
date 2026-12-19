@@ -32,6 +32,6 @@ export default async function SignupPage({ params }: SignupPageProps) {
   // context is awkward when the page can simply ask.
   if (await getSession()) redirect(`/${locale}`)
 
-  if (await newDesign('frame', null)) return <SignInPage locale={locale} variant="signup" />
+  if (await newDesign('frame', null)) return <SignInPage locale={locale} variant="sign-up" />
   return <AuthPageContent locale={locale} variant="signup" />
 }

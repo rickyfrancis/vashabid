@@ -21,16 +21,16 @@ import { SignInForm } from './sign-in-form'
 import { SignUpForm } from './sign-up-form'
 
 /** Sign-in or sign-up, in the new design. Where accounts are by invitation, sign-up says so and leads to sign-in. */
-export async function SignInPage({ locale, next, variant }: { locale: Locale; next?: string; variant: 'login' | 'signup' }) {
+export async function SignInPage({ locale, next, variant }: { locale: Locale; next?: string; variant: 'sign-in' | 'sign-up' }) {
   const t = await getTranslations({ locale, namespace: 'Auth' })
-  if (variant === 'signup' && !isSignupOpen()) {
+  if (variant === 'sign-up' && !isSignupOpen()) {
     return (
       <FlowCard description={t('invitationOnly')} title={t('invitationOnlyTitle')}>
         <FlowLink className={buttonClass({ block: true, size: 'lg' })} data-testid="signup-closed" href="/login">{t('loginLink')}</FlowLink>
       </FlowCard>
     )
   }
-  return variant === 'signup' ? (
+  return variant === 'sign-up' ? (
     <FlowCard description={t('signupDescription')} title={t('signupTitle')}><SignUpForm /></FlowCard>
   ) : (
     <FlowCard description={t('loginDescription')} title={t('loginTitle')}>
