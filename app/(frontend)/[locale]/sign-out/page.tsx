@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function SignOutRoute({ params }: PageProps) {
   const { locale } = await params
   const session = await getSession()
+  if (!(await newDesign('frame', session?.user ?? null))) notFound()
   if (!session) redirect(`/${locale}/login`)
-  if (!(await newDesign('frame', session.user))) notFound()
   return <SignOutPage locale={locale} />
 }

@@ -375,7 +375,7 @@ test.describe('with the frame area on', () => {
             const clean = async (name: string) => {
               await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
               const found = await axe(page)
-              expect(found.violations.map((v) => `${theme} ${mode} ${size.width} ${name}: ${v.id}`)).toEqual([])
+              expect(found.violations.map((v) => `${theme} ${mode} ${size.width} ${name}: ${v.id} ${v.nodes.map((n) => `${n.target} ${n.failureSummary}`).join(' | ')}`)).toEqual([])
             }
             await page.goto(at('/en/onboarding'))
             await clean('onboarding')
