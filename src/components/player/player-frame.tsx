@@ -1,0 +1,58 @@
+'use client'
+
+import { X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
+
+import { Link } from '@/features/i18n/navigation'
+import { cn } from '@/lib/cn'
+
+/**
+ * The player (#177): one task with nothing else around it. This folder holds its generic parts, which know no exercise:
+ * the frame with its bar (way out, the part's name, clock, progress) and answer bar (`player-frame`), answer keys
+ * (`answer-keys`), the save state (`save-state`), the head of a result (`result-header`), the dialog that asks before
+ * leaving (`leave-dialog`) and the text beside the questions (`split-panes`). Their styles are `src/styles/player.css`.
+ * While a player is on the page, the app's header, navigation and footer are hidden (the CSS does that, not the frame).
+ */
+export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, progress, timer, title }: {
+  /** The bar at the bottom: what one does with the answers. */
+  answerBar?: ReactNode
+  area: 'hoeren' | 'lesen' | 'lid' | 'neutral' | 'schreiben' | 'sprechen'
+  children: ReactNode
+  /** The dialog that asks before leaving, if the page has one. */
+  leaveGuard?: ReactNode
+  /** The way out: a page, or what to do. */
+  onLeave?: (() => void) | string
+  progress?: { done: number; label: string; total: number }
+  /** The right side of the bar: the clock and what belongs to it. */
+  timer?: ReactNode
+  /** The part's name, in German. */
+  title: string
+}) {
+  const t = useTranslations('Player')
+  const close = <X aria-hidden="true" className="ds-icon" />
+  return (
+    <div className={cn('ds-root ds-pl', `ds-a-${area}`)} data-player="">
+      <header className="ds-pl-bar">
+        {onLeave === undefined ? null : typeof onLeave === 'string' ? (
+          <Link aria-label={t('leave')} className="ds-icon-btn" href={onLeave}>{close}</Link>
+        ) : (
+          <button aria-label={t('leave')} className="ds-icon-btn" onClick={onLeave} type="button">{close}</button>
+        )}
+        <h1 className="ds-pl-title" lang="de">{title}</h1>
+        {timer}
+        {progress ? (
+          <>
+            <span aria-hidden="true" className="ds-pl-count">{progress.done}/{progress.total}</span>
+            <div aria-label={progress.label} aria-valuemax={progress.total} aria-valuemin={0} aria-valuenow={progress.done} className="ds-pl-progress" role="progressbar">
+              <span style={{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }} />
+            </div>
+          </>
+        ) : null}
+      </header>
+      <div className="ds-pl-main">{children}</div>
+      {answerBar ? <div className="ds-pl-answerbar">{answerBar}</div> : null}
+      {leaveGuard}
+    </div>
+  )
+}

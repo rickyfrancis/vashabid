@@ -3345,5 +3345,21 @@
         "spinnerLabel": "Loading"
       }
     }
+  },
+  "Player": {
+    "leave": "Leave",
+    "show": "Show",
+    "questions": "Questions",
+    "clearAnswer": "Clear answer",
+    "save": {
+      "saving": "Saving",
+      "saved": "Saved",
+      "unsent": "Not sent yet"
+    },
+    "key": {
+      "right": "right answer",
+      "givenRight": "your answer, right",
+      "givenWrong": "your answer, not right"
+    }
   }
 }
