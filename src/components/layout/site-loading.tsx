@@ -1,4 +1,8 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
+import { useInFrame } from '@/components/frame/shell-mode'
+import { Skeleton as FrameSkeleton } from '@/components/ds'
 import { PageContainer } from './page-container'
 import { Card, Skeleton } from '@/components/ui'
 
@@ -9,6 +13,19 @@ import { Card, Skeleton } from '@/components/ui'
  */
 export function SiteLoading() {
   const t = useTranslations('Common')
+  const inFrame = useInFrame()
+
+  if (inFrame) {
+    return (
+      <div aria-label={t('loading')} className="ds-page" role="status" style={{ alignContent: 'start', minHeight: '100dvh' }}>
+        <span className="sr-only">{t('loading')}</span>
+        <FrameSkeleton style={{ display: 'block', height: 32, width: '60%' }} />
+        <FrameSkeleton style={{ display: 'block', height: 160 }} />
+        <FrameSkeleton style={{ display: 'block', height: 16 }} />
+        <FrameSkeleton style={{ display: 'block', height: 16, width: '80%' }} />
+      </div>
+    )
+  }
 
   return (
     <PageContainer className="flex-1 py-12 sm:py-16 lg:py-20">

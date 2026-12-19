@@ -27,7 +27,7 @@ export function LegalPage({
 
   return (
     <PageContainer className="flex-1 py-10 sm:py-14 lg:py-18" size="narrow">
-      <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
+      <p className="legal-eyebrow flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
         <span className="h-px w-8 bg-accent-500" />
         {t('eyebrow')}
       </p>

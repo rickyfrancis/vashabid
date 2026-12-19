@@ -3345,6 +3345,69 @@
       }
     }
   },
+  "Frame": {
+    "skipToContent": "Skip to content",
+    "mainNav": "Main navigation",
+    "tabsNav": "Tabs",
+    "moreSections": "More of the site",
+    "openAccount": "Account and settings",
+    "accountTitle": "Account",
+    "closeAccount": "Close",
+    "nav": {
+      "home": "Home",
+      "today": "Today",
+      "practise": "Practise",
+      "words": "Words",
+      "lid": "LiD",
+      "progress": "Progress",
+      "review": "Review",
+      "browseWords": "Browse words",
+      "batches": "Batches",
+      "phrases": "Phrases",
+      "grammar": "Grammar",
+      "scenarios": "Scenarios",
+      "shadowing": "Shadowing",
+      "search": "Search",
+      "translate": "Translate",
+      "siteProgress": "Progress"
+    },
+    "account": {
+      "signedInAs": "Signed in as {name}",
+      "signedOut": "You are not signed in.",
+      "settings": "Settings and learning options",
+      "language": "Language",
+      "appearance": "Appearance",
+      "about": "About and sources",
+      "signOut": "Sign out",
+      "signIn": "Sign in",
+      "signUp": "Create an account"
+    },
+    "personal": {
+      "title": "Welcome back, {name}",
+      "subtitle": "Your German, where you left it.",
+      "continueTitle": "Continue where you left off",
+      "continueReview": "{count, plural, one {# card is waiting} other {# cards are waiting}} in your review.",
+      "continueNone": "Nothing is due. Pick a batch of words or a grammar topic to go on.",
+      "continueAction": "Start the review",
+      "continueBrowse": "Browse batches",
+      "todayTitle": "Today's review",
+      "due": "Due",
+      "allDone": "No reviews are due.",
+      "activityTitle": "Recent activity",
+      "streak": "{count, plural, one {# day in a row} other {# days in a row}}",
+      "last7": "Reviews in the last 7 days: {count}",
+      "noActivity": "No reviews yet. Your first review will show here.",
+      "sectionsTitle": "Go to",
+      "continueToday": "Open Today",
+      "todayText": "Your exam preparation goes on in Today.",
+      "continueUnknown": "Go on with your words and grammar."
+    },
+    "start": {
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "browse": "Browse words"
+    }
+  },
   "AccountFlow": {
     "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
     "signOutTitle": "Sign out of Vashabid?",
