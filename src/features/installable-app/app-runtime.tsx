@@ -136,6 +136,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
     if (account === NO_ACCOUNT_MARKER) return
     const outbox = given ?? browserOutbox()
     const unsubscribe = outbox.subscribe(() => void outbox.state(account).then(({ refused }) => refused > 0 && setRefusedFor(account), () => {}))
+    outbox.resume(account)
     void outbox.forgetOld().catch(() => {})
     const flush = () => void outbox.flush(account).catch(() => {})
     const now = () => void outbox.flush(account, { now: true }).catch(() => {})

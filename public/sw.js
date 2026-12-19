@@ -168,6 +168,9 @@ async function keepFiles(addresses) {
 async function heard(account, address) {
   await inTurn(expire)
   if (account === 'none') return inTurn(forgetPages)
+  // Another account than the kept pages': they go at once, before anything is asked for, which may fail.
+  const current = (await owner()).account
+  if (current !== 'none' && current !== account) await inTurn(forgetPages)
   if (!address) return
   const url = new URL(address, self.location.origin)
   if (url.origin !== self.location.origin || isNeverKept(url)) return
@@ -184,7 +187,12 @@ async function answers() {
   return fetch('/manifest.webmanifest', { cache: 'no-store', method: 'HEAD' }).then(() => true, () => false)
 }
 
+/** The kept page for an address, or nothing: a storage that fails never fails the answer. */
 async function keptPage(url) {
+  return readKept(url).catch(() => undefined)
+}
+
+async function readKept(url) {
   await inTurn(expire)
   const { account, home } = await owner()
   if (account === 'none') return undefined
@@ -197,7 +205,7 @@ async function keptPage(url) {
 async function offlinePage(url) {
   const chosen = (await self.cookieStore?.get('NEXT_LOCALE'))?.value
   const isBangla = chosen === 'bn' || (chosen !== 'en' && /^\/bn(\/|$)/.test(url.pathname))
-  return (await caches.match(OFFLINE[isBangla ? 1 : 0], VARY)) || Response.error()
+  return (await caches.match(OFFLINE[isBangla ? 1 : 0], VARY).catch(() => undefined)) || Response.error()
 }
 
 /** The network first. When it takes too long and the page is kept, the kept one; what comes later is filed all the same. */

@@ -5,7 +5,7 @@ import { whyRefused, type LetterConnection } from './requests'
 import type { WritingView } from './types'
 
 const GOING_ON: ReadonlyArray<KeeperState['status']> = ['opening', 'saving', 'unsaved']
-const MAY_WAIT: ReadonlyArray<KeeperState['status']> = ['offline', 'other-account', 'signed-out', 'unreachable']
+const MAY_WAIT: ReadonlyArray<KeeperState['status']> = ['offline', 'signed-out', 'unreachable']
 
 /**
  * Sends a letter that its page could not send and that is no longer open (#169). The letter keeper does it, as the page
@@ -18,7 +18,8 @@ export async function sendKeptLetter({ account, id, task }: { account: number; i
   try {
     view = await server.load()
   } catch (error) {
-    return whyRefused(error) === 'switched-off' ? 'dropped' : 'retry'
+    const why = whyRefused(error)
+    return why === 'switched-off' ? 'dropped' : why === 'other-account' ? why : 'retry'
   }
   const draft = [view?.first, view?.second].find((letter) => letter?.id === id && letter.state === 'draft')
   if (!draft) return 'dropped'
@@ -35,6 +36,7 @@ export async function sendKeptLetter({ account, id, task }: { account: number; i
   // Read once it is over: what waits beside the editor is set after the status.
   const { offered, origin, status } = keeper.current()
   keeper.stop()
+  if (status === 'other-account') return status
   if (MAY_WAIT.includes(status)) return 'retry'
   // `saved` with the server's own text on the page: the kept one waits beside it, for the learner to take or not.
   return status === 'saved' && !(origin === 'saved' && offered) ? 'sent' : 'dropped'

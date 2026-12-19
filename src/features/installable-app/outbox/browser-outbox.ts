@@ -22,7 +22,9 @@ const MAY_WAIT: readonly SpokenSendFailure[] = ['lost-connection', 'send-failed'
 
 export async function sendRecordingItem({ account, payload }: OutboxItem): Promise<SendResult> {
   const { blob, ...facts } = payload as RecordingPayload
-  const result = await sendSpokenRecording({ ...facts, account, recording: blob })
+  let isOtherAccount = false
+  const result = await sendSpokenRecording({ ...facts, account, onOtherAccount: () => void (isOtherAccount = true), recording: blob })
+  if (isOtherAccount) return 'other-account'
   if (typeof result !== 'string') return 'sent'
   return MAY_WAIT.includes(result) ? 'retry' : 'refused'
 }

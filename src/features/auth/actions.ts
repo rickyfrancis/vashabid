@@ -143,6 +143,14 @@ export async function login(
  * Order matters: revoking needs the token that is about to be thrown away.
  */
 export async function logout(formData: FormData): Promise<void> {
+  redirect(await endSession(formData))
+}
+
+/**
+ * Signs out and says where to go on to. For a page that has to know it succeeded before it deletes what waits on the
+ * device (#169); everybody else posts the form to `logout`.
+ */
+export async function endSession(formData: FormData): Promise<string> {
   const locale = localeOf(formData)
 
   await new AuthService().logout(await headers())
@@ -150,7 +158,7 @@ export async function logout(formData: FormData): Promise<void> {
   await forgetDesignOfThisBrowser()
 
   // The home page is closed to them now on a site for members only.
-  redirect(`/${locale}${isMembersOnly() ? '/login' : ''}`)
+  return `/${locale}${isMembersOnly() ? '/login' : ''}`
 }
 
 export async function submitOnboarding(

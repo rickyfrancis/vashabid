@@ -1,61 +1,90 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useRef, useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui'
+import { letterBackup } from '@/features/exam-area/writing/letter-backup'
 import { useOutbox } from '@/features/installable-app/outbox-context'
+import { endSession } from './actions'
+
+interface Waiting {
+  form: FormData
+  hasFailed: boolean
+  letters: number
+  recordings: number
+}
 
 /**
- * The submit button of the sign-out form. What waits on the device to be sent goes with the account (#169): when
- * recordings wait, the learner is told first. A plain submit button where the app is not around it, or before hydration.
+ * For the submit button of every sign-out form (#169). What waits on the device to be sent goes with the account: the
+ * learner is told first, and it is deleted once the sign-out has succeeded. With nothing waiting, and before hydration,
+ * the form is posted as it is. A session that ends any other way deletes nothing.
  */
-export function SignOutButton({ children, className, testId }: { children: ReactNode; className?: string; testId?: string }) {
-  const t = useTranslations('InstallableApp.signOut')
+export function useSignOutGuard(account: null | number) {
+  const t = useTranslations('InstallableApp')
   const app = useOutbox()
-  const button = useRef<HTMLButtonElement>(null)
-  const isDone = useRef(false)
-  const [waiting, setWaiting] = useState(0)
+  const [waiting, setWaiting] = useState<null | Waiting>(null)
+  const [isBusy, setIsBusy] = useState(false)
 
-  const signOut = async () => {
-    try {
-      await app?.outbox.discard(app.account)
-    } catch {}
-    isDone.current = true
-    button.current?.form?.requestSubmit(button.current)
+  const onClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget
+    const form = button.form
+    if (!form) return
+    event.preventDefault()
+    void (async () => {
+      const letters = account === null ? 0 : new Set(letterBackup.find(account, {}).map(({ id }) => id)).size
+      const recordings = (await app?.outbox.waitingRecordings(app.account).catch(() => 0)) ?? 0
+      if (letters + recordings === 0) return form.requestSubmit(button)
+      setWaiting({ form: new FormData(form), hasFailed: false, letters, recordings })
+    })()
   }
 
+  const signOut = async ({ form, ...rest }: Waiting) => {
+    setIsBusy(true)
+    let next: string
+    try {
+      next = await endSession(form)
+    } catch {
+      setWaiting({ form, ...rest, hasFailed: true })
+      return setIsBusy(false)
+    }
+    try {
+      if (account !== null) letterBackup.dropAccount(account)
+      await app?.outbox.discard(app.account)
+    } catch {}
+    // A page loaded anew: nothing of the signed-out account is left on it.
+    window.location.assign(next)
+  }
+
+  const warning = waiting ? (
+    <div className="basis-full space-y-3 rounded-lg border border-border-strong bg-surface p-3 text-sm text-foreground">
+      <p role="alert">
+        {t(waiting.recordings === 0 ? 'signOut.warningLetters' : waiting.letters === 0 ? 'signOut.warning' : 'signOut.warningBoth', { letters: waiting.letters, recordings: waiting.recordings })}
+      </p>
+      {waiting.hasFailed ? <p className="font-semibold">{t('needsConnection')}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setWaiting(null)} size="sm" type="button" variant="secondary">
+          {t('signOut.cancel')}
+        </Button>
+        <Button disabled={isBusy} onClick={() => void signOut(waiting)} size="sm" type="button">
+          {t('signOut.anyway')}
+        </Button>
+      </div>
+    </div>
+  ) : null
+
+  return { onClick, warning }
+}
+
+/** The sign-out button of the account menu. */
+export function SignOutButton({ account, children, className, testId }: { account: number; children: ReactNode; className?: string; testId?: string }) {
+  const { onClick, warning } = useSignOutGuard(account)
   return (
     <>
-      <button
-        className={className}
-        data-testid={testId}
-        onClick={(event) => {
-          if (!app || isDone.current) {
-            isDone.current = false
-            return
-          }
-          event.preventDefault()
-          void app.outbox.waitingRecordings(app.account).then((count) => (count > 0 ? setWaiting(count) : signOut()), signOut)
-        }}
-        ref={button}
-        type="submit"
-      >
+      <button className={className} data-testid={testId} onClick={onClick} type="submit">
         {children}
       </button>
-      {waiting > 0 ? (
-        <div className="basis-full space-y-3 rounded-lg border border-border-strong bg-surface p-3 text-sm text-foreground">
-          <p role="alert">{t('warning', { count: waiting })}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setWaiting(0)} size="sm" type="button" variant="secondary">
-              {t('cancel')}
-            </Button>
-            <Button onClick={() => void signOut()} size="sm" type="button">
-              {t('anyway')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      {warning}
     </>
   )
 }

@@ -12,9 +12,11 @@ const PATIENCE_MS = 5 * 60 * 1000
  * Sends the recording of a step, or of a better sentence said again. `take` names it: sent again after a lost answer, the
  * server keeps it once.
  */
-export async function sendSpokenRecording({ account, answer, index, kind, locale, recording, seconds, take }: {
+export async function sendSpokenRecording({ account, answer, index, kind, locale, onOtherAccount, recording, seconds, take }: {
   /** The marker of the account a recording waited for (#169). */
   account?: string
+  /** Told when somebody else is signed in now; the answer is then `signed-out`. */
+  onOtherAccount?: () => void
   answer: number
   index: number
   kind: RecordingKind
@@ -46,6 +48,9 @@ export async function sendSpokenRecording({ account, answer, index, kind, locale
   if (response.status === 413) return 'too-large'
   if (result?.kind !== 'refused') return 'send-failed'
   // Somebody else has signed in since it was recorded (#169).
-  if (result.reason === 'other-account') return 'signed-out'
+  if (result.reason === 'other-account') {
+    onOtherAccount?.()
+    return 'signed-out'
+  }
   return result.reason === 'incomplete' ? 'lost-connection' : result.reason
 }

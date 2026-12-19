@@ -183,6 +183,37 @@ describe('the service worker: one account never gets the pages of another', () =
   })
 })
 
+describe('the service worker: a switch of account without a signed-out page in between', () => {
+  it('drops the earlier account before it asks for the new one, so a failed request leaves nothing of it to read', async () => {
+    const worker = await ready({ '/en/progress': { body: 'pages of A' }, '/en/exam': { body: 'home of A' } })
+    await worker.visit('/en/progress')
+    await worker.visit('/en/exam')
+    // B has set a password from a link on this device; the network is gone before the worker can ask for B's page.
+    worker.online.down = true
+    await worker.says('b2', '/en/exam')
+
+    expect(await worker.offline('/en/progress')).toBe('offline page')
+    expect(await worker.offline('/start')).toBe('offline page')
+  })
+
+  it('does so too when the page it hears from is one it never keeps', async () => {
+    const worker = await ready({ '/en/progress': { body: 'pages of A' } })
+    await worker.visit('/en/progress')
+    await worker.says('b2', '/en/settings/data')
+
+    expect(held(worker.caches)).toEqual([])
+  })
+
+  it('shows the offline page, not a failure, when nothing can be written for want of room', async () => {
+    const worker = await ready({ '/en/progress': { body: 'pages of A', until: NOW + DAY } })
+    await worker.visit('/en/progress')
+    worker.fill()
+    await worker.pass(DAY + 1)
+
+    expect(await worker.offline('/en/progress')).toBe('offline page')
+  })
+})
+
 describe('the service worker: a poor connection', () => {
   it('serves the kept page when the site does not answer within four seconds, and keeps the answer that comes later', async () => {
     const worker = await ready({ '/en/progress': { body: 'yesterday' } })

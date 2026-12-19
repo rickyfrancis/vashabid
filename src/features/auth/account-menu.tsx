@@ -65,7 +65,7 @@ export function AccountMenu({
       </Link>
       <form action={logout}>
         <input name="locale" type="hidden" value={locale} />
-        <SignOutButton className={linkClassName} testId="logout">
+        <SignOutButton account={Number(session.user.id)} className={linkClassName} testId="logout">
           <LogOut aria-hidden="true" size={17} strokeWidth={1.8} />
           {t('logout')}
         </SignOutButton>

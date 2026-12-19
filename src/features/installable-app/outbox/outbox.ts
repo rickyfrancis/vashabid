@@ -19,8 +19,9 @@ export interface OutboxItem {
 /**
  * `sent`: the server has it. `retry`: no connection or a server error. `refused`: the server will never take it.
  * `dropped`: there is nothing left that the outbox could send, and nothing to say about it.
+ * `other-account`: somebody else is signed in: nothing more is sent for this account until a page reports it (`resume`).
  */
-export type SendResult = 'dropped' | 'refused' | 'retry' | 'sent'
+export type SendResult = 'dropped' | 'other-account' | 'refused' | 'retry' | 'sent'
 export type Send = (item: OutboxItem) => Promise<SendResult>
 
 /** Where the items are kept: the browser's own database in the browser (`idbStore`), memory in a test. */
@@ -58,6 +59,8 @@ export function memoryStore(): OutboxStore {
  * with a longer wait each time, and only for the account it belongs to.
  */
 export class Outbox {
+  /** Accounts the server said are not signed in any more. */
+  private readonly held = new Set<string>()
   private lastSentAt: null | number = null
   private readonly refused = new Map<string, number>()
   private running: Promise<void> | null = null
@@ -114,13 +117,20 @@ export class Outbox {
     return done
   }
 
+  /** A page reports this account: it may be sent for again. */
+  resume(account: string): void {
+    this.held.delete(account)
+  }
+
   private async send(account: string, now: boolean): Promise<void> {
+    if (this.held.has(account)) return
     const waiting = (await this.store.all()).filter((item) => item.account === account).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
     for (const item of waiting) {
       const send = this.senders[item.kind]
       if (!send) continue
       if (!now && item.nextAt > this.now()) return
       const result = await send(item).catch((): SendResult => 'retry')
+      if (result === 'other-account') return void this.held.add(account)
       if (result === 'retry') {
         const wait = Math.min(FIRST_WAIT_MS * 2 ** item.attempts, LONGEST_WAIT_MS)
         await this.store.put({ ...item, attempts: item.attempts + 1, nextAt: this.now() + wait })

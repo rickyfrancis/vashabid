@@ -11,7 +11,7 @@ describe('sending a recording that waited (#169)', () => {
     const fetched = vi.fn(async () => Response.json({ kind: 'refused', reason: 'other-account' }, { status: 409 }))
     vi.stubGlobal('fetch', fetched)
 
-    expect(await sendRecordingItem(item)).toBe('retry')
+    expect(await sendRecordingItem(item)).toBe('other-account')
     expect((fetched.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toMatchObject({ 'x-vb-account': 'a1marker' })
   })
 })

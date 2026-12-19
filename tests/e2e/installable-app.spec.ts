@@ -316,3 +316,33 @@ test('a letter typed offline reaches the server though its page is closed before
   await elsewhere.close()
   await context.close()
 })
+
+test('signing out with an unsent letter warns, keeps it while the sign-out can not reach the server, then deletes it', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await signIn(page, await account(browser))
+  await controlled(page)
+  await startLetter(page)
+  const leaving = await context.newPage()
+  // A page with today's header, which has the account menu; the exam frame of the writing page has none.
+  await leaving.goto('/en/progress')
+  await expect(leaving.getByTestId('logout')).toBeVisible()
+  const unsent = () => leaving.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('vashabid-letter-')).length)
+
+  await context.setOffline(true)
+  await page.getByRole('textbox', { name: 'Your letter' }).fill(written)
+  await expect.poll(unsent).toBe(1)
+  await page.close()
+  await leaving.getByTestId('logout').click()
+  await expect(leaving.getByText('1 letter has not been sent yet and will be deleted.')).toBeVisible()
+  await leaving.getByRole('button', { name: 'Sign out anyway' }).click()
+  await expect(leaving.getByText('This needs an internet connection.')).toBeVisible()
+  expect(await unsent()).toBe(1)
+
+  await context.setOffline(false)
+  await leaving.getByRole('button', { name: 'Sign out anyway' }).click()
+  await expect(leaving).toHaveURL(/\/en\/login/)
+  await expect.poll(unsent).toBe(0)
+  await context.close()
+})

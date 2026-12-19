@@ -69,7 +69,9 @@
 - The installed app starts at `/start`, which leads to the account's home; offline, the worker leads to the home last seen.
 - A navigation waits 4 seconds for the network before the kept page is shown. Caches are per build, pages capped at 60.
 - A letter that could not be saved also waits in the outbox, and the letter keeper sends it from any page of the app.
-- Signing out deletes what waits for the account, after a warning when recordings wait.
+- Signing out deletes the recordings and unsent letter texts of the account from the device, after a warning, once the
+  sign-out has succeeded; a session that ends otherwise deletes nothing. After a 409 for another account, nothing more
+  is sent for that account until a page reports it.
 
 ## Known follow-ups
 

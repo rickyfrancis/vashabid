@@ -49,7 +49,7 @@ describe('a letter the page could not send, sent from anywhere in the app (#169)
     expect(await sendKeptLetter(place, lost)).toBe('retry')
     const other = server()
     other.load.mockRejectedValue(new Refused('other-account'))
-    expect(await sendKeptLetter(place, other)).toBe('retry')
+    expect(await sendKeptLetter(place, other)).toBe('other-account')
 
     expect(letterBackup.find(5, { id: 7 })).toHaveLength(1)
   })

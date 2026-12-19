@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { vi, describe, expect, it } from 'vitest'
 
 import { Outbox, memoryStore, type Send } from './outbox'
 
@@ -197,5 +197,22 @@ describe('the outbox after the first review (#169)', () => {
     await outbox.discard('a1')
     expect((await outbox.state('a1')).waiting).toBe(0)
     expect((await outbox.state('b2')).waiting).toBe(1)
+  })
+})
+
+describe('an account that is not the one signed in any more (#169)', () => {
+  it('is not sent for again until a page reports it again', async () => {
+    const send = vi.fn(async () => 'other-account' as const)
+    const outbox = new Outbox(memoryStore(), { recording: send })
+    await outbox.add({ account: 'a1', kind: 'recording', payload: 'x', task: 't' })
+    await outbox.flush('a1')
+    await outbox.flush('a1', { now: true })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect((await outbox.state('a1')).waiting).toBe(1)
+
+    outbox.resume('a1')
+    await outbox.flush('a1', { now: true })
+    expect(send).toHaveBeenCalledTimes(2)
   })
 })
