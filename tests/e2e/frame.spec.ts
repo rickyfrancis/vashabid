@@ -101,10 +101,10 @@ test.describe.serial('the app frame (#172)', () => {
       await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toBeVisible()
       await page.getByRole('button', { name: 'Account and settings' }).first().click()
       await page.getByTestId('logout').click()
-      await expect(page).toHaveURL(/\/en/)
+      // The page is on /en already: wait for what signing out changes before asking the server again.
+      await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
       await page.goto('/en')
       await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
     })
 
     for (const size of sizes) {
