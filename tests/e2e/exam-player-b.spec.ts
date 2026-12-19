@@ -83,8 +83,7 @@ test('writing: the letter with its save state, a reload, today’s page, and the
   await expect(letter).toBeEditable()
   const written = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen. Mit freundlichen Grüßen'
   await letter.fill(written)
-  const saved = page.locator('.ds-pl-save')
-  await expect(saved).toHaveText('Saved')
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
   await expect(letter).toBeFocused()
   await page.reload()
   await expect(letter).toHaveValue(written)
@@ -129,7 +128,7 @@ test('speaking for two and alone: the steps, recording and playback with the key
     await page.getByRole('button', { name: step === steps ? 'Finish' : 'Next' }).press('Enter')
   }
   await expect(page.getByRole('heading', { name: 'Done!' })).toBeFocused()
-  await expect(page.locator('.ds-pl-save')).toHaveText('Saved')
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeAttached()
   await accessibleEverywhere(page)
 
   await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
@@ -233,7 +232,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   await inPlayer(page)
   await expect(page.getByRole('timer', { name: 'Time left' })).toBeVisible()
   await choose()
-  await expect(page.locator('.ds-pl-save')).toHaveText('Saved')
+  await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeAttached()
   await expect(firstRadio()).toBeFocused()
   await page.reload()
   await expect(firstRadio()).toBeChecked()

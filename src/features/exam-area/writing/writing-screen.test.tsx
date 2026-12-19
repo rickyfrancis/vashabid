@@ -784,7 +784,7 @@ describeBothDesigns('the player around the letter', () => {
     await pass(5_000)
     if (!bar) return void expect(screen.getByRole('timer')).toBeInTheDocument()
     expect(bar).toContainElement(screen.getByRole('timer', { name: 'Time left' }))
-    expect(bar.querySelector('.ds-pl-save')).toHaveTextContent('Saved')
+    expect(bar.querySelector('.ds-pl-save')).toHaveAttribute('data-state', 'saved')
     expect(screen.getByRole('heading', { level: 2, name: 'Write a letter' })).toBeInTheDocument()
   })
 })
