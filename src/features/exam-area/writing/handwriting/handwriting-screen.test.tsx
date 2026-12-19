@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { describeBothDesigns, inDesign } from '@/test/designs'
 import { act, fireEvent, render, screen } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -36,7 +37,7 @@ async function show(first: LetterView, offer: GradingOffer = { kind: 'agreed', p
   if (!actions.readWriting.getMockImplementation()) actions.readWriting.mockImplementation(async () => viewWith(first))
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <WritingScreen account={5} offer={offer} view={viewWith(first)} />
+      {inDesign(<WritingScreen account={5} offer={offer} view={viewWith(first)} />)}
     </NextIntlClientProvider>,
   )
   await pass()
@@ -63,7 +64,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('a letter written by hand (#157)', () => {
+describeBothDesigns('a letter written by hand (#157)', () => {
   test('is offered on a letter being written, and then takes photos from the camera or a file', async () => {
     const byHand = viewWith(letter({ handwriting: handwriting() }))
     actions.writeByHand.mockResolvedValue(byHand)

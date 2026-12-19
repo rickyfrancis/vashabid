@@ -6,6 +6,7 @@ import { useEffect, useId, useState, type ChangeEvent, type ReactNode } from 're
 
 import { Button, Card } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { UnsavedGuard } from '../../player/unsaved-guard'
 import { ActionButton } from '../action-button'
 import { ConsentQuestion } from '../consent-question'
 import { PartHeading } from '../part-heading'
@@ -222,6 +223,7 @@ function AddPhoto({ account, count, letter, onView, task }: Pick<Own, 'account' 
   const accept = 'image/jpeg,image/png'
   return (
     <div className="space-y-2">
+      <UnsavedGuard active={state === 'sending'} />
       <div className="grid gap-2 sm:grid-cols-2">
         <label className={`${button} bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-300 dark:text-brand-950`} htmlFor={`${id}-camera`}>
           <Camera aria-hidden="true" size={18} />

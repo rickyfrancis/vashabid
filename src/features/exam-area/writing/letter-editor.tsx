@@ -3,9 +3,13 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
+import { SaveState } from '@/components/player/save-state'
+import { InBar, useInPlayer } from '@/components/player/task-player'
+import { PlayerTimer } from '@/components/player/timer'
 import { Button, Card, Input, Textarea } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { UnsavedGuard } from '../player/unsaved-guard'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
@@ -61,6 +65,7 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   const { isKept, isRead, isUnsaved, letter, notChosen, offered, status } = state
   const [step, setStep] = useState<'asking' | 'busy' | 'failed' | 'unchanged' | 'writing'>('writing')
   const left = useTimeLeft(clock)
+  const inPlayer = useInPlayer()
   const isExam = secondsLeft !== null
   // The two texts have just made room for the one to go on with.
   const hasChosen = notChosen !== null
@@ -111,6 +116,7 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   }
   if (status === 'other-copy') return <TwoTexts choose={(which) => keeper.choose(which)} state={state} />
 
+  const said = TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : ''
   const changePlan = (plan: Partial<LetterPlan>) => keeper.change({ ...letter, plan: { ...letter.plan, ...plan } })
   // Until the letter has been read, the page may be an old one.
   const isLocked = !isRead || status === 'closed' || step === 'busy'
@@ -123,14 +129,20 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
 
   return (
     <div className="space-y-5">
-      {isExam ? (
+      <InBar>
+        <SaveState state={status === 'saved' ? 'saved' : status === 'saving' || status === 'unsaved' ? 'saving' : isUnsaved ? 'unsent' : null} />
+        {isExam ? <PlayerTimer label={t('write.timeLeft')} said={said} time={clockOf(left ?? 0)} /> : null}
+      </InBar>
+      {/* Only where the browser can not keep it either. */}
+      <UnsavedGuard active={isUnsaved && !isKept} />
+      {isExam && !inPlayer ? (
         <>
           <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>
             {clockOf(left ?? 0)}
           </div>
-          <p className="sr-only" role="status">{TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : null}</p>
+          <p className="sr-only" role="status">{said || null}</p>
         </>
-      ) : isSecond || beside ? null : (
+      ) : isExam || isSecond || beside ? null : (
         <Card aria-label={t('plan.title')} className="space-y-4 p-5" role="region">
           <div>
             <PartHeading arrives={arrives || hasChosen}>{t('plan.title')}</PartHeading>
