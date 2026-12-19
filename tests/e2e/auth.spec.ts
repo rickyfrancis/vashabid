@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto'
+
 import { expect, test } from '@playwright/test'
+import { decodeJwt, decodeProtectedHeader, SignJWT } from 'jose'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -246,4 +249,33 @@ test('after five wrong passwords even the right one fails, and every failure say
   await signIn(page, { email, password: PASSWORD })
   await expect(page.getByTestId('login-error')).toContainText(`do not match an account. ${pause}`)
   await expect(page.getByTestId('account-signed-in')).toHaveCount(0)
+})
+
+test('a session of a learner who comes back the next day is renewed for 30 days, keeping its cookie flags (#166)', async ({ context, page }) => {
+  const secret = process.env.PAYLOAD_SECRET
+  test.skip(!secret, 'needs the PAYLOAD_SECRET of the server')
+  await signIn(page)
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
+  const [signedIn] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+  const { exp, iat, ...claims } = decodeJwt(signedIn.value)
+  expect((exp! - iat!) / 86_400).toBe(30)
+
+  // The same session, as if its token had been issued two days ago.
+  const key = new TextEncoder().encode(createHash('sha256').update(secret!).digest('hex').slice(0, 32))
+  const twoDaysAgo = iat! - 2 * 86_400
+  const older = await new SignJWT(claims).setProtectedHeader({ alg: 'HS256', authVersion: (decodeProtectedHeader(signedIn.value) as { authVersion: number }).authVersion })
+    .setIssuedAt(twoDaysAgo).setExpirationTime(twoDaysAgo + 30 * 86_400).sign(key)
+  await context.addCookies([{ ...signedIn, value: older }])
+
+  const renewal = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/en/session')
+  await page.goto('/en')
+  expect((await renewal).status()).toBe(200)
+
+  const [renewed] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+  const fresh = decodeJwt(renewed.value)
+  expect(fresh.iat!).toBeGreaterThanOrEqual(iat!)
+  expect((fresh.exp! - fresh.iat!) / 86_400).toBe(30)
+  expect({ httpOnly: renewed.httpOnly, sameSite: renewed.sameSite, secure: renewed.secure }).toEqual({ httpOnly: signedIn.httpOnly, sameSite: signedIn.sameSite, secure: signedIn.secure })
+  await page.reload()
+  await expect(page.getByTestId('account-signed-in')).toBeVisible()
 })

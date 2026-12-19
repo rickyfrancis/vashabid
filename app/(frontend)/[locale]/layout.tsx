@@ -14,7 +14,8 @@ import { ConfirmAddressReminder } from '@/features/account-links/confirm-address
 import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
-import { getSession } from '@/features/auth/session.server'
+import { RenewSession } from '@/features/auth/renew-session'
+import { getSession, isSessionDueForRenewal } from '@/features/auth/session.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
@@ -98,9 +99,10 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
+    session ? isSessionDueForRenewal() : false,
   ])
 
   return (
@@ -111,6 +113,7 @@ export default async function LocaleLayout({
     >
       <body className="flex min-h-full flex-col">
         <ForgetOldLetters />
+        {renewsSession ? <RenewSession locale={typedLocale} /> : null}
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           {/*
             Keyed by the resolved mode as well as the locale. The provider seeds

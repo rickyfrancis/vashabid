@@ -47,6 +47,8 @@ describe('the cookies in the privacy policy', () => {
    */
   const cookieFiles: Record<string, string[]> = {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
+    // Reads only: whether the session is a day old, so that the page asks for it to go on (#166).
+    'src/features/auth/session.server.ts': [],
     // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
     'src/features/exam-area/writing/letter-backup.ts': [],
     // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
@@ -136,8 +138,10 @@ describe('the cookies in the privacy policy', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     const named = entries('cookies')
 
-    expect(named.get('payload-token')).toContain('7 days')
-    expect((Users.auth as { tokenExpiration: number }).tokenExpiration).toBe(7 * 24 * 60 * 60)
+    // Renewed at most once a day while it is used (#166).
+    expect(named.get('payload-token')).toContain('renewed at most once a day while you use the site')
+    expect(named.get('payload-token')).toContain('30 days')
+    expect((Users.auth as { tokenExpiration: number }).tokenExpiration).toBe(30 * 24 * 60 * 60)
 
     const year = 365 * 24 * 60 * 60
     expect([SUPPORT_MODE_COOKIE_MAX_AGE, LEARNING_OPTIONS_COOKIE_MAX_AGE, (routing.localeCookie as { maxAge: number }).maxAge]).toEqual([year, year, year])
