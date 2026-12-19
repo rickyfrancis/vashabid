@@ -79,14 +79,27 @@ export class SpeakingPracticeService {
     if (!found || !isRecordedPart(found.part)) return null
     const { part, task } = found
     const [latest] = await this.answers.answers(task.id, found.mock)
+    const answer = latest ? await this.answerView(latest, found) : null
+    // With a speech service the questions come one at a time, so no more is sent than the page has reached.
+    const reached = this.speech() === null ? found.steps.length : (answer?.steps.length ?? 0)
     return {
-      answer: latest ? await this.answerView(latest, found) : null,
+      answer,
       canTranscribe: this.speech() !== null,
       task: {
         id: task.id,
         part,
         photo: part === 'sprechen-2' ? await this.tasks.findPhoto(task.id, { inForm: found.mock !== null }) : null,
         points: task.points,
+        // What one could answer is not shown before a mock exam's task is done.
+        // With a speech service, a model answer comes only for a step that is answered.
+        steps:
+          found.mock === null
+            ? found.steps.slice(0, reached).map(({ model, question, stage }, index) => ({
+                model: this.speech() === null || answer?.steps[index]?.recording ? model : [],
+                question,
+                stage,
+              }))
+            : [],
         title: found.title,
         topic: task.topic,
       },

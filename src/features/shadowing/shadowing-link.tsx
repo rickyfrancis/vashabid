@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
 import { buttonStyles } from '@/components/ui'
+import { useOrigin } from '@/features/exam-area/origin-link'
 import type { SentenceRef } from './choice'
 
 /**
@@ -13,9 +14,14 @@ import type { SentenceRef } from './choice'
  * page it loads, and only this one may ask for the microphone
  * (`recordingPages` in the security headers).
  */
-export function ShadowingLink({ sentence, ...props }: Omit<ComponentProps<'a'>, 'href'> & { sentence?: SentenceRef }) {
+export function ShadowingLink({ from, sentence, ...props }: Omit<ComponentProps<'a'>, 'href'> & { from?: 'exam'; sentence?: SentenceRef }) {
   const locale = useLocale()
-  return <a {...props} href={`/${locale}/shadowing${sentence ? `?sentence=${sentence}` : ''}`} />
+  // Kept while moving inside the sections the exam frame holds.
+  const origin = useOrigin()
+  const opened = from ?? origin
+  // `from`: opened from the exam plan, which gives the page its frame and a way back (#170).
+  const query = [sentence ? `sentence=${sentence}` : null, opened ? `from=${opened}` : null].filter(Boolean).join('&')
+  return <a {...props} href={`/${locale}/shadowing${query ? `?${query}` : ''}`} />
 }
 
 /** "Shadow" on a sentence with a recording: opens a session on it. */

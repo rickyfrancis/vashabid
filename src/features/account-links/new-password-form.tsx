@@ -13,7 +13,9 @@ import type { NewPasswordFormState } from './types'
 const initialState: NewPasswordFormState = { status: 'idle' }
 
 /** Sets the password of an account: a new one with a reset link, the first one with an invitation. */
-export function NewPasswordForm({ kind, signedInAs, token }: {
+export function NewPasswordForm({ address, kind, signedInAs, token }: {
+  /** The masked address of the account the link is for: the link signs into it (#170). */
+  address?: string
   kind: Exclude<LinkKind, 'confirm-address'>
   /** The name of whoever is signed in in this browser; their session ends. */
   signedInAs?: string
@@ -33,6 +35,12 @@ export function NewPasswordForm({ kind, signedInAs, token }: {
     <form action={formAction} className="space-y-5" data-testid="new-password-form">
       <input name="locale" type="hidden" value={locale} />
       <input name="token" type="hidden" value={token} />
+
+      {address ? (
+        <p className="text-sm leading-6 text-foreground" data-testid="link-for">
+          {t('linkFor', { address })}
+        </p>
+      ) : null}
 
       {state.status === 'failed' ? <FormAlert testId="new-password-error">{t('errorFailed')}</FormAlert> : null}
 

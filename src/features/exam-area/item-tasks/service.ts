@@ -10,7 +10,7 @@ import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
 import { againOn, firstTry, partToPractise, type FinishedAttempt, type FirstTry } from './progress'
 import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
-import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
+import { attemptModes, cleanChanges, deadlineFor, endedByTime, finishedByLearner, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
 /** The length in seconds of each task's recording, by task. */
@@ -53,6 +53,8 @@ export class ItemTaskService {
     private readonly attempts: PayloadItemAttempts,
     /** Hören: only tasks with a recording are offered, and its length times them under exam conditions. */
     private readonly recordings?: Recordings,
+    /** Told when an attempt is handed in, with its task (#170): the plan of the day ticks it. It must not fail. */
+    private readonly onFinished?: (task: number, now: Date) => Promise<void>,
   ) {}
 
   /** The tasks of these parts that can be offered. */
@@ -188,7 +190,14 @@ export class ItemTaskService {
   /** Hands an attempt in, with the last answers if they are in time. False when there is none. */
   async finish(id: unknown, changes: unknown, now: Date): Promise<boolean> {
     const stored = isId(id) ? await this.attempts.find(id) : null
-    return stored !== null && (await this.handIn(stored, changes, now))
+    if (stored === null || !(await this.handIn(stored, changes, now))) return false
+    // Only this, the learner's own hand-in, finishes a task for whoever listens (#170): not the end of the time, which
+    // also hands in what somebody only began.
+    if (stored.finishedAt === null && this.onFinished) {
+      const after = await this.attempts.find(stored.id)
+      if (after?.task && after.finishedAt && finishedByLearner(after.answers, after.deadline, after.finishedAt)) await this.onFinished(after.task, now)
+    }
+    return true
   }
 
   private async handIn(stored: StoredItemAttempt, changes: unknown, now: Date): Promise<boolean> {
@@ -260,5 +269,5 @@ const baseOf = ({ answeredAt, answers, asked, id, mode, number, playedAt }: Stor
   task,
 })
 
-export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings): ItemTaskService =>
-  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings)
+export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings, onFinished?: (task: number, now: Date) => Promise<void>): ItemTaskService =>
+  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings, onFinished)

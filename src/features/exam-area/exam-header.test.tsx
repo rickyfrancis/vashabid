@@ -19,6 +19,8 @@ vi.mock('@/features/i18n/navigation', () => ({
   usePathname: pathname,
   useRouter: () => ({ replace: vi.fn() }),
 }))
+const { searchParams } = vi.hoisted(() => ({ searchParams: { current: '' } }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(searchParams.current) }))
 vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
 
 const session = (features: AccountFeature[]): Session => ({
@@ -29,12 +31,12 @@ const session = (features: AccountFeature[]): Session => ({
   },
 })
 
-function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en') {
+function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', examHome = false) {
   pathname.mockReturnValue(at)
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       <SupportModeProvider initialMode="en">
-        <AppShell session={who}>the page</AppShell>
+        <AppShell examHome={examHome} session={who}>the page</AppShell>
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -42,7 +44,10 @@ function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en') {
 const linksIn = (element: HTMLElement) => within(element).getAllByRole('link').map((link) => [link.textContent?.trim(), link.getAttribute('href')])
 const linksToExam = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/exam'))
 
-beforeEach(() => void vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  searchParams.current = ''
+})
 
 describe('the navigation of the exam area (#136)', () => {
   test.each([
@@ -83,6 +88,35 @@ describe('the navigation of the exam area (#136)', () => {
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
     expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
+  })
+
+  test('the logo leads to the exam overview for an account whose goal is the exam, and to the start page for everybody else', () => {
+    show('/words', session(['exam']), 'en', true)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', '/exam')
+
+    document.body.innerHTML = ''
+    show('/words', session(['exam']), 'en', false)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Home' })).toHaveAttribute('href', '/')
+  })
+
+  test.each(['/review', '/grammar/dative', '/shadowing'])('%s opened from the plan of the exam stands in the exam frame, and elsewhere in the site\'s (#170)', (at) => {
+    searchParams.current = 'from=exam'
+    show(at, session(['exam']))
+    expect(screen.getByTestId('exam-header')).toBeInTheDocument()
+    expect(screen.queryByTestId('site-header')).toBeNull()
+
+    for (const other of ['', 'from=elsewhere', 'from=exam&from=x']) {
+      document.body.innerHTML = ''
+      searchParams.current = other
+      show(at, session(['exam']))
+      expect(screen.getByTestId('site-header')).toBeInTheDocument()
+    }
+  })
+
+  test('another page of the site does not take the exam frame with the same word', () => {
+    searchParams.current = 'from=exam'
+    show('/words', session(['exam']))
+    expect(screen.getByTestId('site-header')).toBeInTheDocument()
   })
 
   test.each([

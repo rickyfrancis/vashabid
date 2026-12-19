@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
+import { BackToExamFrom } from '@/features/exam-area/back-to-exam-from'
 import type { Locale } from '@/features/i18n/types'
 import { getLearnerState } from '@/features/learning/learner-state.server'
 import { retiredWordsForSession } from '@/features/learning/retired-words.server'
@@ -22,12 +23,18 @@ export async function generateMetadata({ params }: ReviewPageProps): Promise<Met
  * (nothing is introduced until they start); a visitor is asked to sign up.
  * Loading the learner's state keeps the day's progress snapshot (#40).
  */
-export default async function ReviewPage() {
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
+  const { from } = await searchParams
   const [review, retired] = await Promise.all([reviewForSession(), retiredWordsForSession(), getLearnerState()])
   const [preview, retiredWords] = await Promise.all([
     review ? review.service.preview(review.learner) : null,
     retired ? retired.service.list(retired.learner) : [],
   ])
 
-  return <ReviewPageContent preview={preview} retiredWords={retiredWords} />
+  return (
+    <>
+      <BackToExamFrom from={from} />
+      <ReviewPageContent preview={preview} retiredWords={retiredWords} />
+    </>
+  )
 }

@@ -42,6 +42,8 @@ export interface TodayView {
 export interface DaySource {
   /** All cards that come up until that day ends. */
   cards(day: Day): Promise<number>
+  /** The tasks the learner has finished that day (#170), as the plan's entries lead to them. */
+  finished(day: Day): Promise<PlanTarget[]>
   /** How far each exam area is from B1 (#161); nothing for an area without enough data. */
   gaps(): Promise<PlanGaps>
   grammar(kept: DayBasis['grammar']): Promise<DayBasis['grammar']>
@@ -69,6 +71,38 @@ const minutesTicked = (entries: readonly PlanEntry[], ticked: readonly PlanKind[
 
 /** The page names a time by its minute: the one at which the cards are certainly there. */
 const nextMinute = (at: 'now' | Date | null) => (at instanceof Date ? new Date(Math.ceil(at.getTime() / MINUTE) * MINUTE).toISOString() : at)
+
+/** The entry of the plan that leads to a task. */
+export interface PlanTarget {
+  href: string
+  kind: PlanKind
+}
+
+/** What `TodayService.tickFinished` does, for whoever has only the learner's profile. */
+export async function tickFinishedTask(profiles: PayloadExamProfiles, target: PlanTarget, now: Date): Promise<void> {
+  const day = siteDay(now)
+  const stored = await profiles.find()
+  if (stored?.planned?.day !== day) return
+  const { basis, held, shortDay, shown, ticked } = stored.planned
+  const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
+  if (held.includes(target.kind) || !entries.some(({ href, kind }) => kind === target.kind && href === target.href)) return
+  await profiles.tickUnlessHeld(day, target.kind)
+  await keepTickedMinutes(profiles, day, entries, ticked)
+}
+
+/**
+ * Keeps the minutes of what is ticked, as it is stored after writing: another result saved at the same time ticks too. It
+ * looks once more after writing, so that whichever writes last has seen every tick.
+ */
+async function keepTickedMinutes(profiles: PayloadExamProfiles, day: Day, entries: readonly PlanEntry[], before: readonly PlanKind[]): Promise<void> {
+  let kept = before
+  for (;;) {
+    const now = (await profiles.find())?.planned
+    if (now?.day !== day || isDeepStrictEqual(now.ticked, kept)) return
+    kept = now.ticked
+    await profiles.keepPractised(day, minutesTicked(entries, kept))
+  }
+}
 
 /** The page Today (#136). */
 export class TodayService {
@@ -125,8 +159,19 @@ export class TodayService {
       await (before ? this.profiles.changeBasis(day, basis) : this.profiles.beginDay(day, basis))
       stored = await this.profiles.find()
     }
+    if (!before && stored?.planned) {
+      await this.tickWhatIsDone(stored.planned, stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY)
+      stored = await this.profiles.find()
+    }
     if (!stored?.planned) throw new Error('The plan of the day was not kept')
     return { ...stored, planned: stored.planned }
+  }
+
+  /** A plan that begins ticks what was finished that day before there was one (#170), under the same rule as later. */
+  private async tickWhatIsDone({ basis, day, held, shortDay, shown }: StoredPlan, minutes: number): Promise<void> {
+    const finished = await this.source.finished(day)
+    const done = planDay({ basis, day, held, minutes, shortDay, shown }).filter(({ href, kind }) => finished.some((target) => target.kind === kind && target.href === href))
+    for (const { kind } of done) await this.profiles.tickUnlessHeld(day, kind)
   }
 
   /** What was ticked stays as it was; the rest is asked for what is still there. Cards are only counted while there are none. */
@@ -166,6 +211,14 @@ export class TodayService {
     const { basis, held, shortDay, shown, ticked: done } = stored.planned
     const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
     await this.profiles.keepPractised(day, minutesTicked(entries, done))
+  }
+
+  /**
+   * Ticks the entry of today's plan that leads to a task when the task is finished (#170): only that entry, only today, and
+   * not where the learner has ticked or unticked it by hand.
+   */
+  tickFinished(target: PlanTarget, now: Date): Promise<void> {
+    return tickFinishedTask(this.profiles, target, now)
   }
 
   /** Only to a confirmed address: without one, it stays off (#161). */
