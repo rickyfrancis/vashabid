@@ -16,6 +16,7 @@ import {
 import type { AccountFeature } from '../src/features/account-features/features'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
+import { loginLock } from '../src/features/auth/sign-in-rules'
 import { noteDecisions } from '../src/lib/payload/old-decisions'
 import { parseHttpsOnly } from '../src/lib/security-headers/https-only'
 import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
@@ -78,8 +79,9 @@ export const Users: CollectionConfig = {
     // depend on them. Seven days suits a learning app that people return to a
     // few times a week; the lockout is Payload's own brute-force defence and
     // complements the per-client limiters of signups and failed logins.
-    lockTime: 10 * 60 * 1000,
-    maxLoginAttempts: 5,
+    // The sign-in form tells every failed sign-in about the pause (#166).
+    lockTime: loginLock.minutes * 60 * 1000,
+    maxLoginAttempts: loginLock.attempts,
     tokenExpiration: 60 * 60 * 24 * 7,
     verify: false,
   },

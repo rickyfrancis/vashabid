@@ -657,6 +657,8 @@
     "errorPasswordTooShort": "কমপক্ষে ১০টি অক্ষর ব্যবহার করুন।",
     "errorPasswordTooLong": "আরও ছোট একটি পাসওয়ার্ড বেছে নিন।",
     "errorInvalidCredentials": "এই ইমেইল ও পাসওয়ার্ড কোনো অ্যাকাউন্টের সঙ্গে মিলছে না।",
+    "errorLoginPause": "কয়েকবার ভুল চেষ্টার পর সাইন ইন {minutes, number} মিনিটের জন্য বন্ধ থাকে।",
+    "newPasswordLink": "নতুন পাসওয়ার্ড দিন",
     "errorRateLimited": "অল্প সময়ে অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।",
     "errorSecondaryLanguageDuplicate": "দ্বিতীয় ভাষা হিসেবে অন্য একটি ভাষা বেছে নিন, অথবা ফাঁকা রাখুন।",
     "errorSubmissionInvalid": "এই মানটি সঠিক নয়। পৃষ্ঠাটি রিলোড করে আবার চেষ্টা করুন।",

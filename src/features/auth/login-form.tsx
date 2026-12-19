@@ -9,6 +9,7 @@ import { Link } from '@/features/i18n/navigation'
 import { RETURN_PARAMETER } from '@/lib/private-installation/return-address'
 import { login } from './actions'
 import { FieldError, FormAlert } from './auth-form-parts'
+import { loginLock } from './sign-in-rules'
 import { SignupLink, WhenSignupOpen } from './signup-link'
 import type { AuthFieldErrors, LoginFormState } from './types'
 
@@ -66,8 +67,20 @@ export function LoginForm({ next, offersReset = false }: {
       {next ? <input name={RETURN_PARAMETER} type="hidden" value={next} /> : null}
 
       {state.status === 'invalid-credentials' ? (
+        // The same for every failure, a locked account included: it never says whether the address has an account.
         <FormAlert testId="login-error">
-          {t('errorInvalidCredentials')}
+          {t('errorInvalidCredentials')} {t('errorLoginPause', { minutes: loginLock.minutes })}
+          {offersReset ? (
+            <>
+              {' '}
+              <Link
+                className="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300"
+                href="/forgot-password"
+              >
+                {t('newPasswordLink')}
+              </Link>
+            </>
+          ) : null}
         </FormAlert>
       ) : null}
 

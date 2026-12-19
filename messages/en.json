@@ -657,6 +657,8 @@
     "errorPasswordTooShort": "Use at least 10 characters.",
     "errorPasswordTooLong": "Choose a shorter password.",
     "errorInvalidCredentials": "That email and password do not match an account.",
+    "errorLoginPause": "After several wrong tries, signing in pauses for {minutes, number} minutes.",
+    "newPasswordLink": "Set a new password",
     "errorRateLimited": "That is a lot of attempts in a short time. Please try again in a few minutes.",
     "errorSecondaryLanguageDuplicate": "Choose a different second language, or leave it blank.",
     "errorSubmissionInvalid": "That value is not valid. Please reload the page and try again.",

@@ -187,7 +187,7 @@ test.describe('with a limit of two failed sign-ins', () => {
       // Nobody has these addresses, so no account is locked.
       for (const name of ['first', 'second']) {
         await signInHere('en', { email: uniqueEmail(name), password: 'not-the-password' })
-        await expect(error).toHaveText('That email and password do not match an account.')
+        await expect(error).toHaveText('That email and password do not match an account. After several wrong tries, signing in pauses for 10 minutes.')
       }
 
       await signInHere('en', LEARNER)
@@ -217,3 +217,33 @@ for (const [scheme, focus] of [['light', 'rgb(37, 99, 235)'], ['dark', 'rgb(147,
     await expect(email).toHaveCSS('border-top-color', focus)
   })
 }
+
+test('after five wrong passwords even the right one fails, and every failure says that signing in pauses (#166)', async ({ browser, page }) => {
+  const email = uniqueEmail('locked')
+  const admin = await browser.newContext()
+  try {
+    await admin.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
+    const created = await admin.request.post('/api/users', {
+      data: { accountStatus: 'active', displayName: 'Locked learner', email, password: PASSWORD, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    })
+    expect(created.status()).toBe(201)
+  } finally {
+    await admin.close()
+  }
+  const pause = 'After several wrong tries, signing in pauses for 10 minutes.'
+
+  await signIn(page, { email, password: 'not-the-password' })
+  await expect(page.getByTestId('login-error')).toContainText(pause)
+  for (let attempt = 1; attempt < 5; attempt += 1) {
+    await page.getByLabel('Password').fill('not-the-password')
+    // The message of the try before is still there: wait for the answer to this one.
+    const answered = page.waitForResponse((response) => response.request().method() === 'POST')
+    await page.getByTestId('login-submit').click()
+    await answered
+    await expect(page.getByTestId('login-error')).toContainText(pause)
+  }
+
+  await signIn(page, { email, password: PASSWORD })
+  await expect(page.getByTestId('login-error')).toContainText(`do not match an account. ${pause}`)
+  await expect(page.getByTestId('account-signed-in')).toHaveCount(0)
+})
