@@ -68,6 +68,29 @@
   dark.
 - `check.test.ts`, `dictation-screen.test.tsx`: nouns, the first word of each sentence, the note.
 
+## Review round 1
+
+- **404 also outside the exam area**: a missing word, phrase, grammar topic, scenario or batch (and its reading page)
+  answers 404. List pages moved into `(list)` groups; each page that finds an entry has a layout beside its loading
+  state that asks for it with the page's own cached lookup; `forgot-password` likewise without email settings.
+  `site-loading.test.ts` checks that no page that may call `notFound()` sits under a loading state without such a layout.
+- **Mock and recording pages** have loading states again, each behind a gate (`examPageGate`, `examPageGateOf`);
+  `loading-states.test.ts` checks that every exam page has one, with a layout beside it.
+- **Dictation**: the list and the page count the same checks, made again from what was written (a check kept before
+  #166 is judged as today). A word after `:`, an opening quote or a line break may begin a sentence; a hyphenated noun
+  without its capital is one mistake.
+- **Session renewal** decides on the cookie alone, verified with the site's secret (an `Authorization` header is not
+  passed on), and on the session row, read after locking the user's row: once a day, and not 90 days or more after
+  signing in (`sessionRules.signInAgainAfterSeconds`). A sign-out meanwhile waits and is not undone. The e2e test runs a
+  second server on the same database with its clock two days ahead (`tests/e2e/support/clock-ahead.mjs`), so nothing
+  is forged.
+- **Sign-in timing**: an unknown address, a locked account and an account without a password cost a PBKDF2 hash with
+  Payload's parameters, as a wrong password does.
+- **The Hören guard**: a change of language asks too (`src/lib/leave-question.ts`, used by the language switcher);
+  Back with nowhere to go leaves for the exam overview; the page tracks the entry it pushed, so it goes when a
+  recording stops even after `router.refresh()` replaced its state; nothing is pushed after the guard is gone. Any
+  page of the mock exam after Hören forgets what the browser kept of Hören (`ForgetHoeren`).
+
 ## What can be learned
 
 - **A loading state answers before the page does.** Next.js streams a `loading.tsx` with status 200, so a page under
@@ -80,6 +103,5 @@
 
 ## Known follow-ups
 
-- Folders that keep a loading state above a dynamic page (words, grammar, …) still answer 200 for a missing entry,
-  like `/en/words/no-such-word`; they were outside this issue.
-- Mock exam pages have no loading state: they render whole, and a missing one answers 404.
+- `lid/actions.ts` and `results/actions.ts` call `revalidatePath` with `type` but without the route groups
+  (`/(frontend)/…`), which Next.js needs; the pages are dynamic, so nothing shows it. Left as they were.
