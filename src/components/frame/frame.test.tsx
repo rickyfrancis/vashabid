@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import messages from '../../../messages/en.json'
+
+const { pathname } = vi.hoisted(() => ({ pathname: { current: '/' } }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={String(href)} {...props}>
+      {children}
+    </a>
+  ),
+  usePathname: () => pathname.current,
+  useRouter: () => ({ replace: vi.fn() }),
+}))
+vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
+vi.mock('@/features/design/theme-picker', () => ({ ThemePicker: () => <div data-testid="theme-picker" /> }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+
+import { AppFrame } from './app-frame'
+import { FrameShell } from './frame-shell'
+import { SignedOutFrame } from './signed-out-frame'
+
+// jsdom has no modal <dialog>.
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+})
+
+const design = { mode: 'system', textSize: 'normal', theme: 'coded' } as const
+const exam = { accountStatus: 'active', displayName: 'Test Learner', features: ['exam'] }
+const plain = { accountStatus: 'active', displayName: 'Test Learner', features: [] }
+
+function show(user: typeof exam | null, path = '/') {
+  pathname.current = path
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <FrameShell design={design} user={user as never}>
+        <p>page</p>
+      </FrameShell>
+    </NextIntlClientProvider>,
+  )
+}
+
+describe('FrameShell', () => {
+  it('has a skip link first, one main landmark and a footer with the legal links', () => {
+    show(plain)
+    const links = screen.getAllByRole('link')
+    expect(links[0]).toHaveAccessibleName('Skip to content')
+    expect(links[0]).toHaveAttribute('href', '#main-content')
+    expect(screen.getAllByRole('main')).toHaveLength(1)
+    const footer = within(screen.getByRole('contentinfo'))
+    for (const href of ['/privacy', '/legal-notice', '/terms', '/sources']) {
+      expect(footer.getAllByRole('link').some((link) => link.getAttribute('href') === href)).toBe(true)
+    }
+  })
+
+  it('marks the current tab of an exam account', () => {
+    show(exam, '/exam/practise/reading/1')
+    const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
+    expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/exam', '/exam/practise', '/exam/words', '/exam/lid', '/exam/results',
+    ])
+    expect(tabs.getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
+    expect(tabs.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('opens the account sheet with the account, settings, language, appearance and sign out', () => {
+    show(plain)
+    expect(screen.queryByTestId('theme-picker')).toBeNull()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    const sheet = within(screen.getByRole('dialog', { hidden: true }))
+    expect(sheet.getByText('Signed in as Test Learner')).toBeInTheDocument()
+    expect(sheet.getByRole('link', { name: /Settings/, hidden: true })).toHaveAttribute('href', '/settings')
+    expect(sheet.getByTestId('theme-picker')).toBeInTheDocument()
+    expect(sheet.getByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument()
+    expect(sheet.getByRole('radiogroup', { name: 'Language', hidden: true })).toBeInTheDocument()
+  })
+
+  it('offers sign in and sign up to a visitor, and no sign out', () => {
+    show(null)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    const sheet = within(screen.getByRole('dialog', { hidden: true }))
+    expect(sheet.getByRole('link', { name: 'Sign in', hidden: true })).toHaveAttribute('href', '/login')
+    expect(sheet.queryByRole('button', { name: 'Sign out', hidden: true })).toBeNull()
+  })
+
+  it('keeps every section of the old header reachable for an exam account', () => {
+    show(exam, '/exam')
+    const hrefs = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))
+    for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/shadowing', '/search', '/translate', '/review', '/progress', '/settings']) {
+      expect(hrefs).toContain(href)
+    }
+  })
+})
+
+describe('AppFrame', () => {
+  it('gives the page its h1, a back link, actions and a status column', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AppFrame actions={<button type="button">Act</button>} back={{ href: '/words', label: 'Words' }} statusColumn={<p>status</p>} title="A title">
+          <p>body</p>
+        </AppFrame>
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'A title' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Words/ })).toHaveAttribute('href', '/words')
+    expect(screen.getByRole('complementary')).toHaveTextContent('status')
+    expect(screen.getByText('body')).toBeInTheDocument()
+  })
+
+  it('has no status column unless the page gives one', () => {
+    render(<AppFrame title="T"><p>body</p></AppFrame>)
+    expect(screen.queryByRole('complementary')).toBeNull()
+  })
+})
+
+describe('SignedOutFrame', () => {
+  it('centres its content under the logo', () => {
+    render(<SignedOutFrame><p>form</p></SignedOutFrame>)
+    expect(screen.getByRole('img', { name: 'Vashabid' })).toBeInTheDocument()
+    expect(screen.getByText('form')).toBeInTheDocument()
+  })
+})

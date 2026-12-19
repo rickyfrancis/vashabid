@@ -1,0 +1,34 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+
+import { Link, usePathname } from '@/features/i18n/navigation'
+import { isCurrentPage, type NavItem } from './navigation'
+import { navIcons } from './nav-icons'
+
+/** The bottom tabs of a phone (below 600 px): the account's main places, thumb height, above the safe area. */
+export function TabBar({ items }: { items: NavItem[] }) {
+  const t = useTranslations('Frame')
+  const pathname = usePathname()
+
+  return (
+    <nav aria-label={t('tabsNav')} className="ds-chrome ds-tabbar">
+      <ul>
+        {items.map(({ href, name }) => {
+          const Icon = navIcons[name]
+          const current = isCurrentPage(pathname, href)
+          return (
+            <li key={href}>
+              <Link aria-current={current ? 'page' : undefined} className="ds-tab" href={href}>
+                <span className="ds-tab-pill">
+                  <Icon aria-hidden="true" className="ds-icon" />
+                </span>
+                <span>{t(`nav.${name}`)}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}

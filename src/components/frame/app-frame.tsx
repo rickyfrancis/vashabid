@@ -1,0 +1,42 @@
+import { ArrowLeft } from 'lucide-react'
+
+import { Link } from '@/features/i18n/navigation'
+
+/**
+ * A page inside the frame (#172): the h1 with an optional back link and actions, the content, and from 1280 px a status
+ * column beside it where the page gives one. The navigation itself stands in the layout, around every page.
+ */
+export function AppFrame({
+  actions,
+  back,
+  children,
+  statusColumn,
+  title,
+}: {
+  actions?: React.ReactNode
+  back?: { href: string; label: string }
+  children: React.ReactNode
+  statusColumn?: React.ReactNode
+  title: string
+}) {
+  return (
+    <div className="ds-app-cols" data-with-status={statusColumn ? 'true' : undefined}>
+      <div className="ds-page">
+        <div className="ds-page-head">
+          {back ? (
+            <Link className="ds-back" href={back.href}>
+              <ArrowLeft aria-hidden="true" className="ds-icon" />
+              {back.label}
+            </Link>
+          ) : null}
+          <div className="ds-page-title-row">
+            <h1 className="ds-t-display">{title}</h1>
+            {actions ? <div className="ds-page-actions">{actions}</div> : null}
+          </div>
+        </div>
+        {children}
+      </div>
+      {statusColumn ? <aside className="ds-status-col">{statusColumn}</aside> : null}
+    </div>
+  )
+}

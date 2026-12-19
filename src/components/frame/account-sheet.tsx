@@ -1,0 +1,117 @@
+'use client'
+
+import { Info, LogIn, LogOut, SlidersHorizontal, UserRound } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { createContext, use, useState, type ReactNode } from 'react'
+
+import { Avatar, Sheet } from '@/components/ds'
+import { logout } from '@/features/auth/actions'
+import { SignupLink } from '@/features/auth/signup-link'
+import { ThemePicker } from '@/features/design/theme-picker'
+import type { DesignPreferences } from '@/features/design/preferences'
+import { Link } from '@/features/i18n/navigation'
+import { FrameLanguage } from './frame-language'
+import type { NavItem } from './navigation'
+import { navIcons } from './nav-icons'
+
+const Opener = createContext<{ name: null | string; open: () => void }>({ name: null, open: () => {} })
+
+/** Where the avatar buttons of the frame (top bar, sidebar) and the account sheet meet. */
+export function AccountSheetProvider({
+  children,
+  design,
+  more,
+  name,
+}: {
+  children: ReactNode
+  design: DesignPreferences
+  /** The other sections of the site, listed in the sheet for whoever has no room for them in the tabs. */
+  more: NavItem[]
+  /** The display name of the signed-in account; null for a visitor. */
+  name: null | string
+}) {
+  const [open, setOpen] = useState(false)
+  const t = useTranslations('Frame')
+  const nav = useTranslations('Frame.nav')
+  const locale = useLocale()
+  const close = () => setOpen(false)
+
+  return (
+    <Opener value={{ name, open: () => setOpen(true) }}>
+      {children}
+      <Sheet closeLabel={t('closeAccount')} onClose={close} open={open} title={t('accountTitle')}>
+        <div className="ds-account-sheet" data-testid="account-sheet">
+          {name === null ? (
+            <>
+              <p className="ds-t-meta">{t('account.signedOut')}</p>
+              <div className="ds-account-actions">
+                <Link className="ds-btn ds-btn-primary" href="/login" onClick={close}>
+                  <LogIn aria-hidden="true" className="ds-icon" />
+                  {t('account.signIn')}
+                </Link>
+                <SignupLink className="ds-btn ds-btn-secondary">{t('account.signUp')}</SignupLink>
+              </div>
+            </>
+          ) : (
+            <div className="ds-account-who">
+              <Avatar name={name} />
+              <p>{t('account.signedInAs', { name })}</p>
+            </div>
+          )}
+          <Link className="ds-account-row" data-testid="learning-options-link" href="/settings" onClick={close}>
+            <SlidersHorizontal aria-hidden="true" className="ds-icon" />
+            {t('account.settings')}
+          </Link>
+          <Link className="ds-account-row" href="/sources" onClick={close}>
+            <Info aria-hidden="true" className="ds-icon" />
+            {t('account.about')}
+          </Link>
+          <section aria-labelledby="account-language">
+            <h3 className="ds-account-h" id="account-language">{t('account.language')}</h3>
+            <FrameLanguage name="sheet-language" />
+          </section>
+          <section aria-labelledby="account-appearance">
+            <h3 className="ds-account-h" id="account-appearance">{t('account.appearance')}</h3>
+            {open ? <ThemePicker initial={design} /> : null}
+          </section>
+          <section aria-labelledby="account-sections">
+            <h3 className="ds-account-h" id="account-sections">{t('moreSections')}</h3>
+            <ul className="ds-account-sections">
+              {more.map((item) => {
+                const Icon = navIcons[item.name]
+                return (
+                  <li key={item.href}>
+                    <Link className="ds-account-row" href={item.href} onClick={close}>
+                      <Icon aria-hidden="true" className="ds-icon" />
+                      {nav(item.name)}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          {name !== null ? (
+            <form action={logout}>
+              <input name="locale" type="hidden" value={locale} />
+              <button className="ds-btn ds-btn-secondary ds-btn-block" data-testid="logout" type="submit">
+                <LogOut aria-hidden="true" className="ds-icon" />
+                {t('account.signOut')}
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </Sheet>
+    </Opener>
+  )
+}
+
+/** The avatar button that opens the account sheet. */
+export function AccountButton() {
+  const t = useTranslations('Frame')
+  const { name, open } = use(Opener)
+  return (
+    <button aria-haspopup="dialog" aria-label={t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
+      {name === null ? <UserRound aria-hidden="true" className="ds-icon" /> : <Avatar name={name} />}
+    </button>
+  )
+}
