@@ -272,3 +272,42 @@ test('the home page links into the scenario workbook', async ({ page }) => {
   ).toHaveAttribute('href', '/en/scenarios')
   await expect(page.getByText('Browse scenarios')).toBeVisible()
 })
+
+for (const [locale, home] of [['en', 'Home'], ['bn', 'হোম']] as const) {
+  test(`the logo links say what they show (${locale})`, async ({ page }) => {
+    await page.goto(`/${locale}`)
+
+    // WCAG 2.5.3 Label in Name: the name begins with the visible text "Vashabid.".
+    for (const area of ['site-header', 'site-footer']) {
+      await expect(page.getByTestId(area).getByRole('link', { exact: true, name: `Vashabid. ${home}` })).toHaveAttribute('href', `/${locale}`)
+    }
+  })
+}
+
+test('a page preloads only the Latin fonts every page uses', async ({ page }) => {
+  for (const locale of ['en', 'bn']) {
+    await page.goto(`/${locale}`)
+    const preloaded = await page.evaluate(() => {
+      const families = new Map<string, string>()
+      for (const sheet of Array.from(document.styleSheets)) {
+        for (const rule of Array.from(sheet.cssRules)) {
+          if (!(rule instanceof CSSFontFaceRule)) continue
+          const family = rule.style.getPropertyValue('font-family').replaceAll(/['"]/g, '')
+          for (const [, url] of rule.style.getPropertyValue('src').matchAll(/url\("?([^")]+)"?\)/g)) families.set(new URL(url, sheet.href ?? location.href).pathname, family)
+        }
+      }
+      return Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=font]'), (link) => families.get(new URL(link.href).pathname) ?? link.href)
+    })
+    expect(new Set(preloaded), locale).toEqual(new Set(['Geist', 'Newsreader']))
+    expect(preloaded, locale).toHaveLength(2)
+  }
+})
+
+test('an address with no page answers 404, with the way home', async ({ page }) => {
+  // Also a missing entry of a page with a loading state of its own (#166).
+  for (const path of ['/en/no-such-page', '/bn/no/such/page', '/en/phrases/no-such-phrase', '/en/words/no-such-word', '/en/grammar/no-such-topic', '/en/scenarios/no-such-scenario', '/en/batches/999999', '/en/batches/999999/reading']) {
+    const response = await page.goto(path)
+    expect(response?.status(), path).toBe(404)
+    await expect(page.getByRole('heading', { level: 1, name: /Page not found|পাতাটি পাওয়া যায়নি/ }), path).toBeVisible()
+  }
+})

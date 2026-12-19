@@ -1,8 +1,11 @@
 @import "tailwindcss";
 @import "../../src/styles/theme.css";
 
-* {
-  border-color: var(--border);
+/* In the base layer, so that the border colours of utilities (focus, invalid, chosen) apply over it. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 html {

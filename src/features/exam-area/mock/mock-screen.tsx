@@ -19,6 +19,7 @@ import { useArrival } from '../speaking/use-arrival'
 import { LetterEditor } from '../writing/letter-editor'
 import { mockConnection } from '../writing/requests'
 import type { GradingOffer } from '../writing/types'
+import { LeaveGuard } from './leave-guard'
 import { MockClock, useCountdown } from './mock-clock'
 import { sectionNames } from './names'
 import { mockSections, type HoerenStep } from './rules'
@@ -52,6 +53,7 @@ export function MockScreen({ offer, view }: { offer: GradingOffer; view: MockSec
         </ol>
         <p className="leading-7 text-muted">{t(`sectionIntro.${view.section}`)}</p>
       </div>
+      {view.section === 'hoeren' ? null : <ForgetHoeren mock={view.id} />}
       {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} view={view} />}
     </div>
   )
@@ -169,8 +171,24 @@ function parsePlayed(kept: null | string): number[] {
   }
 }
 const readPlayed = (mock: number) => parsePlayed(localStorage.getItem(playedKey(mock)))
+/**
+ * Where this page keeps the recording that is playing, until it ends here (#166): one that is still there when the page
+ * opens again played while the learner was away, which the page then says, once.
+ */
+const awayKey = (mock: number) => `vashabid-mock-away-${mock}`
 /** Forgotten once Hören has ended. */
-export const forgetPlayed = (mock: number) => localStorage.removeItem(playedKey(mock))
+export function forgetPlayed(mock: number) {
+  localStorage.removeItem(playedKey(mock))
+  localStorage.removeItem(awayKey(mock))
+}
+/**
+ * Once Hören is over, on any page of the mock exam: what this browser kept of it goes (#166), also the recording that
+ * played while the learner was away, which is no longer said then.
+ */
+export function ForgetHoeren({ mock }: { mock: number }) {
+  useEffect(() => forgetPlayed(mock), [mock])
+  return null
+}
 function onStorage(changed: () => void) {
   window.addEventListener('storage', changed)
   return () => window.removeEventListener('storage', changed)
@@ -189,6 +207,7 @@ function Recordings({ view }: { view: Hoeren }) {
   const played = new Set([...view.played, ...parsePlayed(kept), ...playedHere])
   const [now, setNow] = useState(() => Date.now())
   const [step, setStep] = useState<{ at: number; phase: 'answering' | 'playing' | 'reading'; task: number } | null>(null)
+  const [away, setAway] = useState<null | number>(null)
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250)
@@ -204,6 +223,7 @@ function Recordings({ view }: { view: Hoeren }) {
 
   function play(task: number) {
     localStorage.setItem(playedKey(view.id), JSON.stringify([...readPlayed(view.id), task]))
+    localStorage.setItem(awayKey(view.id), String(task))
     setPlayed((known) => [...known, task])
     setStep({ at: Date.now(), phase: 'playing', task })
     tellPlayed(task)
@@ -218,23 +238,34 @@ function Recordings({ view }: { view: Hoeren }) {
         setPlayed((known) => [...known, task])
         const left = readPlayed(view.id).filter((each) => each !== task)
         if (left.length > 0) localStorage.setItem(playedKey(view.id), JSON.stringify(left))
-        else forgetPlayed(view.id)
+        else localStorage.removeItem(playedKey(view.id))
       })
       .catch(() => {})
   }
   useEffect(() => {
     for (const task of readPlayed(view.id)) if (!view.played.includes(task)) tellPlayed(task)
+    const playedAway = view.run.findIndex(({ task }) => String(task) === localStorage.getItem(awayKey(view.id)))
+    localStorage.removeItem(awayKey(view.id))
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- what the browser kept is known only once the page runs there
+    if (playedAway >= 0) setAway(playedAway + 1)
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
     <Card aria-label={t('recordings')} className="space-y-3 p-4" role="region">
+      {away === null ? null : (
+        <p className="rounded-xl border border-warning p-3 leading-7 text-foreground" role="status">{t('playedAway', { number: away, total: view.run.length })}</p>
+      )}
       <p className="font-semibold text-foreground">{t('recordingOf', { number: Math.min(index + 1, view.run.length), total: view.run.length })}</p>
+      <LeaveGuard playing={current && step?.phase === 'playing' ? { number: index + 1, total: view.run.length } : null} />
       {current && step ? (
         <ExamPlayer
           key={current.task}
-          onEnded={() => setStep({ at: Date.now(), phase: 'answering', task: current.task })}
+          onEnded={() => {
+            localStorage.removeItem(awayKey(view.id))
+            setStep({ at: Date.now(), phase: 'answering', task: current.task })
+          }}
           onPlay={() => play(current.task)}
           phase={step.phase === 'reading' ? (readingLeft > 0 ? 'reading' : 'ready') : step.phase === 'playing' ? 'playing' : 'played'}
           readingLeft={readingLeft}

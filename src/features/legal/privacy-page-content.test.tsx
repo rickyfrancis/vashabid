@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { Users } from '../../../collections/Users'
 import { accountData, emptiedWithAccount } from '@/features/account/account-data'
 import { LOGIN_RATE_LIMIT_WINDOW_MS, SIGNUP_RATE_LIMIT_WINDOW_MS } from '@/features/auth/constants'
+import { sessionRules } from '@/features/auth/sign-in-rules'
 import { FEEDBACK_RATE_LIMIT_WINDOW_MS } from '@/features/feedback/constants'
 import { routing } from '@/features/i18n/routing'
 import { SUPPORT_MODE_COOKIE, SUPPORT_MODE_COOKIE_MAX_AGE } from '@/features/i18n/support-mode'
@@ -47,11 +48,13 @@ describe('the cookies in the privacy policy', () => {
    */
   const cookieFiles: Record<string, string[]> = {
     'src/features/auth/cookies.server.ts': ['payload-token', 'payload-token'],
+    // Reads only: whether the session is a day old, so that the page asks for it to go on (#166).
+    'src/features/auth/session.server.ts': [],
     // No cookie: a letter that is not saved yet, which the policy names beside the cookies (#140).
     'src/features/exam-area/writing/letter-backup.ts': [],
     // No cookie: under exam conditions, that a recording has begun to play, until the site has stored it too (#146).
     'src/features/exam-area/listening/listening-screen.tsx': [],
-    // No cookie: the same in a mock exam's Hören (#151).
+    // No cookie: the same in a mock exam's Hören (#151), and which recording played when the page went (#166).
     'src/features/exam-area/mock/mock-screen.tsx': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],
     'src/features/i18n/support-mode.server.ts': [],
@@ -136,8 +139,13 @@ describe('the cookies in the privacy policy', () => {
     renderIn('en', <PrivacyPageContent operator={null} />)
     const named = entries('cookies')
 
-    expect(named.get('payload-token')).toContain('7 days')
-    expect((Users.auth as { tokenExpiration: number }).tokenExpiration).toBe(7 * 24 * 60 * 60)
+    // Renewed at most once a day while it is used (#166).
+    expect(named.get('payload-token')).toContain('renewed at most once a day while you use the site')
+    expect(named.get('payload-token')).toContain('30 days')
+    expect((Users.auth as { tokenExpiration: number }).tokenExpiration).toBe(30 * 24 * 60 * 60)
+    // And it ends 90 days after signing in, however it is used.
+    expect(named.get('payload-token')).toContain('ends 90 days after you signed in at the latest: then you sign in again')
+    expect(sessionRules.signInAgainAfterSeconds).toBe(90 * 24 * 60 * 60)
 
     const year = 365 * 24 * 60 * 60
     expect([SUPPORT_MODE_COOKIE_MAX_AGE, LEARNING_OPTIONS_COOKIE_MAX_AGE, (routing.localeCookie as { maxAge: number }).maxAge]).toEqual([year, year, year])
@@ -271,8 +279,8 @@ describe('the AI in the privacy policy (#140)', () => {
   })
 
   test.each([
-    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/, /that the recording of a listening task under exam conditions has begun to play, until the site has stored that too/]],
-    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/, /রেকর্ডিং বাজানো শুরু হয়েছে/]],
+    ['en', [/a letter you are writing, as long as it is not saved on the site/, /for your account only/, /30 days after you last changed it/, /after you sign out/, /that the recording of a listening task under exam conditions has begun to play, until the site has stored that too/, /which recording of a mock exam was playing when you left its page, until you open that mock exam again/]],
+    ['bn', [/যে চিঠি লিখছেন/, /৩০ দিন/, /সাইন আউট/, /রেকর্ডিং বাজানো শুরু হয়েছে/, /পাতা ছেড়ে যাওয়ার সময় মক পরীক্ষার কোন রেকর্ডিং বাজছিল \(সেই মক পরীক্ষা আবার না খোলা পর্যন্ত\)/]],
   ] as const)('says what stays in the browser meanwhile (%s)', (locale, said) => {
     const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
     for (const text of said) expect(container).toHaveTextContent(text)

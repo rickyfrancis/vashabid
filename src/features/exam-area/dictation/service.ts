@@ -49,10 +49,7 @@ export class DictationService {
     return {
       id: found.task.id,
       part: found.task.part,
-      sentences: found.sentences.map(({ place, seconds, text }, index) => {
-        const kept = last.get(place)
-        return { checked: kept ? { ...checkDictation(text, kept.given), given: kept.given, sentence: text } : null, index: place, number: index + 1, seconds }
-      }),
+      sentences: found.sentences.map(({ place, seconds }, index) => ({ checked: last.get(place) ?? null, index: place, number: index + 1, seconds })),
       topic: found.task.topic,
     }
   }
@@ -89,22 +86,29 @@ export class DictationService {
     return { sentences: audio.sentences, task: { id: task.id, part: task.part as DictationTask['part'], topic: task.topic } }
   }
 
-  /** What was written for each sentence the last time, by its place: only while the sentence there is the same. */
-  private async lastChecks(task: number, sentences: readonly { place: number; text: string }[]): Promise<Map<number, { given: string; isRight: boolean }>> {
-    const hashes = new Map(sentences.map(({ place, text }) => [place, sha256(text)]))
+  /**
+   * What was written for each sentence the last time, by its place, checked as the check is today: only while the sentence
+   * there is the same. The list and the page both count these, so they agree also on what was kept under an older check
+   * (#166); the kept `isRight` is not read.
+   */
+  private async lastChecks(task: number, sentences: readonly { place: number; text: string }[]): Promise<Map<number, CheckedSentence>> {
+    const texts = new Map(sentences.map(({ place, text }) => [place, { hash: sha256(text), text }]))
     const { docs } = await (await this.payload()).find({
       collection: 'exam-dictations',
       depth: 0,
       overrideAccess: true,
       pagination: false,
-      select: { given: true, isRight: true, sentence: true, sentenceHash: true },
+      select: { given: true, sentence: true, sentenceHash: true },
       // In the order they were written.
       sort: 'id',
       where: { and: [{ learner: { equals: this.learner.id } }, { task: { equals: task } }] },
     })
-    return new Map(
-      docs.flatMap(({ given, isRight, sentence, sentenceHash }) => (hashes.get(sentence) === sentenceHash ? [[sentence, { given: given ?? '', isRight: isRight ?? false }]] : [])),
-    )
+    const last = new Map<number, string>()
+    for (const { given, sentence, sentenceHash } of docs) if (texts.get(sentence)?.hash === sentenceHash) last.set(sentence, given ?? '')
+    return new Map([...last].map(([place, given]) => {
+      const { text } = texts.get(place)!
+      return [place, { ...checkDictation(text, given), given, sentence: text }]
+    }))
   }
 }
 

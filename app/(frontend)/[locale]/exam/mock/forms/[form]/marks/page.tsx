@@ -9,6 +9,7 @@ import { MarksForm } from '@/features/exam-area/mock/marks-form'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
 import { Link } from '@/features/i18n/navigation'
+import { mockSheet } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
 type MarksPageProps = { params: Promise<{ form: string; locale: Locale }> }
@@ -20,10 +21,10 @@ export const generateMetadata = ({ params }: MarksPageProps): Promise<Metadata> 
  * the marks would show the key (the service refuses them then, too).
  */
 export default async function MarksPage({ params }: MarksPageProps) {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
   const { form, locale } = await params
-  const service = mockServiceFor(user)
-  const sheet = /^\d+$/.test(form) ? await service.sheet(Number(form)) : null
+  const service = mockServiceFor(session.user)
+  const sheet = await mockSheet(session, form)
   if (!sheet) notFound()
   const t = await getTranslations({ locale, namespace: 'ExamMock' })
   const { open } = await service.forms(new Date())

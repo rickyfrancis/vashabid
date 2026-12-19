@@ -18,7 +18,7 @@ export async function saveLidSettings(_previous: LidSettingsState, form: FormDat
     return typeof value === 'string' && value !== '' ? value : null
   }
   if (!(await lidServiceFor(user).saveSettings({ date: text('lidDate'), state: text('lidState') }))) return { status: 'invalid' }
-  revalidatePath('/[locale]/exam', 'layout')
+  revalidatePath('/(frontend)/[locale]/exam', 'layout')
   return { status: 'saved' }
 }
 

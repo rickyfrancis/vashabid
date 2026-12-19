@@ -6,6 +6,7 @@ import { requireFeature } from '@/features/account-features/require-feature.serv
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { SpeakingPractice } from '@/features/exam-area/speaking/practice/practice-screen'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
+import { mockRecordTask } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
 type MockRecordPageProps = { params: Promise<{ locale: Locale; mock: string; task: string }> }
@@ -14,11 +15,10 @@ export const generateMetadata = ({ params }: MockRecordPageProps): Promise<Metad
 
 /** Part 1 or 2 of a mock exam's Sprechen done alone, with recordings (#151), once its written exam is closed. */
 export default async function MockRecordPage({ params }: MockRecordPageProps) {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
+  const { user } = session
   const { mock, task } = await params
-  if (!/^\d+$/.test(mock) || !/^\d+$/.test(task)) notFound()
-  const service = speakingPracticeFor(user)
-  const [view, offer] = await Promise.all([service.open(Number(task), { mock: Number(mock) }), service.offer()])
+  const [view, offer] = await Promise.all([mockRecordTask(session, mock, task), speakingPracticeFor(user).offer()])
   if (!view) notFound()
 
   return (

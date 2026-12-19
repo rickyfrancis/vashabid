@@ -190,9 +190,37 @@ test('an account without the feature finds no exam area and no link to it', asyn
   await expect(page).toHaveURL(/\/en$/)
   await expect(page.locator('a[href*="/exam"]')).toHaveCount(0)
   for (const path of ['', '/practise', '/practise/speaking/1', '/results', '/voice-samples']) {
-    // The status is sent before the page is known, as everywhere on the site with a loading state.
-    await page.goto(`/en/exam${path}`)
+    expect((await page.goto(`/en/exam${path}`))?.status(), path).toBe(404)
     await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Go home' }), path).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Exam practice' }), path).toHaveCount(0)
+  }
+})
+
+test('a missing exam task answers 404 and leads back to the exam overview (#166)', async ({ browser, page }) => {
+  await signIn(page, await account(browser, 'exam-missing', ['exam']))
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  for (const path of [
+    'practise/listening/999999',
+    'practise/listening/attempt/999999',
+    'practise/reading/999999',
+    'practise/reading/attempt/999999',
+    'practise/writing/999999',
+    'practise/speaking/999999',
+    'practise/speaking/999999/record',
+    'practise/dictation/999999',
+    'lid/quiz/no-such-topic',
+    'lid/test/999999',
+    'mock/999999',
+    'mock/999999/speaking',
+    'mock/999999/speaking/1/record',
+    'mock/forms/999999/marks',
+    'words/no-such-topic',
+    'no-such-page',
+  ]) {
+    const response = await page.goto(`/en/exam/${path}`)
+    expect(response?.status(), path).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Back to exam practice' }), path).toHaveAttribute('href', '/en/exam')
   }
 })
