@@ -5,10 +5,9 @@ import { cache } from 'react'
 
 import { getSession } from '@/features/auth/session.server'
 import { getPayloadClient } from '@/lib/payload'
+import { viewOldCookie } from './view-old'
 import { isNewDesign, noDesignSwitches, type DesignArea, type DesignSwitches } from './rollout'
 
-/** The cookie with which an admin looks at the old interface. */
-export const viewOldCookie = 'vb-design'
 
 const readSwitches = cache(async (): Promise<DesignSwitches> => {
   try {
