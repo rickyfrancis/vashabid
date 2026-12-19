@@ -202,12 +202,13 @@ describe.skipIf(!process.env.DATABASE_URL)('a new password by email (real Postgr
     expect(await signedIn(old)).toBe(true)
 
     await app.service.resetPassword(await tokenFor(email), NEW_PASSWORD)
+    expect(await signedIn(old)).toBe(false)
     // As the page does: through the site's own sign-in, with the headers of the request.
     const { AuthService } = await import('@/features/auth/service')
     const fresh = (await new AuthService().login({ email, password: NEW_PASSWORD }, new Headers({ 'x-forwarded-for': '203.0.113.9' }))).token
 
-    expect(await signedIn(old)).toBe(false)
     expect(await signedIn(fresh)).toBe(true)
+    expect(await signedIn(old)).toBe(false)
   })
 
   test('tells the account afterwards, in its language', async () => {

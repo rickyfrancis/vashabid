@@ -94,7 +94,7 @@ describe('setting a new password', () => {
   const submit = () => setNewPassword({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
   test('tells the account afterwards', async () => {
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toThrow('redirect to /bn')
 
     expect(service.resetPassword).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(calls).toEqual([])
@@ -129,7 +129,7 @@ describe.each([
   const submit = () => action({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
   test("ends the session of this browser, somebody else's too", async () => {
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toThrow('redirect to /bn')
 
     expect(logout).toHaveBeenCalledExactlyOnceWith(expect.any(Headers))
     expect(clearAuthCookie).toHaveBeenCalledOnce()
@@ -167,7 +167,7 @@ describe.each([
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     logout.mockRejectedValue(new Error('connection lost for learner@example.com'))
 
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toThrow('redirect to /bn')
     expect(clearAuthCookie).toHaveBeenCalledOnce()
     expect(JSON.stringify(log.mock.calls)).not.toContain('example.com')
   })
@@ -217,7 +217,7 @@ describe('accepting an invitation', () => {
   const submit = () => acceptInvitation({ status: 'idle' }, form({ password: 'another-long-password', token: 'the-token' }))
 
   test('sends no other email', async () => {
-    await expect(submit()).rejects.toThrow('redirect')
+    await expect(submit()).rejects.toThrow('redirect to /bn')
 
     expect(service.acceptInvitation).toHaveBeenCalledExactlyOnceWith('the-token', 'another-long-password')
     expect(tasks).toEqual([])
