@@ -137,7 +137,7 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
       over = true
     }
   }, [phase, recording.kind])
-  const startsSoon = !refused && phase === 'reading' && recording.kind === 'ready' && readingLeft <= COUNT_DOWN_MS
+  const startsSoon = phase === 'reading' && recording.kind === 'ready' && readingLeft <= COUNT_DOWN_MS
 
   // The keys of a headset or the lock screen do not stop it or go back either.
   useEffect(() => {
@@ -184,7 +184,7 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
       {phase === 'reading' ? (
         <div className="space-y-1">
           <p className="font-semibold tabular-nums text-foreground">{t('reading', { time: clockOf(readingLeft) })}</p>
-          <p className="text-sm text-muted">{recording.kind === 'ready' ? t(refused ? 'readingHintPlay' : 'readingHint') : t('loading')}</p>
+          <p className="text-sm text-muted">{recording.kind === 'ready' ? t('readingHint') : t('loading')}</p>
           {startsSoon ? (
             <p aria-hidden="true" className="font-semibold tabular-nums text-foreground">{t('startsIn', { seconds: Math.max(1, Math.ceil(readingLeft / 1000)) })}</p>
           ) : null}
