@@ -10,7 +10,7 @@ import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
 import { againOn, firstTry, partToPractise, type FinishedAttempt, type FirstTry } from './progress'
 import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
-import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
+import { attemptModes, cleanChanges, deadlineFor, endedByTime, graded, isOver, msLeft, type AnswerableTask, type AttemptMode, type GivenAnswers } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
 /** The length in seconds of each task's recording, by task. */
@@ -40,6 +40,8 @@ export interface ItemTaskOverview {
 const isId = (value: unknown): value is number => Number.isInteger(value) && Number(value) > 0 && Number(value) < 2 ** 31
 
 const answerable = ({ items, part, statements, texts }: ExamTaskView): AnswerableTask => ({ items, part, targets: part === 'hoeren-4' ? statements.length : texts.length })
+
+const isAnswered = (answers: GivenAnswers) => Object.values(answers).some((answer) => answer !== null && answer !== '')
 
 /**
  * Exam tasks with exam items on the screen (#139), for the given parts of the exam. A task is only shown in an attempt,
@@ -188,7 +190,14 @@ export class ItemTaskService {
   /** Hands an attempt in, with the last answers if they are in time. False when there is none. */
   async finish(id: unknown, changes: unknown, now: Date): Promise<boolean> {
     const stored = isId(id) ? await this.attempts.find(id) : null
-    return stored !== null && (await this.handIn(stored, changes, now))
+    if (stored === null || !(await this.handIn(stored, changes, now))) return false
+    // Only this, the learner's own hand-in, finishes a task for whoever listens (#170): not the end of the time, which
+    // also hands in what somebody only began, and never an attempt without an answer.
+    if (stored.finishedAt === null && this.onFinished) {
+      const after = await this.attempts.find(stored.id)
+      if (after?.task && isAnswered(after.answers)) await this.onFinished(after.task, now)
+    }
+    return true
   }
 
   private async handIn(stored: StoredItemAttempt, changes: unknown, now: Date): Promise<boolean> {
@@ -197,7 +206,6 @@ export class ItemTaskService {
     if (!found || !this.isOffered(found.task)) return false
     const clean = cleanChanges(changes, answerable(found.task), stored.asked)
     await this.attempts.finish(stored.id, clean, (answers) => graded(stored.asked, found.answers, answers), now)
-    await this.onFinished?.(found.task.id, now)
     return true
   }
 

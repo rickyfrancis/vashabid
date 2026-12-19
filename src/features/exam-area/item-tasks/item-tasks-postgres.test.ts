@@ -84,10 +84,31 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       const id = await begin(learner, 'frei-1')
       await service.save(id, given({ 0: 'richtig' }, morning), morning)
       expect(finished).not.toHaveBeenCalled()
-      await service.finish(id, {}, morning)
+      await service.finish(id, given({ 1: 'falsch' }, morning), morning)
       expect(finished).toHaveBeenCalledExactlyOnceWith(ids['frei-1'], morning)
       await service.finish(id, {}, morning)
       expect(finished).toHaveBeenCalledOnce()
+    })
+
+    test('only the learner’s own hand-in with an answer tells it: not an empty one, nor one that the end of the time made (#170)', async () => {
+      const finished = vi.fn(async () => {})
+      const { itemTaskServiceFor } = await import('./service')
+      const service = itemTaskServiceFor({ id: learner.id }, ['lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5'], async () => payload, undefined, finished)
+
+      // Begun under exam conditions, left alone, and looked at the next day: handed in by the clock, not by the learner.
+      const unanswered = await begin(learner, 'frei-4', 'exam')
+      await service.overview(at('02T09:00:00'))
+      const answered = await begin(learner, 'frei-5', 'exam')
+      await service.save(answered, given({ 0: 'a' }, morning), morning)
+      expect(await service.attempt(answered, at('01T11:30:00'))).toMatchObject({ kind: 'finished' })
+      // Handed in by the learner without any answer.
+      await service.finish(await begin(learner, 'frei-1'), {}, morning)
+      expect(await service.attempt(unanswered, at('02T09:00:00'))).toMatchObject({ kind: 'finished' })
+      expect(finished).not.toHaveBeenCalled()
+
+      const own = await begin(learner, 'frei-2')
+      await service.finish(own, given({ 0: 'a' }, morning), morning)
+      expect(finished).toHaveBeenCalledExactlyOnceWith(ids['frei-2'], morning)
     })
 
     test('only tasks for practice of these parts are offered, each with its part and topic', async () => {
