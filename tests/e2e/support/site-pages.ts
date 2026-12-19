@@ -43,4 +43,5 @@ if (withoutExample.length > 0) throw new Error(`Give these pages an example in E
 export const isExamPage = (page: string) => page === 'exam' || page.startsWith('exam/')
 
 /** Pages a member without the exam feature, or a visitor, cannot open: they answer 404 (#166, #168). */
-export const isHiddenFromMembers = (page: string) => isExamPage(page) || page === 'admin-design'
+// The sign-out page is part of the new frame (#173): while that area is off, only admins have it.
+export const isHiddenFromMembers = (page: string) => isExamPage(page) || page === 'admin-design' || page === 'sign-out'

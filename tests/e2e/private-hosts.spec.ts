@@ -37,6 +37,8 @@ const FOR_OTHERS = [
   'exam/words',
   'exam/words/check',
   'exam/words/wohnen',
+  // Part of the new frame (#173): no page while that area is off, except for admins.
+  'sign-out',
   // Each answers 404 (#166) and shows the page that says so.
 ].flatMap((page) => [`404 ${new URL(`/en/${page}`, 'http://localhost').pathname}`, `no page: ${page}`])
 

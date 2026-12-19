@@ -4,6 +4,8 @@ import { getTranslations } from 'next-intl/server'
 
 import { AccountDeletedNotice } from '@/features/account/account-deleted-notice'
 import { AuthPageContent } from '@/features/auth/auth-page-content'
+import { newDesign } from '@/features/design/rollout.server'
+import { SignInPage } from '@/features/account-flows/pages'
 import { getSession } from '@/features/auth/session.server'
 import { landingPage } from '@/features/exam-area/landing.server'
 import type { Locale } from '@/features/i18n/types'
@@ -30,6 +32,10 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
 
   const session = await getSession()
   if (session) redirect(next ?? (await landingPage(session.user, locale)))
+
+  if (await newDesign('frame', null)) {
+    return <SignInPage deleted={account === 'deleted'} locale={locale} next={next ?? undefined} variant="sign-in" />
+  }
 
   return (
     <>
