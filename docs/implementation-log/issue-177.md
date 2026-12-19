@@ -1,0 +1,43 @@
+# Issue 177 Implementation Log: exercise player A in the new design (reading, listening, mock exams)
+
+Slice 7 of the interface redesign (spec #167). Shown where the `players` area is on (admins always); everyone else sees
+today's pages.
+
+## What was achieved
+
+- A **player** for one task: a bar (way out, the part's name, save state, clock, progress), the text or recording beside
+  the questions on wide screens and behind a Text / Questions switch on narrow ones, and an answer bar.
+- **Reading, listening, mock exams** in it: answer keys for choice, true/false and matching (matching as letter keys, with
+  "Clear answer" to leave it open again, as the list allows), the recording controls, the question before leaving while a
+  recording plays, hand-in, and results with marked keys. The mock result reuses today's page with the new item cards.
+- Behaviour is today's: the same hooks run both designs.
+
+## How it was implemented
+
+- The behaviour of the screens moved into hooks (`useEndQuestion`, `useExamPhase`, `usePracticeRecording`,
+  `useExamRecording`, `useRecordings`, `useSchreiben`, `useTimeTelling`, `useLeaveGuard`); today's screens use them and
+  look as before.
+- Generic parts in `src/components/player/` with `src/styles/player.css`; no exam imports, for slice 8 to reuse.
+- While a player is on the page, CSS hides the app's header, navigation and footer. Inside it, the colour names of
+  today's components (word panel, letter editor, points forms) point at the theme's tokens, so they follow theme and mode.
+- `AppFrame` in `src/components/frame/` is a stand-in until the app frame of slice 4 is there.
+
+## Tests
+
+- `components/player/player.test.tsx`: the frame, save state and answer keys.
+- The screen tests of reading, listening, mock and mock result run over both designs: the same saves, timing, hand-in,
+  results, reload and hanging-save cases.
+- `tests/e2e/exam-player.spec.ts`: players off; reading, listening and a mock in the new design with keyboard, a save
+  in flight, a reload, today's page on the same attempt, axe in 4 themes x light/dark at three widths, layout shift,
+  360 px and snapshots per theme.
+
+## What can be learned
+
+- Running a screen's existing tests over its redesign is the cheapest proof that only the look changed.
+
+## Known follow-ups
+
+- The begin pages of reading and listening keep today's look.
+- The Sprechen pages of a mock and the letter editor are for slice 8.
+- `AppFrame` is replaced by slice 4's at the merge; check that its navigation is hidden by the player's rule (mark it
+  `data-app-chrome` if it uses other elements than `header`, `nav`, `footer`).
