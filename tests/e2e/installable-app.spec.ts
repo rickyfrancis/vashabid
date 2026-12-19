@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createServer, request as ask } from 'node:http'
 
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
@@ -73,7 +74,7 @@ async function fitsTheScreen(page: Page) {
 
 test('is installable: a manifest with icons that load, the tags of Apple, a worker that controls the page', async ({ page, request }) => {
   const manifest = await (await request.get(`${baseURL}/manifest.webmanifest`)).json()
-  expect(manifest).toMatchObject({ display: 'standalone', id: '/', name: 'Vashabid', scope: '/', start_url: '/' })
+  expect(manifest).toMatchObject({ display: 'standalone', id: '/', name: 'Vashabid', scope: '/', start_url: '/start' })
   expect(manifest.shortcuts.map((shortcut: { name: string }) => shortcut.name)).toEqual(['Today', 'Practise'])
   for (const { src } of manifest.icons) expect((await request.get(`${baseURL}${src}`)).status(), src).toBe(200)
   const worker = await request.get(`${baseURL}/sw.js`)
@@ -213,5 +214,105 @@ test('a new version shows its notice, and activates without losing typed text', 
   await expect(page.getByText('Saved.')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Your letter' })).toHaveValue(written)
+  await context.close()
+})
+
+test('launched as installed: opens at Today, and offline too once Today was seen', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await signIn(page, await account(browser))
+  await controlled(page)
+  await page.reload()
+  await expect.poll(() => isKept(page, '/en/exam')).toBe(true)
+
+  await page.goto('/start')
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  await context.setOffline(true)
+  await page.goto('/start')
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
+  await context.close()
+})
+
+/** The app behind a door that can stop answering: a connection that is there but leads nowhere. */
+async function behindADoor() {
+  const held: (() => void)[] = []
+  const state = { isStuck: false }
+  const door = createServer((incoming, outgoing) => {
+    const pass = () => {
+      const onward = ask({ headers: incoming.headers, method: incoming.method, path: incoming.url, port: app.port }, (answer) => {
+        outgoing.writeHead(answer.statusCode ?? 502, answer.headers)
+        answer.pipe(outgoing)
+      })
+      onward.on('error', () => outgoing.destroy())
+      incoming.pipe(onward)
+    }
+    if (state.isStuck) held.push(pass)
+    else pass()
+  })
+  await new Promise<void>((resolve) => door.listen(0, resolve))
+  const { port } = door.address() as { port: number }
+  return {
+    close: () => {
+      door.closeAllConnections()
+      door.close()
+    },
+    state,
+    url: `http://localhost:${port}`,
+  }
+}
+
+test('on a connection that does not answer, a page visited before shows after a few seconds', async ({ browser }) => {
+  const door = await behindADoor()
+  const context = await browser.newContext({ baseURL: door.url })
+  try {
+    const page = await context.newPage()
+    await signIn(page, await account(browser))
+    await controlled(page)
+    await page.goto('/en/progress')
+    await expect.poll(() => isKept(page, '/en/progress')).toBe(true)
+
+    door.state.isStuck = true
+    await page.goto('/en/progress', { timeout: 15_000, waitUntil: 'commit' })
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  } finally {
+    await context.close()
+    door.close()
+  }
+})
+
+test('a letter typed offline reaches the server though its page is closed before the connection is back', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const email = await account(browser)
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await signIn(page, email)
+  await controlled(page)
+  await startLetter(page)
+  const address = new URL(page.url()).pathname
+  const progress = await context.newPage()
+  await progress.goto('/en/progress')
+
+  await context.setOffline(true)
+  await page.getByRole('textbox', { name: 'Your letter' }).fill(written)
+  await expect(page.getByText("Saved on this device, sends when you're online")).toBeVisible({ timeout: 20_000 })
+  await page.close()
+  await context.setOffline(false)
+
+  const elsewhere = await browser.newContext({ baseURL })
+  const other = await elsewhere.newPage()
+  await signIn(other, email)
+  await expect
+    .poll(
+      async () => {
+        await other.goto(address)
+        await expect(other.getByRole('textbox', { name: 'Your letter' })).toBeEditable()
+        return other.getByRole('textbox', { name: 'Your letter' }).inputValue()
+      },
+      { timeout: 45_000 },
+    )
+    .toBe(written)
+  await elsewhere.close()
   await context.close()
 })

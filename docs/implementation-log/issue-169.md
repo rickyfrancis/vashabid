@@ -24,12 +24,11 @@
 - **The worker is tested as it runs.** `src/features/installable-app/test-support/worker-harness.ts` runs
   `public/sw.js` in a `vm` context with a fake cache storage and a fake network, and the tests dispatch `fetch`,
   `install`, `activate` and `message` events. No build step, no Workbox.
-- **Who a page was shown to.** The server gives the layout a marker, an HMAC of the account id with `PAYLOAD_SECRET`
-  (`account-marker.ts`: one-way, `none` for a visitor). The page (`AppRuntime`) tells the worker the marker and its own
-  address once it has loaded. The worker does not file a page it fetched until the page has said whose it is, so a
-  page that arrives while the account changes can never land in the wrong cache. A page reached by a link of the app
-  (which the browser does not load as a page) is fetched once more by the worker, for the cache. A change of marker
-  deletes every page cache; static, hashed files are shared.
+- **Who a page was rendered for.** The layout renders a marker, an HMAC of the account id with `PAYLOAD_SECRET`
+  (`account-marker.ts`: one-way, `none` for a visitor), and the session's end into the head of every page
+  (`AccountStamp`). The worker reads it from the answer and files the page only under that account. A page reached by a
+  link of the app (which the browser does not load as a page) is fetched once more, at most every ten minutes. Another
+  account, nobody, or an ended session deletes every page cache; hashed files are shared between accounts.
 - **Never kept**: `/api`, `/admin`, sign-in, sign-up, password and invitation pages, the pages that hold a secret
   (`Referrer-Policy: no-referrer`), the learner's data and voice files, anything that is not a GET, and anything that
   is not a page. Pages are kept even though Next.js sends `no-store` on dynamic pages: the account cache is the
@@ -37,10 +36,8 @@
 - **Outbox.** `Outbox` takes any store (memory in tests, IndexedDB in the browser) and one sender per kind. It stops at
   the first item that cannot be sent, because later items would arrive before it. Text keeps only the newest per task;
   recordings are all kept. Items older than the days a letter stays in the browser are forgotten.
-- **Letters keep their own mechanism.** The letter keeper already keeps a text in this browser and sends it with
-  revisions that the server checks; a second copy in IndexedDB would be two sources of truth. What was missing was the
-  reload without a connection: the keeper now takes over a text another window of this browser left when the letter
-  cannot be read, and the usual protocol sorts out what the server has when the connection is back.
+- **Letters.** The letter keeper keeps the text in this browser and stays the one that writes to the server. The outbox
+  holds only which letter waits; its sender runs a keeper for it, with the same rules for conflicts.
 - The policy of the site gained `manifest-src 'self'` and `worker-src 'self'`; a site for members only lets the browser
   fetch `sw.js`, the manifest, the icons and the offline pages without a session.
 
@@ -58,25 +55,28 @@
   requests block service workers. `setOffline` does not flip `navigator.onLine`, hence the worker's own report.
 - A value that differs between server and browser during hydration (a browser-only store read while rendering) made
   React render the pages not yet hydrated again and show their content twice.
-
-- A page rendered for one account must not enter any cache before the page itself says whose it is: two events (a
-  navigation and a sign-in) are not ordered, the page's own message is.
+- Two events (a navigation and a sign-out) are not ordered, so whose a page is has to travel in the page itself, and
+  an answer asked for before a change of account may not bring the earlier account back.
 - `Cache-Control: no-store` on every dynamic page of Next.js leaves no header to tell a private page from a public
   one; the account marker, not the header, is what separates pages here.
 - A service worker script carries its own content security policy: a closed policy on `sw.js` would stop the worker's
   own requests.
+
+## After the first review
+
+- Every page is rendered with who it was rendered for and when that session ends; the worker files a page only under
+  that account and reads none after the session's end. A recording that waited names its account to the server.
+- The installed app starts at `/start`, which leads to the account's home; offline, the worker leads to the home last seen.
+- A navigation waits 4 seconds for the network before the kept page is shown. Caches are per build, pages capped at 60.
+- A letter that could not be saved also waits in the outbox, and the letter keeper sends it from any page of the app.
+- Signing out deletes what waits for the account, after a warning when recordings wait.
 
 ## Known follow-ups
 
 - The offline banner and the update notice use today's styles; slice 9 restyles them.
 - Offline, only a letter's "Hand in" is disabled with a reason. Other actions that need the server fail with their
   own messages; the exercise players (slices 7 and 8) know which ones they are.
-- A letter is sent by its own page: one typed offline and left goes when that page is opened again. Recordings are sent
-  from any page.
-- The `text` kind of the outbox is ready but only the recording kind is wired: letters keep their own backup.
 - Voice samples do not use the outbox.
-- "New version ready" appears when `sw.js` itself changes, not on every deploy of the app.
-- The `start_url` is `/`, which does not yet lead an exam account to its Today page.
+- The manifest has one theme colour; a colour per light and dark mode comes from the page's own meta tag only.
 - The worker does not keep the self-hosted fonts of the new design, so offline pages fall back to system fonts.
-- The install button is missed if the browser offers installing before settings is open, and does not notice
-  `appinstalled`.
+- Not tried on a real phone: installing, the standalone start, safe areas.

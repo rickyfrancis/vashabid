@@ -180,7 +180,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
         <p className="text-sm text-muted">{t(attempt.mode === 'exam' ? 'examHint' : 'practiceHint')}</p>
         {attempt.situation ? <p className="font-semibold text-foreground" lang="de">{attempt.situation}</p> : null}
       </div>
-      <section aria-label={t('recording')} className="sticky top-0 z-20 -mx-1 space-y-2 border-b border-border bg-background px-1 pb-3 pt-2">
+      <section aria-label={t('recording')} className="sticky top-[env(safe-area-inset-top,0px)] z-20 -mx-1 space-y-2 border-b border-border bg-background px-1 pb-3 pt-2">
         {left === null ? null : <div className="flex justify-end"><AttemptClock left={left} /></div>}
         {attempt.mode === 'exam' ? (
           <ExamPlayer onEnded={exam.onEnded} onPlay={exam.onPlay} phase={exam.phase} readingLeft={exam.readingLeft} url={url} />
@@ -262,7 +262,7 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
         {attempt.repetition ? <p className="text-muted">{t('repetition')}</p> : null}
       </div>
       {attempt.recording ? (
-        <section aria-label={t('recording')} className="sticky top-0 z-20 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2">
+        <section aria-label={t('recording')} className="sticky top-[env(safe-area-inset-top,0px)] z-20 -mx-1 border-b border-border bg-background px-1 pb-3 pt-2">
           <PracticePlayer seconds={attempt.recording.seconds} url={attemptUrl(appLocale, attempt.id, 'audio')} />
         </section>
       ) : null}

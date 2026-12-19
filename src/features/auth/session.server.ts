@@ -15,6 +15,7 @@ import {
 import { profileExamCardOptions, profileFormCardOptions, profileReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { findOneAs, getPayloadClient } from '@/lib/payload'
 import { getActivePayloadUser } from '@/lib/payload/access/values'
+import { sessionEndsAt } from '@/features/installable-app/account-marker'
 import { isDueForRenewal } from './session-keeper'
 import type { Session, SessionProfile, SessionUser } from './types'
 
@@ -99,6 +100,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   return { profile: toSessionProfile(profile), user: sessionUser }
 })
+
+/** When the session of this request ends, in milliseconds; 0 without one. */
+export async function sessionEnd(): Promise<number> {
+  const payload = await getPayloadClient()
+  return sessionEndsAt((await cookies()).get(`${payload.config.cookiePrefix}-token`)?.value)
+}
 
 /** Whether the session of this request is a day old, so that its page asks for it to go on (#166). */
 export async function isSessionDueForRenewal(): Promise<boolean> {

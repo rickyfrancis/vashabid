@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@/test/render'
 import bn from '../../../messages/bn.json'
 import en from '../../../messages/en.json'
 import { AppRuntime } from './app-runtime'
+import { InstallEntry } from './install-entry'
 import { memoryStore, Outbox } from './outbox/outbox'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/en/progress' }))
@@ -46,7 +47,7 @@ describe('the installable app around the pages', () => {
     show()
     await act(async () => {})
 
-    expect(container.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
+    expect(container.register).toHaveBeenCalledWith('/sw.js?build=dev', { scope: '/' })
     expect(active.postMessage).toHaveBeenCalledWith({ account: 'a1', files: [], type: 'account', url: '/en/progress' })
   })
 
@@ -147,5 +148,61 @@ describe('the installable app around the pages', () => {
 
     expect(send).toHaveBeenCalledTimes(1)
     expect(send.mock.calls[0]).toEqual([expect.objectContaining({ account: 'a1', payload: 'y' })])
+  })
+
+  it('registers the new worker when the site has a newer build than the page, so that the notice comes', async () => {
+    const { container } = fakeWorker()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('b2')))
+    show()
+    await act(async () => {})
+    await act(async () => void window.dispatchEvent(new Event('focus')))
+
+    expect(container.register).toHaveBeenLastCalledWith('/sw.js?build=b2', { scope: '/' })
+  })
+
+  it('takes an existing worker away while the development server runs', async () => {
+    const { container } = fakeWorker()
+    const unregister = vi.fn(async () => true)
+    Object.assign(container, { getRegistrations: async () => [{ unregister }] })
+    vi.stubEnv('NODE_ENV', 'development')
+    show()
+    await act(async () => {})
+    vi.unstubAllEnvs()
+
+    expect(unregister).toHaveBeenCalled()
+    expect(container.register).not.toHaveBeenCalled()
+  })
+
+  it('keeps the browser offer to install, which comes before settings is open', async () => {
+    fakeWorker()
+    const view = show()
+    const prompt = vi.fn(async () => {})
+    await act(async () => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) })))
+    view.unmount()
+
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <InstallEntry />
+      </NextIntlClientProvider>,
+    )
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Install app' })))
+
+    expect(prompt).toHaveBeenCalled()
+  })
+
+  it('says of a refused recording only to the account it belonged to', async () => {
+    fakeWorker()
+    const outbox = new Outbox(memoryStore(), { recording: async () => 'refused' })
+    await outbox.add({ account: 'a1', kind: 'recording', payload: 'x', task: 't' })
+    const view = show({ outbox })
+    await act(async () => {})
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <AppRuntime account="b2" outbox={outbox}>x</AppRuntime>
+      </NextIntlClientProvider>,
+    )
+    await act(async () => {})
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

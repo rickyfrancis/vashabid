@@ -85,7 +85,8 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
       }
       waiting.current = null
       setIsWaiting(false)
-      setInOutbox({ sent: false })
+      // The outbox may have sent it already.
+      setInOutbox((now) => (now?.sent ? now : { sent: false }))
       return
     }
     if (typeof result === 'string') return setProblem(result)

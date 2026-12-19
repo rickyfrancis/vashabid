@@ -167,6 +167,31 @@ describe('a recording without a connection, in the installable app (#169)', () =
   })
 })
 
+describe('a recording that the outbox sends at once', () => {
+  test('keeps saying "Sent", not "Saved on this device"', async () => {
+    sending.sendSpokenRecording.mockResolvedValueOnce('lost-connection')
+    const outbox = new Outbox(memoryStore(), { recording: async () => 'sent' })
+    const add = outbox.add.bind(outbox)
+    outbox.add = async (item) => {
+      const id = await add(item)
+      await outbox.flush(item.account)
+      return id
+    }
+    requests.readPractice.mockResolvedValue(view())
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <OutboxContext.Provider value={{ account: 'k1', outbox }}>
+          <SpeakingPractice account={7} createRecorder={() => recorder} offer={{ kind: 'unavailable' }} view={view()} />
+        </OutboxContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await speak(4)
+
+    await waitFor(() => expect(screen.getByText('Sent')).toBeInTheDocument())
+    expect(screen.queryByText("Saved on this device, sends when you're online")).toBeNull()
+  })
+})
+
 describe('the transcript', () => {
   const withTranscript = (more: Partial<RecordingView> = {}) => view({ answer: answer({ steps: [{ ...answer().steps[0], recording: { ...heard(), ...more } }] }) })
 

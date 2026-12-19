@@ -150,3 +150,52 @@ describe('the outbox', () => {
     expect((await outbox.state('a1')).waiting).toBe(1)
   })
 })
+
+describe('the outbox after the first review (#169)', () => {
+  const item = (account: string, kind: 'recording' | 'text' = 'recording') => ({ account, kind, payload: 'x', task: `${account}:${kind}` })
+
+  it('goes on sending after a flush that failed: a failing store does not stall it for good', async () => {
+    const store = memoryStore()
+    const all = store.all
+    const outbox = new Outbox(store, { recording: async () => 'sent' })
+    await outbox.add(item('a1'))
+    store.all = async () => Promise.reject(new Error('the database is gone'))
+    await expect(outbox.flush('a1')).rejects.toThrow('the database is gone')
+    store.all = all
+    await outbox.flush('a1')
+
+    expect((await outbox.state('a1')).waiting).toBe(0)
+  })
+
+  it('counts what the server refused for the account it belonged to only', async () => {
+    const outbox = new Outbox(memoryStore(), { recording: async () => 'refused' })
+    await outbox.add(item('a1'))
+    await outbox.flush('a1')
+
+    expect((await outbox.state('a1')).refused).toBe(1)
+    expect((await outbox.state('b2')).refused).toBe(0)
+  })
+
+  it('removes what has nothing left to send without saying that it was sent or refused', async () => {
+    const outbox = new Outbox(memoryStore(), { text: async () => 'dropped' })
+    const sent: string[] = []
+    outbox.onSent(({ task }) => sent.push(task))
+    await outbox.add(item('a1', 'text'))
+    await outbox.flush('a1')
+
+    expect(await outbox.state('a1')).toMatchObject({ refused: 0, waiting: 0 })
+    expect(sent).toEqual([])
+  })
+
+  it('says how many recordings wait, and deletes everything of one account when it signs out', async () => {
+    const outbox = new Outbox(memoryStore(), {})
+    await outbox.add(item('a1'))
+    await outbox.add(item('a1', 'text'))
+    await outbox.add(item('b2'))
+
+    expect(await outbox.waitingRecordings('a1')).toBe(1)
+    await outbox.discard('a1')
+    expect((await outbox.state('a1')).waiting).toBe(0)
+    expect((await outbox.state('b2')).waiting).toBe(1)
+  })
+})

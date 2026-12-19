@@ -1,3 +1,4 @@
+import { decodeJwt } from 'jose'
 import 'server-only'
 
 import { createHmac } from 'node:crypto'
@@ -16,4 +17,18 @@ export function accountMarker(account: null | number | string): string {
   const secret = process.env.PAYLOAD_SECRET
   if (!secret) throw new Error('PAYLOAD_SECRET is not set.')
   return createHmac('sha256', secret).update(`account-marker:${account}`).digest('hex').slice(0, 24)
+}
+
+/**
+ * When the session of this token ends, in milliseconds, or 0. A renewed token ends 30 days on, and none later than 90
+ * days after signing in (`mayRenewSession`). The token is not verified here: the session already was.
+ */
+export function sessionEndsAt(token: string | undefined): number {
+  if (!token) return 0
+  try {
+    const { exp } = decodeJwt(token)
+    return typeof exp === 'number' ? exp * 1000 : 0
+  } catch {
+    return 0
+  }
 }

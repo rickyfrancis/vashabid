@@ -1,14 +1,10 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useId, useSyncExternalStore } from 'react'
 
 import { Button } from '@/components/ui'
-
-interface InstallPrompt extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: string }>
-}
+import { installPrompt } from './install-prompt'
 
 const noSubscription = () => () => {}
 const isInstalled = () => typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches
@@ -20,17 +16,8 @@ export function InstallEntry() {
   const t = useTranslations('InstallableApp.install')
   const installed = useSyncExternalStore(noSubscription, isInstalled, () => false)
   const apple = useSyncExternalStore(noSubscription, isApple, () => false)
-  const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
+  const prompt = useSyncExternalStore(installPrompt.subscribe, installPrompt.get, () => null)
   const headingId = useId()
-
-  useEffect(() => {
-    const keep = (event: Event) => {
-      event.preventDefault()
-      setPrompt(event as InstallPrompt)
-    }
-    window.addEventListener('beforeinstallprompt', keep)
-    return () => window.removeEventListener('beforeinstallprompt', keep)
-  }, [])
 
   return (
     <section aria-labelledby={headingId} className="mt-8 space-y-3">
@@ -48,7 +35,7 @@ export function InstallEntry() {
               await prompt.prompt()
               await prompt.userChoice
             } catch {}
-            setPrompt(null)
+            installPrompt.forget()
           }}
         >
           {t('button')}

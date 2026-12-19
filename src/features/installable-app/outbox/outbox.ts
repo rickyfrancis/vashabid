@@ -16,8 +16,11 @@ export interface OutboxItem {
   task: string
 }
 
-/** `sent`: the server has it. `retry`: no connection or a server error. `refused`: the server will never take it. */
-export type SendResult = 'refused' | 'retry' | 'sent'
+/**
+ * `sent`: the server has it. `retry`: no connection or a server error. `refused`: the server will never take it.
+ * `dropped`: there is nothing left that the outbox could send, and nothing to say about it.
+ */
+export type SendResult = 'dropped' | 'refused' | 'retry' | 'sent'
 export type Send = (item: OutboxItem) => Promise<SendResult>
 
 /** Where the items are kept: the browser's own database in the browser (`idbStore`), memory in a test. */
@@ -56,7 +59,7 @@ export function memoryStore(): OutboxStore {
  */
 export class Outbox {
   private lastSentAt: null | number = null
-  private refused = 0
+  private readonly refused = new Map<string, number>()
   private running: Promise<void> | null = null
   private sequence = 0
   private readonly listeners = new Set<() => void>()
@@ -98,7 +101,7 @@ export class Outbox {
 
   async state(account: string): Promise<OutboxState> {
     const waiting = (await this.store.all()).filter((item) => item.account === account).length
-    return { lastSentAt: this.lastSentAt, refused: this.refused, waiting }
+    return { lastSentAt: this.lastSentAt, refused: this.refused.get(account) ?? 0, waiting }
   }
 
   /**
@@ -106,8 +109,9 @@ export class Outbox {
    * would arrive before it. `now`: the connection is back, so the waiting time doesn't count.
    */
   flush(account: string, { now = false }: { now?: boolean } = {}): Promise<void> {
-    this.running = (this.running ?? Promise.resolve()).then(() => this.send(account, now))
-    return this.running
+    const done = (this.running ?? Promise.resolve()).then(() => this.send(account, now))
+    this.running = done.catch(() => {})
+    return done
   }
 
   private async send(account: string, now: boolean): Promise<void> {
@@ -124,10 +128,20 @@ export class Outbox {
       }
       await this.store.remove(item.id)
       if (result === 'sent') this.lastSentAt = this.now()
-      else this.refused += 1
+      else if (result === 'refused') this.refused.set(account, (this.refused.get(account) ?? 0) + 1)
       this.changed()
       if (result === 'sent') this.sentListeners.forEach((listener) => listener(item))
     }
+  }
+
+  async waitingRecordings(account: string): Promise<number> {
+    return (await this.store.all()).filter((item) => item.account === account && item.kind === 'recording').length
+  }
+
+  /** Deletes what waits for this account: the learner signs out, and has been told. */
+  async discard(account: string): Promise<void> {
+    for (const item of await this.store.all()) if (item.account === account) await this.store.remove(item.id)
+    this.changed()
   }
 
   /** Removes what is too old. */

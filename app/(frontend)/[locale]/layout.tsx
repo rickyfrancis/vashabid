@@ -16,7 +16,7 @@ import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letter
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { RenewSession } from '@/features/auth/renew-session'
-import { getSession, isSessionDueForRenewal } from '@/features/auth/session.server'
+import { getSession, sessionEnd, isSessionDueForRenewal } from '@/features/auth/session.server'
 import { themeBootScript } from '@/features/design/boot-script'
 import { fontFilesFor, fontUrl } from '@/features/design/fonts'
 import { cspNonce } from '@/features/design/nonce.server'
@@ -29,6 +29,7 @@ import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
 import { accountMarker } from '@/features/installable-app/account-marker'
+import { AccountStamp } from '@/features/installable-app/account-stamp'
 import { AppRuntime } from '@/features/installable-app/app-runtime'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
@@ -185,6 +186,7 @@ export default async function LocaleLayout({
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
+              <AccountStamp marker={accountMarker(session?.user.id ?? null)} until={session ? await sessionEnd() : 0} />
               <AppRuntime account={accountMarker(session?.user.id ?? null)}>
               <SessionEndBoundary>
                 <AppShell

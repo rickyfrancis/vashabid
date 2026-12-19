@@ -214,7 +214,7 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
   if (gap) {
     return (
       <div className="space-y-4">
-        {clock ? <div className="sticky top-0 z-20 flex justify-end bg-background py-2">{clock}</div> : null}
+        {clock ? <div className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex justify-end bg-background py-2">{clock}</div> : null}
         {hint}
         <section aria-label={name} className="rounded-2xl border border-border bg-surface-raised p-4">{texts}</section>
         {children}
@@ -225,7 +225,7 @@ function TextBesideItems({ attempt, children, clock, gap }: { attempt: ReadingAt
   return (
     <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" style={{ '--text-height': `${paneHeight}px` } as CSSProperties}>
       {hint ? <div className="lg:col-span-2">{hint}</div> : null}
-      <div className="sticky top-0 z-20 -mx-1 bg-background px-1 pb-3 pt-2" ref={pane}>
+      <div className="sticky top-[env(safe-area-inset-top,0px)] z-20 -mx-1 bg-background px-1 pb-3 pt-2" ref={pane}>
         <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
           {clock ?? <span className="font-semibold text-foreground">{name}</span>}
           <Button aria-expanded={isLarge} className="lg:hidden" onClick={() => setIsLarge(!isLarge)} variant="ghost">

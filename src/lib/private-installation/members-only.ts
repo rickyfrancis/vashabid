@@ -13,7 +13,7 @@ const OPEN_PAGES = new RegExp(
  * What is no page of the learner's site. Written narrowly: `/x.y/words` would be the words page, in a language called
  * `x.y`. The admin area and the API ask for a session themselves.
  */
-const NO_PAGES = /^\/(?:_next\/static\/.+|_next\/image|favicon\.ico|sw\.js|manifest\.webmanifest|icons\/[\w.-]+|offline\/(?:en|bn)\.html|gender-images\/[a-z]+\.svg|admin(?:\/.*)?|api\/.+)$/
+const NO_PAGES = /^\/(?:_next\/static\/.+|_next\/image|favicon\.ico|sw\.js|manifest\.webmanifest|build-id\.txt|icons\/[\w.-]+|offline\/(?:en|bn)\.html|gender-images\/[a-z]+\.svg|admin(?:\/.*)?|api\/.+)$/
 
 /** What `next dev` asks for on the way. */
 const DEVELOPMENT = /^\/(?:_next\/|__nextjs)/
