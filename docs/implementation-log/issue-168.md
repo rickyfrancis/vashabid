@@ -56,3 +56,11 @@
 - `?design=old` as a query is not built; the cookie is (set from the gallery).
 - The theme picker is not on the settings page yet (slice 6); the gallery holds it.
 - Hover, pressed and focus states are shown with `data-force`; real pointer states are only checked by the stylesheet.
+
+## Review round 1
+
+- The gallery tests put the theme on the account (an account's look is the account's; a cookie never overrides it), assert `html[data-theme]` before axe and the snapshot, and a test checks that the themes look different. Quiet and Quiet · blue night are the same by day on purpose.
+- The attributes, the browser-bar colour and the boot script are for whoever is shown the new design. `color-scheme` follows the palette only inside `.ds-root`.
+- A field the account has not set is the default, never the cookie; sign-out removes the three look cookies; the cookies are written only when they differ from the account.
+- The switches of the preview global are cached for 60 seconds and forgotten when an admin saves the global.
+- Migration `issue_168_design_foundation`: three enums, three columns on `users`, the `design_preview` table. Its `down` drops them, so the chosen looks are lost on a roll-back.
