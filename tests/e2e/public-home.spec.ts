@@ -283,3 +283,22 @@ for (const [locale, home] of [['en', 'Home'], ['bn', 'হোম']] as const) {
     }
   })
 }
+
+test('a page preloads only the Latin fonts every page uses', async ({ page }) => {
+  for (const locale of ['en', 'bn']) {
+    await page.goto(`/${locale}`)
+    const preloaded = await page.evaluate(() => {
+      const families = new Map<string, string>()
+      for (const sheet of Array.from(document.styleSheets)) {
+        for (const rule of Array.from(sheet.cssRules)) {
+          if (!(rule instanceof CSSFontFaceRule)) continue
+          const family = rule.style.getPropertyValue('font-family').replaceAll(/['"]/g, '')
+          for (const [, url] of rule.style.getPropertyValue('src').matchAll(/url\("?([^")]+)"?\)/g)) families.set(new URL(url, sheet.href ?? location.href).pathname, family)
+        }
+      }
+      return Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=font]'), (link) => families.get(new URL(link.href).pathname) ?? link.href)
+    })
+    expect(new Set(preloaded), locale).toEqual(new Set(['Geist', 'Newsreader']))
+    expect(preloaded, locale).toHaveLength(2)
+  }
+})

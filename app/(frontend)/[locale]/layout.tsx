@@ -30,12 +30,15 @@ const geistSans = Geist({
   subsets: ['latin'],
 })
 
+// Only the Latin fonts that every page uses are preloaded; these load when their letters are shown, as on Bangla pages.
 const geistMono = Geist_Mono({
+  preload: false,
   variable: '--font-geist-mono',
   subsets: ['latin'],
 })
 
 const notoSansBengali = Noto_Sans_Bengali({
+  preload: false,
   variable: '--font-bangla',
   subsets: ['bengali', 'latin'],
   weight: 'variable',
@@ -48,6 +51,7 @@ const newsreader = Newsreader({
 })
 
 const notoSerifBengali = Noto_Serif_Bengali({
+  preload: false,
   variable: '--font-bangla-display',
   subsets: ['bengali', 'latin'],
   weight: 'variable',
