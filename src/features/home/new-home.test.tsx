@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -16,6 +16,8 @@ vi.mock('@/features/auth/signup-link', () => ({
   // eslint-disable-next-line @next/next/no-html-link-for-pages
   SignupLink: ({ children }: { children: React.ReactNode }) => <a href="/signup">{children}</a>,
 }))
+
+vi.mock('@/features/words/support-snippet', () => ({ SupportSnippet: ({ support }: { support: { english: string } }) => <p>{support.english}</p> }))
 
 import { PersonalHomeContent } from './personal-home-content'
 import { PublicStartContent } from './public-start-content'
@@ -60,6 +62,37 @@ describe('PersonalHomeContent', () => {
 })
 
 describe('PublicStartContent', () => {
+  const word = (slug: string, headword: string) => ({
+    cefrLevel: 'A1' as const, headword, slug, support: { bangla: null, english: `${headword} in English` }, wordType: 'noun' as const,
+  })
+  const full = {
+    beginnerWords: [word('das-haus', 'das Haus')],
+    featuredWord: word('der-baum', 'der Baum'),
+    topics: [{ description: { bangla: null, english: 'About food' }, name: 'Essen', slug: 'essen' }],
+  }
+
+  it('keeps every part of today’s start page', () => {
+    wrap(<PublicStartContent home={full} />)
+    for (const key of ['featuredTitle', 'beginnerTitle', 'topicsTitle', 'nextTitle'] as const) {
+      expect(screen.getByRole('heading', { level: 2, name: messages.Home[key] })).toBeInTheDocument()
+    }
+    for (const key of ['beginnerDescription', 'topicsDescription', 'searchDescription', 'roadmapNote', 'grammarDescription', 'scenariosDescription'] as const) {
+      expect(screen.getByText(messages.Home[key])).toBeInTheDocument()
+    }
+    const featured = within(screen.getByTestId('featured-word-der-baum'))
+    expect(featured.getByText(messages.Home.newestBadge)).toBeInTheDocument()
+    expect(featured.getByText('A1')).toBeInTheDocument()
+    expect(featured.getByText(messages.WordTypes.noun)).toBeInTheDocument()
+    expect(featured.getByRole('link', { name: messages.Home.openWord })).toHaveAttribute('href', '/words/der-baum')
+    expect(screen.getByRole('link', { name: messages.Home.grammarTitle })).toHaveAttribute('href', '/grammar')
+    expect(screen.getByRole('link', { name: messages.Home.scenariosTitle })).toHaveAttribute('href', '/scenarios')
+  })
+
+  it('searches in the language of the page', () => {
+    wrap(<PublicStartContent home={full} />)
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/en/search')
+  })
+
   const start = { beginnerWords: [], featuredWord: null, topics: [] }
   it('keeps the start page text and offers sign in, sign up and the words', () => {
     wrap(<PublicStartContent home={start} />)

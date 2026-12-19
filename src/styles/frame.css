@@ -156,6 +156,11 @@
 .ds-start-words{display:grid;grid-template-columns:1fr;gap:12px}
 .ds-word-card{position:relative;display:grid;gap:4px;padding:16px;background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);color:var(--color-fg);text-decoration:none;font-weight:600}
 .ds-word-card a{color:inherit;text-decoration:none;font:600 22px/1.2 var(--font-ds-display)}
+.ds-word-card h3{font:600 22px/1.2 var(--font-ds-display)}
+.ds-word-card p{font-weight:400}
+.ds-start-badges{display:flex;flex-wrap:wrap;gap:6px}
+.ds-start-search,.ds-start-featured{display:grid;gap:12px}
+.ds-start-search form{display:grid;gap:8px}
 .ds-word-card a::after{content:"";position:absolute;inset:0}
 @media (min-width:600px){.ds-home-links{grid-template-columns:repeat(2,1fr)}.ds-start-words{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1024px){.ds-home-links{grid-template-columns:repeat(3,1fr)}.ds-start-words{grid-template-columns:repeat(3,1fr)}}

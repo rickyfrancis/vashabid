@@ -1,16 +1,23 @@
-import { useTranslations } from 'next-intl'
+import { ArrowRight } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 
-import { buttonClass } from '@/components/ds'
+import { Badge, Card, buttonClass } from '@/components/ds'
 import { SignupLink } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import type { HomePageViewModel } from './types'
 
-/** The public start page in the new design (#172): the same content as today's, in the new look. */
+/** The public start page in the new design (#172): everything today's start page shows, in the new look. */
 export function PublicStartContent({ home }: { home: HomePageViewModel }) {
+  const locale = useLocale()
   const t = useTranslations('Home')
+  const wordType = useTranslations('WordTypes')
   const start = useTranslations('Frame.start')
-  const words = [...(home.featuredWord ? [home.featuredWord] : []), ...home.beginnerWords]
+  const featured = home.featuredWord
+  const next = [
+    { action: t('grammarAction'), description: t('grammarDescription'), href: '/grammar', title: t('grammarTitle') },
+    { action: t('scenariosAction'), description: t('scenariosDescription'), href: '/scenarios', title: t('scenariosTitle') },
+  ]
 
   return (
     <div className="ds-page ds-start">
@@ -23,22 +30,55 @@ export function PublicStartContent({ home }: { home: HomePageViewModel }) {
           <SignupLink className={buttonClass({ variant: 'secondary' })}>{start('signUp')}</SignupLink>
           <Link className={buttonClass({ variant: 'secondary' })} href="/words">{start('browse')}</Link>
         </div>
-        <form action="search" aria-label={t('searchTitle')} method="get" role="search">
+      </section>
+
+      <Card className="ds-start-search">
+        <h2 className="ds-t-section">{t('searchTitle')}</h2>
+        <form action={`/${locale}/search`} aria-describedby="start-search-note" method="get" role="search">
           <label className="ds-t-meta" htmlFor="start-search">{t('searchLabel')}</label>
           <div className="ds-start-actions">
             <input className="ds-input" id="start-search" name="q" placeholder={t('searchPlaceholder')} type="search" />
             <button className={buttonClass({ variant: 'secondary' })} type="submit">{t('searchAction')}</button>
           </div>
+          <p className="ds-t-meta" id="start-search-note">{t('searchDescription')}</p>
         </form>
+      </Card>
+
+      <section aria-labelledby="start-featured">
+        <h2 className="ds-t-section" id="start-featured">{t('featuredTitle')}</h2>
+        {featured ? (
+          <Card className="ds-start-featured" data-testid={`featured-word-${featured.slug}`}>
+            <div className="ds-start-badges">
+              <Badge tone="info">{t('newestBadge')}</Badge>
+              <Badge>{featured.cefrLevel}</Badge>
+              <Badge>{wordType(featured.wordType)}</Badge>
+            </div>
+            <h3 className="ds-t-display" lang="de">{featured.headword}</h3>
+            <SupportSnippet support={featured.support} />
+            <div>
+              <Link className={buttonClass()} href={`/words/${featured.slug}`}>
+                {t('openWord')}
+                <ArrowRight aria-hidden="true" className="ds-icon" />
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <p className="ds-t-meta">{t('emptyWordsDescription')}</p>
+        )}
       </section>
 
       <section aria-labelledby="start-words">
         <h2 className="ds-t-section" id="start-words">{t('beginnerTitle')}</h2>
-        {words.length > 0 ? (
+        <p className="ds-t-meta">{t('beginnerDescription')}</p>
+        {home.beginnerWords.length > 0 ? (
           <ul className="ds-start-words" data-testid="beginner-word-grid">
-            {words.map((word) => (
+            {home.beginnerWords.map((word) => (
               <li className="ds-word-card" data-testid={`word-card-${word.slug}`} key={word.slug}>
-                <Link href={`/words/${word.slug}`} lang="de">{word.headword}</Link>
+                <span className="ds-start-badges">
+                  <Badge>{word.cefrLevel}</Badge>
+                  <Badge>{wordType(word.wordType)}</Badge>
+                </span>
+                <h3><Link href={`/words/${word.slug}`} lang="de">{word.headword}</Link></h3>
                 <SupportSnippet support={word.support} />
               </li>
             ))}
@@ -48,19 +88,36 @@ export function PublicStartContent({ home }: { home: HomePageViewModel }) {
         )}
       </section>
 
-      {home.topics.length > 0 ? (
-        <section aria-labelledby="start-topics">
-          <h2 className="ds-t-section" id="start-topics">{t('topicsTitle')}</h2>
+      <section aria-labelledby="start-topics">
+        <h2 className="ds-t-section" id="start-topics">{t('topicsTitle')}</h2>
+        <p className="ds-t-meta">{t('topicsDescription')}</p>
+        {home.topics.length > 0 ? (
           <ul className="ds-start-words">
             {home.topics.map((topic) => (
               <li className="ds-word-card" key={topic.slug}>
-                <span lang="de">{topic.name}</span>
+                <h3 lang="de">{topic.name}</h3>
                 <SupportSnippet support={topic.description} />
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : (
+          <p className="ds-t-meta">{t('emptyTopicsDescription')}</p>
+        )}
+      </section>
+
+      <section aria-labelledby="start-next">
+        <h2 className="ds-t-section" id="start-next">{t('nextTitle')}</h2>
+        <ul className="ds-start-words">
+          {next.map(({ action, description, href, title }) => (
+            <li className="ds-word-card" key={href}>
+              <h3><Link href={href}>{title}</Link></h3>
+              <p>{description}</p>
+              <p aria-hidden="true" className="ds-t-meta">{action}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="ds-t-meta">{t('roadmapNote')}</p>
+      </section>
     </div>
   )
 }
