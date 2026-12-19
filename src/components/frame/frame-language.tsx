@@ -36,7 +36,8 @@ export function FrameLanguage({ name = 'frame-language' }: { name?: string }) {
       label={t('account.language')}
       name={name}
       onValueChange={change}
-      options={locales.map((value) => ({ label: <span lang={value}>{languages(value)}</span>, value }))}
+      // Not a span around the name: the control styles every span inside it, which would give it the unchosen colour.
+      options={locales.map((value) => ({ label: <bdi lang={value}>{languages(value)}</bdi>, value }))}
       value={locale}
     />
   )

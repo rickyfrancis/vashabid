@@ -8,6 +8,12 @@ const modes = ['light', 'dark'] as const
 const sizes = [{ height: 956, width: 440 }, { height: 864, width: 1536 }] as const
 const pages = ['/en', '/en/privacy', '/en/legal-notice', '/en/terms']
 
+/** What axe finds on the page as it looks now, one line per finding with the elements. */
+async function axeFindings(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  return violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.html).join(' ')}`)
+}
+
 async function setFrame(browser: Browser, on: boolean) {
   const context = await browser.newContext()
   try {
@@ -45,7 +51,7 @@ async function look(page: Page, theme: string, mode: string) {
   )
 }
 
-test.describe.serial('the app frame (#172)', () => {
+test.describe('the app frame (#172)', () => {
   test('with the frame off a visitor sees today’s header and footer', async ({ browser, page }) => {
     await setFrame(browser, false)
     await page.goto('/en')
@@ -111,33 +117,35 @@ test.describe.serial('the app frame (#172)', () => {
       test(`no axe violations on the frame, the start and legal pages in every theme and mode at ${size.width} px`, async ({ page }) => {
         test.setTimeout(240_000)
         await page.setViewportSize(size)
+        const found: string[] = []
         for (const path of pages) {
           await page.goto(path)
           for (const theme of themes) {
             for (const mode of modes) {
               await look(page, theme, mode)
-              const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-              expect(violations.map((v) => `${path} ${theme} ${mode}: ${v.id}`), JSON.stringify(violations.map((v) => v.nodes.map((n) => n.html)))).toEqual([])
+              found.push(...(await axeFindings(page, `${path} ${theme} ${mode}`)))
             }
           }
         }
+        expect(found).toEqual([])
       })
     }
 
     test('Home of a signed-in account has no axe violations in every theme and mode at both sizes', async ({ page }) => {
       test.setTimeout(240_000)
       await page.request.post('/api/users/login', { data: adminLogin })
+      const found: string[] = []
       for (const size of sizes) {
         await page.setViewportSize(size)
         await page.goto('/en')
         for (const theme of themes) {
           for (const mode of modes) {
             await look(page, theme, mode)
-            const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-            expect(violations.map((v) => `${size.width} ${theme} ${mode}: ${v.id}`), JSON.stringify(violations.map((v) => v.nodes.map((n) => n.html)))).toEqual([])
+            found.push(...(await axeFindings(page, `${size.width} ${theme} ${mode}`)))
           }
         }
       }
+      expect(found).toEqual([])
     })
 
     test('no horizontal overflow at 360 px, and the layout hardly shifts', async ({ browser, page }) => {
