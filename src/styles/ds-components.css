@@ -298,3 +298,4 @@ dialog.ds-dialog, dialog.ds-sheet { color: var(--color-fg); }
 .ds-row[data-force="pressed"] { background: var(--color-fill); }
 [data-force="focus"] { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 .ds-row[aria-current="true"] { background: var(--nav-current-bg); }
+.ds-tab:disabled { opacity: .45; cursor: not-allowed; }

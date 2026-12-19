@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@/test/render'
+import { useState } from 'react'
 import { Dialog, Sheet, ToastProvider, useToast } from '.'
 
 // jsdom has no modal <dialog>: this stand-in keeps the parts of the behaviour the components rely on.
@@ -7,9 +8,10 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '')
   }
+  // As in a browser, the close event comes in a later task than the call.
   HTMLDialogElement.prototype.close = function () {
     this.removeAttribute('open')
-    this.dispatchEvent(new Event('close'))
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0)
   }
 })
 afterEach(() => vi.useRealTimers())
@@ -37,6 +39,72 @@ describe('Dialog', () => {
   it('an alert dialog says so', () => {
     render(<Dialog open style="alert" title="T" onClose={() => {}}>x</Dialog>)
     expect(screen.getByRole('alertdialog', { hidden: true })).toBeInTheDocument()
+  })
+})
+
+describe('Dialog, closing', () => {
+  const later = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+  it('does not report a close the owner asked for itself, even though the event comes later', async () => {
+    const onClose = vi.fn()
+    const { rerender } = render(<Dialog open title="T" onClose={onClose}>x</Dialog>)
+    rerender(<Dialog open={false} title="T" onClose={onClose}>x</Dialog>)
+    await act(later)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('reports a close the person made (Escape) once, and again after it was reopened and closed by hand', async () => {
+    const onClose = vi.fn()
+    function Owner() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>again</button>
+          <Dialog open={open} title="T" onClose={() => { onClose(); setOpen(false) }}>x</Dialog>
+        </>
+      )
+    }
+    render(<Owner />)
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    fireEvent(dialog, new Event('close'))
+    await act(later)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByText('again'))
+    fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('close'))
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  function clickAt(dialog: HTMLElement, x: number, y: number) {
+    dialog.getBoundingClientRect = () => ({ left: 100, top: 100, right: 500, bottom: 400, width: 400, height: 300, x: 100, y: 100, toJSON() {} })
+    fireEvent.click(dialog, { clientX: x, clientY: y })
+  }
+
+  it('closes a card dialog from a click on the backdrop, not from a click on its padding', () => {
+    const onClose = vi.fn()
+    render(<Dialog open title="T" onClose={onClose}>x</Dialog>)
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    clickAt(dialog, 110, 110)
+    expect(onClose).not.toHaveBeenCalled()
+    clickAt(dialog, 20, 20)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('never closes an alert dialog from the backdrop', () => {
+    const onClose = vi.fn()
+    render(<Dialog open style="alert" title="T" onClose={onClose}>x</Dialog>)
+    clickAt(screen.getByRole('alertdialog', { hidden: true }), 20, 20)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('gives focus back to what opened it when it goes while open', () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const { unmount } = render(<Dialog open title="T" onClose={() => {}}>x</Dialog>)
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    unmount()
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
   })
 })
 

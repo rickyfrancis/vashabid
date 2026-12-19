@@ -16,28 +16,51 @@ import { cn } from '@/lib/cn'
 /**
  * Opens and closes a native <dialog> as the owner's `open` says. `showModal` makes everything else inert, traps focus,
  * closes on Escape and returns focus to what had it before: no focus library is needed.
+ *
+ * The `close` event comes in a later task than the call to `close()`, so a close the owner asked for is remembered until
+ * its event arrives and then not reported; a close by the person (Escape) is reported once. A press on the backdrop
+ * closes only when it lands outside the box: the padding of the dialog is the dialog itself.
  */
-function useModal(open: boolean, onClose: () => void) {
+function useModal(open: boolean, onClose: () => void, backdropCloses: boolean) {
   const ref = useRef<HTMLDialogElement>(null)
-  const closing = useRef(false)
+  const asked = useRef(false)
+  const opener = useRef<HTMLElement | null>(null)
+  const shown = useRef(false)
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.hasAttribute('open')) dialog.showModal()
+    if (open && !dialog.hasAttribute('open')) {
+      opener.current = document.activeElement as HTMLElement | null
+      shown.current = true
+      dialog.showModal()
+    }
     if (!open && dialog.hasAttribute('open')) {
-      closing.current = true
+      asked.current = true
+      shown.current = false
       dialog.close()
-      closing.current = false
     }
   }, [open])
-  const handlers = {
-    // Escape and the close method both end here; the owner is told once, and not for a close it asked for.
-    onClose: () => {
-      if (!closing.current) onClose()
+  // Taken out of the page while open (the owner went away): focus still goes back to what opened it.
+  useEffect(
+    () => () => {
+      if (shown.current && opener.current?.isConnected) opener.current.focus()
     },
-    // A press on the backdrop is a press on the dialog itself.
+    [],
+  )
+  const handlers = {
+    onClose: () => {
+      if (asked.current) {
+        asked.current = false
+        return
+      }
+      shown.current = false
+      onClose()
+    },
     onClick: (event: React.MouseEvent<HTMLDialogElement>) => {
-      if (event.target === event.currentTarget) onClose()
+      if (!backdropCloses || event.target !== event.currentTarget) return
+      const box = event.currentTarget.getBoundingClientRect()
+      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+      if (!inside) onClose()
     },
   }
   return [ref, handlers] as const
@@ -61,7 +84,7 @@ export function Dialog({
   style?: 'alert' | 'card'
   title: string
 }) {
-  const [ref, handlers] = useModal(open, onClose)
+  const [ref, handlers] = useModal(open, onClose, style !== 'alert')
   const titleId = useId()
   const bodyId = useId()
   return (
@@ -100,7 +123,7 @@ export function Sheet({
   open: boolean
   title: string
 }) {
-  const [ref, handlers] = useModal(open, onClose)
+  const [ref, handlers] = useModal(open, onClose, true)
   const titleId = useId()
   return (
     <dialog

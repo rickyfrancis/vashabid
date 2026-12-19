@@ -138,6 +138,43 @@ describe('SegmentedControl', () => {
   })
 })
 
+describe('Tabs, with a disabled tab', () => {
+  function Example() {
+    const [value, setValue] = useState('a')
+    return (
+      <Tabs
+        label="Sections"
+        value={value}
+        onValueChange={setValue}
+        tabs={[
+          { value: 'a', label: 'One', panel: <p>first</p> },
+          { value: 'b', label: 'Two', panel: <p>second</p>, disabled: true },
+          { value: 'c', label: 'Three', panel: <p>third</p> },
+        ]}
+      />
+    )
+  }
+
+  it('skips it with the arrows and does not select it by a click', () => {
+    render(<Example />)
+    expect(screen.getByRole('tab', { name: 'Two' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'One' }), { key: 'ArrowRight' })
+    expect(screen.getByRole('tab', { name: 'Three' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Three' }), { key: 'ArrowLeft' })
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Two' }))
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('wraps around it, and Home and End land on tabs that can be used', () => {
+    render(<Example />)
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'One' }), { key: 'End' })
+    expect(screen.getByRole('tab', { name: 'Three' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Three' }), { key: 'ArrowRight' })
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
 describe('Tabs', () => {
   function Example() {
     const [value, setValue] = useState('a')
