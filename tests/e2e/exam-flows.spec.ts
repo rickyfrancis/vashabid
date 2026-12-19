@@ -57,7 +57,7 @@ test('the exam is home: after signing in and from the logo; an account without t
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
   await page.goto('/en/words')
-  await page.getByTestId('site-header').getByRole('link', { name: 'Home' }).click()
+  await page.getByTestId('site-header').getByRole('link', { name: 'Exam overview' }).click()
   await expect(page).toHaveURL(/\/en\/exam$/)
 
   const other = await browser.newPage()

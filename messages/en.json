@@ -4,6 +4,7 @@
     "description": "Learn German with explanations in English, Bangla, or both."
   },
   "Navigation": {
+    "examHome": "Exam overview",
     "home": "Home",
     "primary": "Primary navigation",
     "search": "Search",

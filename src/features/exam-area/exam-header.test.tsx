@@ -92,7 +92,7 @@ describe('the navigation of the exam area (#136)', () => {
 
   test('the logo leads to the exam overview for an account whose goal is the exam, and to the start page for everybody else', () => {
     show('/words', session(['exam']), 'en', true)
-    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Home' })).toHaveAttribute('href', '/exam')
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', '/exam')
 
     document.body.innerHTML = ''
     show('/words', session(['exam']), 'en', false)
