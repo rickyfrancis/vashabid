@@ -3,6 +3,8 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { hasBuild, startApp } from './support/app-server'
 
 /** The installable app (#169) on a narrow phone, against the production build: the manifest, the offline pages, the outbox. */
+// Lets `context.route` see the request for the worker's own script, to make a new version.
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1'
 test.use({ viewport: { height: 740, width: 360 } })
 test.skip(!hasBuild, 'needs the production build')
 

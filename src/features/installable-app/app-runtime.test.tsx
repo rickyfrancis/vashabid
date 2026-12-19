@@ -41,7 +41,7 @@ describe('the installable app around the pages', () => {
     await act(async () => {})
 
     expect(container.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
-    expect(active.postMessage).toHaveBeenCalledWith({ account: 'a1', type: 'account', url: '/en/progress' })
+    expect(active.postMessage).toHaveBeenCalledWith({ account: 'a1', files: [], type: 'account', url: '/en/progress' })
   })
 
   it('shows a calm banner while offline, and takes it away when back online', async () => {

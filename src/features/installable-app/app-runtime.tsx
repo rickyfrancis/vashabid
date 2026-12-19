@@ -60,8 +60,14 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
 
   useEffect(() => {
     if (!('serviceWorker' in navigator) || process.env.NODE_ENV === 'development') return
+    // The files the page has loaded so far are named too: those that came before the worker had control are not kept otherwise.
+    const files = performance
+      .getEntriesByType('resource')
+      .map(({ name }) => new URL(name, window.location.href))
+      .filter((url) => url.origin === window.location.origin && url.pathname.startsWith('/_next/static/'))
+      .map((url) => url.pathname)
     void navigator.serviceWorker.ready.then((registration) =>
-      registration.active?.postMessage({ account, type: 'account', url: `${pathname}${window.location.search}` }),
+      registration.active?.postMessage({ account, files, type: 'account', url: `${pathname}${window.location.search}` }),
     )
   }, [account, pathname])
 

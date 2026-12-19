@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const data = event.data || {}
   if (data.type === 'skip-waiting') return void self.skipWaiting()
-  if (data.type === 'account') event.waitUntil(setAccount(String(data.account), data.url))
+  if (data.type === 'account') event.waitUntil(Promise.all([setAccount(String(data.account), data.url), keepFiles(data.files || [])]))
   if (data.type === 'forget') event.waitUntil(forgetPages())
 })
 
@@ -60,6 +60,17 @@ async function pagesCache(name) {
 async function forgetPages() {
   waiting.clear()
   for (const name of await caches.keys()) if (name.startsWith(PAGES)) await caches.delete(name)
+}
+
+/** Files the page loaded before the worker had control of it: the hashed files of the app only, fetched once more. */
+async function keepFiles(addresses) {
+  const cache = await caches.open(STATIC)
+  for (const address of addresses) {
+    const url = new URL(address, self.location.origin)
+    if (url.origin !== self.location.origin || !url.pathname.startsWith('/_next/static/') || (await cache.match(url.pathname))) continue
+    const response = await fetch(url.pathname).catch(() => null)
+    if (response && response.status === 200) await cache.put(url.pathname, response)
+  }
 }
 
 /** The page says who it was shown to. Another account than before: nothing of the earlier one stays. */

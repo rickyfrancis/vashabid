@@ -136,4 +136,13 @@ describe('the service worker', () => {
 
     expect(worker.online.asked).not.toContain('/en/login')
   })
+
+  it('also keeps the files the page loaded before the worker took control, which the page names', async () => {
+    const worker = await ready({ '/_next/static/chunks/early.js': 'early code', '/api/secret': 'no' })
+    await worker.message({ account: 'a1', files: ['/_next/static/chunks/early.js', '/api/secret', 'https://elsewhere.test/_next/static/x.js'], type: 'account', url: '/en' })
+    worker.online.down = true
+
+    expect(await (await worker.fetchOf('/_next/static/chunks/early.js', { mode: 'no-cors' }))?.text()).toBe('early code')
+    expect(worker.online.asked).not.toContain('/api/secret')
+  })
 })
