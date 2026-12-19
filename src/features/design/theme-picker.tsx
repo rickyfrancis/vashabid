@@ -1,8 +1,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, useTransition } from 'react'
-import { SegmentedControl, VisuallyHidden } from '@/components/ds'
+import { useRef, useState } from 'react'
+import { Notice, SegmentedControl, VisuallyHidden } from '@/components/ds'
 import { saveDesignChoice } from './actions'
 import { applyDesign, preloadThemeFonts } from './apply-client'
 import type { DesignPreferences } from './preferences'
@@ -22,20 +22,29 @@ const themeKey: Record<Theme, 'coded' | 'quiet' | 'quietBlue' | 'native'> = {
 export function ThemePicker({ initial, onSaved }: { initial: DesignPreferences; onSaved?: () => void }) {
   const t = useTranslations('Design')
   const [current, setCurrent] = useState(initial)
-  const [, startTransition] = useTransition()
+  const [failed, setFailed] = useState(false)
+  // The look as the last choice made it: a choice builds on this, not on what the screen last drew.
+  const latest = useRef(initial)
 
   async function choose(change: Partial<DesignPreferences>) {
-    const next = { ...current, ...change }
+    const next = { ...latest.current, ...change }
+    latest.current = next
     setCurrent(next)
-    await applyDesign(next)
-    startTransition(async () => {
+    setFailed(false)
+    // Overtaken by a later choice: that one carries every change, so this one stores nothing.
+    if (!(await applyDesign(next))) return
+    try {
       await saveDesignChoice(next)
       onSaved?.()
-    })
+    } catch {
+      // What is applied stays; the person is told it will not follow them to another browser.
+      setFailed(true)
+    }
   }
 
   return (
     <div className="ds-picker">
+      {failed ? <Notice tone="danger">{t('saveFailed')}</Notice> : null}
       <fieldset className="ds-picker-group">
         <legend className="ds-t-section">{t('themeLabel')}</legend>
         <div className="ds-theme-cards">

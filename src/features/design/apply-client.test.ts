@@ -68,6 +68,30 @@ describe('applyDesign', () => {
     vi.useRealTimers()
   })
 
+  it('also waits for the display font, so text reflows once and not twice', async () => {
+    await applyDesign({ theme: 'coded', mode: 'light', textSize: 'normal' }) // no change, nothing loaded
+    load.mockClear()
+    await applyDesign({ theme: 'quiet', mode: 'light', textSize: 'normal' })
+    expect(load).toHaveBeenCalledWith('16px "Geist DS"')
+    expect(load).toHaveBeenCalledWith('16px "Newsreader DS"')
+  })
+
+  it('applies only the latest choice: an earlier one whose fonts are slower must not overtake it', async () => {
+    const releases: Array<() => void> = []
+    load.mockImplementation(() => new Promise((resolve) => { releases.push(() => resolve([])) }))
+    const first = applyDesign({ theme: 'native', mode: 'light', textSize: 'normal' })
+    const second = applyDesign({ theme: 'quiet', mode: 'light', textSize: 'normal' })
+    releases.reverse().forEach((release) => release()) // the later choice's fonts arrive first
+    expect(await second).toBe(true)
+    expect(await first).toBe(false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('quiet')
+    load.mockImplementation(async () => [])
+  })
+
+  it('says it was applied when nothing overtook it', async () => {
+    expect(await applyDesign({ theme: 'coded', mode: 'dark', textSize: 'normal' })).toBe(true)
+  })
+
   it('does not wait when the theme does not change', async () => {
     await applyDesign({ theme: 'coded', mode: 'dark', textSize: 'normal' })
     expect(load).not.toHaveBeenCalled()

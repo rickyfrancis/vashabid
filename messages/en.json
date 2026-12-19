@@ -3183,6 +3183,7 @@
   },
   "Design": {
     "appearance": "Appearance",
+    "saveFailed": "Your choice could not be saved. It is applied here, but it will not follow you to another browser. Try again.",
     "themeLabel": "Theme",
     "themeNames": {
       "coded": "Coded",
