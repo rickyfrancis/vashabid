@@ -16,6 +16,8 @@ const EXAMPLES: Record<string, string> = {
   'exam/practise/listening/attempt/[attempt]': 'exam/practise/listening/attempt/1',
   'exam/practise/reading/[task]': 'exam/practise/reading/1',
   'exam/practise/reading/attempt/[attempt]': 'exam/practise/reading/attempt/1',
+  'exam/practise/speaking/[task]': 'exam/practise/speaking/1',
+  'exam/practise/speaking/[task]/record': 'exam/practise/speaking/1/record',
   'exam/practise/writing/[task]': 'exam/practise/writing/1',
   'exam/words/[topic]': 'exam/words/wohnen',
   'grammar/[slug]': 'grammar/articles',
@@ -32,6 +34,10 @@ export const SITE_PAGES = readdirSync('app/(frontend)/[locale]', { recursive: tr
   .map((file) => dirname(file).split('/').filter((folder) => folder !== '.' && !/^\(.*\)$/.test(folder)).join('/'))
   .map((page) => EXAMPLES[page] ?? page)
   .sort()
+
+// A page without an example would be visited with its folder's name in brackets.
+const withoutExample = SITE_PAGES.filter((page) => page.includes('['))
+if (withoutExample.length > 0) throw new Error(`Give these pages an example in EXAMPLES: ${withoutExample.join(', ')}`)
 
 /** Whether only an account with the exam feature has this page: anybody else gets a 404 (#166). */
 export const isExamPage = (page: string) => page === 'exam' || page.startsWith('exam/')

@@ -304,7 +304,8 @@ test('a page preloads only the Latin fonts every page uses', async ({ page }) =>
 })
 
 test('an address with no page answers 404, with the way home', async ({ page }) => {
-  for (const path of ['/en/no-such-page', '/bn/no/such/page']) {
+  // Also a missing entry of a page with a loading state of its own (#166).
+  for (const path of ['/en/no-such-page', '/bn/no/such/page', '/en/phrases/no-such-phrase', '/en/words/no-such-word', '/en/grammar/no-such-topic', '/en/scenarios/no-such-scenario', '/en/batches/999999', '/en/batches/999999/reading']) {
     const response = await page.goto(path)
     expect(response?.status(), path).toBe(404)
     await expect(page.getByRole('heading', { level: 1, name: /Page not found|পাতাটি পাওয়া যায়নি/ }), path).toBeVisible()
