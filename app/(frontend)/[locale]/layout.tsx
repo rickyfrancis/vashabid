@@ -101,12 +101,13 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  // The same test the exam area uses to show itself, and the sign-in uses to land there (#136).
-  const examHome = Boolean(session && hasFeature(session.user, 'exam') && (await findExamFocus(session.user.id)))
-  const [messages, initialSupportMode, renewsSession] = await Promise.all([
+  const [messages, initialSupportMode, renewsSession, examHome] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
     session ? isSessionDueForRenewal() : false,
+    // The same test the exam area uses to show itself, and the sign-in uses to land there (#136). Only a link depends on
+    // it, so a failure of the lookup leaves the logo at the start page and does not take the page down.
+    session && hasFeature(session.user, 'exam') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
   ])
 
   return (
