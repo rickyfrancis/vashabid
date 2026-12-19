@@ -3337,7 +3337,6 @@
     "openAccount": "অ্যাকাউন্ট ও সেটিংস",
     "accountTitle": "অ্যাকাউন্ট",
     "closeAccount": "বন্ধ করুন",
-    "footerNav": "এই সাইট সম্পর্কে",
     "nav": {
       "home": "হোম",
       "today": "আজ",
@@ -3354,8 +3353,7 @@
       "shadowing": "শ্যাডোয়িং",
       "search": "খুঁজুন",
       "translate": "অনুবাদক",
-      "siteProgress": "অগ্রগতি",
-      "practiseHint": "Lesen · Hören · Schreiben · Sprechen"
+      "siteProgress": "অগ্রগতি"
     },
     "account": {
       "signedInAs": "{name} হিসেবে সাইন ইন করা আছে",
@@ -3368,7 +3366,6 @@
       "signIn": "সাইন ইন",
       "signUp": "অ্যাকাউন্ট খুলুন"
     },
-    "back": "পেছনে",
     "personal": {
       "title": "আবার স্বাগতম, {name}",
       "subtitle": "আপনার জার্মান শেখা, যেখানে থামিয়েছিলেন সেখান থেকে।",
@@ -3389,7 +3386,6 @@
       "sectionsTitle": "যান"
     },
     "start": {
-      "signInPrompt": "অ্যাকাউন্ট আছে?",
       "signIn": "সাইন ইন",
       "signUp": "অ্যাকাউন্ট খুলুন",
       "browse": "শব্দ দেখুন"
