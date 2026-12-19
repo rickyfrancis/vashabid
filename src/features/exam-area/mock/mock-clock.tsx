@@ -12,16 +12,8 @@ import type { MockSection } from './rules'
 /** At how many minutes left the clock says so by itself. */
 const TOLD = [5, 1]
 
-/**
- * The clock of a section of a mock exam (#151). It is in sight all the time; a screen reader hears it when the learner
- * asks, and by itself when 5 minutes and 1 minute are left, never every second.
- */
-export function MockClock({ left, section, shown = true }: {
-  left: number
-  section: MockSection
-  /** False where the page shows the time already, as the letter editor does: then only the question and its answer. */
-  shown?: boolean
-}) {
+/** What a screen reader hears of a section's clock: when asked, and by itself when 5 minutes and 1 minute are left. */
+export function useTimeTelling(left: number) {
   const t = useTranslations('ExamMock')
   const [said, setSaid] = useState('')
   const [before, setBefore] = useState(left)
@@ -39,13 +31,29 @@ export function MockClock({ left, section, shown = true }: {
     clearTimeout(telling.current)
     telling.current = setTimeout(() => setSaid(words), 50)
   }
+  const askTime = () => tell(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))
+  return { askTime, said }
+}
+
+/**
+ * The clock of a section of a mock exam (#151). It is in sight all the time; a screen reader hears it when the learner
+ * asks, and by itself when 5 minutes and 1 minute are left, never every second.
+ */
+export function MockClock({ left, section, shown = true }: {
+  left: number
+  section: MockSection
+  /** False where the page shows the time already, as the letter editor does: then only the question and its answer. */
+  shown?: boolean
+}) {
+  const t = useTranslations('ExamMock')
+  const { askTime, said } = useTimeTelling(left)
 
   return (
     <div className="flex items-center gap-2">
       <div aria-label={t('timeLeftIn', { section: sectionNames[section] })} hidden={!shown} className="rounded-lg border border-border-strong bg-surface px-2 text-2xl font-semibold tabular-nums text-foreground" role="timer">
         {clockOf(left)}
       </div>
-      <Button aria-label={t('askTime')} onClick={() => tell(minutes > 0 ? t('minutesLeft', { minutes }) : t('lessThanAMinute'))} size="md" variant="ghost">
+      <Button aria-label={t('askTime')} onClick={askTime} size="md" variant="ghost">
         <Clock aria-hidden="true" size={18} />
       </Button>
       <p className="sr-only" role="status">{said}</p>
