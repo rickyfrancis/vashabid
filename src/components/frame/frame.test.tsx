@@ -88,7 +88,7 @@ describe('FrameShell', () => {
   it('opens the account sheet with the account, settings, language, appearance and sign out', () => {
     show(plain)
     expect(screen.queryByTestId('theme-picker')).toBeNull()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
     const sheet = within(screen.getByRole('dialog', { hidden: true }))
     expect(sheet.getByText('Signed in as Test Learner')).toBeInTheDocument()
     expect(sheet.getByRole('link', { name: /Settings/, hidden: true })).toHaveAttribute('href', '/settings')
@@ -97,9 +97,14 @@ describe('FrameShell', () => {
     expect(sheet.getByRole('radiogroup', { name: 'Language', hidden: true })).toBeInTheDocument()
   })
 
+  it('names the avatar button with the initials it shows (WCAG 2.5.3)', () => {
+    show(plain)
+    expect(screen.getAllByRole('button', { name: 'TL Account and settings' }).length).toBeGreaterThan(0)
+  })
+
   it('offers sign in and sign up to a visitor, and no sign out', () => {
     show(null)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
     const sheet = within(screen.getByRole('dialog', { hidden: true }))
     expect(sheet.getByRole('link', { name: 'Sign in', hidden: true })).toHaveAttribute('href', '/login')
     expect(sheet.queryByRole('button', { name: 'Sign out', hidden: true })).toBeNull()
@@ -120,7 +125,7 @@ describe('FrameShell', () => {
 
   it('keeps the chosen look in the picker when the sheet is opened again', () => {
     show(plain)
-    const open = () => fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    const open = () => fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
     open()
     fireEvent.click(screen.getByTestId('theme-picker'))
     fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }))
@@ -130,7 +135,7 @@ describe('FrameShell', () => {
 
   it('closes the sheet when a visitor goes on to create an account', () => {
     show(null)
-    fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }))
+    fireEvent.click(screen.getByRole('button', { name: /Account and settings/ }))
     const dialog = screen.getByRole('dialog', { hidden: true })
     fireEvent.click(within(dialog).getByRole('link', { name: 'Create an account', hidden: true }))
     expect(dialog).not.toHaveAttribute('open')

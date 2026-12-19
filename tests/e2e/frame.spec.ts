@@ -49,6 +49,9 @@ async function look(page: Page, theme: string, mode: string) {
     },
     [theme, mode],
   )
+  // Colours change over a short transition: read them once it is over.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
 }
 
 test.describe('the app frame (#172)', () => {
@@ -176,7 +179,6 @@ test.describe('the app frame (#172)', () => {
       await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible()
       for (const mode of modes) {
         await look(page, 'coded', mode)
-        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
         const { violations } = await new AxeBuilder({ page }).include('dialog[open]').analyze()
         expect(violations.map((v) => `${mode}: ${v.id}`)).toEqual([])
       }

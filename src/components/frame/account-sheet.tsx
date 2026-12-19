@@ -108,12 +108,16 @@ export function AccountSheetProvider({
   )
 }
 
+/** The initials `Avatar` shows: the button's name has to hold the text it shows (WCAG 2.5.3). */
+const initialsOf = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => [...part][0]?.toUpperCase() ?? '').join('')
+
 /** The avatar button that opens the account sheet. */
 export function AccountButton() {
   const t = useTranslations('Frame')
   const { name, open } = use(Opener)
   return (
-    <button aria-haspopup="dialog" aria-label={t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
+    <button aria-haspopup="dialog" aria-label={name ? `${initialsOf(name)} ${t('openAccount')}` : t('openAccount')} className="ds-icon-btn ds-account-btn" onClick={open} type="button">
       {name === null ? <UserRound aria-hidden="true" className="ds-icon" /> : <Avatar name={name} />}
     </button>
   )
