@@ -91,6 +91,24 @@
   recording stops even after `router.refresh()` replaced its state; nothing is pushed after the guard is gone. Any
   page of the mock exam after Hören forgets what the browser kept of Hören (`ForgetHoeren`).
 
+## Review round 2
+
+- **Sign-in timing** moved into a `beforeOperation` hook of the users (`collections/hooks/sign-in-timing.ts`), so it
+  covers every way in (the sign-in page, the admin area, `POST /api/users/login`) and a blank password, which Payload
+  refuses before any lookup. The hook looks the address up as Payload will and hashes for nothing where Payload will
+  refuse without a hash. `AuthService.login` does nothing of its own any more.
+- **Sessions end 90 days after signing in**: a renewal is allowed only while the renewed session still ends by then
+  (`mayRenewSession`, the last renewal on day 60). Payload's own `POST /api/users/refresh-token` keeps to the same rule
+  in a `beforeOperation` hook (`collections/hooks/session-end.ts`).
+- **Dictation**: only a quote after a space or a line break opens a sentence; after an apostrophe or a closing quote a
+  noun still needs its capital. A hyphenated word is one word: without one of its capitals it is one mistake.
+- **`revalidatePath`**: every call names its route groups; `revalidate-paths.test.ts` checks that a `page` path has a
+  page and a `layout` path has pages below it (Next.js derives a layout tag for every folder of a page's path, with or
+  without a layout file).
+- **The Hören guard**: whether Back has an entry to go to is read from `history.length` right after the guard's push
+  (the push drops the entries ahead), not from a timer; a change of language leaves from the page's own entry; on
+  cleanup the guard's entry goes only while the page is still at its address.
+
 ## What can be learned
 
 - **A loading state answers before the page does.** Next.js streams a `loading.tsx` with status 200, so a page under
@@ -98,10 +116,12 @@
 - **Next.js takes a pushed history entry that carries its state as its own.** An entry of the same address with
   `__NA` and the tree in its state is traversed without a remount, which is what makes Back catchable on a page that
   was reached by a client-side navigation (no `beforeunload` fires there).
+- **`router.refresh()` replaces the history state.** Next.js writes `{ __NA, tree }` without other keys, so a mark of
+  one's own in `history.state` does not survive it; the address does.
 - **Unlayered CSS beats every layer.** Tailwind v4's utilities are in a layer, so one unlayered `*` rule outranked
   them all.
 
 ## Known follow-ups
 
-- `lid/actions.ts` and `results/actions.ts` call `revalidatePath` with `type` but without the route groups
-  (`/(frontend)/…`), which Next.js needs; the pages are dynamic, so nothing shows it. Left as they were.
+- Old-format password hashes cost less than the hash for nothing; they are upgraded on the next sign-in (accepted in
+  review).
