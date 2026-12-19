@@ -72,7 +72,11 @@ async function signUp(page: Page, email: string) {
 }
 
 /** The flow itself. The header above it is today's, which the new frame replaces (#167 slice 4). */
-const axe = (page: Page) => new AxeBuilder({ page }).exclude('body > header').exclude('header').analyze()
+const axe = async (page: Page) => {
+  // The route's loading placeholder can still stand when the page has loaded: check the card, not that.
+  await expect(page.locator('.flow-card h1')).toBeVisible()
+  return new AxeBuilder({ page }).exclude('body > header').exclude('header').analyze()
+}
 
 const PHONE_WITH_KEYBOARD = { height: 380, width: 360 }
 
