@@ -2,8 +2,10 @@
 
 import { Check, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 
+import { PlayerProgress } from '@/components/player/player-frame'
+import { InAnswerBar, InBar, useInPlayer, useTitleTag } from '@/components/player/task-player'
 import { Button, buttonStyles } from '@/components/ui'
 import { examParts, examTopics } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -22,31 +24,39 @@ import type { CheckedSentence, DictationView } from './types'
 export function DictationScreen({ view }: { view: DictationView }) {
   const t = useTranslations('ExamDictation')
   useOwnAudioPolicy()
+  const Title = useTitleTag()
+  const [done, setDone] = useState(() => new Set(view.sentences.flatMap(({ checked, index }) => (checked ? [index] : []))))
+  const onChecked = useCallback((index: number) => setDone((all) => (all.has(index) ? all : new Set(all).add(index))), [])
+  const total = view.sentences.length
 
   return (
     <div className="space-y-4">
+      <InBar><PlayerProgress done={done.size} label={t('progress', { done: done.size, total })} total={total} /></InBar>
       <div className="space-y-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+        <Title className="font-display text-2xl font-semibold tracking-tight text-foreground">
           {t('title')} <span className="text-base font-normal text-muted" lang="de">({examParts[view.part].label}: {examTopics[view.topic]})</span>
-        </h1>
+        </Title>
         <p className="leading-7 text-muted">{t('intro')}</p>
       </div>
       {view.sentences.map((sentence) => (
-        <Sentence key={sentence.index} {...sentence} task={view.id} />
+        <Sentence key={sentence.index} {...sentence} onChecked={onChecked} task={view.id} />
       ))}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">{t('allDictations')}</Link>
-        <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
-      </div>
+      <InAnswerBar>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">{t('allDictations')}</Link>
+          <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
+        </div>
+      </InAnswerBar>
     </div>
   )
 }
 
-function Sentence({ checked: before, index, number, seconds, task }: DictationView['sentences'][number] & { task: number }) {
+function Sentence({ checked: before, index, number, onChecked, seconds, task }: DictationView['sentences'][number] & { onChecked: (index: number) => void; task: number }) {
   const t = useTranslations('ExamDictation')
   const locale = useLocale()
   const titleId = useId()
   const fieldId = useId()
+  const inPlayer = useInPlayer()
   const [given, setGiven] = useState(before?.given ?? '')
   const [checked, setChecked] = useState<CheckedSentence | null>(before)
   const [state, setState] = useState<'checking' | 'failed' | 'idle' | 'signed-out'>('idle')
@@ -60,13 +70,14 @@ function Sentence({ checked: before, index, number, seconds, task }: DictationVi
     }).catch(() => null)
     if (reply?.kind === 'checked') {
       setChecked(reply.checked)
+      onChecked(index)
       return setState('idle')
     }
     setState(reply?.kind === 'signed-out' ? 'signed-out' : 'failed')
   }
 
   return (
-    <section aria-labelledby={titleId} className="space-y-3 rounded-2xl border border-border bg-surface-raised p-4">
+    <section aria-labelledby={titleId} className={inPlayer ? 'ds-pl-question' : 'space-y-3 rounded-2xl border border-border bg-surface-raised p-4'}>
       <h2 className="font-semibold text-foreground" id={titleId}>{t('sentence', { number })}</h2>
       <PracticePlayer seconds={seconds} url={`/${locale}/exam/practise/dictation/${task}/clip/${index}`} />
       <form
@@ -81,7 +92,7 @@ function Sentence({ checked: before, index, number, seconds, task }: DictationVi
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
-          className="block min-h-20 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-lg text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="ui-field block min-h-20 w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-lg text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           id={fieldId}
           lang="de"
           maxLength={400}

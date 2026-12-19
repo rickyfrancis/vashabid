@@ -2784,7 +2784,8 @@
     },
     "allDictations": "সব শ্রুতলিপি",
     "toPractise": "অনুশীলন পাতায় ফিরে যান",
-    "practiseLink": "শ্রুতলিপি (Hören Teil 1 ও 2)"
+    "practiseLink": "শ্রুতলিপি (Hören Teil 1 ও 2)",
+    "progress": "{total}টির মধ্যে {done}টি বাক্য মিলিয়ে দেখা হয়েছে"
   },
   "ExamPhrases": {
     "purposes": {

@@ -2784,7 +2784,8 @@
     },
     "allDictations": "All dictations",
     "toPractise": "Back to Practise",
-    "practiseLink": "Dictation (Hören Teil 1 and 2)"
+    "practiseLink": "Dictation (Hören Teil 1 and 2)",
+    "progress": "{done} of {total} sentences checked"
   },
   "ExamPhrases": {
     "purposes": {
