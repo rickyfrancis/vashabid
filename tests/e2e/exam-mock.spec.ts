@@ -217,14 +217,14 @@ test('Hören: leaving while the recording plays asks first, and back on the page
   const isPlaying = () => page.evaluate(() => { const audio = document.querySelector('audio'); return audio !== null && !audio.paused })
 
   // Before the recording, a link just goes, and so does the way back here.
-  await page.getByRole('button', { name: 'Play' }).waitFor({ timeout: 15_000 })
+  await expect(page.getByText('Then the recording starts by itself.')).toBeVisible()
   await practise.click()
   await expect(page).toHaveURL(/\/en\/exam\/practise$/)
   await page.goBack()
   await expect(page).toHaveURL(mockPage)
 
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
-  await expect.poll(isPlaying).toBe(true)
+  // The recording starts by itself when the time to read is over (#170).
+  await expect.poll(isPlaying, { timeout: 20_000 }).toBe(true)
 
   // A link of the site asks; Escape stays, and the recording goes on.
   await practise.click()
@@ -279,8 +279,7 @@ async function playingFirstRecording(browser: Browser, beforePlaying?: (page: Pa
   await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
   const mockPage = page.url()
   await beforePlaying?.(page, mockPage)
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
-  await expect.poll(() => page.evaluate(() => !document.querySelector('audio')?.paused)).toBe(true)
+  await expect.poll(() => page.evaluate(() => !document.querySelector('audio')?.paused), { timeout: 20_000 }).toBe(true)
   return { mockPage, page }
 }
 
