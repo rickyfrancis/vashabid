@@ -320,3 +320,19 @@ test('what has the focus is in sight below the text, also when the text is made 
     await inSight(`up to ${prompt}`)
   }
 })
+
+for (const [scheme, chosen] of [['light', 'rgb(29, 78, 216)'], ['dark', 'rgb(147, 197, 253)']] as const) {
+  test(`a chosen answer has the edge that marks it (${scheme})`, async ({ browser, page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await signIn(browser, page, `reading-edge-${scheme}`)
+    await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+    await page.getByRole('button', { name: 'Practise' }).click()
+    const group = page.getByRole('group', { name: exampleTask(4).items[0].prompt })
+
+    await group.getByRole('radio', { name: 'richtig' }).check()
+
+    const option = (name: string) => group.locator('label').filter({ has: page.getByRole('radio', { name }) })
+    await expect(option('richtig')).toHaveCSS('border-top-color', chosen)
+    await expect(option('falsch')).not.toHaveCSS('border-top-color', chosen)
+  })
+}

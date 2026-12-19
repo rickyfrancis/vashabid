@@ -205,3 +205,15 @@ test.describe('with a limit of two failed sign-ins', () => {
     }
   })
 })
+
+for (const [scheme, focus] of [['light', 'rgb(37, 99, 235)'], ['dark', 'rgb(147, 197, 253)']] as const) {
+  test(`a focused field shows the focus border (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto('/en/login')
+    const email = page.getByRole('textbox', { name: 'Email' })
+
+    await email.focus()
+
+    await expect(email).toHaveCSS('border-top-color', focus)
+  })
+}
