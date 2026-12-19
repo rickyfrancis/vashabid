@@ -3,7 +3,7 @@
 import { cookies, headers } from 'next/headers'
 
 import { getSession } from '@/features/auth/session.server'
-import { applyDesignChoice } from './choice'
+import { designChange } from './choice'
 import { modeCookie, textSizeCookie, themeCookie, type DesignPreferences } from './preferences'
 import { getDesignPreferences } from './preferences.server'
 import { viewOldCookie } from './view-old'
@@ -15,19 +15,23 @@ const oneYear = 31_536_000
  * so the choice follows the learner to another browser. Returns what now holds.
  */
 export async function saveDesignChoice(change: Partial<Record<keyof DesignPreferences, unknown>>): Promise<DesignPreferences> {
-  const next = applyDesignChoice(await getDesignPreferences(), change)
+  const { changed, next } = designChange(await getDesignPreferences(), change)
   const jar = await cookies()
   const attributes = { httpOnly: false, maxAge: oneYear, path: '/', sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } as const
-  jar.set(themeCookie, next.theme, attributes)
-  jar.set(modeCookie, next.mode, attributes)
-  jar.set(textSizeCookie, next.textSize, attributes)
+  if (changed.theme) jar.set(themeCookie, changed.theme, attributes)
+  if (changed.mode) jar.set(modeCookie, changed.mode, attributes)
+  if (changed.textSize) jar.set(textSizeCookie, changed.textSize, attributes)
 
   const session = await getSession()
-  if (session) {
+  if (session && Object.keys(changed).length > 0) {
     const { UserRepository } = await import('@/features/auth/repository')
     await new UserRepository().updatePreferences(
       session.user.id,
-      { colorMode: next.mode, textSize: next.textSize, theme: next.theme },
+      {
+        ...(changed.mode && { colorMode: changed.mode }),
+        ...(changed.textSize && { textSize: changed.textSize }),
+        ...(changed.theme && { theme: changed.theme }),
+      },
       { headers: await headers(), user: { ...session.user, collection: 'users' } },
     )
   }

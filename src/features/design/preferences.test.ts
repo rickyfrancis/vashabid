@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readPalette } from './palette'
 import {
+  cookiesDiffer,
   designCookies,
   parseDesignPreferences,
   resolveDesignPreferences,
@@ -48,12 +49,30 @@ describe('resolveDesignPreferences', () => {
     })
   })
 
-  it('falls back to the cookie for a field the account has not set', () => {
+  it('never lets the cookie of the browser’s previous person reach an account: a field not set is the default', () => {
     expect(resolveDesignPreferences(fromCookie, { theme: 'native', mode: null, textSize: null })).toEqual({
       theme: 'native',
-      mode: 'dark',
-      textSize: 'large',
+      mode: 'system',
+      textSize: 'normal',
     })
+    expect(resolveDesignPreferences(fromCookie, { theme: null, mode: null, textSize: null })).toEqual({
+      theme: 'coded',
+      mode: 'system',
+      textSize: 'normal',
+    })
+  })
+})
+
+describe('cookiesDiffer', () => {
+  const same = { theme: 'quiet', mode: 'dark', textSize: 'large' } as const
+  it('is false for a visitor, who owns the cookies', () => {
+    expect(cookiesDiffer(same, { theme: 'native', mode: 'dark', textSize: 'large' }, false)).toBe(false)
+  })
+  it('is true for an account whose look is not what the cookies say', () => {
+    expect(cookiesDiffer(same, { theme: 'native', mode: 'dark', textSize: 'large' }, true)).toBe(true)
+  })
+  it('is false once they agree', () => {
+    expect(cookiesDiffer(same, same, true)).toBe(false)
   })
 })
 
@@ -87,4 +106,10 @@ describe('the tokens mirror the TypeScript source of truth', () => {
       })
     }
   }
+})
+
+describe('the palettes and today’s interface', () => {
+  it('no palette block sets color-scheme: it would give old pages dark scrollbars and native controls', () => {
+    expect(css).not.toMatch(/(^|[;{\s])color-scheme\s*:/m)
+  })
 })

@@ -9,3 +9,16 @@ export function applyDesignChoice(current: DesignPreferences, change: Partial<Re
     textSize: isTextSize(change.textSize) ? change.textSize : current.textSize,
   }
 }
+
+/** The new look and just the fields that differ from the current one: those alone are written. */
+export function designChange(
+  current: DesignPreferences,
+  change: Partial<Record<keyof DesignPreferences, unknown>>,
+): { changed: Partial<DesignPreferences>; next: DesignPreferences } {
+  const next = applyDesignChoice(current, change)
+  const changed: Partial<DesignPreferences> = {}
+  if (next.theme !== current.theme) changed.theme = next.theme
+  if (next.mode !== current.mode) changed.mode = next.mode
+  if (next.textSize !== current.textSize) changed.textSize = next.textSize
+  return { changed, next }
+}

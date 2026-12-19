@@ -56,6 +56,7 @@ describe('the cookies in the privacy policy', () => {
     // Theme, mode and text size (#168): the server action writes them, the script in the head copies the account's choice.
     'src/features/design/actions.ts': ['vb-theme', 'vb-mode', 'vb-text', 'vb-design'],
     'src/features/design/boot-script.ts': ['vb-theme'],
+    'src/features/design/forget.server.ts': [],
     'src/features/design/preferences.server.ts': [],
     'src/features/design/rollout.server.ts': [],
     'src/features/i18n/support-mode-provider.tsx': [SUPPORT_MODE_COOKIE],

@@ -32,17 +32,25 @@ export function parseDesignPreferences(get: (name: string) => string | undefined
   }
 }
 
-/** The account wins for every field it holds; the cookie fills the rest. */
+/**
+ * A visitor's look is the cookie's. A signed-in account's is the account's: a field it has not set is the default, never
+ * the cookie, which on a shared browser may be the previous person's.
+ */
 export function resolveDesignPreferences(
   fromCookie: DesignPreferences,
   account: StoredDesignPreferences | null,
 ): DesignPreferences {
   if (!account) return fromCookie
   return {
-    theme: account.theme ?? fromCookie.theme,
-    mode: account.mode ?? fromCookie.mode,
-    textSize: account.textSize ?? fromCookie.textSize,
+    theme: account.theme ?? defaultTheme,
+    mode: account.mode ?? defaultModePreference,
+    textSize: account.textSize ?? defaultTextSize,
   }
+}
+
+/** Whether the cookies of a signed-in account's browser have to be rewritten to the account's look. */
+export function cookiesDiffer(fromCookie: DesignPreferences, resolved: DesignPreferences, signedIn: boolean): boolean {
+  return signedIn && (fromCookie.theme !== resolved.theme || fromCookie.mode !== resolved.mode || fromCookie.textSize !== resolved.textSize)
 }
 
 export function designCookies(preferences: DesignPreferences) {

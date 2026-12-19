@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
+import { revalidateTag } from 'next/cache'
+
 import { isAdmin } from '../src/lib/payload/access'
 
 /**
@@ -39,5 +41,17 @@ export const DesignPreview: GlobalConfig = {
       label: 'Exercise players',
     },
   ],
+  hooks: {
+    afterChange: [
+      () => {
+        // Every request reads the switches; they are cached, so a change has to make the cache forget them at once.
+        try {
+          revalidateTag('design-preview', { expire: 0 })
+        } catch {
+          // Outside a request (the seed, a script) there is no cache to tell.
+        }
+      },
+    ],
+  },
   label: 'Design preview',
 }

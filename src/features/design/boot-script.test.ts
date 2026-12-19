@@ -22,10 +22,10 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function run(mode: 'system' | 'light' | 'dark', theme: Theme = 'coded') {
+function run(mode: 'system' | 'light' | 'dark', theme: Theme = 'coded', syncCookies = false) {
   document.documentElement.setAttribute('data-theme', theme)
   document.documentElement.setAttribute('data-mode-pref', mode)
-  new Function(themeBootScript({ theme, mode, textSize: 'normal' }))()
+  new Function(themeBootScript({ theme, mode, textSize: 'normal' }, { syncCookies }))()
 }
 
 describe('the script that runs before first paint', () => {
@@ -53,8 +53,13 @@ describe('the script that runs before first paint', () => {
     expect(document.querySelector('meta[name=theme-color]')?.getAttribute('content')).toBe('#000000')
   })
 
+  it('writes no cookie when nothing differs, so a visitor who chose nothing gets none', () => {
+    run('dark', 'quiet', false)
+    expect(document.cookie).toBe('')
+  })
+
   it('writes the account’s choice to the cookies so the next page paints it', () => {
-    run('dark', 'quiet')
+    run('dark', 'quiet', true)
     expect(document.cookie).toContain('vb-theme=quiet')
     expect(document.cookie).toContain('vb-mode=dark')
   })

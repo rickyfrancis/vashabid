@@ -20,7 +20,7 @@ import { themeBootScript } from '@/features/design/boot-script'
 import { fontFilesFor, fontUrl } from '@/features/design/fonts'
 import { cspNonce } from '@/features/design/nonce.server'
 import { themeBarColour, themeFlags } from '@/features/design/preferences'
-import { getDesignPreferences } from '@/features/design/preferences.server'
+import { getDesignState } from '@/features/design/preferences.server'
 import { anyNewDesign } from '@/features/design/rollout.server'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
@@ -108,14 +108,15 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode, design, nonce, showsNewDesign] = await Promise.all([
+  const [messages, initialSupportMode, designState, nonce, showsNewDesign] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
-    getDesignPreferences(),
+    getDesignState(),
     cspNonce(),
     anyNewDesign(),
   ])
   // "System" is resolved before first paint by the script in the head; until then the page guesses light.
+  const design = designState.preferences
   const paintedMode = design.mode === 'dark' ? 'dark' : 'light'
   // Only the active theme's fonts are preloaded, and only where somebody sees the new design.
   if (showsNewDesign) {
@@ -124,23 +125,36 @@ export default async function LocaleLayout({
     }
   }
 
+  // Today's interface carries none of this: the attributes, the colour of the browser bar and the script are for
+  // whoever is shown the new design (admins, and learners and visitors once an area is on).
+  const designAttributes = showsNewDesign
+    ? {
+        'data-dialog-style': themeFlags[design.theme].dialogStyle,
+        'data-mode': paintedMode,
+        'data-mode-pref': design.mode,
+        'data-text-size': design.textSize,
+        'data-theme': design.theme,
+        'data-title-style': themeFlags[design.theme].titleStyle,
+      }
+    : {}
+
   return (
     <html
       lang={typedLocale}
       data-scroll-behavior="smooth"
-      data-dialog-style={themeFlags[design.theme].dialogStyle}
-      data-mode={paintedMode}
-      data-mode-pref={design.mode}
-      data-text-size={design.textSize}
-      data-theme={design.theme}
-      data-title-style={themeFlags[design.theme].titleStyle}
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} ${notoSansBengali.variable} ${notoSerifBengali.variable} h-full antialiased`}
+      {...designAttributes}
       suppressHydrationWarning
     >
-      <head>
-        <meta content={themeBarColour(design.theme, paintedMode)} name="theme-color" />
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript(design) }} nonce={nonce} />
-      </head>
+      {showsNewDesign ? (
+        <head>
+          <meta content={themeBarColour(design.theme, paintedMode)} name="theme-color" />
+          <script
+            dangerouslySetInnerHTML={{ __html: themeBootScript(design, { syncCookies: designState.syncCookies }) }}
+            nonce={nonce}
+          />
+        </head>
+      ) : null}
       <body className="flex min-h-full flex-col">
         <ForgetOldLetters />
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>

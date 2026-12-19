@@ -411,7 +411,7 @@
 
 /* ---------- 1 + 2 light: Quiet light (also Quiet, blue night's light) ---------- */
 [data-theme="quiet"][data-mode="light"], [data-theme="quiet-blue"][data-mode="light"] {
-  color-scheme: light;
+  --ds-color-scheme: light;
   --color-canvas: var(--p-paper-100);
   --color-ds-surface: var(--p-paper-50);
   --color-raised: var(--p-paper-0);
@@ -464,7 +464,7 @@
 
 /* ---------- 1 dark: Quiet, warm graphite ---------- */
 [data-theme="quiet"][data-mode="dark"] {
-  color-scheme: dark;
+  --ds-color-scheme: dark;
   --color-canvas: var(--p-graphite-900);
   --color-ds-surface: var(--p-graphite-850);
   --color-raised: var(--p-graphite-800);
@@ -517,7 +517,7 @@
 
 /* ---------- 2 dark: Quiet, blue night ---------- */
 [data-theme="quiet-blue"][data-mode="dark"] {
-  color-scheme: dark;
+  --ds-color-scheme: dark;
   --color-canvas: var(--p-night-900);
   --color-ds-surface: var(--p-night-850);
   --color-raised: var(--p-night-800);
@@ -570,7 +570,7 @@
 
 /* ---------- 3 light: Native ---------- */
 [data-theme="native"][data-mode="light"] {
-  color-scheme: light;
+  --ds-color-scheme: light;
   --color-canvas: var(--p-grey-100);
   --color-ds-surface: var(--p-grey-0);
   --color-raised: var(--p-grey-0);
@@ -624,7 +624,7 @@
 
 /* ---------- 3 dark: Native (true black) ---------- */
 [data-theme="native"][data-mode="dark"] {
-  color-scheme: dark;
+  --ds-color-scheme: dark;
   --color-canvas: var(--p-dgrey-0);
   --color-ds-surface: var(--p-dgrey-850);
   --color-raised: var(--p-dgrey-750);
@@ -678,7 +678,7 @@
 
 /* ---------- 4 light: Coded ---------- */
 [data-theme="coded"][data-mode="light"] {
-  color-scheme: light;
+  --ds-color-scheme: light;
   --color-canvas: var(--p-cink-50);
   --color-ds-surface: var(--p-cink-0);
   --color-raised: var(--p-cink-0);
@@ -731,7 +731,7 @@
 
 /* ---------- 4 dark: Coded ---------- */
 [data-theme="coded"][data-mode="dark"] {
-  color-scheme: dark;
+  --ds-color-scheme: dark;
   --color-canvas: var(--p-cnight-900);
   --color-ds-surface: var(--p-cnight-850);
   --color-raised: var(--p-cnight-800);

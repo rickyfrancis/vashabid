@@ -4,6 +4,7 @@
   `.ds-root` sets the page-level look (colour, font) where the new design is shown.
 */
 .ds-root {
+  color-scheme: var(--ds-color-scheme, light);
   --area: var(--color-accent);
   --area-soft: var(--color-primary-soft);
   --safe-top: env(safe-area-inset-top, 0px);
@@ -25,6 +26,9 @@
 .ds-root :where(svg) { display: block; }
 .ds-root :focus-visible, .ds-sheet :focus-visible, .ds-dialog :focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 .ds-root :focus:not(:focus-visible) { outline: none; }
+
+/* Native controls and scrollbars follow the palette only where the new design is shown. */
+:root:has(.ds-root) { color-scheme: var(--ds-color-scheme, light); }
 
 /* The German text size the learner chose: A−, A, A+, A++ (normal is the theme's own size). */
 :root[data-text-size="small"] { --reading-size: 16px; }

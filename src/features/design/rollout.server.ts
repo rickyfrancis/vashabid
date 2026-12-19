@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { cookies } from 'next/headers'
+import { unstable_cache } from 'next/cache'
+import type { Payload } from 'payload'
 import { cache } from 'react'
 
 import { getSession } from '@/features/auth/session.server'
@@ -9,16 +11,22 @@ import { viewOldCookie } from './view-old'
 import { isNewDesign, noDesignSwitches, type DesignArea, type DesignSwitches } from './rollout'
 
 
-const readSwitches = cache(async (): Promise<DesignSwitches> => {
+/** The switches as stored; a database that is not there yet (the build, a first start) means nothing is switched on. */
+export async function readDesignSwitches(payload: Payload): Promise<DesignSwitches> {
   try {
-    const payload = await getPayloadClient()
     const stored = await payload.findGlobal({ depth: 0, overrideAccess: true, slug: 'design-preview' })
     return { frame: stored.frame === true, exam: stored.exam === true, players: stored.players === true }
   } catch {
-    // A database that is not there yet (the build, a first start) means nothing is switched on.
     return noDesignSwitches
   }
+}
+
+/** Every request asks, so the answer is kept for a short while and forgotten at once when an admin saves the global. */
+const cachedSwitches = unstable_cache(async () => readDesignSwitches(await getPayloadClient()), ['design-preview'], {
+  revalidate: 60,
+  tags: ['design-preview'],
 })
+const readSwitches = cache(() => cachedSwitches())
 
 /** Whether the person asking sees the new design in `area`: admins always, everyone else once the area is on. */
 export async function newDesign(area: DesignArea, user?: { role: string } | null): Promise<boolean> {
