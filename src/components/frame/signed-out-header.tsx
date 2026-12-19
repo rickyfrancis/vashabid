@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Logo, buttonClass } from '@/components/ds'
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { AccountButton } from './account-sheet'
+import { FrameLink } from './frame-link'
 import { isCurrentPage, type NavItem } from './navigation'
 
 /**
@@ -24,9 +25,9 @@ export function SignedOutHeader({ sections }: { sections: NavItem[] }) {
         <ul>
           {sections.map(({ href, name }) => (
             <li key={href}>
-              <Link aria-current={isCurrentPage(pathname, href) ? 'page' : undefined} href={href}>
+              <FrameLink aria-current={isCurrentPage(pathname, href) ? 'page' : undefined} href={href}>
                 {t(`nav.${name}`)}
-              </Link>
+              </FrameLink>
             </li>
           ))}
         </ul>

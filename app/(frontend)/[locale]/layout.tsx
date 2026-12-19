@@ -186,20 +186,21 @@ export default async function LocaleLayout({
                     session && !session.user.addressConfirmed && parseEmailSettings() ? (
                       <ConfirmAddressReminder email={session.user.email} />
                     ) : null
-                  const old = (
-                    <AppShell notice={notice} session={session}>
-                      {children}
-                    </AppShell>
-                  )
-                  if (!showsFrame) return old
+                  if (!showsFrame) {
+                    return (
+                      <AppShell notice={notice} session={session}>
+                        {children}
+                      </AppShell>
+                    )
+                  }
                   return (
                     <FrameSwitch
+                      bare={children}
                       framed={
                         <FrameShell design={design} notice={notice} user={session?.user ?? null}>
                           {children}
                         </FrameShell>
                       }
-                      plain={old}
                     />
                   )
                 })()}

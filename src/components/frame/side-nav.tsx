@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { Logo } from '@/components/ds'
 import { AccountButton } from './account-sheet'
+import { FrameLink } from './frame-link'
 import { isCurrentPage, type NavItem } from './navigation'
 import { navIcons } from './nav-icons'
 
@@ -13,12 +14,12 @@ function NavLink({ item }: { item: NavItem }) {
   const pathname = usePathname()
   const Icon = navIcons[item.name]
   return (
-    <Link aria-current={isCurrentPage(pathname, item.href) ? 'page' : undefined} className="ds-nav-item" href={item.href}>
+    <FrameLink aria-current={isCurrentPage(pathname, item.href) ? 'page' : undefined} className="ds-nav-item" href={item.href}>
       <span className="ds-nav-pill">
         <Icon aria-hidden="true" className="ds-icon" />
       </span>
       <span className="ds-nav-label">{t(`nav.${item.name}`)}</span>
-    </Link>
+    </FrameLink>
   )
 }
 

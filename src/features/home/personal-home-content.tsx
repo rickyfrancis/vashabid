@@ -19,7 +19,13 @@ const sections = [
 export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: string }) {
   const t = useTranslations('Frame.personal')
   const nav = useTranslations('Frame.nav')
-  const next = home.continue
+  const { continue: next, figures } = home
+  const lead =
+    next.kind === 'review'
+      ? { action: t('continueAction'), href: '/review', text: t('continueReview', { count: next.count }) }
+      : next.kind === 'today'
+        ? { action: t('continueToday'), href: '/exam', text: t('todayText') }
+        : { action: t('continueBrowse'), href: '/batches', text: figures ? t('continueNone') : t('continueUnknown') }
 
   return (
     <div className="ds-home">
@@ -31,50 +37,44 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
       <section aria-labelledby="home-continue">
         <Card className="ds-home-hero">
           <h2 id="home-continue">{t('continueTitle')}</h2>
-          <p className="ds-hero-text">
-            {next.kind === 'review'
-              ? t('continueReview', { count: next.count })
-              : next.kind === 'new'
-                ? t('continueNew', { count: next.count })
-                : t('continueNone')}
-          </p>
+          <p className="ds-hero-text">{lead.text}</p>
           <div>
-            <Link className={buttonClass()} href={next.kind === 'browse' ? '/batches' : '/review'}>
-              {next.kind === 'browse' ? t('continueBrowse') : t('continueAction')}
+            <Link className={buttonClass()} href={lead.href}>
+              {lead.action}
               <ArrowRight aria-hidden="true" className="ds-icon" />
             </Link>
           </div>
         </Card>
       </section>
 
-      <section aria-labelledby="home-today">
-        <Card className="ds-home-card">
-          <h2 id="home-today">{t('todayTitle')}</h2>
-          <div className="ds-home-figures">
-            <p className="ds-home-figure">
-              <strong>{home.today.due}</strong>
-              <span className="ds-t-meta">{t('due')}</span>
-            </p>
-            <p className="ds-home-figure">
-              <strong>{home.today.new}</strong>
-              <span className="ds-t-meta">{t('newWords')}</span>
-            </p>
-          </div>
-          {home.today.done ? <p className="ds-t-meta">{t('allDone')}</p> : null}
-        </Card>
-      </section>
+      {figures ? (
+        <>
+          <section aria-labelledby="home-today">
+            <Card className="ds-home-card">
+              <h2 id="home-today">{t('todayTitle')}</h2>
+              <div className="ds-home-figures">
+                <p className="ds-home-figure">
+                  <strong>{figures.due}</strong>
+                  <span className="ds-t-meta">{t('due')}</span>
+                </p>
+              </div>
+              {figures.due === 0 ? <p className="ds-t-meta">{t('allDone')}</p> : null}
+            </Card>
+          </section>
 
-      <section aria-labelledby="home-activity">
-        <h2 className="ds-t-section" id="home-activity">{t('activityTitle')}</h2>
-        {home.activity.last7 === 0 && home.activity.streak === 0 ? (
-          <p className="ds-t-meta">{t('noActivity')}</p>
-        ) : (
-          <ListGroup>
-            <ListRow leading={<Flame aria-hidden="true" className="ds-icon" />} title={t('streak', { count: home.activity.streak })} />
-            <ListRow title={t('last7', { count: home.activity.last7 })} />
-          </ListGroup>
-        )}
-      </section>
+          <section aria-labelledby="home-activity">
+            <h2 className="ds-t-section" id="home-activity">{t('activityTitle')}</h2>
+            {figures.last7 === 0 && figures.streak === 0 ? (
+              <p className="ds-t-meta">{t('noActivity')}</p>
+            ) : (
+              <ListGroup>
+                <ListRow leading={<Flame aria-hidden="true" className="ds-icon" />} title={t('streak', { count: figures.streak })} />
+                <ListRow title={t('last7', { count: figures.last7 })} />
+              </ListGroup>
+            )}
+          </section>
+        </>
+      ) : null}
 
       <section aria-label={t('sectionsTitle')} className="ds-home-links-section">
         <ul className="ds-home-links">

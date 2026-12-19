@@ -25,6 +25,7 @@
 .ds-tabbar {
   position: fixed; z-index: 30; inset: auto 0 0 0; background: var(--tabbar-bg); border-top: var(--tabbar-border);
   padding-bottom: var(--safe-bottom); -webkit-backdrop-filter: var(--bar-backdrop); backdrop-filter: var(--bar-backdrop);
+  padding-left: var(--safe-left, 0px); padding-right: env(safe-area-inset-right, 0px);
 }
 .ds-tabbar ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 0 4px; }
 .ds-tabbar-item {

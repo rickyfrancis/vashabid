@@ -8,7 +8,7 @@ import messages from '../../../messages/en.json'
 const { pathname } = vi.hoisted(() => ({ pathname: { current: '/' } }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+    <a data-client-navigation href={String(href)} {...props}>
       {children}
     </a>
   ),
@@ -32,6 +32,9 @@ vi.mock('@/features/design/theme-picker', async () => {
 })
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
+import { SignupProvider } from '@/features/auth/signup-link'
+import { SiteLoading } from '@/components/layout/site-loading'
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { AppFrame } from './app-frame'
 import { FrameSwitch } from './frame-switch'
 import { FrameShell } from './frame-shell'
@@ -52,15 +55,24 @@ const design = { mode: 'system', textSize: 'normal', theme: 'coded' } as const
 const exam = { accountStatus: 'active', displayName: 'Test Learner', features: ['exam'] }
 const plain = { accountStatus: 'active', displayName: 'Test Learner', features: [] }
 
-function show(user: typeof exam | null, path = '/') {
+function show(user: typeof exam | null, path = '/', { page = <p>page</p>, signupOpen = true } = {}) {
   pathname.current = path
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <FrameShell design={design} user={user as never}>
-        <p>page</p>
-      </FrameShell>
+      <SupportModeProvider initialMode="en">
+        <SignupProvider open={signupOpen}>
+          <FrameShell design={design} user={user as never}>
+            {page}
+          </FrameShell>
+        </SignupProvider>
+      </SupportModeProvider>
     </NextIntlClientProvider>,
   )
+}
+
+const openSheet = () => {
+  fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
+  return within(screen.getByRole('dialog', { hidden: true }))
 }
 
 describe('FrameShell', () => {
@@ -161,24 +173,82 @@ describe('FrameShell', () => {
   it('keeps every section of the old header reachable for an exam account', () => {
     show(exam, '/exam')
     const hrefs = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))
-    for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/shadowing', '/search', '/translate', '/review', '/progress', '/settings']) {
+    for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/en/shadowing', '/search', '/translate', '/review', '/progress', '/settings']) {
       expect(hrefs).toContain(href)
     }
   })
 })
 
+describe('what round 1 of the review asked of the frame', () => {
+  it.each([
+    ['an exam account', exam],
+    ['another account', plain],
+    ['a visitor', null],
+  ])('reaches Shadowing by a full page load for %s, so that the microphone may be asked for', (_, user) => {
+    show(user)
+    openSheet()
+    const links = screen.getAllByRole('link', { hidden: true, name: 'Shadowing' })
+    expect(links.length).toBeGreaterThan(0)
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', '/en/shadowing')
+      expect(link).not.toHaveAttribute('data-client-navigation')
+    }
+  })
+
+  it.each([
+    ['an account', plain],
+    ['a visitor', null],
+  ])('lets %s choose the support mode in the sheet', (_, user) => {
+    show(user)
+    const sheet = openSheet()
+    const group = sheet.getByRole('radiogroup', { hidden: true, name: messages.SupportMode.label })
+    fireEvent.click(within(group).getByRole('radio', { hidden: true, name: messages.SupportMode.both }))
+    expect(within(group).getByRole('radio', { hidden: true, name: messages.SupportMode.both })).toBeChecked()
+  })
+
+  it('offers no sign up, and sign in once, where accounts are by invitation', () => {
+    show(null, '/', { signupOpen: false })
+    expect(openSheet().getAllByRole('link', { hidden: true, name: 'Sign in' })).toHaveLength(1)
+  })
+
+  it('holds the page behind the sheet still while it is open', async () => {
+    show(plain)
+    openSheet()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    fireEvent.click(screen.getByRole('button', { hidden: true, name: 'Close' }))
+    await vi.waitFor(() => expect(document.documentElement.style.overflow).toBe(''))
+  })
+
+  it('shows a loading page in the look of the frame', () => {
+    show(plain, '/grammar', { page: <SiteLoading /> })
+    expect(screen.getByRole('status', { name: messages.Common.loading })).toHaveClass('ds-page')
+    cleanup()
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <SiteLoading />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByRole('status')).not.toHaveClass('ds-page')
+  })
+})
+
 describe('FrameSwitch', () => {
-  it('shows the frame on the site’s pages, and the design gallery as it stood', () => {
+  it('leaves the design gallery to bring its own shell, and frames every other page', () => {
     const at = (path: string) => {
       pathname.current = path
-      return render(<FrameSwitch framed={<p>framed</p>} plain={<p>plain</p>} />)
+      return render(<FrameSwitch bare={<p>bare</p>} framed={<p>framed</p>} />)
     }
     expect(at('/grammar').container).toHaveTextContent(/^framed$/)
-    expect(at('/admin-design').container).toHaveTextContent(/^plain$/)
+    expect(at('/admin-design').container).toHaveTextContent(/^bare$/)
   })
 })
 
 describe('AppFrame', () => {
+  it('brings the root of the design system with it, for when the frame around pages is off', () => {
+    render(<AppFrame title="T"><p>body</p></AppFrame>)
+    expect(screen.getByRole('heading', { name: 'T' }).closest('.ds-root')).not.toBeNull()
+  })
+
   it('gives the page its h1, a back link, actions and a status column', () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

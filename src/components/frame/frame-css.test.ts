@@ -11,6 +11,13 @@ function ownClasses(path: string) {
 }
 
 describe('frame.css', () => {
+  it('keeps the tabs clear of a phone’s sides held sideways', () => {
+    const css = readFileSync('src/styles/frame.css', 'utf8')
+    const tabbar = /\n\.ds-tabbar \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(tabbar).toContain('var(--safe-left')
+    expect(tabbar).toContain('env(safe-area-inset-right')
+  })
+
   it('restyles no class of the design system’s components', () => {
     const components = ownClasses('src/styles/ds-components.css')
     expect([...ownClasses('src/styles/frame.css')].filter((name) => components.has(name))).toEqual([])

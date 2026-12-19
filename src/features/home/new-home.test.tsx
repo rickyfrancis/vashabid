@@ -12,13 +12,10 @@ vi.mock('@/features/i18n/navigation', () => ({
     </a>
   ),
 }))
-vi.mock('@/features/auth/signup-link', () => ({
-  // eslint-disable-next-line @next/next/no-html-link-for-pages
-  SignupLink: ({ children }: { children: React.ReactNode }) => <a href="/signup">{children}</a>,
-}))
 
 vi.mock('@/features/words/support-snippet', () => ({ SupportSnippet: ({ support }: { support: { english: string } }) => <p>{support.english}</p> }))
 
+import { SignupProvider } from '@/features/auth/signup-link'
 import { PersonalHomeContent } from './personal-home-content'
 import { PublicStartContent } from './public-start-content'
 import type { PersonalHome } from './personal-home'
@@ -26,9 +23,8 @@ import type { PersonalHome } from './personal-home'
 const wrap = (ui: React.ReactNode) => render(<NextIntlClientProvider locale="en" messages={messages}>{ui}</NextIntlClientProvider>)
 
 const home = (over: Partial<PersonalHome> = {}): PersonalHome => ({
-  continue: { kind: 'review', count: 12 },
-  today: { done: false, due: 12, new: 5 },
-  activity: { last7: 30, streak: 4 },
+  continue: { count: 12, kind: 'review' },
+  figures: { due: 12, last7: 30, streak: 4 },
   ...over,
 })
 
@@ -42,9 +38,23 @@ describe('PersonalHomeContent', () => {
   })
 
   it('leads to the batches when nothing is due', () => {
-    wrap(<PersonalHomeContent home={home({ continue: { kind: 'browse', count: 0 }, today: { done: true, due: 0, new: 0 } })} name="T" />)
+    wrap(<PersonalHomeContent home={home({ continue: { kind: 'browse' }, figures: { due: 0, last7: 0, streak: 0 } })} name="T" />)
     expect(screen.getByRole('link', { name: 'Browse batches' })).toHaveAttribute('href', '/batches')
-    expect(screen.getByText('You are done for today.')).toBeInTheDocument()
+    expect(screen.getByText('No reviews are due.')).toBeInTheDocument()
+    expect(screen.getByText('No reviews yet. Your first review will show here.')).toBeInTheDocument()
+  })
+
+  it('leads an exam account to Today', () => {
+    wrap(<PersonalHomeContent home={home({ continue: { kind: 'today' } })} name="T" />)
+    expect(screen.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/exam')
+  })
+
+  it('keeps its way on and its sections when the figures are missing, and claims nothing about them', () => {
+    wrap(<PersonalHomeContent home={home({ continue: { kind: 'browse' }, figures: null })} name="T" />)
+    expect(screen.queryByRole('heading', { name: 'Today\u2019s review' })).toBeNull()
+    expect(screen.queryByText(/Nothing is due|No reviews/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Browse batches' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Go to' })).toBeInTheDocument()
   })
 
   it('links to the sections of the site', () => {
@@ -53,11 +63,6 @@ describe('PersonalHomeContent', () => {
     for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/progress']) {
       expect(section.querySelector(`a[href="${href}"]`)).not.toBeNull()
     }
-  })
-
-  it('says so when there is no activity yet', () => {
-    wrap(<PersonalHomeContent home={home({ activity: { last7: 0, streak: 0 } })} name="T" />)
-    expect(screen.getByText('No reviews yet. Your first review will show here.')).toBeInTheDocument()
   })
 })
 
@@ -100,5 +105,14 @@ describe('PublicStartContent', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Create an account' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Browse words' })).toHaveAttribute('href', '/words')
+  })
+
+  it('offers no sign up, and sign in once, where accounts are by invitation', () => {
+    wrap(
+      <SignupProvider open={false}>
+        <PublicStartContent home={start} />
+      </SignupProvider>,
+    )
+    expect(screen.getAllByRole('link', { name: 'Sign in' })).toHaveLength(1)
   })
 })

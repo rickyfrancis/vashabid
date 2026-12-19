@@ -6,11 +6,13 @@ import { createContext, use, useState, type ReactNode } from 'react'
 
 import { Avatar, Sheet } from '@/components/ds'
 import { logout } from '@/features/auth/actions'
-import { SignupLink } from '@/features/auth/signup-link'
+import { SignupLink, WhenSignupOpen } from '@/features/auth/signup-link'
 import { ThemePicker } from '@/features/design/theme-picker'
 import type { DesignPreferences } from '@/features/design/preferences'
 import { Link } from '@/features/i18n/navigation'
 import { FrameLanguage } from './frame-language'
+import { FrameLink } from './frame-link'
+import { FrameSupportMode } from './frame-support-mode'
 import type { NavItem } from './navigation'
 import { navIcons } from './nav-icons'
 
@@ -52,7 +54,9 @@ export function AccountSheetProvider({
                   <LogIn aria-hidden="true" className="ds-icon" />
                   {t('account.signIn')}
                 </Link>
-                <SignupLink className="ds-btn ds-btn-secondary">{t('account.signUp')}</SignupLink>
+                <WhenSignupOpen>
+                  <SignupLink className="ds-btn ds-btn-secondary">{t('account.signUp')}</SignupLink>
+                </WhenSignupOpen>
               </div>
             </>
           ) : (
@@ -73,6 +77,9 @@ export function AccountSheetProvider({
             <h3 className="ds-account-h" id="account-language">{t('account.language')}</h3>
             <FrameLanguage name="sheet-language" />
           </section>
+          <section>
+            <FrameSupportMode />
+          </section>
           <section aria-labelledby="account-appearance">
             <h3 className="ds-account-h" id="account-appearance">{t('account.appearance')}</h3>
             {opened ? <ThemePicker initial={design} /> : null}
@@ -84,10 +91,10 @@ export function AccountSheetProvider({
                 const Icon = navIcons[item.name]
                 return (
                   <li key={item.href}>
-                    <Link className="ds-account-row" href={item.href} onClick={close}>
+                    <FrameLink className="ds-account-row" href={item.href} onClick={close}>
                       <Icon aria-hidden="true" className="ds-icon" />
                       {nav(item.name)}
-                    </Link>
+                    </FrameLink>
                   </li>
                 )
               })}

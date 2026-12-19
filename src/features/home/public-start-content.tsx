@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Badge, Card, buttonClass } from '@/components/ds'
-import { SignupLink } from '@/features/auth/signup-link'
+import { SignupLink, WhenSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import type { HomePageViewModel } from './types'
@@ -27,7 +27,9 @@ export function PublicStartContent({ home }: { home: HomePageViewModel }) {
         <p className="ds-hero-text">{t('description')}</p>
         <div className="ds-start-actions">
           <Link className={buttonClass()} href="/login">{start('signIn')}</Link>
-          <SignupLink className={buttonClass({ variant: 'secondary' })}>{start('signUp')}</SignupLink>
+          <WhenSignupOpen>
+            <SignupLink className={buttonClass({ variant: 'secondary' })}>{start('signUp')}</SignupLink>
+          </WhenSignupOpen>
           <Link className={buttonClass({ variant: 'secondary' })} href="/words">{start('browse')}</Link>
         </div>
       </section>

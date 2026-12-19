@@ -20,7 +20,8 @@ export function AppFrame({
   title: string
 }) {
   return (
-    <div className="ds-app-cols" data-with-status={statusColumn ? 'true' : undefined}>
+    // Its own root: the frame around pages may be off while the area of the page is on. Twice over does no harm.
+    <div className="ds-root ds-app-cols" data-with-status={statusColumn ? 'true' : undefined}>
       <div className="ds-page">
         <div className="ds-page-head">
           {back ? (

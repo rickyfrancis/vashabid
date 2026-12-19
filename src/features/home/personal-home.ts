@@ -1,80 +1,42 @@
+import { wordCardTypes, type ReviewCardType } from '@/features/learning/review-types'
+import type { ReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { reviewsPerDay, streakOf, type ReviewDay } from '@/features/progress/review-days'
-import type { ReviewPreview } from '@/features/learning/review-engine'
 
-/** What the learner should do next on the personal home screen. */
-export type ContinueAction =
-  | { kind: 'review'; count: number }
-  | { kind: 'new'; count: number }
-  | { kind: 'browse'; count: number }
+/** What the personal Home leads to first. */
+export type ContinueAction = { count: number; kind: 'review' } | { kind: 'browse' } | { kind: 'today' }
 
-/** Snapshot of today's workload shown on the personal home screen. */
-export type TodaySummary = {
-  due: number
-  new: number
-  done: boolean
-}
-
-/** Review activity summary (last 7 days total and current streak). */
-export type ActivitySummary = {
-  last7: number
-  streak: number
-}
-
-/** Full payload rendered by the personal home screen. */
 export type PersonalHome = {
   continue: ContinueAction
-  today: TodaySummary
-  activity: ActivitySummary
+  /** Null when they could not be read: Home then shows its sections without them. */
+  figures: null | { due: number; last7: number; streak: number }
 }
 
-export type PersonalHomeInput = {
-  preview: ReviewPreview | null
-  reviewDays: readonly ReviewDay[]
-  now: Date
+/** The card types whose due cards Home counts: those the review shows with these options. Question cards are not among them. */
+export function homeCardTypes(options: Partial<ReviewCardOptions>): ReviewCardType[] {
+  return [
+    ...wordCardTypes,
+    ...(options.collocationCards ? (['collocation'] as const) : []),
+    ...(options.formCards ? (['present-forms', 'pattern'] as const) : []),
+    ...(options.exam ? (['phrase', 'mistake'] as const) : []),
+  ]
 }
 
-/**
- * Builds the personal home summary: what to continue with, today's workload,
- * and recent review activity.
- */
-export function personalHome(input: {
-  preview: ReviewPreview | null
-  reviewDays: readonly ReviewDay[]
+export function personalHome({ due, exam, now, reviewDays }: {
+  due: null | number
+  /** An account with the exam area: its first way on is its Today. */
+  exam: boolean
   now: Date
+  reviewDays: readonly ReviewDay[]
 }): PersonalHome {
-  const { preview, reviewDays, now } = input
-
-  const due = preview?.dueCards ?? 0
-  const newCount = preview
-    ? preview.newWords +
-      (preview.newCollocationCards ?? 0) +
-      (preview.newFormCards ?? 0) +
-      (preview.newPhraseCards ?? 0)
-    : 0
-
-  const today: TodaySummary = {
-    due,
-    new: newCount,
-    done: preview !== null && due + newCount === 0,
-  }
-
-  let continueAction: ContinueAction
-  if (due > 0) {
-    continueAction = { kind: 'review', count: due }
-  } else if (newCount > 0) {
-    continueAction = { kind: 'new', count: newCount }
-  } else {
-    continueAction = { kind: 'browse', count: 0 }
-  }
-
-  const last7 = reviewsPerDay(reviewDays, now, 7).reduce(
-    (total, entry) => total + entry.reviews,
-    0,
-  )
-
   return {
-    continue: continueAction,
-    today,
-    activity: { last7, streak: streakOf(reviewDays, now) },
+    continue: exam ? { kind: 'today' } : due ? { count: due, kind: 'review' } : { kind: 'browse' },
+    figures:
+      due === null
+        ? null
+        : {
+            due,
+            last7: reviewsPerDay(reviewDays, now, 7).reduce((total, { reviews }) => total + reviews, 0),
+            streak: streakOf(reviewDays, now),
+          },
   }
 }

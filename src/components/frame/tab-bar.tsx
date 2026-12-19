@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 
-import { Link, usePathname } from '@/features/i18n/navigation'
+import { usePathname } from '@/features/i18n/navigation'
+import { FrameLink } from './frame-link'
 import { isCurrentPage, type NavItem } from './navigation'
 import { navIcons } from './nav-icons'
 
@@ -19,12 +20,12 @@ export function TabBar({ items }: { items: NavItem[] }) {
           const current = isCurrentPage(pathname, href)
           return (
             <li key={href}>
-              <Link aria-current={current ? 'page' : undefined} className="ds-tabbar-item" href={href}>
+              <FrameLink aria-current={current ? 'page' : undefined} className="ds-tabbar-item" href={href}>
                 <span className="ds-tabbar-pill">
                   <Icon aria-hidden="true" className="ds-icon" />
                 </span>
                 <span>{t(`nav.${name}`)}</span>
-              </Link>
+              </FrameLink>
             </li>
           )
         })}

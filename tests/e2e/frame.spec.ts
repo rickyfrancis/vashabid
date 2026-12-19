@@ -26,19 +26,28 @@ async function setFrame(browser: Browser, on: boolean) {
 }
 
 /** A learner nobody else uses: nothing reviewed yet, so their Home looks the same in every run. */
-async function signInNewLearner(browser: Browser, page: Page, key: string) {
+async function signInNewLearner(browser: Browser, page: Page, key: string, features: string[] = []) {
   const email = `frame-${key}-${Date.now()}@example.com`
   const admin = await browser.newContext()
   try {
     await admin.request.post('/api/users/login', { data: adminLogin })
     const created = await admin.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Frame learner', email, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Frame learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   } finally {
     await admin.close()
   }
   expect((await page.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
+}
+
+/** A silent recording of half a second: 8-bit mono at 8 kHz. */
+function silence(): Buffer {
+  const samples = 4000
+  const header = Buffer.from('524946460000000057415645666d74201000000001000100401f0000401f00000100080064617461' + '00000000', 'hex')
+  header.writeUInt32LE(36 + samples, 4)
+  header.writeUInt32LE(samples, 40)
+  return Buffer.concat([header, Buffer.alloc(samples, 128)])
 }
 
 async function look(page: Page, theme: string, mode: string) {
@@ -208,6 +217,58 @@ test.describe('the app frame (#172)', () => {
         }
       }
       expect(faint).toEqual([])
+    })
+
+    test('a visitor who chooses nothing gets no cookie of the look', async ({ context, page }) => {
+      for (const path of ['/en', '/en/privacy', '/en/grammar']) await page.goto(path)
+      await page.getByRole('button', { name: 'Account and settings' }).first().click()
+      await expect(page.getByRole('dialog', { name: 'Account' })).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      expect((await context.cookies()).map(({ name }) => name).filter((name) => name.startsWith('vb-'))).toEqual([])
+    })
+
+    test('Shadowing opened from the sidebar may ask for the microphone, and records', async ({ baseURL, browser, playwright }) => {
+      test.slow()
+      const microphone = await playwright.chromium.launch({
+        args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+      })
+      try {
+        const page = await microphone.newPage({ baseURL, viewport: { height: 864, width: 1536 } })
+        for (const host of ['https://tatoeba.org/**', 'https://upload.wikimedia.org/**']) {
+          await page.route(host, (route) => route.fulfill({ body: silence(), contentType: 'audio/wav' }))
+        }
+        await signInNewLearner(browser, page, 'shadow')
+        await page.goto('/en/grammar')
+        await page.getByRole('navigation', { name: 'More of the site' }).getByRole('link', { name: 'Shadowing' }).click()
+        await page.getByRole('button', { name: 'Start shadowing' }).click()
+        await expect(page.getByTestId('shadowing-status')).toContainText('Step 2 of 4')
+        await page.keyboard.press('m')
+        await expect(page.getByTestId('shadowing-session')).toHaveAttribute('data-phase', 'recording')
+      } finally {
+        await microphone.close()
+      }
+    })
+
+    test('an exam account’s frame, and Home and the start page in Bangla, have no axe violations', async ({ browser, page }) => {
+      test.setTimeout(240_000)
+      const found: string[] = []
+      const check = async (path: string) => {
+        for (const size of sizes) {
+          await page.setViewportSize(size)
+          await page.goto(path)
+          for (const mode of modes) {
+            await look(page, 'coded', mode)
+            found.push(...(await axeFindings(page, `${path} ${mode} ${size.width}`)))
+          }
+        }
+      }
+      await check('/bn')
+      await signInNewLearner(browser, page, 'exam', ['exam'])
+      await check('/en/exam')
+      await check('/en')
+      await expect(page.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/en/exam')
+      await check('/bn')
+      expect(found).toEqual([])
     })
 
     test('the open account sheet has no axe violations', async ({ page }) => {

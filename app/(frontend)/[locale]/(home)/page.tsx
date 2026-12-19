@@ -12,21 +12,25 @@ type HomePageProps = {
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const session = await getSession()
-  const [framed, { account }] = await Promise.all([newDesign('frame', session?.user ?? null), searchParams])
+  const sessionRead = getSession()
+  const framedRead = newDesign('frame')
+  // Read side by side. Only a signed-in account in the frame has no use for the start page's words.
+  const [session, framed, home, { account }] = await Promise.all([
+    sessionRead,
+    framedRead,
+    framedRead.then(async (framed) => (framed && (await sessionRead) ? null : new HomeService().getHomePage())),
+    searchParams,
+  ])
 
   // Where the frame is on, a signed-in account gets a personal Home and a visitor the restyled start page.
-  if (framed && session) {
+  if (!home) {
     const personal = await personalHomeForSession()
-    if (personal) {
-      return (
-        <div className="ds-page">
-          <PersonalHomeContent home={personal.home} name={personal.name} />
-        </div>
-      )
-    }
+    return personal ? (
+      <div className="ds-page">
+        <PersonalHomeContent home={personal.home} name={personal.name} />
+      </div>
+    ) : null
   }
-  const home = await new HomeService().getHomePage()
   return (
     <>
       {account === 'deleted' && !session ? <AccountDeletedNotice /> : null}
