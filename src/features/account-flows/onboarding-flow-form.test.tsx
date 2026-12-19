@@ -40,6 +40,13 @@ describe('OnboardingFlowForm', () => {
     expect(document.querySelector(link.getAttribute('href')!)).not.toBeNull()
   })
 
+  test('lists every field error in the summary', () => {
+    show({ fieldErrors: { germanLevel: 'errorSubmissionInvalid', learningGoal: 'errorSubmissionInvalid' }, status: 'invalid' })
+    const links = screen.getAllByRole('link', { name: 'That value is not valid. Please reload the page and try again.' })
+    expect(links).toHaveLength(2)
+    for (const link of links) expect(document.getElementById(link.getAttribute('href')!.slice(1))).not.toBeNull()
+  })
+
   test('a signed-out answer is a notice', () => {
     show({ status: 'unauthenticated' })
     expect(screen.getByTestId('onboarding-error')).toBeTruthy()

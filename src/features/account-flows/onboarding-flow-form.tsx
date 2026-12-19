@@ -43,12 +43,11 @@ export function OnboardingFlowForm({ batches = [1], defaults, learning = recomme
   const [level, setLevel] = useState<string>(defaults?.germanLevel ?? 'A1')
   const errors: AuthFieldErrors = state.status === 'invalid' ? state.fieldErrors : {}
   const languageOptions = supportLanguages.map((value) => ({ label: t(`language_${value}`), value }))
-  const secondaryId = `${base}-secondary`
-  const learningId = `${base}-learning`
-  const items: SummaryItem[] = [
-    ...(errors.secondarySupportLanguage ? [{ id: secondaryId, message: auth(errors.secondarySupportLanguage) }] : []),
-    ...(errors.learning ? [{ id: learningId, message: auth(errors.learning) }] : []),
-  ]
+  const fieldId = (field: string) => `${base}-${field}`
+  const message = (field: string) => (errors[field] ? auth(errors[field]) : undefined)
+  // Whatever the server refused, so that no answer comes back with nothing said.
+  const items: SummaryItem[] = Object.entries(errors).map(([field, key]) => ({ id: fieldId(field), message: auth(key) }))
+  const inline = (field: string) => (errors[field] ? <p className="ds-field-error">{message(field)}</p> : null)
 
   return (
     <form action={formAction} className="flow-form flow-form-wide" data-testid="onboarding-form" noValidate>
@@ -56,36 +55,38 @@ export function OnboardingFlowForm({ batches = [1], defaults, learning = recomme
       <ErrorSummary answer={state} items={items} />
       {state.status === 'unauthenticated' ? <div data-testid="onboarding-error"><Notice tone="warning">{t('errorUnauthenticated')}</Notice></div> : null}
 
-      <div className="flow-group">
+      <div className="flow-group" id={fieldId('primarySupportLanguage')} tabIndex={-1}>
         <p className="flow-legend">{t('primaryLanguageLabel')}</p>
         <p className="ds-field-hint">{t('primaryLanguageDescription')}</p>
         <SegmentedControl label={t('primaryLanguageLabel')} name="primarySupportLanguage" onValueChange={setPrimary} options={languageOptions} value={primary} />
+        {inline('primarySupportLanguage')}
       </div>
-      <div className="flow-group" id={secondaryId} tabIndex={-1}>
+      <div className="flow-group" id={fieldId('secondarySupportLanguage')} tabIndex={-1}>
         <p className="flow-legend">{t('secondaryLanguageLabel')}</p>
         <p className="ds-field-hint">{t('secondaryLanguageDescription')}</p>
         <SegmentedControl label={t('secondaryLanguageLabel')} name="secondarySupportLanguage" onValueChange={setSecondary} options={[{ label: t('secondaryNone'), value: NO_SECONDARY }, ...languageOptions]} value={secondary} />
-        {errors.secondarySupportLanguage ? <p className="ds-field-error">{auth(errors.secondarySupportLanguage)}</p> : null}
+        {inline('secondarySupportLanguage')}
       </div>
-      <div className="flow-group">
+      <div className="flow-group" id={fieldId('germanLevel')} tabIndex={-1}>
         <p className="flow-legend">{t('levelLabel')}</p>
         <p className="ds-field-hint">{t('levelDescription')}</p>
         <SegmentedControl label={t('levelLabel')} name="germanLevel" onValueChange={setLevel} options={cefrLevels.map((value) => ({ label: value, value }))} value={level} />
+        {inline('germanLevel')}
       </div>
 
-      <Field defaultValue={defaults?.learningGoal ?? 'travel'} kind="select" label={t('goalLabel')} name="learningGoal" required>
+      <Field defaultValue={defaults?.learningGoal ?? 'travel'} error={message('learningGoal')} id={fieldId('learningGoal')} kind="select" label={t('goalLabel')} name="learningGoal" required>
         {learningGoals.map((value) => <option key={value} value={value}>{t(`goal_${value}`)}</option>)}
       </Field>
-      <Field defaultValue="mixed" kind="select" label={t('styleLabel')} name="practiceStyle" required>
+      <Field defaultValue="mixed" error={message('practiceStyle')} id={fieldId('practiceStyle')} kind="select" label={t('styleLabel')} name="practiceStyle" required>
         {practiceStyles.map((value) => <option key={value} value={value}>{t(`style_${value}`)}</option>)}
       </Field>
-      <Field defaultValue="10" kind="select" label={t('targetLabel')} name="dailyStudyTarget" required>
+      <Field defaultValue="10" error={message('dailyStudyTarget')} id={fieldId('dailyStudyTarget')} kind="select" label={t('targetLabel')} name="dailyStudyTarget" required>
         {dailyStudyTargets.map((value) => <option key={value} value={value}>{t(`target_${value}`)}</option>)}
       </Field>
 
-      <div id={learningId} tabIndex={-1}>
+      <div id={fieldId('learning')} tabIndex={-1}>
         <LearningOptionsFields batches={batches} defaults={learning} />
-        {errors.learning ? <p className="ds-field-error">{auth(errors.learning)}</p> : null}
+        {inline('learning')}
       </div>
 
       <FlowSubmit label={t('submit')} pendingLabel={t('submitting')} testId="onboarding-submit" />

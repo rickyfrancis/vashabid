@@ -52,7 +52,8 @@ describe('SignUpForm', () => {
   test('keeps the honeypot out of reach', () => {
     const { container } = show(<SignUpForm />)
     const trap = container.querySelector('input[tabindex="-1"]')
-    expect(trap?.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(trap).not.toBeNull()
+    expect(trap!.closest('[aria-hidden="true"]')).not.toBeNull()
   })
 })
 
@@ -67,6 +68,11 @@ describe('ForgotPasswordFlowForm', () => {
     show(<ForgotPasswordFlowForm />, { email: 'x@example.com', status: 'sent' })
     expect(screen.getByTestId('forgot-password-sent').textContent).toContain('If x@example.com has an account')
     expect(screen.queryByLabelText('Email')).toBeNull()
+  })
+
+  test('the confirmation that takes the place of the form gets the focus', () => {
+    show(<ForgotPasswordFlowForm />, { email: 'x@example.com', status: 'sent' })
+    expect(document.activeElement).toBe(screen.getByTestId('forgot-password-sent'))
   })
 
   test('an invalid address is an error of its field', () => {
