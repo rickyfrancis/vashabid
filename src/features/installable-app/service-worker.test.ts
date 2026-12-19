@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { startWorker } from './test-support/worker-harness'
 
 const html = (body: string, headers: Record<string, string> = {}) =>
-  new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', ...headers } })
+  new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', vary: 'Sec-CH-Prefers-Color-Scheme', ...headers } })
 
 /** A site that is online until `down` is set. */
 function site(pages: Record<string, string>) {
@@ -13,7 +13,7 @@ function site(pages: Record<string, string>) {
     state.asked.push(new URL(request.url).pathname)
     if (state.down) throw new TypeError('Failed to fetch')
     const body = pages[new URL(request.url).pathname]
-    return body === undefined ? new Response('no', { status: 404 }) : html(body)
+    return body === undefined ? new Response('no', { status: 404 }) : new URL(request.url).pathname.startsWith('/_next/') ? new Response(body, { headers: { vary: 'Sec-CH-Prefers-Color-Scheme' } }) : html(body)
   }
   return { network, state }
 }

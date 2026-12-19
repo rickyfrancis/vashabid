@@ -5,8 +5,11 @@ import vm from 'node:vm'
 /** A cache storage that lives in memory, as the browser's does for the worker. */
 class FakeCache {
   entries = new Map<string, Response>()
-  async match(request: Request | string) {
-    return this.entries.get(typeof request === 'string' ? new URL(request, 'http://app.test').href : request.url)?.clone()
+  /** As in a browser, an answer that says `Vary` is found again only by a request that sends the same headers: here, never, unless `ignoreVary`. */
+  async match(request: Request | string, options: { ignoreVary?: boolean } = {}) {
+    const found = this.entries.get(typeof request === 'string' ? new URL(request, 'http://app.test').href : request.url)
+    if (found?.headers.get('vary') && !options.ignoreVary) return undefined
+    return found?.clone()
   }
   async put(request: Request | string, response: Response) {
     this.entries.set(typeof request === 'string' ? new URL(request, 'http://app.test').href : request.url, response)
@@ -34,9 +37,9 @@ class FakeCaches {
   async has(name: string) {
     return this.stores.has(name)
   }
-  async match(request: Request | string) {
+  async match(request: Request | string, options: { ignoreVary?: boolean } = {}) {
     for (const store of this.stores.values()) {
-      const found = await store.match(request)
+      const found = await store.match(request, options)
       if (found) return found
     }
     return undefined

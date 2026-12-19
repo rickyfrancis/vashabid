@@ -14,6 +14,8 @@ const META = 'vashabid-meta-v1'
 const PAGES = 'vashabid-pages-'
 const OFFLINE = ['/offline/en.html', '/offline/bn.html']
 const MARKER_KEY = '/__marker'
+/** Next.js answers `Vary: Sec-CH-Prefers-Color-Scheme` and the like; the address says all that matters here. */
+const VARY = { ignoreVary: true }
 
 /** A page that was fetched and waits for the page itself to say whose it is: by address. */
 const waiting = new Map()
@@ -67,7 +69,7 @@ async function keepFiles(addresses) {
   const cache = await caches.open(STATIC)
   for (const address of addresses) {
     const url = new URL(address, self.location.origin)
-    if (url.origin !== self.location.origin || !url.pathname.startsWith('/_next/static/') || (await cache.match(url.pathname))) continue
+    if (url.origin !== self.location.origin || !url.pathname.startsWith('/_next/static/') || (await cache.match(url.pathname, VARY))) continue
     const response = await fetch(url.pathname).catch(() => null)
     if (response && response.status === 200) await cache.put(url.pathname, response)
   }
@@ -102,8 +104,8 @@ async function page(request, url) {
     return response
   } catch {
     const account = await marker()
-    const kept = account && !isNeverKept(url) ? await (await pagesCache(account)).match(url.pathname + url.search) : undefined
-    return kept || (await caches.match(url.pathname.startsWith('/bn') ? OFFLINE[1] : OFFLINE[0])) || Response.error()
+    const kept = account && !isNeverKept(url) ? await (await pagesCache(account)).match(url.pathname + url.search, VARY) : undefined
+    return kept || (await caches.match(url.pathname.startsWith('/bn') ? OFFLINE[1] : OFFLINE[0], VARY)) || Response.error()
   }
 }
 
@@ -119,7 +121,7 @@ function isNeverKept(url) {
 
 async function file(request) {
   const cache = await caches.open(STATIC)
-  const kept = await cache.match(request)
+  const kept = await cache.match(request, VARY)
   if (kept) return kept
   const response = await fetch(request)
   if (response.status === 200) await cache.put(request, response.clone())
