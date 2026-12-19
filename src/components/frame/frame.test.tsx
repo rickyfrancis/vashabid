@@ -16,7 +16,20 @@ vi.mock('@/features/i18n/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
 }))
 vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
-vi.mock('@/features/design/theme-picker', () => ({ ThemePicker: () => <div data-testid="theme-picker" /> }))
+// Like the real picker, this one remembers its own choice for as long as it stays mounted.
+vi.mock('@/features/design/theme-picker', async () => {
+  const { useState } = await import('react')
+  return {
+    ThemePicker: () => {
+      const [chosen, setChosen] = useState('coded')
+      return (
+        <button data-testid="theme-picker" onClick={() => setChosen('native')} type="button">
+          {chosen}
+        </button>
+      )
+    },
+  }
+})
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
 import { AppFrame } from './app-frame'
@@ -27,6 +40,10 @@ import { SignedOutFrame } from './signed-out-frame'
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+    setTimeout(() => this.dispatchEvent(new Event('close')), 0)
   }
 })
 
@@ -99,6 +116,24 @@ describe('FrameShell', () => {
     }
     expect(screen.queryByRole('navigation', { name: 'Tabs' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'More of the site' })).toBeNull()
+  })
+
+  it('keeps the chosen look in the picker when the sheet is opened again', () => {
+    show(plain)
+    const open = () => fireEvent.click(screen.getAllByRole('button', { name: 'Account and settings' })[0]!)
+    open()
+    fireEvent.click(screen.getByTestId('theme-picker'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }))
+    open()
+    expect(screen.getByTestId('theme-picker')).toHaveTextContent('native')
+  })
+
+  it('closes the sheet when a visitor goes on to create an account', () => {
+    show(null)
+    fireEvent.click(screen.getByRole('button', { name: 'Account and settings' }))
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    fireEvent.click(within(dialog).getByRole('link', { name: 'Create an account', hidden: true }))
+    expect(dialog).not.toHaveAttribute('open')
   })
 
   it('keeps every section of the old header reachable for an exam account', () => {

@@ -31,21 +31,24 @@ export function AccountSheetProvider({
   name: null | string
 }) {
   const [open, setOpen] = useState(false)
+  // The theme picker is made at the first opening and kept: made again, it would show the page's first look.
+  const [opened, setOpened] = useState(false)
   const t = useTranslations('Frame')
   const nav = useTranslations('Frame.nav')
   const locale = useLocale()
   const close = () => setOpen(false)
 
   return (
-    <Opener value={{ name, open: () => setOpen(true) }}>
+    <Opener value={{ name, open: () => { setOpened(true); setOpen(true) } }}>
       {children}
       <Sheet closeLabel={t('closeAccount')} onClose={close} open={open} title={t('accountTitle')}>
         <div className="ds-account-sheet" data-testid="account-sheet">
           {name === null ? (
             <>
               <p className="ds-t-meta">{t('account.signedOut')}</p>
-              <div className="ds-account-actions">
-                <Link className="ds-btn ds-btn-primary" href="/login" onClick={close}>
+              {/* Both ways in lead away from this page: a click on either closes the sheet. */}
+              <div className="ds-account-actions" onClick={close}>
+                <Link className="ds-btn ds-btn-primary" href="/login">
                   <LogIn aria-hidden="true" className="ds-icon" />
                   {t('account.signIn')}
                 </Link>
@@ -72,7 +75,7 @@ export function AccountSheetProvider({
           </section>
           <section aria-labelledby="account-appearance">
             <h3 className="ds-account-h" id="account-appearance">{t('account.appearance')}</h3>
-            {open ? <ThemePicker initial={design} /> : null}
+            {opened ? <ThemePicker initial={design} /> : null}
           </section>
           <section aria-labelledby="account-sections">
             <h3 className="ds-account-h" id="account-sections">{t('moreSections')}</h3>
