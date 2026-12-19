@@ -1,3 +1,4 @@
+import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { render, screen } from '@/test/render'
@@ -38,7 +39,11 @@ test.each([
   ['', '/en/shadowing?sentence=example-12'],
 ])('the link to shadow a sentence keeps the origin of the page (query "%s")', (query, href) => {
   Object.assign(at, { path: '/grammar/passiv', query })
-  render(<ShadowingLink sentence="example-12">shadow</ShadowingLink>)
+  render(
+    <NextIntlClientProvider locale="en" messages={{}}>
+      <ShadowingLink sentence="example-12">shadow</ShadowingLink>
+    </NextIntlClientProvider>,
+  )
 
   expect(screen.getByRole('link', { name: 'shadow' })).toHaveAttribute('href', href)
 })
