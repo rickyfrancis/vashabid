@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { ComponentProps } from 'react'
 
 import { buttonStyles } from '@/components/ui'
+import { useOrigin } from '@/features/exam-area/origin-link'
 import type { SentenceRef } from './choice'
 
 /**
@@ -15,8 +16,11 @@ import type { SentenceRef } from './choice'
  */
 export function ShadowingLink({ from, sentence, ...props }: Omit<ComponentProps<'a'>, 'href'> & { from?: 'exam'; sentence?: SentenceRef }) {
   const locale = useLocale()
+  // Kept while moving inside the sections the exam frame holds.
+  const origin = useOrigin()
+  const opened = from ?? origin
   // `from`: opened from the exam plan, which gives the page its frame and a way back (#170).
-  const query = [sentence ? `sentence=${sentence}` : null, from ? `from=${from}` : null].filter(Boolean).join('&')
+  const query = [sentence ? `sentence=${sentence}` : null, opened ? `from=${opened}` : null].filter(Boolean).join('&')
   return <a {...props} href={`/${locale}/shadowing${query ? `?${query}` : ''}`} />
 }
 

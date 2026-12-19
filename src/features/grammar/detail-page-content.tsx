@@ -19,6 +19,7 @@ import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
 import { ExplanationCredit } from '@/features/credits/text-credits'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
+import { OriginLink } from '@/features/exam-area/origin-link'
 import { Link } from '@/features/i18n/navigation'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { useSignupOpen } from '@/features/auth/signup-link'
@@ -228,14 +229,14 @@ function Prerequisites({ topic }: { topic: GrammarDetailPageViewModel }) {
         <ul className="mt-6 flex flex-wrap gap-3">
           {topic.prerequisites.map((prerequisite) => (
             <li key={prerequisite.slug}>
-              <Link
+              <OriginLink
                 className={buttonStyles({ variant: 'secondary' })}
                 data-testid={`grammar-prerequisite-${prerequisite.slug}`}
                 href={`/grammar/${prerequisite.slug}`}
               >
                 {prerequisite.englishTitle}
                 <Badge tone="brand">{prerequisite.cefrLevel}</Badge>
-              </Link>
+              </OriginLink>
             </li>
           ))}
         </ul>
