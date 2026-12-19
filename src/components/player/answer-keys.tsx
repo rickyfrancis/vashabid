@@ -20,10 +20,12 @@ export interface AnswerOption {
  * The answers to one question as keys: radio buttons, so the arrow keys and Space work by themselves. `rows`: one below
  * the other; `pair`: two side by side; `chips`: a row of letters. `legend` names the group, shown by `children`.
  */
-export function AnswerKeys({ children, disabled, lang, legend, onChange, options, value, variant = 'rows' }: {
+export function AnswerKeys({ children, disabled, footer, lang, legend, onChange, options, value, variant = 'rows' }: {
   /** What is shown as the question, between the name of the group and its keys. */
   children?: ReactNode
   disabled?: boolean
+  /** Below the keys, within the group. */
+  footer?: ReactNode
   lang?: string
   legend: string
   onChange?: (value: string) => void
@@ -59,6 +61,7 @@ export function AnswerKeys({ children, disabled, lang, legend, onChange, options
           )
         })}
       </div>
+      {footer}
     </fieldset>
   )
 }

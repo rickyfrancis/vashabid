@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import { Link } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
@@ -14,7 +14,7 @@ import { cn } from '@/lib/cn'
  * leaving (`leave-dialog`) and the text beside the questions (`split-panes`). Their styles are `src/styles/player.css`.
  * While a player is on the page, the app's header, navigation and footer are hidden (the CSS does that, not the frame).
  */
-export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, progress, timer, title }: {
+export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, progress, timer, title, titleLang = 'de', titleRef }: {
   /** The bar at the bottom: what one does with the answers. */
   answerBar?: ReactNode
   area: 'hoeren' | 'lesen' | 'lid' | 'neutral' | 'schreiben' | 'sprechen'
@@ -26,8 +26,11 @@ export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, pr
   progress?: { done: number; label: string; total: number }
   /** The right side of the bar: the clock and what belongs to it. */
   timer?: ReactNode
-  /** The part's name, in German. */
+  /** The part's name. German, as exam terms are, unless `titleLang` says otherwise. */
   title: string
+  titleLang?: string
+  /** For a page that leads the focus to its name. */
+  titleRef?: Ref<HTMLHeadingElement>
 }) {
   const t = useTranslations('Player')
   const close = <X aria-hidden="true" className="ds-icon" />
@@ -39,7 +42,7 @@ export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, pr
         ) : (
           <button aria-label={t('leave')} className="ds-icon-btn" onClick={onLeave} type="button">{close}</button>
         )}
-        <h1 className="ds-pl-title" lang="de">{title}</h1>
+        <h1 className="ds-pl-title" lang={titleLang} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{title}</h1>
         {timer}
         {progress ? (
           <>
