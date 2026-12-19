@@ -274,6 +274,7 @@ describe('a section of a mock exam (#151)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
     expect(replace).not.toHaveBeenCalled()
     expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
+    vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
     expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
   })
@@ -286,24 +287,57 @@ describe('a section of a mock exam (#151)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  test('Hören: Back while a recording plays asks; Leave goes back, or to the exam overview where there is no way back (#166)', async () => {
+  /** As many entries as the tab's history holds, the guard's own included. */
+  const entries = (length: number) => vi.spyOn(history, 'length', 'get').mockReturnValue(length)
+
+  test('Hören: Back while a recording plays asks; Leave goes back, however long the page before takes (#166)', async () => {
+    entries(3)
     await playFirst()
+    // Back goes to another document, which takes its time: nothing happens here meanwhile.
     const back = vi.spyOn(history, 'back').mockImplementation(() => {})
     window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
     expect(back).toHaveBeenCalledTimes(1)
-    // Nothing happened: the page is still there.
-    await wait(1000)
+    await wait(10_000)
+    expect(leavePage).not.toHaveBeenCalled()
+  })
+
+  test('Hören: where the page is the first of the tab, Leave after Back goes to the exam overview (#166)', async () => {
+    entries(2)
+    await playFirst()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+    expect(back).not.toHaveBeenCalled()
     expect(leavePage).toHaveBeenCalledWith('/en/exam')
   })
 
-  test('Hören: Back that leaves does not also go to the exam overview (#166)', async () => {
+  test('Hören: Leave by a change of language takes the entry that catches Back away first (#166)', async () => {
     await playFirst()
-    vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
-    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {
+      expect(replace).not.toHaveBeenCalled()
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-    await wait(1000)
-    expect(leavePage).not.toHaveBeenCalled()
+    expect(back).toHaveBeenCalledTimes(1)
+    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+    // Leaving, the page does not ask again for that Back.
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('Hören: going to another address while a recording plays is not undone (#166)', async () => {
+    await playFirst()
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+    const here = location.href
+    try {
+      // As a redirect of the router does.
+      history.pushState(history.state, '', '/en/exam/mock')
+      cleanup()
+      expect(back).not.toHaveBeenCalled()
+    } finally {
+      history.replaceState(null, '', here)
+    }
   })
 
   test('Hören: the entry that catches Back goes when the recording stops here, also after the router replaced its state (#166)', async () => {

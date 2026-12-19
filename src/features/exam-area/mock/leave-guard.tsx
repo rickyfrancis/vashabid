@@ -10,8 +10,6 @@ import { leavePage } from './leave-page'
 /** What the history holds for the entry that catches Back while a recording plays. */
 const GUARD = 'vashabidRecordingGuard'
 const isGuard = (state: unknown) => typeof state === 'object' && state !== null && GUARD in state
-/** How long Back is waited for before the page counts it as having nowhere to go. */
-const BACK_WAIT_MS = 500
 
 /** A link that takes the learner off this page: not one to a new tab, a download or a place on the page itself. */
 function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
@@ -63,22 +61,27 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
       event.returnValue = ''
     }
     // Back within the site goes to an entry of this same address first, which asks.
+    /** Where the entry that catches Back is, and whether the page has an entry before its own to go back to. */
+    let guardAt = ''
+    let hasEntryBefore = true
     const arm = () => {
       history.pushState({ ...(history.state as object | null), [GUARD]: true }, '', location.href)
       armed = true
+      guardAt = location.href
+      // The push dropped any entry ahead: the guard's is the last, and the page's own is just before it.
+      hasEntryBefore = history.length > 2
     }
-    /** Back once more; where there is nothing to go back to, the page leaves for the exam overview. */
+    /** Back once more; where the page's entry is the first of the tab, there is none, and it leaves for the exam overview. */
     const goBack = () => {
-      let went = false
-      const onWent = () => {
-        went = true
-      }
-      window.addEventListener('popstate', onWent, { once: true })
+      if (hasEntryBefore) history.back()
+      else leavePage(`/${locale}/exam`)
+    }
+    /** Leaves with `leave` from the page's own entry, so that Back afterwards leaves the page in one press. */
+    const offTheGuard = (leave: () => void) => {
+      if (!armed) return leave()
+      armed = false
+      window.addEventListener('popstate', () => leave(), { once: true })
       history.back()
-      setTimeout(() => {
-        window.removeEventListener('popstate', onWent)
-        if (!went) leavePage(`/${locale}/exam`)
-      }, BACK_WAIT_MS)
     }
     const onPopState = (event: PopStateEvent) => {
       if (leaving.current || isGuard(event.state)) return
@@ -86,7 +89,7 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
       ask(goBack, arm)
     }
     arm()
-    const stopAsking = askBeforeLeaving((leave) => ask(leave))
+    const stopAsking = askBeforeLeaving((leave) => ask(() => offTheGuard(leave)))
     document.addEventListener('click', onClick, true)
     window.addEventListener('beforeunload', onBeforeUnload)
     window.addEventListener('popstate', onPopState)
@@ -98,8 +101,9 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
       // No answer after this: closing the dialog stays nowhere.
       choice.current = null
       if (asking?.open) asking.close()
-      // The recording stopped here: the entry that caught Back goes, so that Back works as before.
-      if (armed && !leaving.current) history.back()
+      // The recording stopped here: the entry that caught Back goes, so that Back works as before. Only while the history
+      // is still on it, at its address (its state may have been replaced by the router): a navigation is never undone.
+      if (armed && !leaving.current && location.href === guardAt) history.back()
     }
   }, [active, locale])
 

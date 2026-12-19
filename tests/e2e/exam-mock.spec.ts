@@ -267,17 +267,54 @@ test('Hören: leaving while the recording plays asks first, and back on the page
 })
 
 /** Begins a mock exam as a new learner, and opens its first recording; the page and the address of the mock. */
-async function playingFirstRecording(browser: Browser) {
+async function playingFirstRecording(browser: Browser, beforePlaying?: (page: Page, mockPage: string) => Promise<void>) {
   const page = await signIn(browser)
   await page.goto('/en/exam/mock')
   const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
   await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  const mockPage = page.url()
+  await beforePlaying?.(page, mockPage)
   await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
   await expect.poll(() => page.evaluate(() => !document.querySelector('audio')?.paused)).toBe(true)
-  return { mockPage: page.url(), page }
+  return { mockPage, page }
 }
+
+test('Hören: Back and Leave go back to the page before, however long it takes to come (#166)', async ({ browser }) => {
+  test.slow()
+  const { page } = await playingFirstRecording(browser, async (page, mockPage) => {
+    // The mock exam, opened from another page of the site; that page answers slowly when Back comes to it.
+    let asked = 0
+    await page.route('**/en/exam/practise', async (route) => {
+      asked += 1
+      if (asked > 1) await new Promise((resolve) => setTimeout(resolve, 2_000))
+      await route.continue()
+    })
+    await page.goto('/en/exam/practise')
+    await page.goto(mockPage)
+  })
+  await page.goBack()
+  const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
+  await ask.getByRole('button', { name: 'Leave' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/practise$/, { timeout: 10_000 })
+  // And it stays there.
+  await page.waitForTimeout(1_000)
+  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await page.context().close()
+})
+
+test('Hören: after leaving by a change of language, one press of Back leaves the mock exam (#166)', async ({ browser }) => {
+  test.slow()
+  const { mockPage, page } = await playingFirstRecording(browser)
+  await page.getByRole('combobox', { name: 'Interface language' }).selectOption('bn')
+  const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
+  await ask.getByRole('button', { name: 'Leave' }).click()
+  await expect(page).toHaveURL(mockPage.replace('/en/', '/bn/'))
+  await page.goBack()
+  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await page.context().close()
+})
 
 test('Hören: after a recording has ended, one press of Back goes back (#166)', async ({ browser }) => {
   test.slow()
