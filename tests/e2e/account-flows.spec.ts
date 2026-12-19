@@ -18,31 +18,39 @@ const sizes = [{ height: 956, width: 440 }, { height: 864, width: 1536 }]
 
 let app: Awaited<ReturnType<typeof startApp>>
 let mail: Awaited<ReturnType<typeof catchMail>>
+/** The same site with accounts by invitation: only there does a new account get an invitation. */
+let invites: Awaited<ReturnType<typeof startApp>>
 
 const at = (path: string) => `http://localhost:${app.port}${path}`
 const uniqueEmail = (label: string) => `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
 const linkIn = ({ text }: CaughtEmail) => /https?:\S+/.exec(text)?.[0] ?? ''
 
-const api = (method: string, path: string, data?: object, headers: Record<string, string> = {}) =>
-  send(app.port, `/api/${path}`, { ...(data && { body: JSON.stringify(data) }), headers: { ...headers, ...(data && { 'content-type': 'application/json' }) }, method })
+const api = (method: string, path: string, data?: object, headers: Record<string, string> = {}, port = app.port) =>
+  send(port, `/api/${path}`, { ...(data && { body: JSON.stringify(data) }), headers: { ...headers, ...(data && { 'content-type': 'application/json' }) }, method })
 
 async function adminCookie() {
   const token = JSON.parse((await api('POST', 'users/login', ADMIN)).body).token
   return { cookie: `payload-token=${token}` }
 }
 
+/** Each server keeps the switches for a while, and forgets them when they are saved through it. */
 async function switchFrame(on: boolean) {
-  const answer = await api('POST', 'globals/design-preview', { frame: on }, await adminCookie())
-  expect(answer.status, answer.body).toBe(200)
+  for (const { port } of [app, invites]) {
+    const answer = await api('POST', 'globals/design-preview', { frame: on }, await adminCookie(), port)
+    expect(answer.status, answer.body).toBe(200)
+  }
 }
 
 test.beforeAll(async () => {
   mail = await catchMail()
-  app = await startApp((port) => ({ ...emailEnv(mail.port, `http://localhost:${port}`), ...unlimited }))
+  const settings = (port: number) => ({ ...emailEnv(mail.port, `http://localhost:${port}`), ...unlimited })
+  app = await startApp(settings)
+  invites = await startApp((port) => ({ ...settings(port), SIGNUP: 'invitation' }))
 })
 test.afterAll(async () => {
   await switchFrame(false).catch(() => {})
   await app?.stop()
+  await invites?.stop()
   await mail?.close()
 })
 
@@ -69,16 +77,15 @@ const PHONE_WITH_KEYBOARD = { height: 380, width: 360 }
 async function signedInLearner(page: Page) {
   const email = uniqueEmail('member')
   const admin = await adminCookie()
-  const made = await api('POST', 'users', { displayName: 'Member', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, admin)
+  const made = await api('POST', 'users', { displayName: 'Member', email, password: PASSWORD, role: 'learner', supportMode: 'en', uiLocale: 'en' }, admin)
   expect(made.status, made.body).toBe(201)
-  await api('PATCH', `users/${JSON.parse(made.body).doc.id}`, { password: PASSWORD }, admin)
   expect((await page.request.post(at('/api/users/login'), { data: { email, password: PASSWORD } })).ok()).toBe(true)
 }
 
 /** An invitation that stays open: opening it, and a refused password, use nothing up. */
 async function openInvitation() {
   const email = uniqueEmail('open-invite')
-  const made = await api('POST', 'users', { displayName: 'Invited', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, await adminCookie())
+  const made = await api('POST', 'users', { displayName: 'Invited', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, await adminCookie(), invites.port)
   expect(made.status, made.body).toBe(201)
   return linkIn((await mail.to(email))[0])
 }
@@ -196,17 +203,17 @@ test.describe('with the frame area on', () => {
 
   test('the password can be shown and hidden', async ({ page }) => {
     await page.goto(at('/en/login'))
-    await page.getByLabel('Password').fill('secret-secret')
+    await page.getByLabel('Password', { exact: true }).fill('secret-secret')
     await page.getByRole('button', { name: 'Show password' }).click()
-    await expect(page.getByLabel('Password')).toHaveAttribute('type', 'text')
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
     await page.getByRole('button', { name: 'Hide password' }).click()
-    await expect(page.getByLabel('Password')).toHaveAttribute('type', 'password')
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password')
   })
 
   test('a wrong password is one notice that says nothing about the address, and the pause', async ({ page }) => {
     await page.goto(at('/en/login'))
     await page.getByLabel('Email').fill(uniqueEmail('nobody'))
-    await page.getByLabel('Password').fill('wrong-password-here')
+    await page.getByLabel('Password', { exact: true }).fill('wrong-password-here')
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('login-error')).toContainText('do not match an account')
     await expect(page.getByTestId('login-error')).toContainText('pauses for 10 minutes')
@@ -216,6 +223,9 @@ test.describe('with the frame area on', () => {
     const email = uniqueEmail('reset')
     const first = await browser.newPage()
     await signUp(first, email)
+    await first.goto(linkIn((await mail.to(email))[0]))
+    await first.getByTestId('confirm-address-submit').click()
+    await expect(first.getByTestId('confirm-address-done')).toBeVisible()
     await first.close()
 
     await page.goto(at('/en/forgot-password'))
@@ -236,17 +246,13 @@ test.describe('with the frame area on', () => {
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/en\/login/)
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(NEW_PASSWORD)
+    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD)
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('account-signed-in')).toBeVisible()
   })
 
   test('an invitation with the keyboard alone', async ({ page }) => {
-    const email = uniqueEmail('invited')
-    const made = await api('POST', 'users', { displayName: 'Invited', email, role: 'learner', supportMode: 'en', uiLocale: 'en' }, await adminCookie())
-    expect(made.status, made.body).toBe(201)
-    const invitation = (await mail.to(email))[0]
-    await page.goto(linkIn(invitation))
+    await page.goto(await openInvitation())
     await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Vashabid' })).toBeVisible()
     await page.getByLabel('Password', { exact: true }).focus()
     await page.keyboard.type(PASSWORD)
