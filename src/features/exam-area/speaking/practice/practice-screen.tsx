@@ -14,7 +14,7 @@ import { ActionButton } from '../../writing/action-button'
 import { ConsentQuestion } from '../../writing/consent-question'
 import { PartHeading } from '../../writing/part-heading'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
-import { LocalPractice, PractisedButton, WithoutTranscript } from './local-practice'
+import { LocalPractice, Practised, WithoutTranscript } from './local-practice'
 import { PlainFeedback, SayItBetter, SpokenGrade } from './feedback'
 import { SpokenRecorder } from './recorder'
 import { beginPractice, gradeSpokenAgain, handInSpoken, readPractice, transcribeAgain } from './requests'
@@ -197,6 +197,8 @@ function StepCard({ account, answer, createRecorder, mock, model, onView, reload
   const t = useTranslations('ExamSpeakingPractice')
   const stages = useTranslations('ExamSpeaking.stages')
   const [isChanging, setIsChanging] = useState(false)
+  // Whether this visit made a recording: then a failed transcript still counts the task by itself (#170).
+  const [recordedHere, setRecordedHere] = useState(false)
   const { recording } = step
   return (
     <Card className="space-y-3 p-5">
@@ -210,7 +212,10 @@ function StepCard({ account, answer, createRecorder, mock, model, onView, reload
           createRecorder={createRecorder}
           index={step.index}
           kind="step"
-          onSent={reload}
+          onSent={() => {
+            setRecordedHere(true)
+            return reload()
+          }}
           startLabel={recording ? t('record.again') : t('record.start')}
         />
       ) : null}
@@ -225,7 +230,7 @@ function StepCard({ account, answer, createRecorder, mock, model, onView, reload
           {mock || !recording.hasSound ? null : (
             <>
               <WithoutTranscript model={model} recording={recording.id} />
-              <PractisedButton task={task} />
+              <Practised auto={recordedHere} task={task} />
             </>
           )}
         </div>

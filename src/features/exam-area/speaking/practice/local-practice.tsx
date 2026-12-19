@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { Button, Card } from '@/components/ui'
 import type { AttemptRecorder } from '@/features/shadowing/attempt-recorder'
@@ -31,22 +31,34 @@ export function ModelAnswer({ lines }: { lines: string[] }) {
 
 /**
  * Keeps that the learner practised the task today, without a transcript (#170): what they said is not kept; only the
- * server's note of the day, as for a task for two.
+ * server's note of the day, as for a task for two. With `auto`, when there is a recording of this visit, it is kept
+ * without a tap; else, and after a failure, the button does it.
  */
-export function PractisedButton({ task }: { task: number }) {
+export function Practised({ auto, task }: { auto: boolean; task: number }) {
   const t = useTranslations('ExamSpeakingPractice.local')
   const [state, setState] = useState<'busy' | 'failed' | 'idle' | 'kept'>('idle')
+  const asked = useRef(false)
+  const keep = async () => {
+    asked.current = true
+    setState('busy')
+    try {
+      setState((await finishSpeakingTask(task)) ? 'kept' : 'failed')
+    } catch {
+      setState('failed')
+    }
+  }
+  const keepByItself = useEffectEvent(() => {
+    if (!asked.current) void keep()
+  })
+  useEffect(() => {
+    if (auto) keepByItself()
+  }, [auto])
+
   if (state === 'kept') return <p className="font-semibold text-success" role="status">{t('kept')}</p>
+  if (auto && state !== 'failed') return null
   return (
     <div className="space-y-2">
-      <Button disabled={state === 'busy'} onClick={async () => {
-        setState('busy')
-        try {
-          setState((await finishSpeakingTask(task)) ? 'kept' : 'failed')
-        } catch {
-          setState('failed')
-        }
-      }} size="lg" variant="secondary">{t('practised')}</Button>
+      <Button disabled={state === 'busy'} onClick={() => void keep()} size="lg" variant="secondary">{t('practised')}</Button>
       {state === 'failed' ? <p className="font-semibold text-error dark:text-accent-300" role="alert">{t('keepFailed')}</p> : null}
     </div>
   )
@@ -54,7 +66,7 @@ export function PractisedButton({ task }: { task: number }) {
 
 /**
  * Where no speech service writes down what is said (#170): record, listen back and compare with the model answer, all on
- * this device. Nothing is sent; the task counts as practised once the learner says so.
+ * this device. No recording is sent; the task counts as practised as soon as there is one.
  */
 export function LocalPractice({ createRecorder, steps, task }: { createRecorder: () => AttemptRecorder; steps: TaskSteps; task: number }) {
   const t = useTranslations('ExamSpeakingPractice.local')
@@ -69,7 +81,7 @@ export function LocalPractice({ createRecorder, steps, task }: { createRecorder:
           </li>
         ))}
       </ol>
-      {practised ? <PractisedButton task={task} /> : null}
+      {practised ? <Practised auto task={task} /> : null}
     </div>
   )
 }

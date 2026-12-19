@@ -194,7 +194,6 @@ test.describe('without a speech service', () => {
     await expect(first.getByText('A model answer')).toBeVisible()
     await fitsTheScreen(page)
 
-    await page.getByRole('button', { name: 'I have practised this task' }).click()
     await expect(page.getByText('Kept as practised today, without a transcript.')).toBeVisible()
     expect(sent).toEqual([])
     await context.close()
