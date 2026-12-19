@@ -13,7 +13,17 @@ export function PracticeControls({ seconds, url }: { seconds: number; url: strin
   const { audio, isPlaying, isSlower, play, recording, retry, said, setIsPlaying, setIsSlower, setSaid } = usePracticeRecording(url)
   const second = buttonClass({ variant: 'secondary' })
 
-  if (recording.kind !== 'ready') return <Loading onRetry={retry} recording={recording.kind} />
+  if (recording.kind !== 'ready') {
+    // The controls' room is kept while the recording loads, so that nothing below moves when they come.
+    return (
+      <div className="ds-pl-room">
+        <div aria-hidden="true" className="ds-pl-controls">
+          {['play', 'back', 'again', 'slower', 'howFar'].map((control) => <span className={second} key={control} />)}
+        </div>
+        <Loading onRetry={retry} recording={recording.kind} />
+      </div>
+    )
+  }
   return (
     <div className="ds-pl-audio">
       <audio onEnded={() => setIsPlaying(false)} onPause={() => setIsPlaying(false)} onPlay={() => setIsPlaying(true)} preload="auto" ref={audio} src={recording.src} />

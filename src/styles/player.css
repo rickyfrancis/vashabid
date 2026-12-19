@@ -2,8 +2,8 @@
   The exercise player (#177, src/components/player). Tier-2 and tier-3 tokens only, as in ds-components.css.
 */
 
-/* While a player is on the page, the app's own header, navigation and footer are out of the way. */
-body:has([data-player]) :is(header, nav, footer, [data-app-chrome]):not([data-player] *) { display: none !important; }
+/* While a player is on the page, or on its way, the app's own header, navigation and footer are out of the way. */
+body:has([data-player], [data-player-route]) :is(header, nav, footer, [data-app-chrome]):not([data-player] *) { display: none !important; }
 
 /*
   Parts shared with today's screens (the word panel, the letter editor, the points forms) follow the chosen theme and
@@ -27,6 +27,8 @@ body:has([data-player]) :is(header, nav, footer, [data-app-chrome]):not([data-pl
   --color-brand-950: var(--color-primary-soft);
   --color-accent-300: var(--color-danger);
   --color-error: var(--color-danger);
+  --color-success: var(--color-ds-success);
+  --color-warning: var(--color-ds-warning);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -157,9 +159,13 @@ body:has([data-player]) :is(header, nav, footer, [data-app-chrome]):not([data-pl
 /* ---- the recording ---- */
 .ds-pl-audio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ds-pl-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-.ds-pl-controls > :first-child { flex: 1 1 100%; }
+.ds-pl-controls > :first-child { flex: 1 1 100%; min-height: var(--control-h-lg); }
 .ds-pl-controls > :not(:first-child) { flex: 1 1 9rem; }
 .ds-pl-said { font-weight: 600; }
+.ds-pl-room { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ds-pl-room > * { grid-area: 1 / 1; }
+.ds-pl-room > .ds-pl-controls { visibility: hidden; }
+.ds-pl-room .ds-pl-controls > :first-child { min-height: var(--control-h-lg); }
 
 /* ---- the answer bar ---- */
 .ds-pl-answerbar { position: sticky; bottom: 0; z-index: 30; max-height: 60dvh; overflow: auto; padding: 10px max(var(--gutter), calc((100vw - 1360px) / 2)) calc(10px + var(--safe-bottom)); background: var(--actionbar-bg); -webkit-backdrop-filter: var(--actionbar-backdrop); backdrop-filter: var(--actionbar-backdrop); border-top: var(--actionbar-border); }

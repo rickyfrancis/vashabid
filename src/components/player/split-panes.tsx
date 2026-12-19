@@ -30,14 +30,17 @@ export function SplitPanes({ children, count, onPane, pane, source, sourceName }
             <label key={side}>
               <input checked={pane === side} name={name} onChange={() => onPane(side)} type="radio" value={side} />
               <span>
-                {label}
-                {side === 'questions' && count ? <> <span className="ds-num">{count}</span></> : null}
+                <span>
+                  {label}
+                  {side === 'questions' && count ? <> <span className="ds-num">{count}</span></> : null}
+                </span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="ds-pl-pane ds-pl-source">{source}</div>
+      {/* It scrolls, and its text may hold nothing to focus: the keyboard reaches it here. */}
+      <div aria-label={sourceName} className="ds-pl-pane ds-pl-source" role="group" tabIndex={0}>{source}</div>
       <div className="ds-pl-pane ds-pl-questions">{children}</div>
     </div>
   )

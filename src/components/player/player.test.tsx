@@ -6,6 +6,7 @@ import enMessages from '../../../messages/en.json'
 import { AnswerKeys } from './answer-keys'
 import { PlayerFrame } from './player-frame'
 import { SaveState } from './save-state'
+import { SplitPanes } from './split-panes'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
@@ -67,4 +68,13 @@ describe('answer keys', () => {
     expect(screen.getByRole('radio', { name: 'a Anrufen. (your answer, not right)' })).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'b Bezahlen. (right answer)' })).toBeDisabled()
   })
+})
+
+test('lets a keyboard scroll a text that has nothing to focus in it, under its own name', () => {
+  show(
+    <SplitPanes onPane={() => {}} pane="source" source={<p>Liebe Mieter</p>} sourceName="Text">
+      <p>Frage</p>
+    </SplitPanes>,
+  )
+  expect(screen.getByRole('group', { name: 'Text' })).toHaveAttribute('tabindex', '0')
 })

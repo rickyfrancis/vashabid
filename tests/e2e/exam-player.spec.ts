@@ -46,11 +46,11 @@ async function copyOf(request: APIRequestContext, key: string, pool: string): Pr
 }
 
 test.beforeAll(async ({ browser }) => {
-  app = await startApp({ MOCK_CLOCK_FACTOR: '0.5', MOCK_SHORT_FORMS: 'true' })
+  app = await startApp({ MOCK_SHORT_FORMS: 'true' })
   await asAdmin(browser, async (request) => {
     for (const key of ['beispiel-lesen-2', 'beispiel-hoeren-1']) tasks[key] = await copyOf(request, key, 'practice')
     const form = []
-    for (const key of ['beispiel-hoeren-1', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copyOf(request, key, `form-${formNumber}`))
+    for (const key of ['beispiel-hoeren-1', 'beispiel-lesen-1', 'beispiel-lesen-2', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copyOf(request, key, `form-${formNumber}`))
     const saved = await request.post('/api/exam-forms', { data: { _status: 'published', number: formNumber, tasks: form, title: `Probesatz ${formNumber}` } })
     expect(saved.status(), await saved.text()).toBe(201)
     created.forms.push((await saved.json()).doc.id)
@@ -93,6 +93,16 @@ async function signedIn(browser: Browser, role: 'admin' | 'learner'): Promise<Pa
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 const shift = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift)
 
+/** The same address opened as a page of its own: what is on it does not move as it loads. */
+async function expectStillOnLoad(page: Page) {
+  const url = page.url()
+  await page.goto('about:blank')
+  await page.goto(url)
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  expect(await shift(page)).toBeLessThan(0.05)
+}
+
 /** The page as it is, in every theme and mode at the three widths: no violation. The look is only attributes. */
 async function accessibleEverywhere(page: Page) {
   const found: string[] = []
@@ -115,11 +125,13 @@ async function accessibleEverywhere(page: Page) {
 
 async function look(page: Page, theme: string, mode: string) {
   await page.evaluate(async ([theme, mode]) => {
+    // No colour fades from the look before: what is checked is the look itself.
+    const still = new CSSStyleSheet()
+    still.replaceSync('*, *::before, *::after { transition: none !important; animation: none !important }')
+    document.adoptedStyleSheets = [still]
     Object.assign(document.documentElement.dataset, { dialogStyle: theme === 'native' ? 'alert' : 'card', mode, theme })
     await document.fonts.ready
-    // Colours that fade over are read once they have arrived.
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    await Promise.all(document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => {})))
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }, [theme, mode])
 }
 
@@ -191,10 +203,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
   await expect(page.getByRole('progressbar', { name: `4 of ${items.length} answered` })).toBeAttached()
 
   // As the page was loaded, before the test changes its look and size.
-  await page.reload()
-  await expect(page.locator('[data-player]')).toBeVisible()
-  await page.waitForLoadState('networkidle')
-  expect(await shift(page)).toBeLessThan(0.05)
+  await expectStillOnLoad(page)
   await accessibleEverywhere(page)
 
   // How it looks, per theme: on a phone and on a laptop.
@@ -242,10 +251,7 @@ test('listening: the recording with the keyboard, the questions and the result',
   await page.keyboard.press('Space')
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
   await expect(key).toBeFocused()
-  await page.reload()
-  await expect(page.locator('[data-player]')).toBeVisible()
-  await page.waitForLoadState('networkidle')
-  expect(await shift(page)).toBeLessThan(0.05)
+  await expectStillOnLoad(page)
   await accessibleEverywhere(page)
   await page.setViewportSize({ height: 740, width: 360 })
   expect(await overflow(page)).toBe(0)
@@ -261,7 +267,8 @@ test('listening: the recording with the keyboard, the questions and the result',
 })
 
 test('a mock exam: the question before leaving, the parts in order and the result', async ({ browser }) => {
-  test.slow()
+  // Five states, each checked in every look.
+  test.setTimeout(300_000)
   const page = await signedIn(browser, 'admin')
   const hoeren = exampleTask('beispiel-hoeren-1') as { items: { answer: string; prompt: string }[] }
   await page.goto('/en/exam/mock')
@@ -284,7 +291,8 @@ test('a mock exam: the question before leaving, the parts in order and the resul
   await page.keyboard.press('Enter')
   await page.keyboard.press('Shift+Tab')
   await expect(dialog.getByRole('button', { name: 'Leave' })).toBeFocused()
-  await accessibleEverywhere(page)
+  // One look only: every look of the page takes longer than this short form's Hören lasts.
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([])
   await dialog.getByRole('button', { name: 'Stay' }).click()
 
   await page.getByRole('group', { name: hoeren.items[0].prompt }).getByRole('radio', { name: new RegExp(`^${hoeren.items[0].answer} `) }).check()
@@ -293,8 +301,8 @@ test('a mock exam: the question before leaving, the parts in order and the resul
   expect(await overflow(page)).toBe(0)
   await page.setViewportSize({ height: 956, width: 440 })
   await accessibleEverywhere(page)
+  // The short form's Hören has one item: all is answered, so nothing is asked.
   await page.getByRole('button', { name: 'Hand in' }).click()
-  await page.getByRole('button', { name: 'Yes, hand in' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Lesen' })).toBeFocused()
   await accessibleEverywhere(page)
