@@ -1,8 +1,5 @@
-import { pbkdf2, randomBytes } from 'node:crypto'
-import { promisify } from 'node:util'
-
 import type { User } from '@payload-types'
-import { createLocalReq, logoutOperation, type Payload } from 'payload'
+import { createLocalReq, logoutOperation } from 'payload'
 import {
   payloadStartingBatch,
   type StartingBatchPort,
@@ -42,19 +39,10 @@ function isDuplicateEmail(error: unknown): boolean {
   return /email/i.test(message) || /duplicate/i.test(String(error))
 }
 
-/**
- * The work of checking a password, as Payload does it for a new hash, for nothing (#166): where Payload refuses a sign-in
- * before it checks the password, so that the time of the answer does not tell whether an address has an account.
- */
-export async function hashLikeASignIn(payload: Pick<Payload, 'config'>, password: string): Promise<void> {
-  await promisify(pbkdf2)(password, randomBytes(32), payload.config.auth.passwordHashIterations, 32, 'sha256')
-}
-
 export class AuthService {
   constructor(
     private readonly users = new UserRepository(),
     private readonly getPayload = getPayloadClient,
-    private readonly hashForNothing = hashLikeASignIn,
   ) {}
 
   async signup(input: unknown, headers?: Headers): Promise<SignupResult> {
@@ -130,26 +118,10 @@ export class AuthService {
     } catch (error) {
       if (statusOf(error) === 429) return { kind: 'rate-limited' }
 
-      // A locked account (403), an unknown address or an account without a
-      // password are refused before any hash: the same work as for a wrong
-      // password, so that the answer takes as long.
-      if (statusOf(error) === 403 || !(await this.hasPassword(payload, parsed.data.email))) {
-        await this.hashForNothing(payload, parsed.data.password)
-      }
-
       // 401 for bad credentials, 403 once Payload has locked the account after
       // too many attempts. Both are reported the same way.
       return { kind: 'invalid-credentials' }
     }
-  }
-
-  /** Whether Payload had a password to check for this address, as it finds the account. */
-  private async hasPassword(payload: Payload, email: string): Promise<boolean> {
-    const account = await payload.db.findOne<{ hash?: null | string; id: number }>({
-      collection: 'users',
-      where: { email: { equals: email.toLowerCase().trim() } },
-    })
-    return Boolean(account?.hash)
   }
 
   /**

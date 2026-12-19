@@ -23,6 +23,7 @@ import { forgottenPasswordEndpoints } from './endpoints/forgotten-password'
 import { invitationEndpoint } from './endpoints/invitation'
 import { keepPasswordUnknown, sendInvitation } from './hooks/invitations'
 import { forgetSuccessfulLogin, limitFailedLogins } from './hooks/login-limit'
+import { hashWherePayloadWillNot } from './hooks/sign-in-timing'
 import {
   confirmEditorialAddress,
   endOpenLinks,
@@ -93,7 +94,8 @@ export const Users: CollectionConfig = {
     beforeChange: [endOpenLinks, noteDecisions],
     beforeLogin: [rejectSuspendedLogin],
     beforeDelete: [removeAccountData],
-    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, keepLastAdmin],
+    // `hashWherePayloadWillNot` after the limit: a refused visitor costs no hash.
+    beforeOperation: [refuseClosedSignup, enforceSignupRateLimit, limitFailedLogins, hashWherePayloadWillNot, keepLastAdmin],
     // Order matters: validate the payload, then force the trusted role and
     // status, which runs after field access has already stripped any injected
     // value. Whether the address counts as confirmed follows from the role.

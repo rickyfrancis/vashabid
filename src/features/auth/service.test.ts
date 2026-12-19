@@ -112,44 +112,9 @@ describe('AuthService.signup', () => {
 })
 
 describe('AuthService.login', () => {
-  function payloadWith(login: ReturnType<typeof vi.fn>, account: null | { hash?: string } = null) {
-    return vi.fn().mockResolvedValue({ config: { auth: { passwordHashIterations: 1000 } }, db: { findOne: vi.fn().mockResolvedValue(account) }, login })
+  function payloadWith(login: ReturnType<typeof vi.fn>) {
+    return vi.fn().mockResolvedValue({ login })
   }
-
-  describe('every refused sign-in costs the work of a password hash (#166)', () => {
-    const tried = (status: null | number, account: null | { hash?: string } = null) => {
-      const hash = vi.fn().mockResolvedValue(undefined)
-      const login = status === null ? vi.fn().mockResolvedValue({ token: 'jwt' }) : vi.fn().mockRejectedValue(apiError(status))
-      return { hash, service: new AuthService(users() as never, payloadWith(login, account) as never, hash) }
-    }
-
-    test('an address without an account', async () => {
-      const { hash, service } = tried(401)
-      expect(await service.login({ email: 'Nobody@Example.com ', password: 'a-guess' })).toEqual({ kind: 'invalid-credentials' })
-      expect(hash).toHaveBeenCalledWith(expect.anything(), 'a-guess')
-    })
-
-    test('a locked account, which Payload refuses before the password', async () => {
-      const { hash, service } = tried(403, { hash: 'stored' })
-      await service.login({ email: 'rifat@example.com', password: 'a-guess' })
-      expect(hash).toHaveBeenCalledTimes(1)
-    })
-
-    test('an account without a password', async () => {
-      const { hash, service } = tried(401, {})
-      await service.login({ email: 'rifat@example.com', password: 'a-guess' })
-      expect(hash).toHaveBeenCalledTimes(1)
-    })
-
-    test('not again where Payload checked the password, nor on success', async () => {
-      const wrong = tried(401, { hash: 'stored' })
-      await wrong.service.login({ email: 'rifat@example.com', password: 'a-guess' })
-      expect(wrong.hash).not.toHaveBeenCalled()
-      const right = tried(null)
-      await right.service.login({ email: 'rifat@example.com', password: 'secret' })
-      expect(right.hash).not.toHaveBeenCalled()
-    })
-  })
 
   test('returns the token for valid credentials', async () => {
     const service = new AuthService(
