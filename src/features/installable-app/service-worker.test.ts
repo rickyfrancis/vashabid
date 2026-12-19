@@ -174,4 +174,17 @@ describe('the service worker', () => {
 
     expect(worker.clients.messages).toContainEqual({ reachable: false, type: 'network' })
   })
+
+  it('does not file a page that was fetched for one account under the next one', async () => {
+    const pages: Record<string, string> = { '/en/progress': 'pages of A' }
+    const worker = await ready(pages)
+    await worker.message({ account: 'a1', type: 'account', url: '/en/' })
+    // A's page arrives, and before it says whose it is, someone else has signed in and says so for the same address.
+    await worker.fetchOf('/en/progress')
+    pages['/en/progress'] = 'pages of B'
+    await worker.message({ account: 'b2', type: 'account', url: '/en/progress' })
+    worker.online.down = true
+
+    expect(await (await worker.fetchOf('/en/progress'))?.text()).toBe('pages of B')
+  })
 })

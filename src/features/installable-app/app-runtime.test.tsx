@@ -105,6 +105,30 @@ describe('the installable app around the pages', () => {
     expect(letter).toHaveValue('Sehr geehrte Frau Lorenz')
   })
 
+  it('activates a waiting version by itself at a quiet moment: when the app goes out of sight', async () => {
+    const { waitingWorker } = fakeWorker({ waiting: true })
+    show()
+    await act(async () => {})
+    expect(waitingWorker.postMessage).not.toHaveBeenCalled()
+
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    Reflect.deleteProperty(document, 'visibilityState')
+
+    expect(waitingWorker.postMessage).toHaveBeenCalledWith({ type: 'skip-waiting' })
+    expect(screen.queryByText('New version ready')).not.toBeInTheDocument()
+  })
+
+  it('says so when the server will not take a recording that waited: nothing goes missing silently', async () => {
+    fakeWorker()
+    const outbox = new Outbox(memoryStore(), { recording: async () => 'refused' })
+    await outbox.add({ account: 'a1', kind: 'recording', payload: 'x', task: 't' })
+    show({ outbox })
+    await act(async () => {})
+
+    expect(screen.getByText('A recording saved on this device could not be sent. Please record it again.')).toBeInTheDocument()
+  })
+
   it('sends what waits in the outbox when the connection is back', async () => {
     fakeWorker()
     const send = vi.fn(async () => 'sent' as const)

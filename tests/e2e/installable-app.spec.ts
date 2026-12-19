@@ -88,6 +88,11 @@ test('is installable: a manifest with icons that load, the tags of Apple, a work
   await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/)
   await expect(page.locator('meta[name=apple-mobile-web-app-capable], meta[name=mobile-web-app-capable]').first()).toHaveAttribute('content', 'yes')
   await controlled(page)
+  // What Chrome itself holds against installing it (Lighthouse no longer has a check of its own for this).
+  const chrome = await page.context().newCDPSession(page)
+  const { installabilityErrors } = await chrome.send('Page.getInstallabilityErrors')
+  // A test's browser context is always private, which Chrome counts too.
+  expect(installabilityErrors.map(({ errorId }) => errorId).filter((id) => id !== 'in-incognito')).toEqual([])
   expect(problems.filter((problem) => /Content Security Policy|service worker|manifest/i.test(problem))).toEqual([])
 })
 

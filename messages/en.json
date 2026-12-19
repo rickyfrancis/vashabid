@@ -3196,6 +3196,7 @@
       "hint": "What you have typed stays."
     },
     "outbox": {
+      "refused": "A recording saved on this device could not be sent. Please record it again.",
       "saved": "Saved on this device, sends when you're online",
       "sent": "Sent"
     },

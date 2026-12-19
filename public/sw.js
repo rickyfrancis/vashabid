@@ -87,10 +87,12 @@ async function keepFiles(addresses) {
 
 /** The page says who it was shown to. Another account than before: nothing of the earlier one stays. */
 async function setAccount(account, address) {
-  const held = waiting.get(address)
   const url = address ? new URL(address, self.location.origin) : null
   const meta = await caches.open(META)
-  if ((await marker()) !== account) {
+  const changed = (await marker()) !== account
+  // A page that waited while the account changed may be the earlier one's: it is asked for again instead.
+  const held = changed ? undefined : waiting.get(address)
+  if (changed) {
     await forgetPages()
     await meta.put(MARKER_KEY, new Response(account))
   }

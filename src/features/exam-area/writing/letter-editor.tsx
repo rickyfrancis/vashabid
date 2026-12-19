@@ -6,6 +6,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { Button, Card, Input, Textarea } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { useConnected } from '@/features/installable-app/connection'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
@@ -35,6 +36,8 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   task: WritingView['task']
 }) {
   const t = useTranslations('ExamWriting')
+  const app = useTranslations('InstallableApp')
+  const connected = useConnected()
   const [clock, setClock] = useState({ seconds: secondsLeft })
   const [server] = useState<LetterConnection>(
     () =>
@@ -196,14 +199,16 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
         />
       ) : (
         <Button
+          aria-describedby={connected ? undefined : 'hand-in-needs-connection'}
           className="w-full"
-          disabled={isLocked || (!isExam && letter.text.trim() === '')}
+          disabled={!connected || isLocked || (!isExam && letter.text.trim() === '')}
           onClick={() => (offer.kind === 'ask' ? setStep('asking') : void handIn())}
           size="lg"
         >
           {t(step === 'busy' ? 'write.handingIn' : 'write.handIn')}
         </Button>
       )}
+      {connected ? null : <p className="text-sm text-muted" id="hand-in-needs-connection">{app('needsConnection')}</p>}
       {notChosen ? <NotChosen letter={notChosen} onForget={() => keeper.forgetNotChosen()} /> : null}
     </div>
   )

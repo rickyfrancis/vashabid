@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui'
+import { ConnectionContext } from './connection'
 import { NO_ACCOUNT_MARKER } from './marker'
 import { browserOutbox } from './outbox/browser-outbox'
 import type { Outbox } from './outbox/outbox'
@@ -40,6 +41,8 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   const [reachable, setReachable] = useState(true)
   const online = browserOnline && reachable
   const [waiting, setWaiting] = useState<null | ServiceWorker>(null)
+  /** The server will never take something that waited in the outbox: the learner has to know. */
+  const [isRefused, setIsRefused] = useState(false)
 
   // The worker says nothing of a page until the page says whose it is.
   useEffect(() => {
@@ -99,6 +102,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   useEffect(() => {
     if (account === NO_ACCOUNT_MARKER) return
     const outbox = given ?? browserOutbox()
+    const unsubscribe = outbox.subscribe(() => void outbox.state(account).then(({ refused }) => refused > 0 && setIsRefused(true), () => {}))
     void outbox.forgetOld().catch(() => {})
     const flush = () => void outbox.flush(account).catch(() => {})
     const now = () => void outbox.flush(account, { now: true }).catch(() => {})
@@ -107,6 +111,7 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
     window.addEventListener('focus', flush)
     const timer = setInterval(flush, FLUSH_EVERY_MS)
     return () => {
+      unsubscribe()
       window.removeEventListener('online', now)
       window.removeEventListener('focus', flush)
       clearInterval(timer)
@@ -118,6 +123,18 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
     [account, given],
   )
 
+  // A waiting version takes over at a quiet moment: when the app goes out of sight. No page is loaded again for it.
+  useEffect(() => {
+    if (!waiting) return
+    const whenHidden = () => {
+      if (document.visibilityState !== 'hidden') return
+      waiting.postMessage({ type: 'skip-waiting' })
+      setWaiting(null)
+    }
+    document.addEventListener('visibilitychange', whenHidden)
+    return () => document.removeEventListener('visibilitychange', whenHidden)
+  }, [waiting])
+
   const notices = (
     <>
       {online ? null : (
@@ -125,6 +142,11 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
           {t('offline.banner')}
         </div>
       )}
+      {isRefused ? (
+        <div className="border-b border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-foreground" role="alert">
+          {t('outbox.refused')}
+        </div>
+      ) : null}
       {waiting ? (
         <div className="flex flex-wrap items-center gap-3 border-b border-border-strong bg-surface px-4 py-2 text-sm text-foreground">
           <span className="font-semibold" role="status">{t('update.ready')}</span>
@@ -145,9 +167,11 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
   )
 
   return (
-    <OutboxContext.Provider value={context}>
-      {notices}
-      {children}
-    </OutboxContext.Provider>
+    <ConnectionContext.Provider value={online}>
+      <OutboxContext.Provider value={context}>
+        {notices}
+        {children}
+      </OutboxContext.Provider>
+    </ConnectionContext.Provider>
   )
 }

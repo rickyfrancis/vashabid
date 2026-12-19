@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
+import { ConnectionContext } from '@/features/installable-app/connection'
 import { gradeOf, tooShortVerdict, type Verdict } from './grade'
 import { letterBackup } from './letter-backup'
 import { Refused } from './requests'
@@ -117,6 +118,24 @@ describe('writing a letter (#140)', () => {
     await pass(2_000)
     expect(screen.getByText(/^Your text can't be saved right now. You can keep writing/)).toBeVisible()
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('x')
+  })
+})
+
+describe('without a connection, in the installable app (#169)', () => {
+  test('hand-in is off and says why; the letter can still be written', async () => {
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter({ text }), mode: 'practice' })
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <ConnectionContext.Provider value={false}>
+          <WritingScreen account={5} offer={{ kind: 'agreed', provider: 'anthropic' }} view={{ ...empty, first: letter({ text }), mode: 'practice' }} />
+        </ConnectionContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await pass()
+
+    expect(screen.getByRole('button', { name: 'Hand in' })).toBeDisabled()
+    expect(screen.getByText('This needs an internet connection.')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).not.toHaveAttribute('readonly')
   })
 })
 

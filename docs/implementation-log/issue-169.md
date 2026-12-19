@@ -14,7 +14,8 @@
 - An outbox in IndexedDB (one store per kind, `text` and `recording`) that sends in order, one at a time, with a growing
   wait, and only for the account an item belongs to. Spoken answers that cannot be sent wait in it, with "Saved on this
   device, sends when you're online" and then "Sent".
-- A calm offline banner, and a "New version ready" notice with an Update button.
+- A calm offline banner, and a "New version ready" notice with an Update button; a waiting version also takes over
+  when the app goes out of sight. A queued recording that the server refuses is said, not dropped silently.
 - A letter typed without a connection is there again after the page is loaded again, still without one, and is sent
   when the connection is back.
 
@@ -63,7 +64,14 @@
 ## Known follow-ups
 
 - The offline banner and the update notice use today's styles; slice 9 restyles them.
-- Actions that need the network are not disabled with a reason yet, except where a recording is kept for later; the
-  exercise players (slices 7 and 8) know which ones they are.
+- Offline, only a letter's "Hand in" is disabled with a reason. Other actions that need the server fail with their
+  own messages; the exercise players (slices 7 and 8) know which ones they are.
+- A letter is sent by its own page: one typed offline and left goes when that page is opened again. Recordings are sent
+  from any page.
 - The `text` kind of the outbox is ready but only the recording kind is wired: letters keep their own backup.
+- Voice samples do not use the outbox.
+- "New version ready" appears when `sw.js` itself changes, not on every deploy of the app.
+- The `start_url` is `/`, which does not yet lead an exam account to its Today page.
+- The install button is missed if the browser offers installing before settings is open, and does not notice
+  `appinstalled`.
 - The temporary icons are replaced when the foundation lane's icons land.
