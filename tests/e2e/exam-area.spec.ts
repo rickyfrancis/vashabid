@@ -211,6 +211,10 @@ test('a missing exam task answers 404 and leads back to the exam overview (#166)
     'practise/dictation/999999',
     'lid/quiz/no-such-topic',
     'lid/test/999999',
+    'mock/999999',
+    'mock/999999/speaking',
+    'mock/999999/speaking/1/record',
+    'mock/forms/999999/marks',
     'words/no-such-topic',
     'no-such-page',
   ]) {

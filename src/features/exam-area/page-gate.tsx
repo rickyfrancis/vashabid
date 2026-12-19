@@ -18,6 +18,15 @@ export function examPageGate<Key extends string>(key: Key, found: (session: Sess
   }
 }
 
+/** The same for a page whose lookup takes more than one part of its address. */
+export function examPageGateOf<Params extends Record<string, string>>(found: (session: Session, params: Params) => Promise<unknown>) {
+  return async function ExamPageGate({ children, params }: { children: ReactNode; params: Promise<Params> }) {
+    const session = await requireFeature('exam')
+    if (!(await found(session, await params))) notFound()
+    return children
+  }
+}
+
 /** The layout of an overview's folder (#166): only an account with the exam feature gets past it, before the loading state. */
 export async function ExamFeatureGate({ children }: { children: ReactNode }) {
   await requireFeature('exam')
