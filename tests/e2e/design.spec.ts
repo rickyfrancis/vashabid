@@ -355,7 +355,7 @@ for (const width of [440, 1536]) {
         const dialog = page.getByRole(role).filter({ visible: true })
         await expect(dialog).toBeVisible()
         // Axe reads the colours as they are drawn: let the opening fade finish, or it measures a half-faded button.
-        await page.evaluate(() => Promise.all(document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished)))
+        await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity).map((animation) => animation.finished)))
         const results = await new AxeBuilder({ page }).include('dialog[open]').withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()
         expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ') + ' ' + (n.any[0]?.message ?? '')).slice(0, 3).join(' / ')}`)).toEqual([])
         await page.keyboard.press('Escape')
