@@ -177,15 +177,24 @@ test.describe('with the frame area on', () => {
     await expect(page.getByTestId('account-signed-out')).toBeVisible()
   })
 
-  test('the card is in the middle on a wide screen, the mark beside the name', async ({ page }) => {
-    await page.setViewportSize({ height: 864, width: 1536 })
+  test('the card is in the middle of a wide screen, or of the column beside the side panel', async ({ page }) => {
+    const centre = async () => {
+      const card = (await page.locator('.flow-card').boundingBox())!
+      expect(card.width).toBe(440)
+      return card.x + card.width / 2
+    }
+    await page.setViewportSize({ height: 900, width: 800 })
     await page.goto(at('/en/login'))
-    const card = (await page.locator('.flow-card').boundingBox())!
-    expect(card.width).toBe(440)
-    expect(Math.abs(card.x + card.width / 2 - 1536 / 2)).toBeLessThan(10)
+    await expect(page.locator('.flow-card h1')).toBeVisible()
+    expect(Math.abs((await centre()) - 400)).toBeLessThan(10)
     const mark = (await page.locator('.flow-logo svg').boundingBox())!
     const word = (await page.locator('.flow-logo .ds-wordmark').boundingBox())!
     expect(word.x).toBeGreaterThan(mark.x + mark.width - 1)
+    await page.setViewportSize({ height: 864, width: 1536 })
+    const side = (await page.locator('.flow-side').boundingBox())!
+    expect(Math.abs((await centre()) - (side.width + (1536 - side.width) / 2))).toBeLessThan(10)
+    // The panel carries the name there.
+    await expect(page.locator('.flow-logo')).toBeHidden()
   })
 
   test('an email without a password says so at the password field', async ({ page }) => {
@@ -290,7 +299,7 @@ test.describe('with the frame area on', () => {
   test('an empty sign-in names what is wrong, linked to its field, and the link works by keyboard', async ({ page }) => {
     await page.goto(at('/en/login'))
     await page.getByTestId('login-submit').click()
-    const summary = page.getByRole('alert').filter({ hasText: 'Fix this to go on' })
+    const summary = page.getByRole('alert').filter({ hasText: 'Fix these 2 things to go on' })
     await expect(summary).toBeVisible()
     await expect(summary).toBeFocused()
     await page.keyboard.press('Tab')
@@ -303,7 +312,7 @@ test.describe('with the frame area on', () => {
     await page.getByLabel('Password', { exact: true }).fill('secret-secret')
     await page.getByRole('button', { name: 'Show password' }).click()
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
-    await page.getByRole('button', { name: 'Hide password' }).click()
+    await page.getByRole('button', { name: 'Show password', pressed: true }).click()
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password')
   })
 
@@ -394,7 +403,7 @@ test.describe('with the frame area on', () => {
         open: async (page) => {
           await page.goto(at('/en/login'))
           await page.getByTestId('login-submit').click()
-          await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+          await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
         },
       },
       { name: 'sign-up', open: async (page) => void (await page.goto(at('/en/signup'))) },
@@ -413,7 +422,7 @@ test.describe('with the frame area on', () => {
           await page.goto(at('/en/forgot-password'))
           await page.getByLabel('Email').fill('not-an-address')
           await page.getByTestId('forgot-password-submit').click()
-          await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+          await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
         },
       },
       { name: 'dead reset link', open: async (page) => void (await page.goto(at('/en/reset-password?token=a'))) },
@@ -428,7 +437,7 @@ test.describe('with the frame area on', () => {
       await page.goto(address)
       await page.locator('input[name="password"]').fill('short')
       await page.getByTestId('new-password-submit').click()
-      await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
     }
     pages.push(
       { name: 'reset', open: async (page) => void (await page.goto(links.reset)) },
@@ -475,7 +484,7 @@ test.describe('with the frame area on', () => {
             await clean('onboarding')
             await page.getByRole('radiogroup', { name: 'Also show a second language' }).getByRole('radio', { name: 'English' }).check()
             await page.getByTestId('onboarding-submit').click()
-            await expect(page.getByRole('alert').filter({ hasText: 'Fix this' })).toBeVisible()
+            await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
             await clean('onboarding error')
             await page.goto(at('/en/sign-out'))
             await clean('sign-out')

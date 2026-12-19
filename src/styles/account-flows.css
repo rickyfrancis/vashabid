@@ -128,7 +128,8 @@
 
   .flow-auth-split > .flow-col {
     grid-column: 2;
-    padding: 40px 20px;
+    /* No side padding: the column is the card's width. */
+    padding: 40px 0;
   }
 
   .flow-auth-split > .flow-foot {
