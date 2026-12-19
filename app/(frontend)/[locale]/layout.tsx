@@ -86,6 +86,13 @@ export async function generateMetadata({
   return {
     title: t('title'),
     description: t('description'),
+    icons: {
+      apple: '/icons/apple-touch-icon.png',
+      icon: [
+        { type: 'image/svg+xml', url: '/icons/icon.svg' },
+        { sizes: '32x32', type: 'image/png', url: '/icons/favicon-32.png' },
+      ],
+    },
   }
 }
 

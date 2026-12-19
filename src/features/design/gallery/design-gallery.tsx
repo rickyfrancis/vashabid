@@ -2,7 +2,7 @@
 
 import { Archive, BookOpen, Headphones, Mic, PenLine, Settings, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   Avatar,
   Badge,
@@ -37,9 +37,10 @@ import type { DesignPreferences } from '../preferences'
 import { ThemePicker } from '../theme-picker'
 
 function Section({ children, title }: { children: ReactNode; title: string }) {
+  const id = useId()
   return (
-    <section aria-labelledby={`g-${title}`} className="ds-gallery-section">
-      <h2 className="ds-t-title1" id={`g-${title}`}>{title}</h2>
+    <section aria-labelledby={id} className="ds-gallery-section">
+      <h2 className="ds-t-title1" id={id}>{title}</h2>
       {children}
     </section>
   )

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
-import { SegmentedControl } from '@/components/ds'
+import { SegmentedControl, VisuallyHidden } from '@/components/ds'
 import { saveDesignChoice } from './actions'
 import { applyDesign, preloadThemeFonts } from './apply-client'
 import type { DesignPreferences } from './preferences'
@@ -77,7 +77,12 @@ export function ThemePicker({ initial, onSaved }: { initial: DesignPreferences; 
         onValueChange={(textSize) => void choose({ textSize: textSize as DesignPreferences['textSize'] })}
         options={textSizes.map((size) => ({
           value: size,
-          label: <span aria-label={t(`textSizes.${size}`)}>{t(`textSizeShort.${size}`)}</span>,
+          label: (
+            <>
+              <span aria-hidden="true">{t(`textSizeShort.${size}`)}</span>
+              <VisuallyHidden>{t(`textSizes.${size}`)}</VisuallyHidden>
+            </>
+          ),
         }))}
         value={current.textSize}
       />

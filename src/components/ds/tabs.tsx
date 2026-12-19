@@ -43,7 +43,7 @@ export function Tabs({
       <div aria-label={label} className="ds-tablist" role="tablist">
         {tabs.map((tab, index) => (
           <button
-            aria-controls={panelId(tab.value)}
+            aria-controls={tab.value === current.value ? panelId(tab.value) : undefined}
             aria-selected={tab.value === current.value}
             className="ds-tab"
             id={tabId(tab.value)}
