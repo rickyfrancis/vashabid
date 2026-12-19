@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
+import { examHistory, examTasks, removeForm, type ExamTasks } from './support/exam-data'
+
 /** The exam area's home screens in the new design (#174): off, they are today's pages; on, the same numbers in new clothes. */
 const password = 'a-long-enough-password'
 const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
@@ -43,6 +45,37 @@ async function signIn(page: Page, email: string) {
   return (await response.json()).user.id as number
 }
 
+let tasks: ExamTasks
+const made: { forms: number[]; paths: string[] } = { forms: [], paths: [] }
+
+/** A practice exam on paper, typed in on today's Results page: the exam switch is off meanwhile. */
+async function enterPaper(page: Page, writing: string, speaking: string) {
+  await page.goto('/en/exam/results')
+  const adding = page.locator('details').filter({ has: page.getByText('Enter the points of a practice exam', { exact: true }) })
+  if ((await adding.getAttribute('open')) === null) await adding.getByText('Enter the points of a practice exam', { exact: true }).click()
+  const form = adding.locator('form')
+  await form.getByLabel(/^Writing/).fill(writing)
+  await form.getByLabel(/^Speaking/).fill(speaking)
+  const papers = await page.getByRole('article').count()
+  await form.getByRole('button', { name: 'Save points' }).click()
+  await expect(page.getByRole('article')).toHaveCount(papers + 1)
+}
+
+/** A learner with an exam date, results, a mock exam, letters, mistakes, speaking practice and an unfinished task. */
+async function seasoned(browser: Browser, page: Page) {
+  await switchExam(browser, false)
+  const id = await signIn(page, await account(browser))
+  await setExamProfile(page)
+  await enterPaper(page, '12', '55')
+  await enterPaper(page, '15', '70')
+  made.forms.push(await examHistory(id, tasks))
+  await page.goto(`/en/exam/practise/reading/${tasks.lesen}`)
+  await page.getByRole('button', { name: 'Start practice' }).click()
+  await expect(page).toHaveURL(/\/attempt\/\d+$/)
+  await switchExam(browser, true)
+  return id
+}
+
 const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 
 async function setExamProfile(page: Page) {
@@ -69,8 +102,20 @@ async function newPlan(page: Page) {
 }
 
 test.describe('Today, Practise and Progress in the new design (#174)', () => {
+  test.beforeAll(async ({ browser }) => {
+    await asAdmin(browser, async (request) => {
+      const created = await examTasks(request)
+      tasks = created.tasks
+      made.paths.push(...created.paths)
+    })
+  })
+
   test.afterAll(async ({ browser }) => {
     await switchExam(browser, false)
+    for (const id of made.forms) await removeForm(id)
+    await asAdmin(browser, async (request) => {
+      for (const path of made.paths) await request.delete(path)
+    })
   })
 
   test('off, the pages are today’s; on, the same numbers show in the new design', async ({ browser, page }) => {
@@ -87,16 +132,15 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await page.goto('/en/exam')
     const old = await oldPlan(page)
     expect(old.length).toBeGreaterThan(0)
-    const oldMinutes = await page.getByText(/of 60 minutes/).first().textContent()
+    const planned = (await page.getByText(/^About \d+ of 60 minutes$/).textContent())!.match(/\d+/)![0]
 
     await switchExam(browser, true)
     await page.goto('/en/exam')
     await expect(page.locator('.ds-root').first()).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     expect(await newPlan(page)).toEqual(old)
-    await expect(page.getByText('10', { exact: true }).filter({ visible: true }).first()).toBeVisible()
-    expect(oldMinutes).toContain('60')
-    await expect(page.getByRole('progressbar', { name: '0 of 60 minutes today' }).first()).toBeAttached()
+    await expect(page.locator('.ed-big .ds-t-numeral').filter({ visible: true })).toHaveText('10')
+    await expect(page.getByRole('progressbar', { name: `0 of ${planned} minutes today` }).filter({ visible: true })).toHaveCount(1)
 
     // A tick by hand is kept: it moves the entry under "Done today".
     const first = page.locator('.ed-plan-row').first()
@@ -125,16 +169,21 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'native')
     await sheet.getByRole('button', { name: /^(Close settings|Done)$/ }).click()
     await page.reload()
-    await expect(page.getByText('20', { exact: true }).filter({ visible: true }).first()).toBeVisible()
-    await expect(page.getByRole('progressbar', { name: '0 of 125 minutes today' }).first()).toBeAttached()
+    await expect(page.locator('.ed-big .ds-t-numeral').filter({ visible: true })).toHaveText('20')
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await expect(page.getByRole('dialog', { name: 'Settings' }).getByRole('status').filter({ hasText: '125 minutes a day' })).toBeVisible()
   })
 
   test('no axe violations in four themes, light and dark, at 440, 1536 and 2048 px; the sheet too', async ({ browser, page }) => {
     test.setTimeout(600_000)
-    await switchExam(browser, false)
-    const id = await signIn(page, await account(browser))
-    await setExamProfile(page)
-    await switchExam(browser, true)
+    const id = await seasoned(browser, page)
+    // What the history is for is on the pages: otherwise axe scans empty states only.
+    await page.goto('/en/exam')
+    await expect(page.getByRole('region', { name: 'Unfinished' })).toBeVisible()
+    await page.goto('/en/exam/results')
+    await expect(page.getByRole('img', { name: 'Reading: results over time' })).toBeVisible()
+    await expect(page.getByRole('article', { name: 'Modelltest der Proben' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Points over time' })).toBeVisible()
     for (const theme of themes) {
       for (const mode of modes) {
         const stored = await page.request.patch(`/api/users/${id}`, { data: { colorMode: mode, textSize: 'normal', theme } })
@@ -147,6 +196,8 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
             // Not the loading state, which streams first.
             await expect(page.locator('.ds-root h1')).toBeVisible()
             await page.evaluate(() => document.fonts.ready)
+            // Folded tables and task lists are scanned too.
+            await page.evaluate(() => document.querySelectorAll('details').forEach((each) => (each.open = true)))
             const { violations } = await new AxeBuilder({ page }).analyze()
             expect(violations.map(({ id: rule, nodes }) => `${theme}/${mode}/${width}${path}: ${rule} ${nodes[0]?.target}`)).toEqual([])
           }
@@ -161,12 +212,9 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     }
   })
 
-  test('layout shift under 0.05, nothing sticks out at 360 px (also in Bangla), a picture per theme', async ({ browser, page }) => {
+  test('layout shift under 0.05, nothing sticks out at 360 px (also in Bangla)', async ({ browser, page }) => {
     test.setTimeout(300_000)
-    await switchExam(browser, false)
-    const id = await signIn(page, await account(browser))
-    await setExamProfile(page)
-    await switchExam(browser, true)
+    await seasoned(browser, page)
     await page.setViewportSize({ height: 740, width: 360 })
     for (const path of [...pages, '/bn/exam', '/bn/exam/practise', '/bn/exam/results']) {
       await page.goto(path)
@@ -187,20 +235,42 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
       await expect(page.locator('.ds-root h1')).toBeVisible()
       expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.05)
     }
+  })
+
+  test('a picture of each page per theme, light and dark', async ({ browser, page }) => {
+    test.setTimeout(600_000)
+    const id = await seasoned(browser, page)
     await page.setViewportSize({ height: 956, width: 440 })
     for (const theme of themes) {
-      expect((await page.request.patch(`/api/users/${id}`, { data: { colorMode: 'light', textSize: 'normal', theme } })).ok()).toBe(true)
-      await page.goto('/en/exam')
-      // Not the loading state, which streams first.
-      await expect(page.locator('.ds-root h1')).toBeVisible()
-      await page.evaluate(() => document.fonts.ready)
-      // A readiness meter takes its row, also in the themes that have no area tile beside it.
-      const meter = await page.locator('.ed-ready-row:visible .ed-ready-top').first().boundingBox()
-      expect(meter!.width, theme).toBeGreaterThan(300)
-      await expect(page).toHaveScreenshot(`today-${theme}.png`, {
-        mask: [page.locator('.ds-t-numeral'), page.locator('.ed-plan-row'), page.locator('.ed-week'), page.locator('.ds-t-meta')],
-        maxDiffPixelRatio: 0.03,
-      })
+      for (const mode of modes) {
+        expect((await page.request.patch(`/api/users/${id}`, { data: { colorMode: mode, textSize: 'normal', theme } })).ok()).toBe(true)
+        for (const [name, path] of [['today', '/en/exam'], ['practise', '/en/exam/practise'], ['progress', '/en/exam/results']]) {
+          await page.goto(path)
+          // Not the loading state, which streams first.
+          await expect(page.locator('.ds-root h1')).toBeVisible()
+          await page.evaluate(() => document.fonts.ready)
+          if (name === 'today') {
+            // A readiness meter takes its row, also in the themes that have no area tile beside it.
+            const meter = await page.locator('.ed-ready-row:visible .ed-ready-top').first().boundingBox()
+            expect(meter!.width, theme).toBeGreaterThan(300)
+          }
+          await expect(page).toHaveScreenshot(`${name}-${theme}-${mode}.png`, {
+            // Only what another day changes: the count-down, dates, the week and what the day's plan picks.
+            mask: [page.locator('.ed-big .ds-t-numeral'), page.getByText(/\b20\d\d\b/), page.locator('.ed-week'), page.locator('.ed-plan-row')],
+            maxDiffPixelRatio: 0.01,
+          })
+        }
+      }
     }
+  })
+
+  test('a picture of Today in Bangla', async ({ browser, page }) => {
+    await seasoned(browser, page)
+    await page.setViewportSize({ height: 956, width: 440 })
+    await page.goto('/bn/exam')
+    await expect(page.locator('.ds-root h1')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('.ed-continue-title')).toBeVisible()
+    await page.screenshot({ path: 'test-results/today-bn.png' })
   })
 })
