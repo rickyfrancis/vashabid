@@ -147,14 +147,14 @@ describe('a section of a mock exam (#151)', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
-  test('Hören: time to read, one tap plays the recording once, and the server is told before it ends', async () => {
+  test('Hören: time to read, then the recording plays once by itself (#170), and the server is told before it ends', async () => {
     show(hoeren)
     await wait(0)
     expect(screen.getByText('Recording 1 of 2')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
     await wait(10_000)
-    fireEvent.click(screen.getByRole('button', { name: /Play/ }))
     await wait(0)
+    expect(screen.queryByRole('button', { name: /Play/ })).toBeNull()
     expect(audio.played).toBe(1)
     expect(told).toContainEqual(expect.objectContaining({ played: 31, section: 'hoeren' }))
     expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull()
