@@ -1,12 +1,12 @@
 /* Ported from the prepared token file. Names that today's interface already uses carry a "ds" part (--color-ds-surface, --radius-ds-md, --font-ds-display, --font-ds-bangla), so nothing old changes. */
 /* Default theme: Coded, light. Everything else below overrides these on [data-theme][data-mode]. */
 @theme static {
-  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-ds-display: "Space Grotesk", "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-ds-display: "Space Grotesk", "Space Grotesk Fallback", "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", "Segoe UI", system-ui, sans-serif;
   --font-numeral: var(--font-ds-display);
   --font-reading: var(--font-ui);
-  --font-ds-bangla: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", sans-serif;
-  --font-wordmark: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-ds-bangla: "Noto Sans Bengali", "Noto Sans Bengali Fallback", "Nirmala UI", "Bangla Sangam MN", sans-serif;
+  --font-wordmark: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Georgia, serif;
   --font-feature-ui: normal;
   --text-display: 28px;
   --text-display--line-height: 1.12;
@@ -234,12 +234,12 @@
    ===================================================================================================== */
 [data-theme] {
   /* fonts */
-  --font-ui: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-ds-display: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-ui: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ds-display: "Newsreader", "Newsreader Fallback", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-numeral: var(--font-ds-display);
   --font-reading: var(--font-ui);
-  --font-ds-bangla: "Noto Sans Bengali", "Nirmala UI", "Bangla Sangam MN", sans-serif;
-  --font-wordmark: "Newsreader", "Iowan Old Style", Georgia, serif;   /* part of the logo: same in every theme */
+  --font-ds-bangla: "Noto Sans Bengali", "Noto Sans Bengali Fallback", "Nirmala UI", "Bangla Sangam MN", sans-serif;
+  --font-wordmark: "Newsreader", "Newsreader Fallback", "Iowan Old Style", Georgia, serif;   /* part of the logo: same in every theme */
   --font-feature-ui: normal;
 
   /* type roles: size, line height, weight, tracking, family (phone; desktop overrides below) */
@@ -303,7 +303,7 @@
 }
 
 [data-theme="native"] {
-  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Inter", "Inter Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-ds-display: var(--font-ui);
   --font-numeral: var(--font-ui);
   --font-feature-ui: "cv05" 1, "cv08" 1;
@@ -345,8 +345,8 @@
 @media (pointer: fine) { [data-theme="native"] { --control-h-md: 36px; --control-h-lg: 40px; --row-min: 44px; } }
 
 [data-theme="coded"] {
-  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-ds-display: "Space Grotesk", "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-ds-display: "Space Grotesk", "Space Grotesk Fallback", "Atkinson Hyperlegible Next", "Atkinson Hyperlegible Next Fallback", "Segoe UI", system-ui, sans-serif;
   --font-numeral: var(--font-ds-display);
   --text-display: 28px;  --text-display--line-height: 1.12; --text-display--font-weight: 600; --text-display--letter-spacing: -.02em;
   --text-title1: 24px;   --text-title1--line-height: 1.15; --text-title1--font-weight: 600; --text-title1--letter-spacing: -.015em;

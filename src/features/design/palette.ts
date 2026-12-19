@@ -84,6 +84,12 @@ export function readPalette(css: string, theme: Theme, mode: ThemeMode) {
   }
 
   return {
+    /** The raw value of any token, e.g. `raw('--flag-title-style')`. */
+    raw(name: string): string {
+      const value = values.get(name)
+      if (value === undefined) throw new Error(`Unknown token ${name}`)
+      return value
+    },
     /** `color('fg')` reads `--color-fg`, as a plain colour. */
     color(name: string): string {
       const value = values.get(`--color-${name}`)
