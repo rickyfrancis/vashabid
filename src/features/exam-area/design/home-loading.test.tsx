@@ -20,6 +20,8 @@ describe('the loading state of Today, Practise and Progress', () => {
     const { container } = show(true)
     expect(screen.getByRole('status', { name: enMessages.Common.loading })).toBeVisible()
     expect(container.querySelector('.ds-root .ds-skeleton')).not.toBeNull()
+    // As many cards as the page asks for: a shorter one shows the site's footer, which then jumps away.
+    expect(container.querySelectorAll('.ed-stack')).toHaveLength(6)
   })
 
   test('stays today’s where the page is today’s', () => {

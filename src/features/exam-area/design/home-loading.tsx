@@ -23,7 +23,7 @@ export function ExamHomeLoading({ cards }: { cards: number }) {
         <div aria-label={t('loading')} className="ds-frame-main" role="status">
           <span className="ds-sr-only">{t('loading')}</span>
           <Skeleton style={{ height: 40, width: '40%' }} />
-          {Array.from({ length: 3 }, (_, index) => (
+          {Array.from({ length: cards }, (_, index) => (
             <Card className="ed-stack" key={index}>
               <Skeleton style={{ height: 24, width: '50%' }} />
               <Skeleton style={{ height: 18, width: '85%' }} />
