@@ -4,10 +4,8 @@ import type { Payload, Where } from 'payload'
 
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { endOfSiteDay, startOfSiteDay, type Day } from './days'
-import { endedByTime } from './item-tasks/rules'
+import { finishedByLearner, type GivenAnswers } from './item-tasks/rules'
 import type { PlanTarget } from './today-service'
-
-const hasAnswer = (answers: unknown) => Object.values((answers ?? {}) as Record<string, unknown>).some((answer) => answer !== null && answer !== '')
 
 /**
  * The tasks a learner finished that day, as the plan's entries lead to them (#170): for a plan that begins after them.
@@ -28,7 +26,7 @@ export async function finishedOn(learner: { id: number | string }, day: Day, pay
 
   const found: PlanTarget[] = []
   for (const { answers, deadline, finishedAt, kind, part, task } of attempts.docs) {
-    if (!hasAnswer(answers) || endedByTime(deadline ? new Date(deadline) : null, new Date(finishedAt!))) continue
+    if (!finishedByLearner((answers ?? {}) as GivenAnswers, deadline ? new Date(deadline) : null, new Date(finishedAt!))) continue
     if (kind === 'lid') found.push({ href: '/exam/lid', kind: 'lid' })
     else if (task && part?.startsWith('lesen')) found.push({ href: `/exam/practise/reading/${Number(task)}`, kind: 'lesen' })
     else if (task && part?.startsWith('hoeren')) found.push({ href: `/exam/practise/listening/${Number(task)}`, kind: 'hoeren' })

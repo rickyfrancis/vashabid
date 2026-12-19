@@ -51,7 +51,12 @@ describe('the plan of the day ticks what is finished (#170)', () => {
     await send({ answers: {}, end: true })
     expect(tickFinished).not.toHaveBeenCalled()
 
-    checkedTest.mockResolvedValue({ checked: [{ given: null }, { given: 'b' }], kind: 'finished' })
+    // Ended by the clock, though answered.
+    checkedTest.mockResolvedValue({ checked: [{ given: 'b' }], kind: 'finished', timeUp: true })
+    await send({ answers: {}, end: true })
+    expect(tickFinished).not.toHaveBeenCalled()
+
+    checkedTest.mockResolvedValue({ checked: [{ given: null }, { given: 'b' }], kind: 'finished', timeUp: false })
     await send({ answers: {}, end: true })
     expect(tickFinished).toHaveBeenCalledExactlyOnceWith({ id: 7 }, { href: '/exam/lid', kind: 'lid' }, expect.any(Date))
   })

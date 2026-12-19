@@ -111,6 +111,23 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect(finished).toHaveBeenCalledExactlyOnceWith(ids['frei-2'], morning)
     })
 
+    test('a hand-in that reaches the server at or after the deadline is the clock’s, and tells nothing (#170)', async () => {
+      const finished = vi.fn(async () => {})
+      const { itemTaskServiceFor } = await import('./service')
+      const service = itemTaskServiceFor({ id: learner.id }, ['lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5'], async () => payload, undefined, finished)
+
+      // Seven minutes under exam conditions: the page's own request at the end of them, with an answer.
+      const late = await begin(learner, 'frei-4', 'exam')
+      await service.save(late, given({ 0: 'richtig' }, morning), morning)
+      expect(await service.finish(late, {}, at('01T10:07:00'))).toBe(true)
+      expect(finished).not.toHaveBeenCalled()
+
+      const inTime = await begin(learner, 'frei-4', 'exam')
+      await service.save(inTime, given({ 0: 'richtig' }, morning), morning)
+      await service.finish(inTime, {}, at('01T10:06:00'))
+      expect(finished).toHaveBeenCalledExactlyOnceWith(ids['frei-4'], at('01T10:06:00'))
+    })
+
     test('only tasks for practice of these parts are offered, each with its part and topic', async () => {
       const { tasks } = await serviceOf(learner).overview(morning)
       expect(tasks.map(({ id }) => id).sort()).toEqual(['beispiel-lesen-3', 'frei-1', 'frei-2', 'frei-4', 'frei-5'].map((key) => ids[key]).sort())

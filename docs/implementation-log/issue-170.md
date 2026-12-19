@@ -12,11 +12,11 @@ Slice 3 of the interface redesign (spec #167). Six behaviour changes that go liv
 - **Plan auto-tick.** Finishing a task ticks the entry of today's plan that leads to it: a hand-in of Lesen or Hören, a
   speaking task kept as done, a letter handed in, a test "Leben in Deutschland" handed in, a grammar topic marked as done.
   Opening a task ticks nothing, and a tick or untick by hand holds for the day. Only the learner's own hand-in with an
-  answer counts, not the one the end of the time makes. A plan that begins later in the day is ticked for what was
+  answer before the deadline counts, not the one the end of the time makes. A plan that begins later in the day is ticked for what was
   already finished.
 - **Sign in from mail links.** Setting a password from an invitation or a reset signs the account in through the
   site's own sign-in (same cookie, same lock checks) and leads to its home. The link's one use and the end of every other
-  session stay. The form names the account, masked. An invited account that has not done the onboarding is led there.
+  session stay. The form names the account, masked (a name of one or two characters is hidden whole). An invited account that has not done the onboarding is led there.
 - **Recordings by themselves.** Under exam conditions (Hören as in the exam, and the mock exam) the recording starts when
   the time to read is over, with a visible count-down for the last five seconds and an announcement for a screen reader.
   Practice keeps its Play button. A browser that does not start it says to press Play.
