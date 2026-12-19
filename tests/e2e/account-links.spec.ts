@@ -98,6 +98,8 @@ for (const locale of ['en', 'bn'] as const) {
     const reset = (await mail.to(email, 2))[1]
     expect(reset.subject).toBe(texts[locale].reset)
     await page.goto(linkIn(reset))
+    // The form names the account the link is for, masked (#170).
+    await expect(page.getByTestId('link-for')).toContainText(`${email[0]}•••@${email.split('@')[1]}`)
     await page.locator('input[name="password"]').fill(NEW_PASSWORD)
     await page.getByTestId('new-password-submit').click()
     // Setting the password signs in, and leads to the account's home instead of to the sign-in form (#170).
