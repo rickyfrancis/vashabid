@@ -3368,7 +3368,6 @@
       "title": "Progress",
       "readinessTitle": "How ready you are, over time",
       "trendLabel": "{area}: results over time",
-      "weekTitle": "Minutes practised",
       "mocksTitle": "Mock exams and practice exams",
       "noMocks": "You have not done a mock exam or entered the points of a practice exam yet.",
       "addPaper": "Enter the points of a practice exam",
