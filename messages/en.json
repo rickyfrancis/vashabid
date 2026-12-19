@@ -3328,5 +3328,8 @@
         "spinnerLabel": "Loading"
       }
     }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}"
   }
 }

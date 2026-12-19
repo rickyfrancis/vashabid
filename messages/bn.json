@@ -3328,5 +3328,8 @@
         "spinnerLabel": "লোড হচ্ছে"
       }
     }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {এগোতে এটি ঠিক করুন} other {এগোতে এই {count}টি বিষয় ঠিক করুন}}"
   }
 }
