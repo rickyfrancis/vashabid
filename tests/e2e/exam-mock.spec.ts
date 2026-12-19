@@ -9,7 +9,8 @@ import { hasBuild, startApp } from './support/app-server'
  * the clock shortened to a fifth: Hören closes by itself, Lesen keeps its answers through a reload, Schreiben is handed
  * in, and only then come the right answers.
  */
-test.use({ viewport: { height: 740, width: 360 } })
+// Without a tap on the page itself, a browser may refuse to play by itself: this one is told it may (#170).
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, viewport: { height: 740, width: 360 } })
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
 
 const password = 'a-long-enough-password'
@@ -116,7 +117,9 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   // Hören: time to read, the recording once, no way to stop it.
   await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeFocused()
   await expect(page.getByRole('timer', { name: 'Time left in Hören' })).toBeVisible()
-  await page.getByRole('button', { name: 'Play' }).click({ timeout: 15_000 })
+  // The recording starts by itself when the time to read is over (#170).
+  await expect(page.getByText('Listen. The recording plays once.')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0)
   for (const name of ['Pause', 'Back 5 seconds', 'From the start']) await expect(page.getByRole('button', { name })).toHaveCount(0)
   await page.getByRole('group', { name: hoeren.items[0].prompt }).getByRole('radio', { name: new RegExp(`^${hoeren.items[0].answer} `) }).check()
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
