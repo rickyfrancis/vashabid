@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { decodeJwt } from 'jose'
-import type { Payload } from 'payload'
+import { base64url, decodeJwt } from 'jose'
+import { createLocalReq, logoutOperation, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { createAccount, PASSWORD } from '@/features/account/test-support/accounts'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { SessionKeeper } from './session-keeper'
+import { sessionRules } from './sign-in-rules'
 
 /** Sessions that last 30 days and go on while they are used (#166), on a real Postgres. */
 const url = process.env.DATABASE_URL
@@ -83,5 +84,78 @@ describe.skipIf(!url)('a session that is used goes on (real Postgres)', { timeou
     expect(await keeper.extend(cookie(other.token))).toBeNull()
     expect(await keeper.extend(new Headers())).toBeNull()
     expect(await keeper.extend(cookie('not-a-token'))).toBeNull()
+  })
+
+  test('only the cookie, as Payload verifies it, decides: a forged old cookie beside a fresh token renews nothing (#166)', async () => {
+    const { id, token } = await signedIn()
+    at(START.getTime() + 2 * DAY)
+    const fresh = (await payload.login({ collection: 'users', data: { email: (await payload.findByID({ collection: 'users', id, overrideAccess: true })).email, password: PASSWORD } })).token!
+    const { sid } = decodeJwt(fresh)
+    const part = (value: object) => base64url.encode(JSON.stringify(value))
+    const forged = `${part({ alg: 'none' })}.${part({ collection: 'users', email: 'x@example.com', exp: 4_000_000_000, iat: 0, id, sid })}.`
+    const before = await sessionEnds(id)
+
+    expect(await keeper.extend(new Headers({ authorization: `JWT ${fresh}`, cookie: `payload-token=${forged}` }))).toBeNull()
+    // The fresh token alone is less than a day old.
+    expect(await keeper.extend(cookie(fresh))).toBeNull()
+    expect(await keeper.extend(new Headers({ authorization: `JWT ${fresh}`, cookie: `payload-token=${fresh}` }))).toBeNull()
+    expect(await sessionEnds(id)).toEqual(before)
+    // The old real token still renews its own session.
+    expect(await keeper.extend(cookie(token))).not.toBeNull()
+  })
+
+  test('a session is renewed at most once a day, also from an older token of it (#166)', async () => {
+    const { id, token } = await signedIn()
+    at(START.getTime() + 2 * DAY)
+    expect(await keeper.extend(cookie(token))).not.toBeNull()
+    const once = await sessionEnds(id)
+    at(START.getTime() + 2 * DAY + 60_000)
+    expect(await keeper.extend(cookie(token))).toBeNull()
+    expect(await sessionEnds(id)).toEqual(once)
+  })
+
+  test(`a session is not renewed ${sessionRules.signInAgainAfterSeconds / 86_400} days after signing in: the learner signs in again (#166)`, async () => {
+    const { id, token: first } = await signedIn()
+    const limit = START.getTime() + sessionRules.signInAgainAfterSeconds * 1000
+    let token = first
+    for (let time = START.getTime() + 29 * DAY; time < limit - DAY; time += 29 * DAY) {
+      at(time)
+      const renewed = await keeper.extend(cookie(token))
+      expect(renewed, new Date(time).toISOString()).not.toBeNull()
+      token = renewed!.token
+    }
+    at(limit + 60_000)
+    expect((await payload.auth({ headers: cookie(token) })).user?.id).toBe(id)
+    expect(await keeper.extend(cookie(token))).toBeNull()
+  })
+
+  test('a sign-out while the session is renewed leaves it ended (#166)', async () => {
+    const { id, token } = await signedIn()
+    at(START.getTime() + 2 * DAY)
+    const signOut = async () => {
+      const { user } = await payload.auth({ headers: cookie(token) })
+      await logoutOperation({ collection: payload.collections.users, req: await createLocalReq({ user: user ?? undefined }, payload) })
+    }
+    // The sign-out comes right after the renewal has read the sessions in its transaction, before it writes them.
+    const findOne = payload.db.findOne.bind(payload.db)
+    let signedOut: Promise<void> | null = null
+    const spy = vi.spyOn(payload.db, 'findOne').mockImplementation(async (args) => {
+      const found = await findOne(args)
+      if (!signedOut && args.collection === 'users' && args.req?.transactionID) {
+        signedOut = signOut()
+        // Done, or held back by a lock the renewal holds.
+        await Promise.race([signedOut, new Promise((resolve) => setTimeout(resolve, 1000))])
+      }
+      return found
+    })
+    try {
+      await keeper.extend(cookie(token)).catch(() => null)
+      await signedOut
+    } finally {
+      spy.mockRestore()
+    }
+    expect(signedOut).not.toBeNull()
+    expect(await sessionEnds(id)).toEqual([])
+    expect((await payload.auth({ headers: cookie(token) })).user).toBeNull()
   })
 })

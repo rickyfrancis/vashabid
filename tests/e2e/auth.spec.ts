@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
 
 import { expect, test } from '@playwright/test'
-import { decodeJwt, decodeProtectedHeader, SignJWT } from 'jose'
+import { decodeJwt } from 'jose'
 
 import { hasBuild, startApp } from './support/app-server'
 
@@ -251,31 +250,49 @@ test('after five wrong passwords even the right one fails, and every failure say
   await expect(page.getByTestId('account-signed-in')).toHaveCount(0)
 })
 
-test('a session of a learner who comes back the next day is renewed for 30 days, keeping its cookie flags (#166)', async ({ context, page }) => {
-  const secret = process.env.PAYLOAD_SECRET
-  test.skip(!secret, 'needs the PAYLOAD_SECRET of the server')
-  await signIn(page)
-  await expect(page.getByTestId('account-signed-in')).toBeVisible()
-  const [signedIn] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
-  const { exp, iat, ...claims } = decodeJwt(signedIn.value)
-  expect((exp! - iat!) / 86_400).toBe(30)
+test.describe('a learner who comes back', () => {
+  test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
 
-  // The same session, as if its token had been issued two days ago.
-  const key = new TextEncoder().encode(createHash('sha256').update(secret!).digest('hex').slice(0, 32))
-  const twoDaysAgo = iat! - 2 * 86_400
-  const older = await new SignJWT(claims).setProtectedHeader({ alg: 'HS256', authVersion: (decodeProtectedHeader(signedIn.value) as { authVersion: number }).authVersion })
-    .setIssuedAt(twoDaysAgo).setExpirationTime(twoDaysAgo + 30 * 86_400).sign(key)
-  await context.addCookies([{ ...signedIn, value: older }])
+  test('two days later has the session renewed for 30 days, keeping its cookie flags (#166)', async ({ browser }) => {
+    test.slow()
+    const DAY = 86_400
+    // Two servers on the same database, the second as if two days later. A cookie is the same for every port.
+    const [today, later] = await Promise.all([
+      startApp({}),
+      startApp({ CLOCK_AHEAD_MS: String(2 * DAY * 1000), NODE_OPTIONS: '--import ./tests/e2e/support/clock-ahead.mjs' }),
+    ])
+    const context = await browser.newContext()
+    try {
+      const page = await context.newPage()
+      await page.goto(`http://localhost:${today.port}/en/login`)
+      await page.getByRole('textbox', { name: 'Email' }).fill(LEARNER.email)
+      await page.getByLabel('Password').fill(LEARNER.password)
+      await page.getByTestId('login-submit').click()
+      await expect(page.getByTestId('account-signed-in')).toBeVisible()
+      const [signedIn] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+      const { exp, iat } = decodeJwt(signedIn.value)
+      expect((exp! - iat!) / DAY).toBe(30)
 
-  const renewal = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/en/session')
-  await page.goto('/en')
-  expect((await renewal).status()).toBe(200)
+      // The same day, nothing is renewed.
+      const asked: string[] = []
+      page.on('request', (request) => request.method() === 'POST' && asked.push(new URL(request.url()).pathname))
+      await page.goto(`http://localhost:${today.port}/en`)
+      await page.waitForLoadState('networkidle')
+      expect(asked).toEqual([])
 
-  const [renewed] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
-  const fresh = decodeJwt(renewed.value)
-  expect(fresh.iat!).toBeGreaterThanOrEqual(iat!)
-  expect((fresh.exp! - fresh.iat!) / 86_400).toBe(30)
-  expect({ httpOnly: renewed.httpOnly, sameSite: renewed.sameSite, secure: renewed.secure }).toEqual({ httpOnly: signedIn.httpOnly, sameSite: signedIn.sameSite, secure: signedIn.secure })
-  await page.reload()
-  await expect(page.getByTestId('account-signed-in')).toBeVisible()
+      const renewal = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === '/en/session')
+      await page.goto(`http://localhost:${later.port}/en`)
+      expect((await renewal).status()).toBe(200)
+      const [renewed] = (await context.cookies()).filter(({ name }) => name === 'payload-token')
+      const fresh = decodeJwt(renewed.value)
+      expect(fresh.iat!).toBeGreaterThanOrEqual(iat! + 2 * DAY - 60)
+      expect((fresh.exp! - fresh.iat!) / DAY).toBe(30)
+      expect({ httpOnly: renewed.httpOnly, sameSite: renewed.sameSite, secure: renewed.secure }).toEqual({ httpOnly: signedIn.httpOnly, sameSite: signedIn.sameSite, secure: signedIn.secure })
+      await page.reload()
+      await expect(page.getByTestId('account-signed-in')).toBeVisible()
+    } finally {
+      await context.close()
+      await Promise.all([today.stop(), later.stop()])
+    }
+  })
 })
