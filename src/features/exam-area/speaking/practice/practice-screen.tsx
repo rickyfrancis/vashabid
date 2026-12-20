@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
+import { useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
@@ -47,6 +48,7 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
   view: PracticeView
 }) {
   useOwnPolicy()
+  const inPlayer = useInPlayer()
   const t = useTranslations('ExamSpeakingPractice')
   const inMock = useTranslations('ExamMock.speaking')
   const [view, setView] = useState(first)
@@ -70,7 +72,7 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {mock ? (
+        {inPlayer && !mock ? null : mock ? (
           <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/exam/mock/${mock}/speaking`}>{inMock('toSpeaking')}</Link>
         ) : (
           <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>
@@ -78,8 +80,8 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
         {canTranscribe && !mock ? <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={partner}>{t('withPartner')}</Link> : null}
       </nav>
       <header className="space-y-2">
-        <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
-        <h1 className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</h1>
+        {inPlayer ? null : <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>}
+        <TaskTitle className="font-display text-3xl font-semibold text-foreground" lang="de">{task.title}</TaskTitle>
         <p className="leading-7">{mock ? inMock('aloneIntro') : t('intro')}</p>
       </header>
       <TaskSheet task={task} />

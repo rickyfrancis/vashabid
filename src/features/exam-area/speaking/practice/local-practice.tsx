@@ -9,6 +9,7 @@ import { MAX_SAMPLE_SECONDS } from '@/features/voice-samples/steps'
 import { useRecording, type MicrophoneFailure } from '@/features/voice-samples/use-recording'
 import { useClockTime } from '@/features/voice-samples/voice-samples'
 import { finishSpeakingTask } from '../actions'
+import { UnsavedGuard } from '../../player/unsaved-guard'
 import { PartHeading } from '../../writing/part-heading'
 import type { PracticeView } from './types'
 
@@ -97,6 +98,7 @@ function LocalStep({ createRecorder, index, onRecorded, step, total }: { createR
   const status = phase === 'asking' ? t('record.asking') : phase === 'recording' ? t('record.recording') : ''
   return (
     <Card className="space-y-3 p-5">
+      <UnsavedGuard active={phase === 'recording'} />
       <p className="text-sm font-semibold text-muted">{t('step', { number: index + 1, total })}</p>
       <p className="text-sm leading-6 text-muted">{stages(step.stage)}</p>
       <PartHeading arrives={false} lang="de">{step.question}</PartHeading>

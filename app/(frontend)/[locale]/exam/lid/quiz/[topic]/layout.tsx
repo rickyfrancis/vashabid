@@ -1,5 +1,6 @@
 import { examPageGate } from '@/features/exam-area/page-gate'
 import { lidQuizTopic } from '@/features/exam-area/page-lookups.server'
+import { playerRoute } from '@/features/exam-area/player/route-layout'
 
 /** Asks for the page before its loading state begins: a missing one answers 404 (#166). */
-export default examPageGate('topic', lidQuizTopic)
+export default playerRoute(examPageGate('topic', lidQuizTopic))

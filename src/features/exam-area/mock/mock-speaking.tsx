@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useActionState, useState } from 'react'
 
+import { TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { examParts } from '@/features/exam/parts'
 import { sprechenCriteria } from '@/features/exam/scoring'
@@ -72,7 +73,7 @@ function SprechenSheet({ mock }: { mock: number }) {
   const [state, rate, rating] = useActionState<SprechenSheetState, FormData>(rateMockSprechen.bind(null, mock, locale), { status: 'idle' })
   return (
     <Card className="space-y-4 p-5">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('sheetTitle')}</h1>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('sheetTitle')}</TaskTitle>
       <p className="leading-7">{t('sheetIntro')}</p>
       <form action={rate} className="grid gap-3 sm:grid-cols-2" noValidate>
         {criterionKeys.map((criterion) => (
@@ -101,7 +102,7 @@ function ChooseMode({ onChoose }: { onChoose: (mode: 'alone' | 'partner') => voi
   const heading = useArrival<HTMLHeadingElement>()
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('chooseTitle')}</h1>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('chooseTitle')}</TaskTitle>
       <Card className="space-y-3 p-5">
         <p className="leading-7">{t('linkIntro')}</p>
         <Button className="w-full" onClick={() => onChoose('partner')} size="lg">{t('partner')}</Button>
@@ -124,7 +125,7 @@ function AloneParts({ alone, mock, onPartner }: { alone: SprechenAlone; mock: nu
   const heading = useArrival<HTMLHeadingElement>()
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('aloneTitle')}</h1>
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('aloneTitle')}</TaskTitle>
       <p className="leading-7">{t('aloneChoice')}</p>
       <ol className="space-y-3">
         {alone.parts.map(({ part, points, state, task }) => (

@@ -2784,7 +2784,8 @@
     },
     "allDictations": "All dictations",
     "toPractise": "Back to Practise",
-    "practiseLink": "Dictation (Hören Teil 1 and 2)"
+    "practiseLink": "Dictation (Hören Teil 1 and 2)",
+    "progress": "{done} of {total} sentences checked"
   },
   "ExamPhrases": {
     "purposes": {
@@ -3499,6 +3500,12 @@
       "right": "right answer",
       "givenRight": "your answer, right",
       "givenWrong": "your answer, not right"
+    },
+    "unsaved": {
+      "title": "Leave without saving?",
+      "text": "What you recorded or wrote here is not saved yet. If you leave, it is lost.",
+      "stay": "Stay",
+      "leave": "Leave"
     }
   },
   "InstallableApp": {

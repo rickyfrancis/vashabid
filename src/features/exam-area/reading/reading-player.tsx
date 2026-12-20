@@ -114,7 +114,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
 
   return (
     <PlayerFrame
-      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode={attempt.mode} onEnd={end} sending={sending} total={total} />}
+      answerBar={<AnswerBar answered={answered} ending={ending} isBarTelling isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode={attempt.mode} onEnd={end} sending={sending} total={total} />}
       area="lesen"
       onLeave={WAY_OUT}
       progress={{ done: answered, label: items('answered', { answered, total }), total }}

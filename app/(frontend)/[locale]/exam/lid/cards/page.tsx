@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
+import { TaskPlayer } from '@/components/player/task-player'
+import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { LidPractice } from '@/features/exam-area/lid/practice-screen'
@@ -18,6 +20,13 @@ export default async function LidCardsPage({ params }: LidCardsPageProps) {
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'ExamLid' })
   const { cards } = await lidServiceFor(user).cards(new Date())
+  if (await newDesign('players', user)) {
+    return (
+      <TaskPlayer area="lid" onLeave="/exam/lid" title={t('cardsLink')} titleLang={locale}>
+        <LidPractice cards={cards} kind="cards" />
+      </TaskPlayer>
+    )
+  }
   return (
     <ExamPageFrame title={t('cardsLink')}>
       <LidPractice cards={cards} kind="cards" />

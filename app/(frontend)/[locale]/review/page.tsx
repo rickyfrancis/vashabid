@@ -1,6 +1,11 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
+import { TaskPlayer } from '@/components/player/task-player'
+import { hasFeature } from '@/features/account-features/features'
+import { getSession } from '@/features/auth/session.server'
+import { newDesign } from '@/features/design/rollout.server'
+import { originOf } from '@/features/exam-area/origin'
 import { BackToExamFrom } from '@/features/exam-area/back-to-exam-from'
 import type { Locale } from '@/features/i18n/types'
 import { getLearnerState } from '@/features/learning/learner-state.server'
@@ -23,18 +28,29 @@ export async function generateMetadata({ params }: ReviewPageProps): Promise<Met
  * (nothing is introduced until they start); a visitor is asked to sign up.
  * Loading the learner's state keeps the day's progress snapshot (#40).
  */
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ from?: string | string[] }> }) {
-  const { from } = await searchParams
+export default async function ReviewPage({ params, searchParams }: ReviewPageProps & { searchParams: Promise<{ from?: string | string[] }> }) {
+  const [{ locale }, { from }, session] = await Promise.all([params, searchParams, getSession()])
   const [review, retired] = await Promise.all([reviewForSession(), retiredWordsForSession(), getLearnerState()])
   const [preview, retiredWords] = await Promise.all([
     review ? review.service.preview(review.learner) : null,
     retired ? retired.service.list(retired.learner) : [],
   ])
 
+  const content = <ReviewPageContent preview={preview} retiredWords={retiredWords} />
+  // A visitor is only asked to sign up: no player for that.
+  if (preview && session?.user && (await newDesign('players', session.user))) {
+    const t = await getTranslations({ locale, namespace: 'Review' })
+    const back = originOf(from) === 'exam' && hasFeature(session.user, 'exam') ? '/exam' : '/'
+    return (
+      <TaskPlayer area="neutral" onLeave={back} title={t('title')} titleLang={locale}>
+        {content}
+      </TaskPlayer>
+    )
+  }
   return (
     <>
       <BackToExamFrom from={from} />
-      <ReviewPageContent preview={preview} retiredWords={retiredWords} />
+      {content}
     </>
   )
 }

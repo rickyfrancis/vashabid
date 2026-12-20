@@ -26,9 +26,11 @@ export function AttemptSaveState({ isTimeUp, sending }: { isTimeUp: boolean; sen
  * The answer bar: how far one is, what went wrong, and the way to the result. The button is always under the thumb here,
  * so under exam conditions it asks once before handing in; practice asks only about missing answers.
  */
-export function AnswerBar({ answered, ending, isTimeUp, mayBeLate, mode, notice, onEnd, sending, total }: {
+export function AnswerBar({ answered, ending, isBarTelling, isTimeUp, mayBeLate, mode, notice, onEnd, sending, total }: {
   answered: number
   ending: Ending
+  /** The bar above says that an answer was not sent: the line here is then only seen. */
+  isBarTelling?: boolean
   isTimeUp: boolean
   mayBeLate: null | number
   mode: AttemptMode
@@ -55,7 +57,11 @@ export function AnswerBar({ answered, ending, isTimeUp, mayBeLate, mode, notice,
         </div>
       ) : null}
       {notice ? <p className="ds-pl-alert">{notice}</p> : null}
-      <p className={sending === 'failed' && !isTimeUp ? 'ds-pl-alert' : 'ds-sr-only'} role="status">{sending === 'failed' && !isTimeUp ? t('notSaved') : ''}</p>
+      {isBarTelling ? (
+        sending === 'failed' && !isTimeUp ? <p className="ds-pl-alert">{t('notSaved')}</p> : null
+      ) : (
+        <p className={sending === 'failed' && !isTimeUp ? 'ds-pl-alert' : 'ds-sr-only'} role="status">{sending === 'failed' && !isTimeUp ? t('notSaved') : ''}</p>
+      )}
       {ending === 'failed' && !isTimeUp ? <p className="ds-pl-alert" role="alert">{t('endFailed')}</p> : null}
       {isTimeUp ? (
         refusal ? null : (
@@ -75,7 +81,7 @@ export function AnswerBar({ answered, ending, isTimeUp, mayBeLate, mode, notice,
             <p ref={question} tabIndex={-1}>{t('missingCheck', { count: missing })}</p>
           )}
           <div>
-            <button className={buttonClass({ size: 'lg' })} disabled={isRunning} onClick={onEnd} type="button">{t(isExam ? 'handIn' : 'yesCheck')}</button>
+            <button className={buttonClass({ size: 'lg' })} disabled={isRunning} onClick={onEnd} type="button">{isRunning ? t(isExam ? 'handingIn' : 'checking') : t(isExam ? 'handIn' : 'yesCheck')}</button>
             <button className={buttonClass({ size: 'lg', variant: 'secondary' })} onClick={() => ask(false)} type="button">{t(isExam ? 'keepWorking' : 'no')}</button>
           </div>
         </div>
