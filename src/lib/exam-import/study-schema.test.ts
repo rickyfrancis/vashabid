@@ -37,7 +37,7 @@ describe('the folder format of study letters', () => {
     expect(problems(sections).map(({ field }) => field)).toEqual(expect.arrayContaining(['sections[0].point', 'sections[3].point']))
 
     const short = letter()
-    for (const section of short.sections) section.sentences.forEach((sentence: any) => Object.assign(sentence, { german: 'Kalt.', phrases: undefined, variants: undefined }))
+    for (const section of short.sections) section.sentences.forEach((sentence: object) => Object.assign(sentence, { german: 'Kalt.', phrases: undefined, variants: undefined }))
     expect(problems(short)).toEqual([{ field: '', message: expect.stringMatching(/^the letter has \d+ words, must be 90 to 150$/) }])
   })
 

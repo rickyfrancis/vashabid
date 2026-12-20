@@ -322,7 +322,7 @@ describe("exam items' grammar topics (#147)", () => {
 
 describe('study letters and strategy pages in the bundle (#193)', () => {
   const studyFindings = () => findings().filter(({ file }) => file.startsWith('study') || file.startsWith('strategy'))
-  const secondLetter = (change: (letter: any) => void = () => {}) => {
+  const secondLetter = (change: (letter: Record<string, unknown>) => void = () => {}) => {
     const letter = copy.read('study/beispiel-heizung.json')
     letter.key = 'zweiter-brief'
     letter.order = 2
