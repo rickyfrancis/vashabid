@@ -300,6 +300,16 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     return this.findCardsOfTypes(learnerId, ['phrase'])
   }
 
+  /** Brings a phrase card forward to `now` (#195): one statement, only a card that is due later. */
+  async makePhraseCardDue(learnerId: LearnerId, phraseId: number, now: Date): Promise<void> {
+    this.own(learnerId)
+    const { drizzle } = await this.database()
+    await drizzle.execute(sql`
+      UPDATE "review_cards" SET "due" = ${now.toISOString()}::timestamptz, "updated_at" = now()
+      WHERE "learner_id" = ${Number(learnerId)} AND "phrase_id" = ${phraseId} AND "due" > ${now.toISOString()}::timestamptz
+    `)
+  }
+
   /** The learner's question cards (#152), due or not, known or not. */
   async findQuestionCards(learnerId: LearnerId): Promise<ReviewCard[]> {
     return this.findCardsOfTypes(learnerId, ['question'])

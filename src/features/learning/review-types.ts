@@ -145,6 +145,8 @@ export interface ReviewCardRepositoryPort extends ReviewStatePort {
   findFormCards(learnerId: LearnerId): Promise<ReviewCard[]>
   /** The learner's phrase cards (#147), whether due or not. */
   findPhraseCards(learnerId: LearnerId): Promise<ReviewCard[]>
+  /** Brings the learner's card of an exam phrase forward to `now` if it is due later (#195); a card due already or none stays. */
+  makePhraseCardDue(learnerId: LearnerId, phraseId: number, now: Date): Promise<void>
   /**
    * Every sentence the learner was shown on a card answered at or after
    * `since`, from the review log (#88: the sibling rule), however often the

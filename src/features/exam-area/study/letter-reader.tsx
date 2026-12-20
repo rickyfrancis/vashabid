@@ -1,0 +1,321 @@
+'use client'
+
+import { ChevronLeft, ChevronRight, Check, Languages } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { Fragment, useId, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
+
+import { Badge, Button, Card, Notice, SegmentedControl, Sheet, Switch } from '@/components/ds'
+import type { ExamPhrase } from '@/features/exam/phrases'
+import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
+import { Link } from '@/features/i18n/navigation'
+import { practisePhrase, setStudied } from './study-actions'
+import { readStudyView, setStudyView, subscribeStudyView, type StudyView } from './view'
+
+type Context = {
+  english: boolean
+  bangla: boolean
+  highlight: null | number
+  locale: string
+  open: Set<string>
+  phrases: Record<string, ExamPhrase>
+  openPhrase: (key: string) => void
+  toggleHighlight: (point: number) => void
+  toggleSentence: (id: string) => void
+}
+
+/** A sentence cut at the exam phrases it holds: the text between them, and the phrases as they stand in it. */
+function segments(sentence: StudySentence, phrases: Record<string, ExamPhrase>) {
+  const parts: { key?: string; text: string }[] = [{ text: sentence.german }]
+  for (const { phrase, text } of sentence.phrases ?? []) {
+    if (!phrases[phrase]) continue
+    const at = parts.findIndex((part) => part.key === undefined && part.text.includes(text))
+    if (at < 0) continue
+    const [before, ...after] = parts[at].text.split(text)
+    parts.splice(at, 1, { text: before }, { key: phrase, text }, { text: after.join(text) })
+  }
+  return parts.filter((part) => part.text !== '')
+}
+
+function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sentence: StudySentence }) {
+  const t = useTranslations('ExamStudy')
+  const textId = useId()
+  const asked = ctx.open.has(sentence.id)
+  // A whole-letter switch shows its language everywhere; a tapped sentence shows the interface's language first.
+  const english = ctx.english || (asked && ctx.locale !== 'bn')
+  const bangla = ctx.bangla || (asked && ctx.locale === 'bn')
+  return (
+    <span className="study-sentence" data-open={asked || undefined} data-point={point}>
+      {point ? (
+        <button aria-label={t('highlightPoint', { n: String(point) })} aria-pressed={ctx.highlight === point} className="study-badge" onClick={() => ctx.toggleHighlight(point)} type="button">
+          {point}
+        </button>
+      ) : null}
+      <span className="study-line">
+        <span
+          className="study-text"
+          id={textId}
+          lang="de"
+          onClick={(event) => {
+            if (!(event.target as HTMLElement).closest('button')) ctx.toggleSentence(sentence.id)
+          }}
+        >
+          {segments(sentence, ctx.phrases).map((part, index) =>
+            part.key ? (
+              <button className="study-phrase" key={index} onClick={() => ctx.openPhrase(part.key!)} type="button">{part.text}</button>
+            ) : (
+              <Fragment key={index}>{part.text}</Fragment>
+            ),
+          )}
+        </span>
+        {/* Named place for the audio button of a sentence (#197): a `tools` prop of the reader, once there is one. */}
+        <button aria-describedby={textId} aria-expanded={asked} aria-label={t('sentenceTranslation')} className="study-tr-btn" onClick={() => ctx.toggleSentence(sentence.id)} type="button">
+          <Languages aria-hidden="true" className="ds-icon" />
+        </button>
+        {english || bangla ? (
+          <span className="study-tr">
+            {english ? <span className="study-tr-line" lang="en">{sentence.english}</span> : null}
+            {bangla ? (
+              <span className="study-tr-line">
+                <span lang="bn">{sentence.bangla}</span> <Badge className="study-ai">{t('aiTranslation')}</Badge>
+              </span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  )
+}
+
+function Sentences({ ctx, point, sentences }: { ctx: Context; point?: number; sentences: StudySentence[] }) {
+  return sentences.map((sentence) => <Fragment key={sentence.id}> <Sentence ctx={ctx} point={point} sentence={sentence} /></Fragment>)
+}
+
+/** Why-texts are written in three languages; the learner reads the simple German beside English, or Bangla in the Bangla interface. */
+function Why({ locale, text }: { locale: string; text: Trilingual }) {
+  const t = useTranslations('ExamStudy')
+  return (
+    <>
+      {locale === 'bn' ? (
+        <p>
+          <span lang="bn">{text.bangla}</span> <Badge className="study-ai">{t('aiTranslation')}</Badge>
+        </p>
+      ) : (
+        <p lang="en">{text.english}</p>
+      )}
+      <p lang="de">{text.german}</p>
+    </>
+  )
+}
+
+function PhraseSheet({ locale, onClose, phrase }: { locale: string; onClose: () => void; phrase: ExamPhrase | null }) {
+  const t = useTranslations('ExamStudy')
+  const p = useTranslations('ExamPhrases')
+  const [state, setState] = useState<{ german: string; status: 'due' | 'error' | 'visitor' } | null>(null)
+  const [pending, start] = useTransition()
+  const status = state && phrase && state.german === phrase.german ? state.status : null
+  void locale
+  return (
+    <Sheet closeLabel={t('phraseClose')} doneLabel={t('phraseClose')} onClose={onClose} open={phrase !== null} title={phrase?.german ?? ''}>
+      {phrase ? (
+        <div className="study-phrase-sheet">
+          <dl>
+            <div><dt>{t('phrasePurpose')}</dt><dd>{p(`purposes.${phrase.purpose}`)}</dd></div>
+            <div><dt>{t('phraseRegister')}</dt><dd>{p(`registers.${phrase.register}`)}</dd></div>
+            <div><dt>{t('phraseEnglish')}</dt><dd lang="en">{phrase.english}</dd></div>
+            <div><dt>{t('phraseExample')}</dt><dd lang="de">{phrase.example}</dd></div>
+          </dl>
+          <Button
+            block
+            loading={pending}
+            onClick={() => start(async () => setState({ german: phrase.german, status: await practisePhrase(phrase.german) }))}
+          >
+            {t('practisePhrase')}
+          </Button>
+          <div aria-live="polite">
+            {status === 'due' ? <Notice tone="success">{t('phraseDue')}</Notice> : null}
+            {status === 'error' ? <Notice live={false} tone="danger">{t('phraseFailed')}</Notice> : null}
+            {status === 'visitor' ? <Notice live={false} tone="warning">{t('phraseSignIn')}</Notice> : null}
+          </div>
+        </div>
+      ) : null}
+    </Sheet>
+  )
+}
+
+/**
+ * A study letter (#195). Both views are the same sentences: the point by point view and the full letter differ only in
+ * how the style sheet lays them out (`data-study-view` on the page), so the choice needs no second render and no jump.
+ * The place above the letter is for the modes of #196 (`modes`), the one beside the letter's title for the audio of #197.
+ */
+export function LetterReader({ letters, modes, studied, tools, view }: {
+  letters: StudyLetterSummary[]
+  /** The mode switch of #196, above the letter. */
+  modes?: ReactNode
+  studied: boolean
+  /** The audio of #197: "Read the letter", beside the translation switches. */
+  tools?: ReactNode
+  view: StudyLetterView
+}) {
+  const t = useTranslations('ExamStudy')
+  const locale = useLocale()
+  const router = useRouter()
+  const group = useId()
+  const { letter, phrases } = view
+  const shown = useSyncExternalStore<StudyView>(subscribeStudyView, readStudyView, () => 'points')
+  const [highlight, setHighlight] = useState<null | number>(null)
+  const [english, setEnglish] = useState(false)
+  const [bangla, setBangla] = useState(false)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [phraseKey, setPhraseKey] = useState<null | string>(null)
+  const [done, setDone] = useState(studied)
+  const [failed, setFailed] = useState(false)
+  const [signedOut, setSignedOut] = useState(false)
+  const [saving, startSaving] = useTransition()
+
+  const ctx: Context = {
+    bangla, english, highlight, locale, open, phrases,
+    openPhrase: setPhraseKey,
+    toggleHighlight: (point) => setHighlight((now) => (now === point ? null : point)),
+    toggleSentence: (id) => setOpen((now) => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next }),
+  }
+  const index = letters.findIndex(({ key }) => key === letter.key)
+  const previous = letters[index - 1]
+  const next = letters[index + 1]
+  const href = (key: string) => `/exam/practise/writing/study/${key}`
+  const switches = [
+    <Switch checked={english} key="en" label={t('showEnglish')} onCheckedChange={setEnglish} />,
+    <Switch checked={bangla} key="bn" label={t('showBangla')} onCheckedChange={setBangla} />,
+  ]
+  const phrase = phraseKey ? phrases[phraseKey] ?? null : null
+
+  return (
+    <div className="study-letter" data-highlight={highlight ?? undefined}>
+      <Card className="study-task">
+        <h2 className="ds-t-section">{t('taskHeading')}</h2>
+        <p lang="de">{letter.situation}</p>
+        <p className="study-points-label">{t('taskPoints')}</p>
+        <ol lang="de">{letter.points.map((point) => <li key={point}>{point}</li>)}</ol>
+      </Card>
+
+      {/* The modes of #196 (variants, assemble, write) go here. */}
+      {modes}
+
+      <div className="study-controls">
+        <SegmentedControl
+          label={t('viewLabel')}
+          name={`${group}-view`}
+          onValueChange={(value) => setStudyView(value as StudyView)}
+          options={[{ label: t('viewPoints'), value: 'points' }, { label: t('viewFull'), value: 'full' }]}
+          value={shown}
+        />
+        <div aria-label={t('translationsLabel')} className="study-switches" role="group">
+          {locale === 'bn' ? switches.reverse() : switches}
+        </div>
+        {tools}
+      </div>
+
+      <article aria-label={t('letterLabel')} className="study-body">
+        <section className="study-block" data-block="opening">
+          <h3 className="study-block-head">{t('greetingBlock')}</h3>
+          <p className="study-para"><Sentence ctx={ctx} sentence={letter.greeting} /></p>
+          <p className="study-para"><Sentences ctx={ctx} sentences={letter.opening} /></p>
+        </section>
+
+        {letter.sections.map((section) => (
+          <section className="study-block" data-block="point" data-point={section.point} key={section.point}>
+            <h3 className="study-block-head">
+              {t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span>
+            </h3>
+            <p className="study-para"><Sentences ctx={ctx} point={section.point} sentences={section.sentences} /></p>
+            <div aria-label={t('compareLabel', { n: String(section.point) })} className="study-compare" role="group">
+              <div className="study-version" data-version="a2">
+                <p className="study-version-label">{t('a2Title')}</p>
+                <p lang="de">{section.a2.map((sentence) => sentence.german).join(' ')}</p>
+              </div>
+              <div className="study-version" data-version="b1">
+                <p className="study-version-label">{t('b1Title')}</p>
+                <p lang="de">{section.sentences.map((sentence) => sentence.german).join(' ')}</p>
+              </div>
+              <div className="study-why">
+                <p className="study-version-label">{t('whyB1')}</p>
+                <Why locale={locale} text={section.whyB1} />
+              </div>
+            </div>
+          </section>
+        ))}
+
+        <section className="study-block" data-block="closing">
+          <h3 className="study-block-head">{t('closingBlock')}</h3>
+          <p className="study-para"><Sentences ctx={ctx} sentences={letter.closing} /></p>
+          <p className="study-para"><Sentence ctx={ctx} sentence={letter.signOff} /></p>
+          <p className="study-signature" lang="de">{letter.signature}</p>
+        </section>
+      </article>
+
+      <section aria-labelledby={`${group}-table`} className="study-section">
+        <h2 className="ds-t-section" id={`${group}-table`}>{t('phraseTableTitle')}</h2>
+        <div className="study-table-wrap">
+          <table aria-labelledby={`${group}-table`}>
+            <thead><tr><th scope="col">{t('phrasePurpose')}</th><th scope="col">{t('phraseTableSentence')}</th></tr></thead>
+            <tbody>
+              {letter.phraseTable.map(({ purpose, sentence }) => (
+                <tr key={`${purpose}-${sentence}`}><td><PurposeName purpose={purpose} /></td><td lang="de">{sentence}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby={`${group}-why`} className="study-section">
+        <h2 className="ds-t-section" id={`${group}-why`}>{t('whyLetterTitle')}</h2>
+        <dl className="study-criteria">
+          {(Object.keys(letter.criteria) as (keyof typeof letter.criteria)[]).map((criterion) => (
+            <div key={criterion}>
+              <dt>{t(`criteria.${criterion}`)}</dt>
+              <dd><Why locale={locale} text={letter.criteria[criterion]} /></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="study-footer">
+        <Button
+          aria-pressed={done}
+          block
+          loading={saving}
+          onClick={() =>
+            startSaving(async () => {
+              const outcome = await setStudied(letter.key, !done)
+              setFailed(outcome === 'error')
+              setSignedOut(outcome === 'visitor')
+              if (outcome === 'studied' || outcome === 'unstudied') {
+                setDone(outcome === 'studied')
+                router.refresh()
+              }
+            })
+          }
+          variant={done ? 'secondary' : 'primary'}
+        >
+          {done ? <Check aria-hidden="true" className="ds-icon" /> : null}
+          {done ? t('studiedUndo') : t('markStudied')}
+        </Button>
+        {failed ? <Notice live={false} tone="danger">{t('saveFailed')}</Notice> : null}
+        {signedOut ? <Notice live={false} tone="warning">{t('signedOut')}</Notice> : null}
+        <nav aria-label={t('pager')} className="study-pager">
+          {previous ? <Link className="ds-btn ds-btn-secondary" href={href(previous.key)}><ChevronLeft aria-hidden="true" className="ds-icon" />{t('previous')}</Link> : <span />}
+          <span className="study-position">{t('position', { m: String(letters.length), n: String(index + 1) })}</span>
+          {next ? <Link className="ds-btn ds-btn-secondary" href={href(next.key)}>{t('next')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link> : <span />}
+        </nav>
+      </div>
+
+      <PhraseSheet locale={locale} onClose={() => setPhraseKey(null)} phrase={phrase} />
+    </div>
+  )
+}
+
+function PurposeName({ purpose }: { purpose: ExamPhrase['purpose'] }) {
+  const p = useTranslations('ExamPhrases')
+  return p(`purposes.${purpose}`)
+}
+

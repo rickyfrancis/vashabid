@@ -123,3 +123,19 @@ describe('PractiseScreen', () => {
     for (const summary of container.querySelectorAll('summary')) expect(summary.querySelector('.ed-disclosure')).not.toBeNull()
   })
 })
+
+describe('the study letters row (#195)', () => {
+  test('leads to the study section with what has been studied, under Schreiben', () => {
+    show({ study: { studied: 1, total: 3 } })
+    const link = screen.getByRole('link', { name: /Study letters/ })
+    expect(link).toHaveAttribute('href', '/exam/practise/writing/study')
+    expect(link).toHaveTextContent('1 of 3 studied')
+    fireEvent.click(screen.getByRole('radio', { name: 'Sprechen' }))
+    expect(screen.queryByRole('link', { name: /Study letters/ })).toBeNull()
+  })
+
+  test('is not there when there are no study letters', () => {
+    show({ study: { studied: 0, total: 0 } })
+    expect(screen.queryByRole('link', { name: /Study letters/ })).toBeNull()
+  })
+})

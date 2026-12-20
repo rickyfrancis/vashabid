@@ -10,6 +10,7 @@ import type { ItemTaskOverview } from './item-tasks/service'
 import { listeningParts, type ListeningPart } from './listening/types'
 import { readingParts, type ReadingPart } from './reading/types'
 import type { Practised, PractisedSpeakingTask } from './speaking/order'
+import { studyHref, type StudyProgress } from './study/progress'
 import { speakingParts, type SpeakingPart } from './speaking/run'
 import type { ListedWritingTask } from './writing/types'
 
@@ -17,12 +18,14 @@ import type { ListedWritingTask } from './writing/types'
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ letters, listening, mock = null, reading, tasks }: {
+export function PractisePageContent({ letters, listening, mock = null, reading, study = null, tasks }: {
   letters: ListedWritingTask[]
   listening: ItemTaskOverview
   /** The mock exam that is open (#151), to go on with. */
   mock?: null | number
   reading: ItemTaskOverview
+  /** The study letters (#195): a row under Schreiben, where there are any. */
+  study?: null | StudyProgress
   tasks: PractisedSpeakingTask[]
 }) {
   const t = useTranslations('ExamArea.practise')
@@ -48,6 +51,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
           <p className="mt-1 leading-7 text-muted">{t(letters.length > 0 ? 'writingIntro' : 'writingNone')}</p>
         </div>
         {letters.length > 0 ? <LetterCard letters={letters} /> : null}
+        {study && study.total > 0 ? <StudyCard progress={study} /> : null}
       </section>
 
       <section aria-labelledby="speaking-title" className="space-y-4">
@@ -224,6 +228,19 @@ function PartCard({ area, part, tasks }: { area: 'listening' | 'reading' | 'spea
       ) : (
         <p className="mt-2 text-sm text-muted">{t('noTasksInPart')}</p>
       )}
+    </Card>
+  )
+}
+
+/** The study letters (#195): one row with what has been studied. */
+function StudyCard({ progress }: { progress: StudyProgress }) {
+  const t = useTranslations('ExamStudy')
+  return (
+    <Card className="p-4">
+      <Link className="flex min-h-12 items-center justify-between gap-3" href={studyHref}>
+        <span className="text-lg font-semibold text-foreground underline underline-offset-4">{t('entryTitle')}</span>
+        <span className="text-sm text-muted">{t('entryProgress', { studied: String(progress.studied), total: String(progress.total) })}</span>
+      </Link>
     </Card>
   )
 }
