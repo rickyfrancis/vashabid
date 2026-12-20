@@ -3348,6 +3348,79 @@
       }
     }
   },
+  "ExamHome": {
+    "today": {
+      "title": "Today",
+      "examOn": "Exam on {date}",
+      "daysUnit": "{days, plural, one {day} other {days}} until the exam",
+      "unfinished": "Unfinished",
+      "continue": "Continue",
+      "continueMock": "Your mock exam is open. Pick up where you stopped.",
+      "continuePart": "{part}. Pick up where you stopped.",
+      "mockExam": "Mock exam",
+      "planTitle": "Today’s plan",
+      "minutesLeft": "{minutes, number} min left",
+      "doneTitle": "Done today",
+      "ringLabel": "{done, number} of {total, number} minutes today",
+      "ringOf": "of {total, number} minutes today",
+      "weekTitle": "This week",
+      "weekTotal": "{minutes, number} min in 7 days",
+      "dayMinutes": "{minutes, number} minutes",
+      "readinessDetails": "Details",
+      "answered": "{answered, number} of {total, number} answered",
+      "setDate": "Set the exam date",
+      "statusLabel": "At a glance"
+    },
+    "readiness": {
+      "markA2": "A2 mark",
+      "markB1": "B1 mark",
+      "markPass": "Pass mark"
+    },
+    "practise": {
+      "filterLabel": "Show",
+      "filterAll": "All",
+      "partDone": "{done, number} of {total, number} done",
+      "noTasks": "No tasks here yet.",
+      "open": "Unfinished",
+      "dictation": "Dictation",
+      "officialTitle": "Official practice exams"
+    },
+    "progress": {
+      "title": "Progress",
+      "readinessTitle": "How ready you are, over time",
+      "trendLabel": "{area}: results over time",
+      "mocksTitle": "Mock exams and practice exams",
+      "noMocks": "You have not done a mock exam or entered the points of a practice exam yet.",
+      "addPaper": "Enter the points of a practice exam",
+      "firstTryTitle": "Right at first try"
+    },
+    "settings": {
+      "title": "Settings",
+      "close": "Close settings",
+      "done": "Done",
+      "examTitle": "Exam",
+      "minutesPerDay": "Minutes a day",
+      "minutesFewer": "Fewer minutes",
+      "minutesMore": "More minutes",
+      "minutesValue": "{minutes, number} minutes a day",
+      "notificationsTitle": "Notifications",
+      "accountTitle": "Account",
+      "accountLink": "Account and settings",
+      "optional": "You can leave the date empty.",
+      "usual": "The usual is {minutes, number} minutes a day.",
+      "useUsual": "Use the usual"
+    }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
+    "signOutTitle": "Sign out of Vashabid?",
+    "signOutText": "You will need your email and password to come back. Your answers are saved.",
+    "signOutStay": "Stay signed in",
+    "signOutWorking": "Signing out…",
+    "passwordMissing": "Enter your password.",
+    "sideLabel": "About Vashabid",
+    "sideLine": "German for English and Bangla speakers, one step at a time."
+  },
   "Frame": {
     "skipToContent": "Skip to content",
     "mainNav": "Main navigation",
@@ -3410,16 +3483,6 @@
       "signUp": "Create an account",
       "browse": "Browse words"
     }
-  },
-  "AccountFlow": {
-    "summaryTitle": "{count, plural, one {Fix this to go on} other {Fix these {count} things to go on}}",
-    "signOutTitle": "Sign out of Vashabid?",
-    "signOutText": "You will need your email and password to come back. Your answers are saved.",
-    "signOutStay": "Stay signed in",
-    "signOutWorking": "Signing out…",
-    "passwordMissing": "Enter your password.",
-    "sideLabel": "About Vashabid",
-    "sideLine": "German for English and Bangla speakers, one step at a time."
   },
   "Player": {
     "leave": "Leave",

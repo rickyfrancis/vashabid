@@ -67,7 +67,7 @@ export function ResultsPageContent({ letters = [], listening, mocks = [], papers
 }
 
 /** The latest points of each letter task (#157): a person's where they exist, else the AI's, a practice estimate. */
-function WritingResults({ letters }: { letters: ListedWritingTask[] }) {
+export function WritingResults({ letters }: { letters: ListedWritingTask[] }) {
   const t = useTranslations('ExamArea.results')
   const graded = letters.filter((letter) => letter.points !== null)
   return (
@@ -100,7 +100,7 @@ function WritingResults({ letters }: { letters: ListedWritingTask[] }) {
 }
 
 /** Speaking alone (#149): per part the latest points per criterion and the speed over time, once there are enough answers. */
-function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
+export function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
   const t = useTranslations('ExamArea.results')
   const criteria = useTranslations('ExamSpeakingPractice.grade.criteria')
   const format = useFormatter()
@@ -151,7 +151,7 @@ function SpeakingProgress({ speaking }: { speaking: SpeakingResults }) {
 }
 
 /** Reading (#139) or listening (#146): how much of each part was right in tasks never seen before. */
-function FirstTry({ parts, results, title }: { parts: readonly ExamPart[]; results: ItemTaskOverview['firstTry']; title: 'firstTryTitle' | 'listeningFirstTryTitle' }) {
+export function FirstTry({ parts, results, title }: { parts: readonly ExamPart[]; results: ItemTaskOverview['firstTry']; title: 'firstTryTitle' | 'listeningFirstTryTitle' }) {
   const t = useTranslations('ExamArea.results')
   const titleId = `${title}-title`
   return (

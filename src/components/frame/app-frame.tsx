@@ -11,12 +11,15 @@ export function AppFrame({
   back,
   children,
   statusColumn,
+  statusLabel,
   title,
 }: {
   actions?: React.ReactNode
   back?: { href: string; label: string }
   children: React.ReactNode
   statusColumn?: React.ReactNode
+  /** The status column's name: the side navigation is a complementary region too. */
+  statusLabel?: string
   title: string
 }) {
   return (
@@ -37,7 +40,7 @@ export function AppFrame({
         </div>
         {children}
       </div>
-      {statusColumn ? <aside className="ds-status-col">{statusColumn}</aside> : null}
+      {statusColumn ? <aside aria-label={statusLabel} className="ds-status-col">{statusColumn}</aside> : null}
     </div>
   )
 }
