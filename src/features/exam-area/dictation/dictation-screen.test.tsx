@@ -6,7 +6,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { checkDictation } from './check'
 import { DictationList } from './dictation-list'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { DictationScreen } from './dictation-screen'
 import type { DictationTask, DictationView } from './types'
 
@@ -154,7 +154,8 @@ describeBothDesigns('the player around dictation', () => {
   test('the bar says how many sentences are checked; the title stands below the bar', async () => {
     const { container } = show()
     await settle()
-    if (!container.querySelector('.ds-pl')) return void expect(screen.getByRole('heading', { level: 1, name: /Dictation/ })).toBeInTheDocument()
+    expect(container.querySelector('.ds-pl') !== null).toBe(isPlayer())
+    if (!isPlayer()) return void expect(screen.getByRole('heading', { level: 1, name: /Dictation/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: /Dictation/ })).toBeInTheDocument()
     fireEvent.change(within(first()).getByRole('textbox'), { target: { value: 'ab 10 Uhr' } })
     fireEvent.click(within(first()).getByRole('button', { name: 'Check' }))

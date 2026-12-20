@@ -2,7 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { describe, afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -455,6 +455,7 @@ describeBothDesigns('leaving while a recording is not saved', () => {
       return event.defaultPrevented
     }
     const inPlayer = container.querySelector('.ds-pl') !== null
+    expect(inPlayer).toBe(isPlayer())
     expect(asks()).toBe(false)
     await speak(2)
     await pass(0)

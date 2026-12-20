@@ -804,6 +804,7 @@ describeBothDesigns('the player around the letter', () => {
   test('in the player the bar says whether the text is saved, and holds the clock of the exam', async () => {
     await show({ first: letter(), mode: 'exam', secondsLeft: 1_800 })
     const bar = document.querySelector('.ds-pl-bar')
+    expect(bar !== null).toBe(isPlayer())
     write('Sehr geehrte Frau Lorenz,')
     await pass(5_000)
     if (!bar) return void expect(screen.getByRole('timer')).toBeInTheDocument()

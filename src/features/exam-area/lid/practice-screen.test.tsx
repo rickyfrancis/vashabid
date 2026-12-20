@@ -6,7 +6,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { LidPractice } from './practice-screen'
 import type { QuestionView } from './types'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -155,6 +155,7 @@ describeBothDesigns('the player around the cards', () => {
     replies.push(right)
     const { container } = show({ cards, kind: 'cards' })
     const bar = container.querySelector('.ds-pl-bar')
+    expect(bar !== null).toBe(isPlayer())
     if (!bar) {
       expect(screen.queryByRole('progressbar')).toBeNull()
       return
