@@ -2,10 +2,25 @@
 
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode, Ref } from 'react'
+import type { FocusEvent, ReactNode, Ref } from 'react'
 
 import { Link } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
+
+/**
+ * A control the keyboard reaches is never left under one of the two bars (#187). The browser does not scroll to what is
+ * within the window, covered or not, and scroll margins differ in what they move: so it is asked here.
+ */
+function bringClear({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
+  if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return
+  const bar = currentTarget.querySelector(':scope > .ds-pl-bar')
+  const answers = currentTarget.querySelector(':scope > .ds-pl-answerbar')
+  if (!bar || bar.contains(target) || answers?.contains(target)) return
+  const box = target.getBoundingClientRect()
+  // No answer bar, or an empty one that is not shown: the window's end.
+  const end = answers?.getClientRects().length ? answers.getBoundingClientRect().top : window.innerHeight
+  if (box.top < bar.getBoundingClientRect().bottom || box.bottom > end) target.scrollIntoView?.({ behavior: 'instant', block: 'center' })
+}
 
 /**
  * The player (#177): one task with nothing else around it. This folder holds its generic parts, which know no exercise:
@@ -35,7 +50,7 @@ export function PlayerFrame({ answerBar, area, children, leaveGuard, onLeave, pr
   const t = useTranslations('Player')
   const close = <X aria-hidden="true" className="ds-icon" />
   return (
-    <div className={cn('ds-root ds-pl', `ds-a-${area}`)} data-player="">
+    <div className={cn('ds-root ds-pl', `ds-a-${area}`)} data-player="" onFocus={bringClear}>
       <header className="ds-pl-bar">
         {onLeave === undefined ? null : typeof onLeave === 'string' ? (
           <Link aria-label={t('leave')} className="ds-icon-btn" href={onLeave}>{close}</Link>

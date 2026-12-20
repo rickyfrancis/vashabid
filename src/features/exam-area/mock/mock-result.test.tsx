@@ -14,6 +14,9 @@ vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
 
+// jsdom does not scroll: the result in the player brings itself into view as it arrives.
+Element.prototype.scrollIntoView = () => {}
+
 const points = { 'hoeren-lesen': 33, schreiben: null, sprechen: null, hoerenLesenMax: 45 }
 const result: MockResultView = {
   alone: { parts: [{ part: 'sprechen-1', points: null, state: 'not-begun', task: 3 }, { part: 'sprechen-2', points: null, state: 'not-begun', task: 4 }], points: null },

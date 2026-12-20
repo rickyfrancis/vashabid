@@ -91,6 +91,14 @@ async function walk(page: Page, state: string) {
       ;(focused as HTMLElement).focus({ focusVisible: true } as FocusOptions)
       const name = `${focused.tagName} ${focused.getAttribute('aria-label') ?? focused.textContent?.trim().slice(0, 30)}`
       if (withIt === without) return `no visible focus: ${name}`
+      // Not wholly under a bar that sticks (WCAG 2.4.11).
+      const box = (focused.closest('label') ?? focused).getBoundingClientRect()
+      const covering = ['.ds-pl-bar', '.ds-pl-answerbar', '.ds-pl-rec', '.ds-pl-switch']
+        .flatMap((part) => [...document.querySelectorAll(part)])
+        .filter((part) => getComputedStyle(part).position === 'sticky' && !part.contains(focused))
+        .map((part) => part.getBoundingClientRect())
+      const hidden = covering.some((over) => over.height > 0 && box.top >= over.top - 1 && box.bottom <= over.bottom + 1)
+      if (hidden) return `focus under a bar: ${name}`
       // A dialog goes round inside itself, and so may start anywhere.
       if (before && !focused.closest('dialog') && !(before.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING)) return `out of order: ${name}`
       return null
@@ -108,6 +116,9 @@ async function swept(page: Page, state: string) {
     for (const mode of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
       await look(page, theme, mode)
+      // What lies half under a bar that sticks is a matter of scrolling, so the bars let go for the size of targets.
+      // That the keyboard never ends up under one is checked by `walk`.
+      await page.evaluate(() => document.adoptedStyleSheets[0].insertRule('.ds-pl-bar, .ds-pl-answerbar, .ds-pl-rec, .ds-pl-switch { position: static !important }'))
       expect(await overflow(page), `${state} ${theme}: wider than the screen`).toBe(0)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
       for (const violation of violations) found.push(`${theme} ${mode}: ${violation.id} ${violation.nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''}]`).slice(0, 3).join(', ')}`)
@@ -182,8 +193,8 @@ sweep('mock exam', async (page, locale, m) => {
   await inLanguage(page, locale)
   await player(page)
   await swept(page, 'Hören')
-  // Past the time to read: the recording starts, and the way out asks.
-  await page.clock.fastForward('01:30')
+  // Past the time to read, and no further: the part's own time runs on.
+  await page.clock.fastForward('00:35')
   await expect(page.getByText(m.ExamListening.playing)).toBeVisible()
   // The recording is short, and the question goes when it ends: it plays as slowly as a browser lets it.
   await page.locator('audio').evaluate((audio: HTMLAudioElement) => (audio.playbackRate = 0.0625))

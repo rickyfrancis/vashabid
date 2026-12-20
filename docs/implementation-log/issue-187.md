@@ -14,6 +14,8 @@ everyone else sees today's pages. No migration.
 - Speaking says its step once, in the bar; a screen reader still hears it with the heading.
 - Nothing in a player moves where the learner asks for reduced motion.
 - A reload of a reading task no longer jumps as the theme's font arrives.
+- The keyboard no longer lands on a control that the answer bar or the top bar covers (speaking, dictation and words
+  did).
 
 ## How it was implemented
 
@@ -23,6 +25,7 @@ everyone else sees today's pages. No migration.
   it arrives.
 - `UnsavedGuard` takes `what`, which chooses the words.
 - The locale layout puts the theme's font preloads in `<head>`.
+- `player-frame.tsx` brings a keyboard-focused control to the middle where it lies partly under a bar.
 
 ## Tests
 
@@ -39,3 +42,6 @@ everyone else sees today's pages. No migration.
 - `ReactDOM.preload` called in a server layout after an `await` reaches the browser with the page's data, not in the
   head. A font asked for that late swaps in after the text is up. A `<link rel="preload">` in `<head>` does not.
 - A cap on a sticky element and a scroll margin taken from the same variable keep the two in step without measuring.
+- A browser does not scroll to a focused control that is within the window, though a sticky bar covers it; `scroll-margin`
+  and `scroll-padding` did not cure it in every case. An accessibility sweep should check that the focused control is not
+  under anything, not only that it is drawn differently.
