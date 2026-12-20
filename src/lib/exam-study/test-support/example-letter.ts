@@ -74,3 +74,17 @@ export const examplePhrases: ExamPhraseFile[] = [
   { english: 'How about we …?', example: 'Wie wäre es, wenn wir uns treffen?', german: 'Wie wäre es, wenn wir …?', key: 'beispiel-vorschlagen', purpose: 'suggest', register: 'informal' },
   { english: 'Thank you for …', example: 'Danke für die Einladung.', german: 'Danke für …', key: 'beispiel-danken', purpose: 'close-letter', register: 'both' },
 ]
+
+/** What the letter step answers for the example: the letter without its ids, order, audio and key. */
+export function exampleDraft() {
+  const bare = ({ audio: _audio, id: _id, ...sentence }: StudySentence) => sentence
+  const { closing, greeting, key: _key, opening, order: _order, sections, signOff, ...rest } = exampleLetter
+  return {
+    ...rest,
+    closing: closing.map(bare),
+    greeting: bare(greeting),
+    opening: opening.map(bare),
+    sections: [...sections].map(({ a2, sentences, ...section }) => ({ ...section, a2: a2.map(bare), sentences: sentences.map(bare) })),
+    signOff: bare(signOff),
+  }
+}
