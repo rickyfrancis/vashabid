@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util'
 
 import { schreibenPoints } from '@/features/exam/scoring'
-import { newSpent, askStructured, type Spent } from '@/lib/ai/offline'
+import { askStructured, newSpent, type Spent } from '@/lib/ai/offline'
+import { PATIENCE } from '@/lib/ai/patience'
 import type { AiProvider, PreparedRequest } from '@/lib/ai/provider'
 import { toProviderRequest } from '@/lib/ai/request'
 import { criteria, gradeOf, tooShortVerdict, type Grade } from '../grade'
@@ -108,7 +109,7 @@ async function gradeOften(text: RatedText, prepare: () => PreparedRequest, repea
 /** A grade, or why there is none. */
 async function ask({ text }: RatedText, prepare: () => PreparedRequest, spent: Spent): Promise<Graded> {
   const { schema } = gradingRequest({ points: [], situation: '' }, text)
-  const asked = await askStructured(prepare, schema, spent)
+  const asked = await askStructured(prepare, schema, spent, PATIENCE.grading)
   return asked.kind === 'answered' ? gradeOf(asked.value) : asked.kind
 }
 

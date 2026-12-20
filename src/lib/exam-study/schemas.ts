@@ -27,7 +27,11 @@ const sentence = z.object({
     .optional()
     .describe('Exam phrases the sentence uses. Only where one really is used.'),
   variants: z
-    .array(z.object({ options: z.array(text()).min(2).max(3).describe('Other ways to say it, that fit in the same place.'), text: text('A piece of the sentence, copied exactly, that can be said another way.') }))
+    .array(
+      z
+        .object({ options: z.array(text()).min(2).max(3).describe('Other ways to say it, that fit in the same place.'), text: text('A piece of the sentence, copied exactly, that can be said another way.') })
+        .refine(({ options, text }) => !options.includes(text) && new Set(options).size === options.length, 'options must differ from the text and from each other'),
+    )
     .max(2)
     .optional()
     .describe('None, one or two.'),
@@ -36,7 +40,7 @@ const sentence = z.object({
 const sectionOf = <S extends z.ZodType>(sentence: S) => z.object({
   point: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   sentences: z.array(sentence).min(2).max(3).describe('Two or three sentences that answer the point at B1.'),
-  a2: z.array(sentence).min(1).max(3).describe('The same point at A2: correct German, but thin.'),
+  a2: z.array(sentence).min(1).max(2).describe('The same point at A2: correct German, but thin.'),
   whyB1: trilingual('Why the B1 version earns more than the A2 version for this point, in one or two sentences'),
 })
 
@@ -65,7 +69,7 @@ const letterOf = <S extends z.ZodType>(sentence: S) => z.object({
 export const letterSchema: z.ZodType<Draft> = letterOf(sentence)
 
 /** A study letter as it is stored in the bundle (`study/<key>.json`). */
-export const storedLetterSchema = letterOf(sentence.extend({ audio: text().optional(), id: text() })).extend({ key: text(), order: z.number().int().positive() })
+export const storedLetterSchema = letterOf(sentence.extend({ audio: text().optional(), id: text() })).extend({ key: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), order: z.number().int().positive() })
 
 /** What was wrong with an answer, or with a letter, as data for the next request: never as part of the instructions. */
 export const rewriteNote = (problems: readonly string[]): AiData => ({ name: 'problems', text: problems.map((problem) => `- ${problem}`).join('\n') })

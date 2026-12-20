@@ -46,15 +46,32 @@ export function structureProblems(letter: StudyLetter): string[] {
     seen.add(id)
   }
   for (const sentence of allSentences(letter)) {
-    for (const { text } of sentence.variants ?? []) {
-      if (!sentence.german.includes(text)) problems.push(`${sentence.id}: the variant text "${text}" is not in the sentence`)
+    const found = (sentence.variants ?? []).map(({ text }) => ({ ...spanOf(sentence.german, text), text }))
+    for (const { found: times, text } of found) {
+      if (times === 0) problems.push(`${sentence.id}: the variant text "${text}" is not in the sentence`)
+      else if (times > 1) problems.push(`${sentence.id}: the variant text "${text}" is in the sentence ${times} times`)
     }
+    problems.push(...overlaps(sentence.id, found))
   }
   const b1Ids = new Set([letter.greeting, ...letter.opening, ...letter.sections.flatMap(({ sentences }) => sentences), ...letter.closing].map(({ id }) => id))
   for (const { sentence } of letter.phraseTable) {
     if (!b1Ids.has(sentence)) problems.push(`phrase table: "${sentence}" is not the id of a sentence of the B1 letter`)
   }
   return problems
+}
+
+/** Where a text stands in a sentence, and how often. */
+function spanOf(german: string, text: string): { end: number; found: number; start: number } {
+  let found = 0
+  for (let at = german.indexOf(text); at >= 0 && text !== ''; at = german.indexOf(text, at + 1)) found += 1
+  const start = german.indexOf(text)
+  return { end: start + text.length, found, start }
+}
+
+/** Two pieces of a sentence that share words would change each other: that is an error. */
+function overlaps(id: string, spans: { end: number; found: number; start: number; text: string }[]): string[] {
+  const placed = spans.filter(({ found, start }) => found === 1 && start >= 0)
+  return placed.flatMap((a, index) => placed.slice(index + 1).filter((b) => a.start < b.end && b.start < a.end).map((b) => `${id}: the variant texts "${a.text}" and "${b.text}" overlap`))
 }
 
 export interface LinkProblem {
@@ -69,15 +86,26 @@ const fits: Record<StudyRegister, ExamPhraseRegister[]> = { formal: ['formal', '
 
 /** The links of sentences to exam phrases that can't be right. */
 export function linkProblems(letter: StudyLetter, phrases: ReadonlyMap<string, Pick<ExamPhraseFile, 'register'>>): LinkProblem[] {
-  return allSentences(letter).flatMap(({ german, id, phrases: links }) =>
-    (links ?? []).flatMap(({ phrase, text }) => {
+  return allSentences(letter).flatMap(({ german, id, phrases: links }) => [
+    ...(links ?? []).flatMap(({ phrase, text }) => {
       const known = phrases.get(phrase)
       const problem = (message: string) => [{ id, message: `${id}: ${message}`, phrase, text }]
       if (!known) return problem(`no exam phrase "${phrase}"`)
       if (!fits[letter.register].includes(known.register)) return problem(`"${phrase}" is for ${known.register} letters, this one is ${letter.register}`)
-      if (!german.includes(text)) return problem(`"${text}" is not in the sentence`)
+      const { found } = spanOf(german, text)
+      if (found === 0) return problem(`"${text}" is not in the sentence`)
+      if (found > 1) return problem(`"${text}" is in the sentence ${found} times`)
       return []
     }),
+    // The later of two links that share words is the wrong one.
+    ...overlappingLinks(german, id, links ?? []),
+  ])
+}
+
+function overlappingLinks(german: string, id: string, links: { phrase: string; text: string }[]): LinkProblem[] {
+  const spans = links.map(({ phrase, text }) => ({ ...spanOf(german, text), phrase, text }))
+  return spans.flatMap((b, index) =>
+    spans.slice(0, index).filter((a) => a.found === 1 && b.found === 1 && a.start < b.end && b.start < a.end).map((a) => ({ id, message: `${id}: "${a.text}" and "${b.text}" overlap`, phrase: b.phrase, text: b.text })),
   )
 }
 

@@ -1,4 +1,5 @@
 import { askStructured, newSpent, OverBudget } from '@/lib/ai/offline'
+import { patienceForTokens } from '@/lib/ai/patience'
 import type { AiProvider } from '@/lib/ai/provider'
 import { countWords } from '@/features/exam-area/writing/letter'
 import { b1LetterText } from './assemble'
@@ -99,7 +100,7 @@ export async function generate(folderPath: string, options: Options, { plans, pr
 
   async function invent(askedFor: number): Promise<Candidate[] | undefined> {
     const taken = [...folder.tasks, ...folder.letters.map(({ situation }) => situation)]
-    const answer = await askStructured(() => situationsRequest(provider, plans, { count: askedFor, taken }), situationsSchema, spent)
+    const answer = await askStructured(() => situationsRequest(provider, plans, { count: askedFor, taken }), situationsSchema, spent, patienceForTokens(plans.situations.maxTokens))
     if (answer.kind === 'answered') return answer.value.candidates
     print(`No situations: the AI provider gave no usable answer (${answer.kind}).`)
     return undefined

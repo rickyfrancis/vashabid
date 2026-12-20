@@ -3,6 +3,7 @@ import { gradingRequest } from '@/features/exam-area/writing/grader'
 import { isTooShort } from '@/features/exam-area/writing/letter'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { askStructured, newSpent, OverBudget, type Spent } from '@/lib/ai/offline'
+import { PATIENCE } from '@/lib/ai/patience'
 import { toProviderRequest } from '@/lib/ai/request'
 import { a2LetterText, b1LetterText, variantLetterTexts } from './assemble'
 import { feedbackOf } from './feedback'
@@ -50,7 +51,7 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
   }
 
   const prepare = (letter: StudyLetter, text: string) =>
-    provider.prepare({ ...toProviderRequest(gradingRequest(letter, text)), ...(plans.gate && { plan: plans.gate }) })
+    provider.prepare(toProviderRequest(gradingRequest(letter, text)))
   const gradingUsd = (letter: StudyLetter) => lettersOf(letter).reduce((total, [kind, text]) => total + (isTooShort(text) ? 0 : prepare(letter, text).maxCostUsd * runsOf[kind] * ANSWERS), 0)
   const runCount = (letter: StudyLetter) => lettersOf(letter).reduce((total, [kind]) => total + runsOf[kind], 0)
   const grading = letters.reduce((total, letter) => total + gradingUsd(letter), 0)
@@ -125,7 +126,7 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
   async function gradeOnce(letter: StudyLetter, text: string, spent: Spent): Promise<Run> {
     if (isTooShort(text)) return gradeOf(tooShortVerdict)
     const { schema } = gradingRequest(letter, text)
-    const asked = await askStructured(() => prepare(letter, text), schema, spent)
+    const asked = await askStructured(() => prepare(letter, text), schema, spent, PATIENCE.grading)
     return asked.kind === 'answered' ? (gradeOf(asked.value) as Grade) : { failure: asked.kind }
   }
 }

@@ -23,6 +23,8 @@ describe('the structure of a study letter', () => {
     ['four sentences in a point', (l: StudyLetter) => void l.sections[0].sentences.push(structuredClone(l.sections[0].sentences[0]), structuredClone(l.sections[0].sentences[0])), /point 1 has 4 sentences/],
     ['no A2 sentence in a point', (l: StudyLetter) => void (l.sections[1].a2 = []), /point 2 has no A2 sentence/],
     ['a letter that is too short', (l: StudyLetter) => void l.sections.forEach((section) => (section.sentences[0].german = 'Ich komme nicht.')), /words, it needs 100 to 140/],
+    ['a variant text that is in its sentence twice', (l: StudyLetter) => void (l.sections[1].sentences[0].variants = [{ options: ['ein Test', 'eine Prüfung'], text: 'ich' }]), /p2s1: the variant text "ich" is in the sentence \d+ times/],
+    ['variants whose texts overlap', (l: StudyLetter) => void (l.sections[0].sentences[0].variants!.push({ options: ['Ich muss', 'Ich werde'], text: 'muss ich den' })), /p1s1: the variant texts "Leider muss ich den Termin verschieben" and "muss ich den" overlap/],
     ['an id used twice', (l: StudyLetter) => void (l.closing[0].id = 'o1'), /id o1 is used twice/],
     ['a variant whose text is not in the sentence', (l: StudyLetter) => void (l.closing[0].variants![0].text = 'Danke schön'), /c1: the variant text "Danke schön" is not in the sentence/],
     ['a phrase table entry that is no sentence id of the B1 letter', (l: StudyLetter) => void (l.phraseTable[0].sentence = 'p1a1'), /phrase table: "p1a1" is not the id of a sentence of the B1 letter/],
@@ -56,6 +58,13 @@ describe('phrase links', () => {
     expect(linkProblems(semi, phrases)).toEqual([])
     const informal = edit((l) => void ((l.register = 'informal'), (l.sections[0].sentences[0].phrases = [{ phrase: 'beispiel-danken', text: 'Vielen Dank' }]), (l.closing[0].phrases = [{ phrase: 'beispiel-danken', text: 'Vielen Dank' }])))
     expect(linkProblems(informal, phrases)).toEqual([expect.objectContaining({ id: 'p1s1' })])
+  })
+
+  test('are wrong when the text is in the sentence twice, or two links overlap', () => {
+    const twice = edit((l) => void (l.sections[1].sentences[0].phrases = [{ phrase: 'beispiel-verschieben', text: 'ich' }]))
+    expect(linkProblems(twice, phrases)[0].message).toMatch(/p2s1: "ich" is in the sentence \d+ times/)
+    const overlap = edit((l) => void l.sections[0].sentences[0].phrases!.push({ phrase: 'beispiel-verschieben', text: 'muss ich den' }))
+    expect(linkProblems(overlap, phrases).map(({ message }) => message)).toEqual([expect.stringMatching(/p1s1: "Leider muss ich" and "muss ich den" overlap/)])
   })
 
   test('are dropped, and only the wrong ones', () => {

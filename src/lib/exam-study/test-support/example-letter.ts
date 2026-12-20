@@ -77,6 +77,10 @@ export const examplePhrases: ExamPhraseFile[] = [
 
 /** What the letter step answers for the example: the letter without its ids, order, audio and key. */
 export function exampleDraft() {
+  return draftOf(structuredClone(exampleLetter))
+}
+
+function draftOf(exampleLetter: StudyLetter) {
   const bare = (sentence: StudySentence) => omit(sentence, ['audio', 'id'])
   const { closing, greeting, opening, sections, signOff, ...rest } = omit(exampleLetter, ['key', 'order'])
   const german = new Map(sections.flatMap(({ sentences }) => sentences).map(({ german, id }) => [id, german]))

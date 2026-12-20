@@ -1,6 +1,7 @@
 import { examTopics } from '@/features/exam/parts'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { askStructured, type Spent } from '@/lib/ai/offline'
+import { patienceForTokens } from '@/lib/ai/patience'
 import type { AiProvider, PreparedRequest } from '@/lib/ai/provider'
 import { toProviderRequest } from '@/lib/ai/request'
 import type { AiData } from '@/lib/ai/types'
@@ -80,7 +81,7 @@ export async function writeStudyLetter(
   let problems: string[] = []
   let failure: string | undefined
   for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
-    const asked = await askStructured(() => letterRequest(provider, plans, { candidate, notes: notesNow, phrases, words }), letterSchema, spent)
+    const asked = await askStructured(() => letterRequest(provider, plans, { candidate, notes: notesNow, phrases, words }), letterSchema, spent, patienceForTokens(plans.writing.maxTokens))
     if (asked.kind !== 'answered') {
       failure = asked.kind
       break
