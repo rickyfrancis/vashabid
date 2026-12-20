@@ -228,6 +228,8 @@ function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }
   total: number
 }) {
   const t = useTranslations('ExamSpeaking')
+  // In the player the bar shows the step: here it is only for a screen reader, with the heading.
+  const inPlayer = useInPlayer()
   const { speaker, stage } = step
   const lines = task.examiner[stage] ?? []
   const heading = useArrival<HTMLHeadingElement>()
@@ -237,7 +239,7 @@ function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 scroll-mt-4">
-          <p className="text-sm text-muted" id={stepId}>{t('step', { number, total })}</p>
+          <p className={inPlayer ? 'sr-only' : 'text-sm text-muted'} id={stepId}>{t('step', { number, total })}</p>
           <TaskTitle aria-describedby={stepId} className="break-words font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>
             {speaker === 'both' ? t('bothSpeak', { a: nameOf('A'), b: nameOf('B') }) : t('speaks', { name: nameOf(speaker) })}
           </TaskTitle>

@@ -108,9 +108,9 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 .ds-pl-text [data-word] { text-decoration: underline dotted color-mix(in srgb, var(--color-fg-muted) 70%, transparent); }
 
 /* ---- questions and keys ---- */
-.ds-pl-question { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--q-bg); border: var(--q-border); border-radius: var(--q-radius); box-shadow: var(--q-shadow); padding: var(--q-pad); scroll-margin: calc(var(--pbar-h) + 56px) 0 calc(var(--actionbar-h) + 24px); }
+.ds-pl-question { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--q-bg); border: var(--q-border); border-radius: var(--q-radius); box-shadow: var(--q-shadow); padding: var(--q-pad); scroll-margin: calc(var(--pbar-h) + var(--safe-top) + 56px) 0 calc(var(--actionbar-h) + 24px); }
 .ds-pl-question[data-wrong] { box-shadow: var(--q-shadow), inset var(--q-wrong-bar) 0 0 var(--color-danger); }
-.ds-pl-question input, .ds-pl-question select, .ds-pl-text select { scroll-margin: calc(var(--pbar-h) + 56px) 0 calc(var(--actionbar-h) + 24px); }
+.ds-pl-question input, .ds-pl-question select, .ds-pl-text select { scroll-margin: calc(var(--pbar-h) + var(--safe-top) + 56px) 0 calc(var(--actionbar-h) + 24px); }
 .ds-pl .ds-pl-prompt { display: flex; gap: 10px; align-items: baseline; font: var(--q-weight) var(--q-size) / 1.5 var(--font-reading); margin-bottom: 10px; overflow-wrap: anywhere; }
 .ds-pl-number { display: inline-grid; place-items: center; flex: none; min-width: var(--qnum-box); height: var(--qnum-box); border-radius: 50%; font-weight: var(--qnum-weight); font-size: var(--qnum-size); font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--area) var(--area-code), var(--qnum-fg)); background: color-mix(in srgb, var(--area-soft) var(--area-code), transparent); }
 .ds-pl-keys { border: 0; min-width: 0; }
@@ -177,12 +177,19 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
   .ds-pl-split[data-pane="both"], .ds-a-hoeren .ds-pl-column { display: flex; flex-direction: column; }
   .ds-pl-split[data-pane="both"] > .ds-pl-source { display: contents; }
   .ds-pl-split[data-pane="both"] > .ds-pl-source > * { margin: 6px var(--gutter); }
-  .ds-a-hoeren .ds-pl-rec { position: sticky; top: calc(var(--pbar-h) + var(--safe-top)); z-index: 15; gap: 6px; padding-block: 8px; background-color: var(--color-canvas); }
+  /* It never takes more than its share of the screen (#187): what is taller scrolls inside it. */
+  .ds-a-hoeren { --rec-max: min(20rem, 50dvh); }
+  .ds-a-hoeren .ds-pl-rec { position: sticky; top: calc(var(--pbar-h) + var(--safe-top)); z-index: 15; max-height: var(--rec-max); overflow-y: auto; align-content: start; gap: 6px; padding-block: 8px; background-color: var(--color-canvas); }
   .ds-pl-rec .ds-pl-controls { flex-wrap: nowrap; gap: 6px; }
   .ds-pl-rec .ds-pl-controls > :first-child { flex: 1 1 auto; }
   /* Their words stay as the buttons' names; the pictures are what shows. */
   .ds-pl-rec .ds-pl-controls > :not(:first-child) { flex: 0 0 44px; min-width: 44px; padding-inline: 0; font-size: 0; }
-  .ds-a-hoeren :is(.ds-pl-question, .ds-pl-question input) { scroll-margin-top: calc(var(--pbar-h) + 240px); }
+  .ds-a-hoeren :is(.ds-pl-question, .ds-pl-question input) { scroll-margin-top: calc(var(--pbar-h) + var(--safe-top) + var(--rec-max) + 8px); }
+}
+/* A phone held sideways has no height for both: the recording goes with the page, and the questions have the room. */
+@media (max-width: 899.98px) and (max-height: 500px) and (orientation: landscape) {
+  .ds-a-hoeren .ds-pl-rec { position: static; max-height: none; }
+  .ds-a-hoeren :is(.ds-pl-question, .ds-pl-question input) { scroll-margin-top: calc(var(--pbar-h) + var(--safe-top) + 8px); }
 }
 @media (max-width: 480px) {
   /* The bar is one row: the name gives way first, then the save state to its picture. */
@@ -219,3 +226,10 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 }
 .ds-pl-skin .ui-card { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 .ds-pl-skin .ui-field { border-radius: var(--field-radius); background: var(--field-bg); border: var(--border-w-control) solid var(--color-border-control); color: var(--color-fg); }
+
+/* ---- motion ---- */
+/* Nothing moves where the learner asks for that; a spinner only turns slower (ds-components.css). */
+@media (prefers-reduced-motion: reduce) {
+  [data-player] *, [data-player] *::before, [data-player] *::after, [data-player] dialog::backdrop { transition: none !important; }
+  [data-player] *:not(.ds-spinner, .animate-spin), [data-player] *::before, [data-player] *::after, [data-player] dialog::backdrop { animation: none !important; }
+}
