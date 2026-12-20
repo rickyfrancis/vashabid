@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { chromium, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 /**
  * The sweep (#184) over the frame, the account flows and the exam home: every theme × mode, at a small phone, the target
@@ -168,6 +168,25 @@ test.describe('an accessibility sweep (#184)', () => {
     await page.getByRole('button', { name: /Account and settings/ }).first().click()
     await expect(page.getByTestId('account-sheet')).toBeVisible()
     expect(await moving(page), 'account sheet').toEqual([])
+  })
+
+  test('with a scrollbar that takes room, as on Windows, opening a sheet moves nothing sideways', async ({ baseURL }) => {
+    const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+    try {
+      const page = await browser.newPage({ baseURL, viewport: { height: 600, width: 1536 } })
+      await signIn(page, examEmail)
+      await page.goto('/en/exam/practise')
+      const footer = page.getByTestId('site-footer')
+      await expect(footer).toBeAttached()
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'the page scrolls').toBe(true)
+      const width = () => footer.evaluate((element) => element.getBoundingClientRect().width)
+      const before = await width()
+      await page.getByRole('button', { name: /Account and settings/ }).first().click()
+      await expect(page.getByTestId('account-sheet')).toBeVisible()
+      expect(await width()).toBe(before)
+    } finally {
+      await browser.close()
+    }
   })
 
   const who = [
