@@ -1,0 +1,109 @@
+# Making study letters
+
+Study letters (#192) are model letters that learners read before they write their own. They are **private exam content**
+(ADR 0008): made offline with the AI provider, kept in the private bundle, never in this repository. Two commands make them
+and check them. The format of the files is in [`exam-bundle.md`](exam-bundle.md); the terms are in
+[`GLOSSARY.md`](../GLOSSARY.md).
+
+```bash
+pnpm exam:study:generate <bundle folder>             # says the highest cost of each step; sends nothing
+pnpm exam:study:generate <bundle folder> --yes       # situations, then a letter for each: writes study/<key>.json
+pnpm exam:study:verify <bundle folder>               # says the highest cost of grading; sends nothing
+pnpm exam:study:verify <bundle folder> --yes         # the grader gate: grades every letter, writes study/report.json
+pnpm exam:study:verify <bundle folder> --yes --rewrite
+```
+
+Like `pnpm exam:calibrate` ([`exam-calibration.md`](exam-calibration.md)), both commands build the provider straight from the
+settings (`AI_PROVIDER` and the provider's key, [AI](../README.md#ai)). They use **no `AiService`, no account and none of the
+site's limits** (ADR 0009 is for requests of learners): the limit is `--max-usd`. The key comes from the environment and is
+never printed or logged. What is sent is the task, the exam phrases and the letters; no learner's text.
+
+Both commands, and calibration, send, repeat and read answers through one module,
+[`src/lib/ai/offline.ts`](../src/lib/ai/offline.ts): an answer of the wrong form is asked for once more, a request that the
+provider did nothing with is sent again up to three times, a wrong key stops everything.
+
+## Options
+
+| Option | |
+| --- | --- |
+| `--yes` | Sends. Without it a command says what it would do and what it would cost at most, and stops. |
+| `--max-usd 30` | Stops before a request that could pass this amount. It counts the **highest cost** of every request that was sent, plus the highest cost of the next one, so it is a limit, not an estimate: the real cost is lower. What was done by then is kept (letters written, the report of what was graded). Exit code 1. |
+| `--only <key>` | One letter. `generate --only`: writes that letter again from its stored task (situation, points, register) and keeps its key and order. `verify --only`: grades that one; the report keeps the other letters' entries. |
+| `--count 10` | `generate`: how many new letters. More situations than that are asked for, as some repeat a task. |
+| `--rewrite` | `verify`: a letter that fails goes back to the letter step with the grader's corrections, at most 3 rounds, graded again each time. |
+| `--words <file>` | The exam word list file ([`exam-word-list.md`](exam-word-list.md)): the letter step gets the words of the letter's topic. Optional. |
+
+## What generate does
+
+1. **Situations.** One request for more candidates than wanted: topic, register, recipient, situation, four points, spread
+   over the exam topics. A candidate whose situation is much like the situation of a *Schreiben* task of the bundle, of a
+   study letter already in `study/`, or of an earlier candidate is left out (it says which and why); the first `--count`
+   that remain are kept.
+2. **Letter.** One request for each, as structured output in the format: the B1 letter split into its four points, the A2
+   version of each point, why-B1 notes per point and per criterion, links to the bundle's exam phrases, 0 to 2 variants per
+   sentence, the phrase table, English and Bangla for everything. The command gives sentences their ids (`g`, `o1`, `p1s1`,
+   `p1a1`, `c1`, `so`), the letter its `order` (after the letters that are there) and a `key` from the title (kebab-case,
+   unique); it takes the task (situation, points, register, topic) from the candidate.
+3. **Checks.** The rules of the format (four points in order, two or three B1 sentences each, 100 to 140 words, ids, variant
+   texts) and the phrase links (the key must be a phrase of the bundle for the letter's register, and its text must stand in
+   the sentence). A letter that breaks one is asked for **once more**, told what was wrong (as data). Links that are still wrong
+   are dropped and named in the output; a letter that still breaks a rule of the format is **not written**, and the command
+   says why (exit code 1). Then `study/<key>.json` is written.
+
+The instructions ([`src/lib/exam-study/instructions.ts`](../src/lib/exam-study/instructions.ts)) are generic: they carry the
+rules of the issue, the grader's own criteria (imported, not copied) and a short invented example. The topic's words, the
+phrases and the task are data in the request. Raise `STUDY_VERSION` with every change to them.
+
+## What verify does: the grader gate
+
+It grades with the site's own grader: the same request, form and point rules as a learner's letter and as `exam:calibrate`
+(`gradingRequest`, `gradeOf`), with the grading model of the settings (`AI_MODEL_GRADING`) unless `STUDY_MODEL_GATE` says
+otherwise.
+
+| Letter | Runs | Passes when |
+| --- | --- | --- |
+| B1 letter (the B1 sentences, greeting to signature) | 3 | every run is level B1 with **16 of 20 points or more**, the **task criterion is B1-good**, and the letter is about the task |
+| A2 letter (the A2 sentences joined with the same greeting, opening, closing and sign-off) | 3 | every run is level A2 (not B1, not below A2) |
+| Variants at their first option | 1 | level B1 |
+| Variants at their second option | 1 | level B1 |
+
+A run with no grade (an answer cut off, refused, or not of the right form twice) is a failed run. A letter without variants
+has no variant letters. The decision is a pure function of the runs ([`gate.ts`](../src/lib/exam-study/gate.ts)).
+
+### The report
+
+`study/report.json` and the same in words at the end of the output. For each letter and each run: the level, the points and
+the points per criterion (task, communication, correctness, vocabulary, each of 5), then *passed* or *FAILED* with the rule that
+a run broke (`B1 letter, run 2: 15 of 20 points, at least 16 are needed`). It holds no text of any letter. After the letters:
+how many passed and failed, and, with `--rewrite`, which letters **still fail after three rewrites**: *replace the situation of
+…* (delete the file and run `generate` again). Without `--rewrite` it says which letters could be written again.
+
+`study/report.json` is not a letter: tools that read `study/` skip it.
+
+## What it costs
+
+The dry run says the **highest** cost: each request's own highest cost (`maxCostUsd`: its input and the most output the plan
+allows), times the most requests it can take (an answer of the wrong form is asked for twice; a letter, once more after a rule).
+The real cost is lower, usually by a wide margin. The writing steps run at high effort with room for 32,000 tokens of output, as
+a letter with Bangla and English for every sentence is long; grading is as on the site (12,000 tokens at most).
+
+As a guide, until the first real run has measured it: a letter takes a few tenths of a dollar to write, and eight gradings of it
+about as much. Ten letters with `generate` and `verify` is a matter of a few dollars to ten, more with `--rewrite`. Read the
+dry run, set `--max-usd`, and read the usage line at the end (tokens and cost).
+
+## Settings
+
+| Setting | |
+| --- | --- |
+| `AI_PROVIDER`, `ANTHROPIC_API_KEY` | As for the site. `AI_PROVIDER=fake` makes up answers for a dry run of the numbers or a rehearsal. |
+| `STUDY_MODEL_SITUATIONS`, `STUDY_MODEL_WRITING` | Model of the situations step and of the letter step. Default `claude-opus-5-5` at effort high, 32,000 output tokens. |
+| `STUDY_MODEL_GATE` | Model of the gate. Default: the site's grading model and plan. |
+
+Only a model whose price is known (`src/lib/ai/anthropic/models.ts`) can be set; the writing steps use the *plan change* of a
+request (`ProviderRequest.plan`), which only offline commands set, so the purposes of the site's features (ADR 0009) are the
+same as before.
+
+## Where the files go
+
+`<bundle folder>/study/<key>.json`, one file for each letter (private, like the rest of the bundle), and
+`study/report.json`. Audio for the sentences is made later, by its own command.
