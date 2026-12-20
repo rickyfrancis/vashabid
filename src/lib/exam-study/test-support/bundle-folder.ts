@@ -23,13 +23,14 @@ export const readStudy = (folder: string, name: string) => JSON.parse(readFileSy
 /** A fake provider that answers what the test queues, in order, and keeps every request it was sent. */
 export function scriptedProvider() {
   const provider = new FakeProvider()
-  const answers: { outcome?: 'answered' | 'busy' | 'refused'; text?: string }[] = []
+  const answers: { outcome?: 'answered' | 'busy' | 'cut-off' | 'refused'; text?: string }[] = []
   const requests: NonNullable<FakeProvider['last']>[] = []
-  Object.defineProperty(provider, 'next', { get: () => ({ outcome: 'answered', ...answers.shift() }) })
+  const script = { answers, fallback: undefined as string | undefined, provider, requests }
+  Object.defineProperty(provider, 'next', { get: () => ({ outcome: 'answered', ...(answers.length > 0 ? answers.shift() : { text: script.fallback }) }) })
   const prepare = provider.prepare.bind(provider)
   provider.prepare = (request) => {
     const prepared = prepare(request)
     return { ...prepared, send: (signal) => (requests.push(request), prepared.send(signal)) }
   }
-  return { answers, provider, requests }
+  return script
 }

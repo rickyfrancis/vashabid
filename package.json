@@ -26,6 +26,8 @@
     "import:worter:fixture": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/worter-import/cli.ts fixture",
     "exam:audio": "tsx src/lib/exam-audio/cli.ts",
     "exam:check": "tsx src/lib/exam-import/cli.ts check",
+    "exam:study:generate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-study/cli.ts generate",
+    "exam:study:verify": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-study/cli.ts verify",
     "exam:calibrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/features/exam-area/writing/calibration/cli.ts",
     "import:exam": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/lib/exam-import/cli.ts import",
     "exam-words:check": "tsx src/lib/exam-word-list/cli.ts check",
