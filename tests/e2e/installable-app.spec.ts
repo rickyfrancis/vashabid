@@ -47,16 +47,21 @@ async function signIn(page: Page, email: string) {
 }
 
 /**
- * The sign-out of the page's header. With the new frame (#172) it is in the account sheet; whether that is on is the
- * database's, which other specs switch, and the site keeps the answer for a minute.
+ * The sign-out of the page's header, up to the press that signs out. With the new frame (#172) it is in the account
+ * sheet, which leads to the sign-out page (#184); whether that is on is the database's, which other specs switch, and
+ * the site keeps the answer for a minute.
  */
-async function signOut(page: Page) {
+async function openSignOut(page: Page) {
   await expect(page.getByTestId('logout').or(page.getByRole('button', { name: /Account and settings/ })).first()).toBeVisible()
-  const inSheet = !(await page.getByTestId('logout').isVisible())
-  if (inSheet) await page.getByRole('button', { name: /Account and settings/ }).first().click()
+  if (await page.getByTestId('logout').isVisible()) return page.getByTestId('logout')
+  await page.getByRole('button', { name: /Account and settings/ }).first().click()
   await page.getByTestId('logout').click()
-  // The sheet leads to the sign-out page, which asks (#184).
-  if (inSheet) await page.getByTestId('sign-out-confirm').click()
+  await expect(page.getByTestId('sign-out-confirm')).toBeVisible()
+  return page.getByTestId('sign-out-confirm')
+}
+
+async function signOut(page: Page) {
+  await (await openSignOut(page)).click()
 }
 
 /** Whether the worker keeps this page for the account that is signed in. */
@@ -343,11 +348,13 @@ test('signing out with an unsent letter warns, keeps it while the sign-out can n
   await expect(leaving.getByRole('heading', { level: 1 })).toBeVisible()
   const unsent = () => leaving.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('vashabid-letter-')).length)
 
+  // Opened while online: the sign-out page of the frame is not one kept for later.
+  const confirm = await openSignOut(leaving)
   await context.setOffline(true)
   await page.getByRole('textbox', { name: 'Your letter' }).fill(written)
   await expect.poll(unsent).toBe(1)
   await page.close()
-  await signOut(leaving)
+  await confirm.click()
   await expect(leaving.getByText('1 letter has not been sent yet and will be deleted.')).toBeVisible()
   await leaving.getByRole('button', { name: 'Sign out anyway' }).click()
   await expect(leaving.getByText('This needs an internet connection.')).toBeVisible()

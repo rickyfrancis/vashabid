@@ -34,8 +34,6 @@
 
 /* Native controls and scrollbars follow the palette only where the new design is shown. */
 :root:has(.ds-root) { color-scheme: var(--ds-color-scheme, light); }
-/* The room of a scrollbar stays while a dialog holds the page still (#184): nothing moves sideways. */
-:root:has(.ds-root) { scrollbar-gutter: stable; }
 
 /* The German text size the learner chose: A−, A, A+, A++ (normal is the theme's own size). */
 :root[data-text-size="small"] { --reading-size: 16px; }

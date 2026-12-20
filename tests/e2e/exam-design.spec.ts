@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
-import { examHistory, examTasks, removeForm, type ExamTasks } from './support/exam-data'
+import { examHistory, examTasks, removeAnswers, removeForm, type ExamTasks } from './support/exam-data'
 
 /** The exam area's home screens in the new design (#174): off, they are today's pages; on, the same numbers in new clothes. */
 const password = 'a-long-enough-password'
@@ -113,6 +113,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
   test.afterAll(async ({ browser }) => {
     await switchExam(browser, false)
     for (const id of made.forms) await removeForm(id)
+    await removeAnswers(tasks)
     await asAdmin(browser, async (request) => {
       for (const path of made.paths) expect((await request.delete(path)).ok(), `${path} is removed`).toBe(true)
     })

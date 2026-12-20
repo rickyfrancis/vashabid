@@ -171,4 +171,17 @@ describe('the page behind a dialog (#184)', () => {
     second.unmount()
     expect(held()).toBe(false)
   })
+
+  it('keeps the room of a scrollbar that takes some, so that nothing moves sideways, and only while it is held', () => {
+    const { style } = document.documentElement
+    const width = vi.spyOn(document.documentElement, 'clientWidth', 'get')
+    for (const [clientWidth, kept] of [[window.innerWidth - 15, 'stable'], [window.innerWidth, '']] as const) {
+      width.mockReturnValue(clientWidth)
+      const open = render(two(true, false))
+      expect(style.scrollbarGutter ?? '').toBe(kept)
+      open.unmount()
+      expect(style.scrollbarGutter ?? '').toBe('')
+    }
+    width.mockRestore()
+  })
 })

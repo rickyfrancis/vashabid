@@ -81,6 +81,17 @@ export async function examHistory(learner: number, tasks: ExamTasks) {
   }
 }
 
+/** The letters and spoken parts written to the database for these tasks: a task with one can't be deleted. */
+export async function removeAnswers(tasks: ExamTasks) {
+  const db = database()
+  try {
+    await db.execute(sql`DELETE FROM "exam_submissions" WHERE "task_id" = ${tasks.schreiben}`)
+    await db.execute(sql`DELETE FROM "exam_speaking_answers" WHERE "task_id" = ${tasks.sprechen}`)
+  } finally {
+    await close(db)
+  }
+}
+
 export async function removeForm(id: number) {
   const db = database()
   try {
