@@ -183,7 +183,9 @@ test('time runs out with the hand-in question open: it closes, the part is hande
   })
   await page.clock.fastForward('03:00:00')
   await expect(page.getByText(en.ExamItems.handInSure)).toBeHidden()
-  await expect(page.locator('.ds-pl-end [role="alert"]')).toBeFocused()
+  // Read with the focus it takes, and no alert besides.
+  await expect(page.locator('.ds-pl-end [role="group"]')).toBeFocused()
+  await expect(page.locator('.ds-pl-end [role="alert"]')).toHaveCount(0)
   release()
   await expect(page.getByRole('heading', { level: 1, name: en.ExamMock.result.title })).toBeFocused()
   await page.context().close()

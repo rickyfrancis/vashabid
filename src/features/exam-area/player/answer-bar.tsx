@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { buttonClass } from '@/components/ds'
 import { SaveState } from '@/components/player/save-state'
@@ -49,19 +49,35 @@ export function AnswerBar({ answered, ending, isBarTelling, isTimeUp, mayBeLate,
   const { ask, asksAboutMissing, button, missing, question } = useEndQuestion({ always: isExam, answered, isTimeUp, total })
   const late = mayBeLate ? <p>{t('mayBeLate', { count: mayBeLate })}</p> : null
 
-  // Time that runs out takes the open question away, and with it the focus: it goes to what says so, until the result comes.
+  // After the grace period the line says "as soon as there is a connection" only where something waits for one: answers
+  // the server has not confirmed, or a hand-in that failed. It then stays at that while the next try runs.
+  const [hasFailedAtTheEnd, setHasFailedAtTheEnd] = useState(false)
+  if (!hasFailedAtTheEnd && isTimeUp && ending === 'failed') setHasFailedAtTheEnd(true)
+  const isWaiting = mayBeLate !== null && (mayBeLate > 0 || hasFailedAtTheEnd)
+
+  // Time that runs out takes the open question away, and with it the focus: that goes to what says so, until the result
+  // comes. Never out of an answer field. What takes the focus is read with that, and so is no alert besides.
   const over = useRef<HTMLDivElement>(null)
-  const wasAsking = useRef(false)
+  const sayId = useId()
+  const [wasAsking, setWasAsking] = useState(false)
+  const [takesFocus, setTakesFocus] = useState(false)
+  if (!isTimeUp && wasAsking !== asksAboutMissing) setWasAsking(asksAboutMissing)
+  if (isTimeUp && wasAsking) {
+    setWasAsking(false)
+    // The question is still on the page while this renders.
+    const at = document.activeElement
+    if (!at || at === document.body || at.closest('.ds-pl-ask')) setTakesFocus(true)
+  }
   useEffect(() => {
-    if (wasAsking.current && isTimeUp) over.current?.focus()
-    wasAsking.current = asksAboutMissing
-  }, [asksAboutMissing, isTimeUp])
+    if (takesFocus && (!document.activeElement || document.activeElement === document.body)) over.current?.focus()
+  }, [takesFocus, refusal])
+  const overProps = takesFocus ? { 'aria-labelledby': sayId, ref: over, role: 'group', tabIndex: -1 } : { role: 'alert' }
 
   return (
     <div className="ds-pl-end">
       {refusal ? (
-        <div className="ds-pl-alert" role="alert">
-          <p>{t((isTimeUp ? refusalTextsAfterTheEnd : refusalTexts)[refusal])}</p>
+        <div className="ds-pl-alert" {...(isTimeUp ? overProps : { role: 'alert' })}>
+          <p id={sayId}>{t((isTimeUp ? refusalTextsAfterTheEnd : refusalTexts)[refusal])}</p>
           {late}
           {refusal === 'signed-out' ? <SignInInNewTab /> : null}
         </div>
@@ -75,8 +91,8 @@ export function AnswerBar({ answered, ending, isBarTelling, isTimeUp, mayBeLate,
       {ending === 'failed' && !isTimeUp ? <p className="ds-pl-alert" role="alert">{t('endFailed')}</p> : null}
       {isTimeUp ? (
         refusal ? null : (
-          <div className="ds-pl-alert" ref={over} role="alert" tabIndex={-1}>
-            <p>{t(mayBeLate === null ? 'timeOver' : 'timeOverWaiting')}</p>
+          <div className="ds-pl-alert" {...overProps}>
+            <p id={sayId}>{t(isWaiting ? 'timeOverWaiting' : 'timeOver')}</p>
             {late}
           </div>
         )

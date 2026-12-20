@@ -8,8 +8,9 @@ import { Link } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
 
 /**
- * A control the keyboard reaches is never left under one of the two bars (#187). The browser does not scroll to what is
- * within the window, covered or not, and scroll margins differ in what they move: so it is asked here.
+ * A control the keyboard reaches is never left under what sticks to the edges (#187): the bar, and below it the part
+ * switch or the recording, above the answer bar and an on-screen keyboard. The browser does not scroll to what is within
+ * the window, covered or not, and scroll margins differ in what they move: so it is asked here.
  */
 function bringClear({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
   if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return
@@ -17,10 +18,20 @@ function bringClear({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
   const answers = currentTarget.querySelector(':scope > .ds-pl-answerbar')
   // A dialog lies above the bars.
   if (!bar || bar.contains(target) || answers?.contains(target) || target.closest('dialog')) return
-  const box = target.getBoundingClientRect()
+  // What comes before the control and sticks: below it only once it is stuck, else it ends above the control anyway.
+  const stuck = [...currentTarget.querySelectorAll('.ds-pl-switch, .ds-pl-rec')].filter(
+    (part) => part.compareDocumentPosition(target) === Node.DOCUMENT_POSITION_FOLLOWING && getComputedStyle(part).position === 'sticky' && part.getClientRects().length > 0,
+  )
+  const start = Math.max(...[bar, ...stuck].map((part) => part.getBoundingClientRect().bottom))
+  const view = window.visualViewport
+  const windowEnd = view ? view.offsetTop + view.height : window.innerHeight
   // No answer bar, or an empty one that is not shown: the window's end.
-  const end = answers?.getClientRects().length ? answers.getBoundingClientRect().top : window.innerHeight
-  if (box.top < bar.getBoundingClientRect().bottom || box.bottom > end) target.scrollIntoView?.({ behavior: 'instant', block: 'center' })
+  const end = answers?.getClientRects().length ? Math.min(answers.getBoundingClientRect().top, windowEnd) : windowEnd
+  const box = target.getBoundingClientRect()
+  if (box.top >= start && box.bottom <= end) return
+  if (box.height <= end - start) return target.scrollIntoView?.({ behavior: 'instant', block: 'center' })
+  // Taller than the room, as a letter: centring would take the line that was tapped away. It stays while some of it shows.
+  if (box.top >= end || box.bottom <= start) window.scrollBy({ behavior: 'instant', top: box.top - start - 8 })
 }
 
 /**

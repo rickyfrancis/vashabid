@@ -117,8 +117,8 @@ test('time-up: the mock says so while it hands in', async ({ browser }) => {
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: en.ExamMock.beginYes }).click()
   await expect(page.locator('[data-player]')).toBeVisible()
-  // The hand-in gets no answer while the pictures are taken.
-  await page.route('**/answers', (route) => (route.request().postDataJSON().end ? undefined : route.continue()))
+  // The hand-in does not get through while the pictures are taken.
+  await page.route('**/answers', (route) => (route.request().postDataJSON().end ? route.abort() : route.continue()))
   await page.clock.fastForward('03:00:00')
   await expect(page.getByText(en.ExamItems.timeOverWaiting)).toBeVisible()
   await pictured(page, 'time-up')

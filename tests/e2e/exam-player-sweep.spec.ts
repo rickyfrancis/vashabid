@@ -11,8 +11,9 @@ import { accounts, asAdmin, copyOf, look, overflow, signedIn, themes } from './s
 
 /**
  * The sweep over the players of the new design (#187): every exercise in progress, with the hand-in question, at the
- * leave question and on its result, in both languages, in every theme and mode. One test per exercise and width, so
- * that each is small enough to run again by itself.
+ * leave question and on its result, in both languages. Every theme and mode at the target phone (440 px) and the laptop
+ * (1536 px); at the small phone and the large desktop, where only the layout differs, Coded light and dark. One test per
+ * exercise and width, so that each is small enough to run again by itself, with the two languages side by side.
  */
 test.use({
   actionTimeout: 20_000,
@@ -21,6 +22,10 @@ test.use({
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
 
 const widths = [[360, 740], [440, 956], [1536, 864], [2048, 1152]] as const
+const fullWidths: number[] = [440, 1536]
+const modes = ['light', 'dark'] as const
+/** The rules a theme or mode can break: they change tokens only, so the page's structure is the same in all of them. */
+const byLook = ['color-contrast', 'link-in-text-block', 'target-size']
 const languages = [['en', en], ['bn', bn]] as const
 const manifest = JSON.parse(readFileSync('src/lib/exam-import/example/audio/manifest.json', 'utf8'))
 const tasks: Record<string, number> = {}
@@ -112,15 +117,19 @@ async function walk(page: Page, state: string) {
 async function swept(page: Page, state: string) {
   const found: string[] = []
   await page.evaluate(() => document.fonts.ready)
-  for (const theme of themes) {
-    for (const mode of ['light', 'dark'] as const) {
+  const looks = fullWidths.includes(page.viewportSize()!.width) ? themes : themes.slice(0, 1)
+  for (const theme of looks) {
+    for (const mode of modes) {
       await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
       await look(page, theme, mode)
       // What lies half under a bar that sticks is a matter of scrolling, so the bars let go for the size of targets.
       // That the keyboard never ends up under one is checked by `walk`.
       await page.evaluate(() => document.adoptedStyleSheets[0].insertRule('.ds-pl-bar, .ds-pl-answerbar, .ds-pl-rec, .ds-pl-switch { position: static !important }'))
       expect(await overflow(page), `${state} ${theme}: wider than the screen`).toBe(0)
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      // Legacy mode: otherwise every run opens a blank page to merge what cross-origin frames found, and there are none.
+      const axe = new AxeBuilder({ page }).setLegacyMode(true)
+      const isFirst = theme === themes[0] && mode === modes[0]
+      const { violations } = await (isFirst ? axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']) : axe.withRules(byLook)).analyze()
       for (const violation of violations) found.push(`${theme} ${mode}: ${violation.id} ${violation.nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''}]`).slice(0, 3).join(', ')}`)
     }
   }
@@ -137,12 +146,15 @@ type Flow = (page: Page, locale: string, m: Words) => Promise<void>
 function sweep(exercise: string, flow: Flow) {
   for (const [width, height] of widths) {
     test(`${exercise} at ${width} px`, async ({ browser }) => {
-      test.setTimeout(600_000)
-      for (const [locale, m] of languages) {
-        const page = await signedIn(browser, base, 'admin', { serviceWorkers: 'block', viewport: { height, width } })
-        await flow(page, locale, m as Words)
+      // The longest takes about 25 seconds.
+      test.setTimeout(120_000)
+      // Signed in one after the other, then side by side.
+      const signedInFor: [Page, string, Words][] = []
+      for (const [locale, m] of languages) signedInFor.push([await signedIn(browser, base, 'admin', { serviceWorkers: 'block', viewport: { height, width } }), locale, m as Words])
+      await Promise.all(signedInFor.map(async ([page, locale, m]) => {
+        await flow(page, locale, m)
         await page.context().close()
-      }
+      }))
     })
   }
 }
@@ -274,9 +286,11 @@ sweep('speaking for two and alone', async (page, locale, m) => {
   await swept(page, 'a step')
   const steps = Number(await bar.getAttribute('aria-valuemax'))
   for (let step = 1; step <= steps; step += 1) {
-    // A tap right after a step came is taken for the one before.
-    await page.waitForTimeout(600)
-    await button(page, step === steps ? m.ExamSpeaking.finish : m.ExamSpeaking.next).press('Enter')
+    await expect(bar).toHaveAttribute('aria-valuenow', String(step))
+    // A tap right after a step came is taken for the one before: the button says when it takes one.
+    const next = button(page, step === steps ? m.ExamSpeaking.finish : m.ExamSpeaking.next)
+    await expect(next).toHaveAttribute('aria-disabled', 'false')
+    await next.press('Enter')
   }
   await expect(page.getByRole('heading', { name: m.ExamSpeaking.doneTitle })).toBeFocused()
   await swept(page, 'done')
@@ -290,7 +304,10 @@ sweep('speaking for two and alone', async (page, locale, m) => {
   await page.getByRole('link', { exact: true, name: m.Player.leave }).press('Enter')
   await swept(page, 'the leave question')
   await page.getByRole('dialog').getByRole('button', { name: m.Player.unsaved.stay }).press('Enter')
-  await page.waitForTimeout(1_000)
+  // Something has been recorded once its clock has gone on.
+  const clock = page.locator('.ds-pl-main p.tabular-nums')
+  const then = await clock.textContent()
+  await expect(clock).not.toHaveText(then!)
   await stop.press('Enter')
   await expect(page.locator('audio').first()).toBeAttached()
   await swept(page, 'recorded')

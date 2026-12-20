@@ -326,6 +326,7 @@ function Answer({ card }: { card: Exclude<ReviewCardView, TypedCardView> }) {
  * logged twice.
  */
 function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
+  const inPlayer = useInPlayer()
   const t = useTranslations('Review')
   const [screen, setScreen] = useState<Screen>({ kind: 'overview', startError: false, starting: false })
   const [tally, setTally] = useState<Tally>(emptyTally)
@@ -510,7 +511,8 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   return (
     <Card className="mt-8 p-6 sm:p-8" data-testid="review-card">
       <InBar><PlayerProgress done={screen.index + 1} label={t('progress', { current: screen.index + 1, total: screen.cards.length })} total={screen.cards.length} /></InBar>
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
+      {/* In the player the bar shows it: here it is only for screen readers. */}
+      <p className={inPlayer ? 'sr-only' : 'text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200'}>
         {t('progress', { current: screen.index + 1, total: screen.cards.length })}
       </p>
       <div className="mt-4">
