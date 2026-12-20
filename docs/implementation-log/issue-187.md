@@ -1,0 +1,41 @@
+# Issue 187 Implementation Log: polish and accessibility sweep of the exercise players
+
+Second half of slice 9 of the interface redesign (spec #167). Shown where the `players` area is on (admins always);
+everyone else sees today's pages. No migration.
+
+## What was achieved
+
+- On narrow screens the recording that stays under the bar has a height limit, so the focused question stays clear of
+  it, also below a notch. On a phone held sideways it goes with the page.
+- Time that runs out with the hand-in question open closes it: the focus goes to the line that says so, then to the next
+  part or the result.
+- The test "Leben in Deutschland" is asked about as a test, not as a part.
+- The question before leaving names what is waiting: a recording, a text, a typed turn or a photo.
+- Speaking says its step once, in the bar; a screen reader still hears it with the heading.
+- Nothing in a player moves where the learner asks for reduced motion.
+- A reload of a reading task no longer jumps as the theme's font arrives.
+
+## How it was implemented
+
+- `player.css`: `--rec-max` for the recording and the matching scroll margin; a landscape rule; a reduced-motion rule
+  scoped to `[data-player]`.
+- `answer-bar.tsx` notes that its question was open when the time ran out. `mock-result-player.tsx` takes the focus when
+  it arrives.
+- `UnsavedGuard` takes `what`, which chooses the words.
+- The locale layout puts the theme's font preloads in `<head>`.
+
+## Tests
+
+- Unit: `answer-bar.test.tsx`, `unsaved-guard.test.tsx` (naming, and the handover between two holders).
+- `tests/e2e/exam-player-polish.spec.ts`: one test per item above, the bar at 360 px and the leave question with the
+  service worker.
+- `tests/e2e/exam-player-sweep.spec.ts`: one test per exercise and width, in both languages: axe in 4 themes x
+  light/dark, no overflow, the keyboard's order and a visible focus, in every state.
+- `tests/e2e/exam-player-states.spec.ts`: loading, error, offline and time-up, with a picture of each per theme.
+- The two older player specs share `tests/e2e/support/player.ts`.
+
+## What can be learned
+
+- `ReactDOM.preload` called in a server layout after an `await` reaches the browser with the page's data, not in the
+  head. A font asked for that late swaps in after the text is up. A `<link rel="preload">` in `<head>` does not.
+- A cap on a sticky element and a scroll margin taken from the same variable keep the two in step without measuring.
