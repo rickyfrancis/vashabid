@@ -2,8 +2,9 @@ import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
 
 /** A sentence as the letter step answers it: the command gives the id, and the audio comes later. */
 export type DraftSentence = Omit<StudySentence, 'audio' | 'id'>
-export type Draft = Omit<StudyLetter, 'closing' | 'greeting' | 'key' | 'opening' | 'order' | 'sections' | 'signOff'> & {
+export type Draft = Omit<StudyLetter, 'points' | 'closing' | 'greeting' | 'key' | 'opening' | 'order' | 'sections' | 'signOff'> & {
   closing: DraftSentence[]
+  points: string[]
   greeting: DraftSentence
   opening: DraftSentence[]
   sections: (Omit<StudyLetter['sections'][number], 'a2' | 'sentences'> & { a2: DraftSentence[]; sentences: DraftSentence[] })[]
