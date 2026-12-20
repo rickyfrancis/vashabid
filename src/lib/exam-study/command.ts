@@ -6,7 +6,7 @@ import { verify } from './verify'
 export type { Surroundings }
 
 const USAGE = {
-  generate: 'Usage: pnpm exam:study:generate <folder> [--count 10] [--only <key>] [--words <exam word list file>] [--max-usd 30] [--yes]',
+  generate: 'Usage: pnpm exam:study:generate <folder> [--count 10] [--only <key>] [--words <exam word list file>] [--max-usd 40] [--yes]',
   verify: 'Usage: pnpm exam:study:verify <folder> [--only <key>] [--rewrite] [--words <exam word list file>] [--max-usd 30] [--yes]',
 }
 
@@ -20,7 +20,7 @@ export async function runStudyCommand(command: 'generate' | 'verify', args: read
       args: [...args],
       options: {
         count: { default: '10', type: 'string' },
-        'max-usd': { default: '30', type: 'string' },
+        'max-usd': { type: 'string' },
         only: { type: 'string' },
         rewrite: { default: false, type: 'boolean' },
         words: { type: 'string' },
@@ -32,8 +32,10 @@ export async function runStudyCommand(command: 'generate' | 'verify', args: read
     throw new Error(usage)
   }
   const { positionals, values } = parsed
-  const maxUsd = Number(values['max-usd'])
-  if (positionals.length !== 1 || !/^[1-9]\d?$/.test(values.count) || !/^\d{1,5}(\.\d{1,2})?$/.test(values['max-usd']) || !(maxUsd > 0) || (command === 'generate' && values.rewrite)) throw new Error(usage)
+  // Writing costs more than grading: the limits differ.
+  const limit = values['max-usd'] ?? (command === 'generate' ? '40' : '30')
+  const maxUsd = Number(limit)
+  if (positionals.length !== 1 || !/^[1-9]\d?$/.test(values.count) || !/^\d{1,5}(\.\d{1,2})?$/.test(limit) || !(maxUsd > 0) || (command === 'generate' && values.rewrite)) throw new Error(usage)
   if (command === 'verify' && args.includes('--count')) throw new Error(usage)
 
   const common = { confirmed: values.yes, maxUsd, only: values.only, words: values.words }

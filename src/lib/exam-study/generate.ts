@@ -9,7 +9,7 @@ import { finishLetter, type Task } from './finish'
 import type { StudyPlans } from './settings'
 import { chooseCandidates, situationsSchema, type Candidate } from './situations'
 import { readFolder, topicWords, writeLetter } from './study-folder'
-import { letterRequest, RETRIES, situationsRequest, writeStudyLetter } from './writing'
+import { LARGEST_NOTES, largestWords, letterRequest, RETRIES, situationsRequest, writeStudyLetter } from './writing'
 
 /** Every answer may need asking for twice, as on the site, and every letter once more with what was wrong. */
 const ANSWERS = 2
@@ -54,12 +54,16 @@ export async function generate(folderPath: string, options: Options, { plans, pr
 
   const asked = options.count + extra(options.count)
   const letters = stored ? 1 : options.count
-  const situations = stored ? 0 : situationsRequest(provider, plans, { count: asked, taken: [] }).maxCostUsd * ANSWERS
-  const perLetter = letterRequest(provider, plans, { candidate: stored ?? stand_in, phrases: folder.phrases, words: [] }).maxCostUsd
+  const taken = [...folder.tasks, ...folder.letters.map(({ points, situation }) => ({ points, situation }))]
+  const situations = stored ? 0 : situationsRequest(provider, plans, { count: asked, taken }).maxCostUsd * ANSWERS
+  // The letter request with the most it can hold: all the words of a topic, the problems and the letter of an earlier try.
+  const perLetter = letterRequest(provider, plans, { candidate: stored ?? stand_in, notes: LARGEST_NOTES, phrases: folder.phrases, words: largestWords(options.words) }).maxCostUsd
   const lettersUsd = letters * perLetter * ANSWERS * (1 + RETRIES)
   if (!stored) print(`Situations: 1 request, at most ${dollars(situations)} (asked once more if the answer does not fit the form).`)
   print(`Letters: ${count(letters, 'letter')}, at most ${count(letters * ANSWERS * (1 + RETRIES), 'request')} and ${dollars(lettersUsd)}.`)
   print(`Together at most ${dollars(situations + lettersUsd)}; --max-usd stops before a request that could pass ${dollars(options.maxUsd)}.`)
+  if (situations + lettersUsd > options.maxUsd) print(`Warning: the highest cost (${dollars(situations + lettersUsd)}) is above --max-usd ${dollars(options.maxUsd)}: the command may stop before it is done.`)
+  for (const warning of folder.warnings) print(`Warning: ${warning}`)
   if (!options.confirmed) {
     print('Nothing was sent. The same command with --yes sends the tasks to the AI provider and costs money.')
     return 0

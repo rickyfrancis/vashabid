@@ -7,7 +7,7 @@
   candidate, writes one letter for each in the study letter format, gives sentences their ids and the letter its order and
   key, and writes `study/<key>.json`.
 - **`pnpm exam:study:verify <folder>`** is the grader gate: it grades the B1 letter three times, the A2 letter three times
-  and each variant letter once with the site's own grader, decides pass or fail by rule, writes `study/report.json` and a
+  and each variant letter once with the site's own grader, decides pass or fail by rule, writes `study-report.json` (at the bundle root) and a
   readable summary, and with `--rewrite` writes a failing letter again with the grader's corrections, at most three rounds.
 - **Both commands** have a dry run that says the highest cost of each step and the total and sends nothing without `--yes`,
   `--max-usd` (default 30) that stops before a request that could pass it, `--only <key>`, a model per step by setting, and

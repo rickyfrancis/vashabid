@@ -48,6 +48,11 @@ test('says the highest cost of each step and the total, and sends and writes not
   expect(() => studyFiles(folder)).toThrow()
 })
 
+test('has a limit of 40 dollars unless told otherwise, and warns when the highest cost is above the limit', async () => {
+  expect((await run('generate', '--count', '1')).output).toContain('could pass $40.00')
+  expect((await run('generate', '--count', '10', '--max-usd', '0.5')).output).toMatch(/^Warning: the highest cost .* is above --max-usd \$0\.50/m)
+})
+
 test('invents situations, drops one that repeats a letter task of the bundle, writes a letter for each of the rest, and says what it spent', async () => {
   script.answers.push({ text: situations(candidate(sewing, { topic: 'unterricht' }), candidate(doctor), candidate(bicycle, { topic: 'wohnen' })) })
   script.answers.push({ text: letter('Arzttermin verschieben') }, { text: letter('Fahrrad gestohlen') })

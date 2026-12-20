@@ -17,7 +17,17 @@ export interface RunReport {
 }
 
 export interface LetterReport {
+  gradingVersion: string
+  /** Of the letter file when it was graded: a letter that changed since is `stale`. */
+  hash: string
   key: string
+  /** What the last rewrite of a letter that still failed was missing. */
+  lastRewrite?: string[]
+  /** `--max-usd` stopped before every run of the letter was graded. */
+  stopped?: boolean
+  /** The letter or the instructions are not the ones that were graded. Not passed. */
+  stale?: boolean
+  studyVersion: string
   /** Why it fails, by rule, after the last round; none when it passes. */
   problems: string[]
   /** The letter must be replaced by one of another situation: it still fails after every rewrite. */
@@ -75,17 +85,37 @@ export function summaryOf(report: Report, keys: readonly string[]): string[] {
   for (const key of keys) {
     const letter = report.letters[key]
     if (!letter) continue
-    lines.push(`${key}: ${letter.passed ? 'passed' : 'FAILED'}${letter.rewrites > 0 ? ` (after ${letter.rewrites} ${letter.rewrites === 1 ? 'rewrite' : 'rewrites'})` : ''}`)
+    const state = letter.stale ? 'STALE' : letter.stopped ? 'STOPPED' : letter.passed ? 'passed' : 'FAILED'
+    lines.push(`${key}: ${state}${letter.rewrites > 0 ? ` (after ${letter.rewrites} ${letter.rewrites === 1 ? 'rewrite' : 'rewrites'})` : ''}`)
     for (const [kind, runs] of Object.entries(letter.runs) as [LetterKind, RunReport[]][]) {
       runs.forEach((run, index) => lines.push(`  ${labels[kind]}, run ${index + 1}: ${pointsLine(run)}`))
     }
-    for (const problem of letter.problems) lines.push(`  fails: ${problem}`)
+    for (const problem of letter.problems) lines.push(`  ${letter.stale || letter.stopped ? 'note' : 'fails'}: ${problem}`)
+    for (const problem of letter.lastRewrite ?? []) lines.push(`  last rewrite fails: ${problem}`)
   }
-  const failed = keys.filter((key) => report.letters[key] && !report.letters[key].passed)
+  const entries = keys.flatMap((key) => (report.letters[key] ? [report.letters[key]] : []))
+  const failed = keys.filter((key) => report.letters[key] && !report.letters[key].passed && !report.letters[key].stale && !report.letters[key].stopped)
   const passed = keys.filter((key) => report.letters[key]?.passed)
-  lines.push(`${passed.length} passed, ${failed.length} failed.`)
+  const odd = [entries.filter(({ stale }) => stale).length && `${entries.filter(({ stale }) => stale).length} stale`, entries.filter(({ stopped }) => stopped).length && `${entries.filter(({ stopped }) => stopped).length} stopped`].filter(Boolean)
+  lines.push(`${passed.length} passed, ${failed.length} failed${odd.length > 0 ? `, ${odd.join(', ')}` : ''}.`)
+  if (entries.some(({ stale }) => stale)) lines.push('A stale letter or one that was stopped is not passed: run the command again without --only (or with its key) to grade it.')
   const replace = failed.filter((key) => report.letters[key].replace)
   if (replace.length > 0) lines.push(`Replace the situation of: ${replace.join(', ')}.`)
   else if (failed.length > 0) lines.push(`Run again with --rewrite to write ${failed.join(', ')} again with the grader's corrections.`)
   return lines
+}
+
+/**
+ * Marks the entries of letters that this run did not grade: stale where the letter file or the versions of the grading and
+ * of the instructions are not those of the entry. Entries of letters that are gone are dropped.
+ */
+export function markStale(report: Report, hashes: Readonly<Record<string, string>>, graded: ReadonlySet<string>): void {
+  for (const key of Object.keys(report.letters)) {
+    if (!(key in hashes)) delete report.letters[key]
+  }
+  for (const [key, entry] of Object.entries(report.letters)) {
+    if (graded.has(key)) continue
+    const current = entry.hash === hashes[key] && entry.gradingVersion === GRADING_VERSION && entry.studyVersion === STUDY_VERSION
+    report.letters[key] = current ? { ...entry, stale: undefined } : { ...entry, passed: false, problems: ['the letter file or the instructions changed since it was graded'], stale: true }
+  }
 }

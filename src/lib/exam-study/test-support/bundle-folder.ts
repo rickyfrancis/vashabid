@@ -17,7 +17,8 @@ export function bundleFolder(): string {
   return folder
 }
 
-export const studyFiles = (folder: string): string[] => (readdirSync(path.join(folder, 'study'), { withFileTypes: true }).length ? readdirSync(path.join(folder, 'study')).sort() : [])
+/** The letters of the study folder; what a rewrite keeps is in `.rewrites`. */
+export const studyFiles = (folder: string): string[] => readdirSync(path.join(folder, 'study')).filter((name) => name.endsWith('.json')).sort()
 export const readStudy = (folder: string, name: string) => JSON.parse(readFileSync(path.join(folder, 'study', name), 'utf8'))
 
 /** A fake provider that answers what the test queues, in order, and keeps every request it was sent. */

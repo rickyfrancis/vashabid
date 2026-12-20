@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
@@ -29,6 +29,14 @@ function verdict(task: string, others = 'B1-good', correctness = others) {
 const good = () => [verdict('B1-good'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text }))
 const a2 = (times: number) => Array.from({ length: times }, () => verdict('A2', 'A2'))
 const another = (key: string): StudyLetter => ({ ...exampleLetter, key, order: 2, title: key, situation: 'Eine andere Aufgabe.' })
+
+/** A letter that differs from the example, and has no phrase links. */
+function rewritten() {
+  const draft = exampleDraft()
+  draft.opening[0].german = 'ich habe nächsten Dienstag um 10 Uhr einen Termin bei Ihnen.'
+  for (const section of draft.sections) for (const sentence of section.sentences) delete sentence.phrases
+  return draft
+}
 
 async function run(...args: string[]) {
   const lines: string[] = []
@@ -99,13 +107,19 @@ test('counts an answer that was cut off as no grade, and fails the letter', asyn
 
 test('with --rewrite writes a failing letter again with the grader\'s corrections, grades the new one, and keeps its key and order', async () => {
   script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
-  script.answers.push({ text: JSON.stringify({ ...exampleDraft(), title: 'Etwas ganz anderes', sections: exampleDraft().sections.map((section) => ({ ...section, sentences: section.sentences.map((sentence) => ({ ...sentence, phrases: undefined })) })) }) })
+  script.answers.push({ text: JSON.stringify(rewritten()) })
   script.answers.push(...good())
+  const original = readFileSync(`${folder}/study/arzttermin-verschieben.json`, 'utf8')
   const { code, output } = await run('--yes', '--rewrite')
   expect(code).toBe(0)
   expect(output).toContain('arzttermin-verschieben: passed (after 1 rewrite)')
   expect(studyFiles(folder)).toEqual(['arzttermin-verschieben.json'])
-  expect(readStudy(folder, 'arzttermin-verschieben.json')).toMatchObject({ key: 'arzttermin-verschieben', order: 1, title: 'Arzttermin verschieben' })
+  // The rewrite passed, so it replaces the original; both are kept apart from the letters.
+  const now = readStudy(folder, 'arzttermin-verschieben.json')
+  expect(now).toMatchObject({ key: 'arzttermin-verschieben', order: 1, title: 'Arzttermin verschieben' })
+  expect(now.opening[0].german).toContain('um 10 Uhr')
+  expect(readFileSync(`${folder}/study/arzttermin-verschieben.json`, 'utf8')).not.toBe(original)
+  expect(readdirSync(`${folder}/study/.rewrites`)).toEqual(['arzttermin-verschieben.1.json'])
 
   // The author is told the rule that was broken and the reason of the grader, and gets the letter that failed.
   const rewrite = JSON.stringify(script.requests[8])
@@ -117,7 +131,8 @@ test('with --rewrite writes a failing letter again with the grader\'s correction
 test('with --rewrite gives up after three rewrites, and says the situation must be replaced', async () => {
   script.fallback = verdict('B1')
   // The letter step answers the same letter each time.
-  const letter = JSON.stringify({ ...exampleDraft(), sections: exampleDraft().sections.map((section) => ({ ...section, sentences: section.sentences.map((sentence) => ({ ...sentence, phrases: undefined })) })) })
+  const letter = JSON.stringify(rewritten())
+  const original = readFileSync(`${folder}/study/arzttermin-verschieben.json`, 'utf8')
   for (let round = 0; round < 3; round += 1) script.answers.push(...Array.from({ length: 8 }, () => ({ text: verdict('B1') })), { text: letter })
   const { code, output } = await run('--yes', '--rewrite')
   expect(code).toBe(1)
@@ -126,6 +141,71 @@ test('with --rewrite gives up after three rewrites, and says the situation must 
   expect(output).toContain('arzttermin-verschieben: FAILED (after 3 rewrites)')
   expect(output).toContain('Replace the situation of: arzttermin-verschieben.')
   expect(readReport(folder).letters['arzttermin-verschieben']).toMatchObject({ replace: true, rewrites: 3 })
+  // A letter is never overwritten before it passes: the original stays, the rewrites are beside it.
+  expect(readFileSync(`${folder}/study/arzttermin-verschieben.json`, 'utf8')).toBe(original)
+  expect(readdirSync(`${folder}/study/.rewrites`).sort()).toEqual(['arzttermin-verschieben.1.json', 'arzttermin-verschieben.2.json', 'arzttermin-verschieben.3.json'])
+})
+
+test('keeps the audio of the original in the rewrite that replaces it, where the sentence is the same', async () => {
+  const withAudio = structuredClone(exampleLetter)
+  withAudio.greeting.audio = 'audio/tasks/g.mp3'
+  withAudio.opening[0].audio = 'audio/tasks/o1.mp3'
+  writeLetter(folder, withAudio)
+  script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
+  script.answers.push({ text: JSON.stringify(rewritten()) }, ...good())
+  await run('--yes', '--rewrite')
+  const now = readStudy(folder, 'arzttermin-verschieben.json')
+  expect(now.greeting.audio).toBe('audio/tasks/g.mp3')
+  // The opening sentence is another one now: its audio would say the old words.
+  expect(now.opening[0]).not.toHaveProperty('audio')
+})
+
+test('grades again the runs that came back with no grade before it pays for a rewrite', async () => {
+  script.answers.push({ outcome: 'cut-off' }, ...good().slice(1), ...good().slice(0, 1))
+  const { code, output } = await run('--yes', '--rewrite')
+  expect(code).toBe(0)
+  // Eight runs, and one more for the run that was cut off; no letter was written.
+  expect(script.requests).toHaveLength(9)
+  expect(output).toContain('arzttermin-verschieben: passed')
+  expect(output).not.toMatch(/after \d rewrite/)
+})
+
+test('marks a letter that --max-usd stopped in the middle of as stopped, and not as passed', async () => {
+  script.answers.push(...good())
+  const { output } = await run('--yes', '--max-usd', '0.3')
+  expect(readReport(folder).letters['arzttermin-verschieben']).toMatchObject({ passed: false, stopped: true })
+  expect(output).toContain('arzttermin-verschieben: STOPPED')
+})
+
+test('knows which grades are out of date: the letter file changed, or the versions of the instructions', async () => {
+  writeLetter(folder, another('zweiter-brief'))
+  script.answers.push(...good(), ...good())
+  await run('--yes')
+  expect(readReport(folder).letters['zweiter-brief']).toMatchObject({ gradingVersion: '2', hash: expect.stringMatching(/^[0-9a-f]{64}$/), studyVersion: '1' })
+
+  // One file is edited, the other was graded with other instructions; a run of the third letter does not grade them.
+  writeLetter(folder, { ...exampleLetter, signature: 'Eine Andere' })
+  const report = readReport(folder)
+  report.letters['zweiter-brief'].gradingVersion = '1'
+  writeFileSync(`${folder}/study-report.json`, JSON.stringify(report))
+  writeLetter(folder, another('dritter-brief'))
+  script.requests.length = 0
+  script.answers.push(...good())
+  const { output } = await run('--yes', '--only', 'dritter-brief')
+  const now = readReport(folder).letters
+  expect(now['arzttermin-verschieben']).toMatchObject({ passed: false, stale: true })
+  expect(now['zweiter-brief']).toMatchObject({ passed: false, stale: true })
+  expect(now['dritter-brief']).toMatchObject({ passed: true })
+  expect(output).toContain('arzttermin-verschieben: STALE')
+  expect(output).toContain('zweiter-brief: STALE')
+  // Without --only, they are graded again.
+  expect(script.requests).toHaveLength(8)
+})
+
+test('warns in the dry run when the highest cost is above --max-usd', async () => {
+  expect((await run('--max-usd', '0.05')).output).toMatch(/^Warning: the highest cost .* is above --max-usd \$0\.05/m)
+  expect((await run()).output).not.toContain('Warning')
+  expect((await run()).output).toContain('could pass $30.00')
 })
 
 test('takes the one letter of --only and keeps the report of the others', async () => {
@@ -137,7 +217,6 @@ test('takes the one letter of --only and keeps the report of the others', async 
   const { output } = await run('--yes', '--only', 'zweiter-brief')
   expect(script.requests).toHaveLength(8)
   expect(output).toContain('zweiter-brief: passed')
-  expect(output).not.toContain('arzttermin-verschieben: passed')
   expect(Object.keys(readReport(folder).letters)).toEqual(['arzttermin-verschieben', 'zweiter-brief'])
 })
 

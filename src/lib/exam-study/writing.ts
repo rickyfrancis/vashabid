@@ -1,4 +1,4 @@
-import { examTopics } from '@/features/exam/parts'
+import { examTopicKeys, examTopics } from '@/features/exam/parts'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { askStructured, type Spent } from '@/lib/ai/offline'
 import { patienceForTokens } from '@/lib/ai/patience'
@@ -12,6 +12,7 @@ import { phraseTableIds, type Draft, type Task } from './finish'
 import { letterInstructions, situationsInstructions } from './instructions'
 import { letterSchema, rewriteNote } from './schemas'
 import type { StudyPlans } from './settings'
+import { topicWords } from './study-folder'
 import { registerShares, situationsSchema, type Candidate, type TaskText } from './situations'
 
 /** One more request for a letter that the rules of the format refuse: the author is told what is wrong. */
@@ -30,6 +31,14 @@ export function situationsRequest(provider: AiProvider, plans: StudyPlans, { cou
 /** The task of a letter as the author gets it. */
 export const taskText = ({ points, register, situation, topic, ...rest }: Candidate | (Task & { recipient?: string })) =>
   JSON.stringify({ points, recipient: 'recipient' in rest ? rest.recipient : undefined, register, situation, topic: `${topic} (${examTopics[topic]})` }, null, 2)
+
+/** What a request for a letter can hold at the most, for the highest cost of a dry run: problems and a letter of an earlier try. */
+export const LARGEST_NOTES: Notes = { previous: 'x'.repeat(4_000), problems: Array.from({ length: 20 }, () => 'x'.repeat(400)) }
+
+/** The words of the topic that has the most, where a word list was given: the most the letter request can hold of them. */
+export function largestWords(file: string | undefined): string[] {
+  return examTopicKeys.map((topic) => topicWords(file, topic)).reduce<string[]>((most, words) => (words.length > most.length ? words : most), [])
+}
 
 export interface Notes {
   /** What was wrong with an earlier try, for the author. */
