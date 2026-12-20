@@ -37,8 +37,6 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams()
 import { SignupProvider } from '@/features/auth/signup-link'
 import { SiteLoading } from '@/components/layout/site-loading'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
-import { emptyPlan } from '@/features/exam-area/writing/letter'
-import { letterBackup } from '@/features/exam-area/writing/letter-backup'
 import { AppFrame } from './app-frame'
 import { FrameSwitch } from './frame-switch'
 import { FrameShell } from './frame-shell'
@@ -79,17 +77,6 @@ const openSheet = () => {
   return within(screen.getByRole('dialog', { hidden: true }))
 }
 
-describe('signing out from the account sheet with a letter that waits (#169)', () => {
-  it('warns first, as every sign-out does', async () => {
-    letterBackup.keep({ account: 5, id: 7, window: 'aaaaaaaaaaaaaaaa' }, { base: 'r0', builtOn: {}, letter: { plan: emptyPlan(), text: 'Hallo' }, revision: 'aaaaaaaaaaaaaaaa-1', task: 9 })
-    show({ ...exam, id: 5 } as typeof exam)
-    await act(async () => void fireEvent.click(openSheet().getByTestId('logout')))
-
-    expect(screen.getByText('1 letter has not been sent yet and will be deleted.')).toBeTruthy()
-    localStorage.clear()
-  })
-})
-
 describe('FrameShell', () => {
   it('has a skip link first, one main landmark and a footer with the legal links', () => {
     show(plain)
@@ -129,7 +116,8 @@ describe('FrameShell', () => {
     expect(sheet.getByText('Signed in as Test Learner')).toBeInTheDocument()
     expect(sheet.getByRole('link', { name: /Settings/, hidden: true })).toHaveAttribute('href', '/settings')
     expect(sheet.getByTestId('theme-picker')).toBeInTheDocument()
-    expect(sheet.getByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument()
+    // The sign-out page asks first, and warns of what waits on the device (#184).
+    expect(sheet.getByRole('link', { name: 'Sign out', hidden: true })).toHaveAttribute('href', '/sign-out')
     expect(sheet.getByRole('radiogroup', { name: 'Language', hidden: true })).toBeInTheDocument()
   })
 
@@ -151,7 +139,7 @@ describe('FrameShell', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
     const sheet = within(screen.getByRole('dialog', { hidden: true }))
     expect(sheet.getByRole('link', { name: 'Sign in', hidden: true })).toHaveAttribute('href', '/login')
-    expect(sheet.queryByRole('button', { name: 'Sign out', hidden: true })).toBeNull()
+    expect(sheet.queryByRole('link', { name: 'Sign out', hidden: true })).toBeNull()
   })
 
   it('gives a visitor a header with the sections and sign in, and no app tabs or sidebar', () => {
@@ -185,10 +173,18 @@ describe('FrameShell', () => {
     expect(dialog).not.toHaveAttribute('open')
   })
 
+  it('lists each place once for an exam account, in the sidebar and the sheet', () => {
+    show(exam, '/exam')
+    const sidebar = document.querySelector<HTMLElement>('.ds-sidenav')!
+    const names = within(sidebar).getAllByRole('link', { hidden: true }).map((link) => link.textContent)
+    expect(names.filter((name) => name === 'Progress')).toHaveLength(1)
+    expect(new Set(names).size).toBe(names.length)
+  })
+
   it('keeps every section of the old header reachable for an exam account', () => {
     show(exam, '/exam')
     const hrefs = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))
-    for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/en/shadowing', '/search', '/translate', '/review', '/progress', '/settings']) {
+    for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/en/shadowing', '/search', '/translate', '/review', '/settings']) {
       expect(hrefs).toContain(href)
     }
   })

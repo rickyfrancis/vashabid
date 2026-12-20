@@ -52,8 +52,11 @@ async function signIn(page: Page, email: string) {
  */
 async function signOut(page: Page) {
   await expect(page.getByTestId('logout').or(page.getByRole('button', { name: /Account and settings/ })).first()).toBeVisible()
-  if (!(await page.getByTestId('logout').isVisible())) await page.getByRole('button', { name: /Account and settings/ }).first().click()
+  const inSheet = !(await page.getByTestId('logout').isVisible())
+  if (inSheet) await page.getByRole('button', { name: /Account and settings/ }).first().click()
   await page.getByTestId('logout').click()
+  // The sheet leads to the sign-out page, which asks (#184).
+  if (inSheet) await page.getByTestId('sign-out-confirm').click()
 }
 
 /** Whether the worker keeps this page for the account that is signed in. */
