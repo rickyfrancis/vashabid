@@ -108,6 +108,11 @@ describe.skipIf(!url)('the figures of the personal Home (real Postgres)', () => 
     ])
   })
 
+  test('has an index for the review figures: by learner and time of review (#184)', async () => {
+    const { rows } = (await database().execute(sql`SELECT indexdef FROM pg_indexes WHERE tablename = 'review_logs'`)) as { rows: { indexdef: string }[] }
+    expect(rows.map(({ indexdef }) => indexdef)).toContainEqual(expect.stringMatching(/\(learner_id, reviewed_at\)$/))
+  })
+
   test('asking for another learner’s figures rejects', async () => {
     const other = (await payload.create({
       collection: 'users',

@@ -18,9 +18,14 @@ let scrollLocks = 0
 /** Holds the page still behind a modal (a browser scrolls it under one); returns how to let go again. */
 function lockScroll() {
   const { style } = document.documentElement
-  if (scrollLocks++ === 0) style.overflow = 'hidden'
+  if (scrollLocks++ === 0) {
+    // Where a scrollbar takes room (Windows) its room is kept (#184). Set only then: reserved always, or by CSS, it
+    // narrows pages that have no such scrollbar.
+    if (window.innerWidth > document.documentElement.clientWidth) style.scrollbarGutter = 'stable'
+    style.overflow = 'hidden'
+  }
   return () => {
-    if (--scrollLocks === 0) style.overflow = ''
+    if (--scrollLocks === 0) style.overflow = style.scrollbarGutter = ''
   }
 }
 

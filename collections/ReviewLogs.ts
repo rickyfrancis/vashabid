@@ -170,5 +170,6 @@ export const ReviewLogs: CollectionConfig = {
     beforeChange: [requireOwnCard],
     beforeValidate: [forceReviewOwner],
   },
-  indexes: [{ fields: ['card', 'reviewNumber'], unique: true }],
+  // The second: the figures of the personal Home read a learner's reviews from a time on (#184).
+  indexes: [{ fields: ['card', 'reviewNumber'], unique: true }, { fields: ['learner', 'reviewedAt'] }],
 }

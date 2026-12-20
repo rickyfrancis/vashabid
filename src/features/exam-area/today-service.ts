@@ -197,8 +197,10 @@ export class TodayService {
     return { cards, gaps, grammar, hoeren, lesen, lid, readingBatch, shadowing, speaking, writing }
   }
 
-  saveProfile(profile: ExamProfileInput): Promise<void> {
-    return this.profiles.saveProfile(profile)
+  /** New minutes per day change what today's ticks come to: kept at once, so that every week bar agrees (#184). */
+  async saveProfile(profile: ExamProfileInput, now: Date = new Date()): Promise<void> {
+    await this.profiles.saveProfile(profile)
+    await this.keepDone(siteDay(now))
   }
 
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
@@ -206,11 +208,16 @@ export class TodayService {
     if (!isDay(day) || !planKinds.includes(kind as PlanKind)) return
     await this.profiles.tick(day, kind as PlanKind, ticked)
     // The minutes practised are kept at once for the day ticked, whatever day the page shows next (#161).
+    await this.keepDone(day)
+  }
+
+  /** Keeps the minutes of what is ticked on a day, as its plan is now; nothing for a day that has no plan. */
+  private async keepDone(day: Day): Promise<void> {
     const stored = await this.profiles.find()
     if (stored?.planned?.day !== day) return
-    const { basis, held, shortDay, shown, ticked: done } = stored.planned
+    const { basis, held, shortDay, shown, ticked } = stored.planned
     const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
-    await this.profiles.keepPractised(day, minutesTicked(entries, done))
+    await this.profiles.keepPractised(day, minutesTicked(entries, ticked))
   }
 
   /**

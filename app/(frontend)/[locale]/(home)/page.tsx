@@ -1,3 +1,5 @@
+import type { Locale } from 'next-intl'
+
 import { AccountDeletedNotice } from '@/features/account/account-deleted-notice'
 import { getSession } from '@/features/auth/session.server'
 import { newDesign } from '@/features/design/rollout.server'
@@ -6,12 +8,14 @@ import { PersonalHomeContent } from '@/features/home/personal-home-content'
 import { personalHomeForSession } from '@/features/home/personal-home.server'
 import { PublicStartContent } from '@/features/home/public-start-content'
 import { HomeService } from '@/features/home/service'
+import { redirect } from '@/features/i18n/navigation'
 
 type HomePageProps = {
+  params: Promise<{ locale: Locale }>
   searchParams: Promise<{ account?: string | string[] }>
 }
 
-export default async function HomePage({ searchParams }: HomePageProps) {
+export default async function HomePage({ params, searchParams }: HomePageProps) {
   const sessionRead = getSession()
   const framedRead = newDesign('frame')
   // Read side by side. Only a signed-in account in the frame has no use for the start page's words.
@@ -25,11 +29,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   // Where the frame is on, a signed-in account gets a personal Home and a visitor the restyled start page.
   if (!home) {
     const personal = await personalHomeForSession()
-    return personal ? (
+    // The session ended between reading it and building the page (#184): the sign-in, not an empty page.
+    if (!personal) return redirect({ href: '/login', locale: (await params).locale })
+    return (
       <div className="ds-page">
         <PersonalHomeContent home={personal.home} name={personal.name} />
       </div>
-    ) : null
+    )
   }
   return (
     <>

@@ -15,6 +15,7 @@ import type { DayBasis, PlanKind } from '../plan'
 import { setShortDay, tickPlanEntry } from '../today-actions'
 import type { TodayView } from '../today-service'
 import { areaClass, areaOfKind } from './areas'
+import { usePlanState } from './plan-state'
 
 /**
  * Today's plan (#174) to tick off, in the new design: what is left on top, what is ticked under "Done today". Each
@@ -27,9 +28,7 @@ export function PlanList({ offerNext, today }: {
 }) {
   const t = useTranslations('ExamArea.today')
   const h = useTranslations('ExamHome.today')
-  const [entries, showTick] = useOptimistic(today.entries, (current, change: { kind: PlanKind; ticked: boolean }) =>
-    current.map((entry) => (entry.kind === change.kind ? { ...entry, ticked: change.ticked } : entry)),
-  )
+  const { entries, showTick } = usePlanState()
   const [shortDay, showShortDay] = useOptimistic(today.shortDay)
   const [failed, setFailed] = useState(false)
   const [, startTransition] = useTransition()

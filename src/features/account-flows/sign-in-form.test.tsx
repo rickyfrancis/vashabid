@@ -56,7 +56,11 @@ describe('SignInForm', () => {
     const error = document.getElementById(field.getAttribute('aria-describedby')!.split(' ').pop()!)
     expect(error?.textContent).toContain('Enter a valid email address.')
     expect(field.getAttribute('aria-invalid')).toBe('true')
-    const summary = screen.getByRole('alert')
+    // Said once: the focus that moves to it says it, so it is no alert besides (#184).
+    expect(screen.queryByRole('alert')).toBeNull()
+    const summary = screen.getByRole('group', { name: 'Fix this to go on' })
+    expect(document.activeElement).toBe(summary)
+    expect(document.getElementById(summary.getAttribute('aria-describedby')!)?.textContent).toContain('Enter a valid email address.')
     expect(summary.textContent).toContain('Enter a valid email address.')
     expect(screen.getByRole('link', { name: 'Enter a valid email address.' }).getAttribute('href')).toBe(`#${field.id}`)
   })

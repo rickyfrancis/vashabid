@@ -119,6 +119,7 @@ test.describe('the app frame (#172)', () => {
       await expect(page.getByRole('heading', { level: 1, name: /Welcome back/ })).toBeVisible()
       await page.getByRole('button', { name: 'Account and settings' }).first().click()
       await page.getByTestId('logout').click()
+      await page.getByTestId('sign-out-confirm').click()
       // The page is on /en already: wait for what signing out changes before asking the server again.
       await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
       await page.goto('/en')

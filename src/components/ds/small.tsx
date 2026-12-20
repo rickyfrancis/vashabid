@@ -49,18 +49,21 @@ export function Notice({
   action,
   children,
   className,
+  live = true,
   title,
   tone = 'info',
 }: {
   action?: ReactNode
   children?: ReactNode
   className?: string
+  /** Off where the focus moves to it: it is then said once by that, not by a live region as well. */
+  live?: boolean
   title?: string
   tone?: NoticeTone
 }) {
   const Icon = noticeIcon[tone]
   return (
-    <div className={cn('ds-notice', `ds-notice-${tone}`, className)} role={tone === 'danger' ? 'alert' : 'status'}>
+    <div className={cn('ds-notice', `ds-notice-${tone}`, className)} role={live ? (tone === 'danger' ? 'alert' : 'status') : undefined}>
       <Icon aria-hidden="true" className="ds-icon" />
       <div className="ds-notice-body">
         {title ? <p className="ds-notice-title">{title}</p> : null}

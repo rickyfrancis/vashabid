@@ -1,12 +1,10 @@
 'use client'
 
 import { Info, LogIn, LogOut, SlidersHorizontal, UserRound } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { createContext, use, useState, type ReactNode } from 'react'
 
 import { Avatar, Sheet } from '@/components/ds'
-import { logout } from '@/features/auth/actions'
-import { useSignOutGuard } from '@/features/auth/sign-out-button'
 import { SignupLink, WhenSignupOpen } from '@/features/auth/signup-link'
 import { ThemePicker } from '@/features/design/theme-picker'
 import type { DesignPreferences } from '@/features/design/preferences'
@@ -21,14 +19,11 @@ const Opener = createContext<{ name: null | string; open: () => void }>({ name: 
 
 /** Where the avatar buttons of the frame (top bar, sidebar) and the account sheet meet. */
 export function AccountSheetProvider({
-  account,
   children,
   design,
   more,
   name,
 }: {
-  /** The signed-in account, for what waits on the device when it signs out (#169). */
-  account: null | number
   children: ReactNode
   design: DesignPreferences
   /** The other sections of the site, listed in the sheet for whoever has no room for them in the tabs. */
@@ -41,8 +36,6 @@ export function AccountSheetProvider({
   const [opened, setOpened] = useState(false)
   const t = useTranslations('Frame')
   const nav = useTranslations('Frame.nav')
-  const locale = useLocale()
-  const signOut = useSignOutGuard(account)
   const close = () => setOpen(false)
 
   return (
@@ -106,14 +99,10 @@ export function AccountSheetProvider({
             </ul>
           </section>
           {name !== null ? (
-            <form action={logout}>
-              <input name="locale" type="hidden" value={locale} />
-              <button className="ds-btn ds-btn-secondary ds-btn-block" data-testid="logout" onClick={signOut.onClick} type="submit">
-                <LogOut aria-hidden="true" className="ds-icon" />
-                {t('account.signOut')}
-              </button>
-              {signOut.warning}
-            </form>
+            <Link className="ds-btn ds-btn-secondary ds-btn-block" data-testid="logout" href="/sign-out" onClick={close}>
+              <LogOut aria-hidden="true" className="ds-icon" />
+              {t('account.signOut')}
+            </Link>
           ) : null}
         </div>
       </Sheet>

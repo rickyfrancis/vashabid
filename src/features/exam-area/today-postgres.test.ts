@@ -148,6 +148,34 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect(await practised()).toEqual({ '2026-06-20': late.entries[0].minutes })
   })
 
+  test('new minutes per day are in the minutes kept for today at once, as Today would count them (#184)', async () => {
+    const service = serviceOf(learner)
+    const [first] = (await service.today(monday)).entries
+    await service.tick('2026-06-01', first!.kind, true)
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    const practised = () => new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 20 }, monday)
+    const kept = await practised()
+    const ticked = (await service.today(monday)).entries.find(({ kind }) => kind === first!.kind)!
+    expect(ticked.minutes).toBeLessThan(first!.minutes)
+    expect(kept).toEqual({ '2026-06-01': ticked.minutes })
+    // A day that is over stays as it was kept.
+    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 }, tuesday)
+    expect(await practised()).toEqual(kept)
+  })
+
+  test('the settings alone say what Today says about the weekly email, confirmed or not (#184)', async () => {
+    const { TodayService } = await import('./today-service')
+    const { PayloadExamProfiles } = await import('./profile-repository')
+    for (const confirmed of [true, false]) {
+      const service = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed })
+      await service.setWeeklyEmail(true, monday)
+      const { profile, weeklyEmail } = await service.today(monday)
+      expect(weeklyEmail?.confirmed).toBe(confirmed)
+      expect(await service.settings()).toEqual({ profile, weeklyEmail })
+    }
+  })
+
   test('the weekly email: off by default, switched on and off; not there without email (#161)', async () => {
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')

@@ -15,7 +15,8 @@ const item = (href: string, name: NavName): NavItem => ({ href, name })
 
 /**
  * The frame's navigation. `tabs` are the places of the bottom bar, the rail and the sidebar (an exam account's five, #172);
- * `more` are the other sections of the site, which stay reachable in the sidebar and the account sheet.
+ * `more` are the other sections of the site, which stay reachable in the sidebar and the account sheet. An exam
+ * account's Progress is its tab; the site's own progress page is linked from the general Home, so no name stands twice.
  */
 export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem[] } {
   const signedIn = Boolean(user)
@@ -30,7 +31,7 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
   ]
   if (hasFeature(user, 'exam')) {
     return {
-      more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review'), item('/progress', 'siteProgress')],
+      more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review')],
       tabs: [
         item('/exam', 'today'),
         item('/exam/practise', 'practise'),

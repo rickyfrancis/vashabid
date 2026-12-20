@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useRef, type MouseEventHandler, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { Button, Logo, Notice, buttonClass } from '@/components/ds'
@@ -105,16 +105,17 @@ export type SummaryItem = { id: string; message: string }
 export function ErrorSummary({ answer, items }: { answer: unknown; items: SummaryItem[] }) {
   const t = useTranslations('AccountFlow')
   const box = useRef<HTMLDivElement>(null)
+  const id = useId()
   const count = items.length
   useEffect(() => {
     if (count > 0) box.current?.focus()
   }, [answer, count])
   if (count === 0) return null
   return (
-    <div className="ds-notice ds-notice-danger flow-summary" ref={box} role="alert" tabIndex={-1}>
+    <div aria-describedby={`${id}-list`} aria-labelledby={`${id}-title`} className="ds-notice ds-notice-danger flow-summary" ref={box} role="group" tabIndex={-1}>
       <div className="ds-notice-body">
-        <p className="ds-notice-title">{t('summaryTitle', { count })}</p>
-        <ul>
+        <p className="ds-notice-title" id={`${id}-title`}>{t('summaryTitle', { count })}</p>
+        <ul id={`${id}-list`}>
           {items.map((item) => (
             <li key={item.id}>
               <a href={`#${item.id}`}>{item.message}</a>
