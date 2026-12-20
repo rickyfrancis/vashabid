@@ -831,6 +831,24 @@ describeBothDesigns('a letter that is not kept (#178)', () => {
     full.mockRestore()
   })
 
+  test('that the browser can not keep it either is read out, in the player too', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    write(`y ${isPlayer()}`)
+    await pass(2_000)
+    const warning = screen.getByText(/^This browser can't keep it either/)
+    expect(warning.closest('[role=status]')).not.toBeNull()
+    // Only that line: the bar tells that the text is not sent, and the line that says so again is only seen.
+    if (isPlayer()) {
+      expect(spoken()).toEqual(['Not sent yet', warning.textContent])
+      expect(screen.getByText(/^Your text can't be saved right now/).closest('[role=status]')).toBeNull()
+    } else expect(spoken()).toHaveLength(1)
+    full.mockRestore()
+  })
+
   test('a save that fails is announced once', async () => {
     actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
     await show({ first: letter(), mode: 'practice' })

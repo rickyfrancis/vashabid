@@ -115,7 +115,10 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   const problem = (
     <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role={isBarTelling ? undefined : 'status'}>
       {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
-      {isUnsaved && (isWaitingForSomething || !isRead) && !wasQueued ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {/* That the text may be lost is read out in the player too: the bar does not say it. There before its words. */}
+      <div role={inPlayer && !isKept && status !== 'other-account' ? 'status' : undefined}>
+        {isUnsaved && (isWaitingForSomething || !isRead) && !wasQueued ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      </div>
       {wasQueued && isUnsaved ? <p>{app('outbox.saved')}</p> : null}
       {wasQueued && status === 'saved' && !isUnsaved ? <p>{app('outbox.sent')}</p> : null}
       {canTryAgain ? (
