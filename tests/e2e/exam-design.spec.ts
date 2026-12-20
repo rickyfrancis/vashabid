@@ -114,7 +114,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await switchExam(browser, false)
     for (const id of made.forms) await removeForm(id)
     await asAdmin(browser, async (request) => {
-      for (const path of made.paths) await request.delete(path)
+      for (const path of made.paths) expect((await request.delete(path)).ok(), `${path} is removed`).toBe(true)
     })
   })
 

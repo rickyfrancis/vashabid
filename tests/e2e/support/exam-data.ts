@@ -9,9 +9,15 @@ import { drizzle } from '@payloadcms/db-postgres/drizzle/node-postgres'
 
 const DAY = 86_400_000
 
-/** The database of the app under test; locally it is named in `.env.local`, which the tests don't read by themselves. */
+/**
+ * The database of the app under test. Run by hand it is named in `.env.local`, which the tests don't read by themselves.
+ * A gate run (CI, or a server started for it) has to name it: a guess could write to another database (#184).
+ */
 function database() {
-  if (!process.env.DATABASE_URL) process.loadEnvFile('.env.local')
+  if (!process.env.DATABASE_URL) {
+    if (process.env.CI || process.env.PLAYWRIGHT_TEST_BASE_URL) throw new Error('DATABASE_URL is not set: name the database of the app under test')
+    process.loadEnvFile('.env.local')
+  }
   return drizzle(process.env.DATABASE_URL!)
 }
 
@@ -78,7 +84,8 @@ export async function examHistory(learner: number, tasks: ExamTasks) {
 export async function removeForm(id: number) {
   const db = database()
   try {
-    await db.execute(sql`DELETE FROM "exam_forms" WHERE "id" = ${id}`)
+    const { rowCount } = await db.execute(sql`DELETE FROM "exam_forms" WHERE "id" = ${id}`)
+    if (rowCount !== 1) throw new Error(`The exam form ${id} of the test was not removed`)
   } finally {
     await close(db)
   }
