@@ -17,7 +17,7 @@ const sizes = [
   { height: 1152, width: 2048 },
 ] as const
 
-const visitorPages = ['/login', '/signup', '/forgot-password', '/reset-password', '/invitation', '/confirm-address']
+const visitorPages = ['/', '/sources', '/privacy', '/legal-notice', '/terms', '/login', '/signup', '/forgot-password', '/reset-password', '/invitation', '/confirm-address']
 const signedInPages = ['/', '/settings', '/sign-out', '/onboarding']
 const examPages = ['/exam', '/exam/practise', '/exam/results']
 
