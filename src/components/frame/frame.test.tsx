@@ -184,7 +184,7 @@ describe('FrameShell', () => {
     expect(dialog).not.toHaveAttribute('open')
   })
 
-  it('lists each place once for an exam account, in the sidebar and the sheet', () => {
+  it('lists each place once in an exam account’s sidebar', () => {
     show(exam, '/exam')
     const sidebar = document.querySelector<HTMLElement>('.ds-sidenav')!
     const names = within(sidebar).getAllByRole('link', { hidden: true }).map((link) => link.textContent)

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -35,7 +35,8 @@ describe('the route error page', () => {
     const alert = screen.getByRole('alert')
     expect(alert.querySelector('h1, h2, h3, h4, h5, h6')?.textContent).toBe(messages.Errors.genericTitle)
     expect(container.querySelector('.ds-empty')).not.toBeNull()
-    expect(screen.getByRole('button', { name: messages.Common.retry })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: messages.Common.retry }))
+    expect(reset).toHaveBeenCalled()
     expect(container.querySelector('.bg-surface-raised')).toBeNull()
   })
 
