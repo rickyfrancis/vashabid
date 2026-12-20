@@ -72,6 +72,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examProfile',
       'examRecordings',
       'examSpeakingAnswers',
+      'examStudyMarks',
       'examSubmissions',
       'exerciseResults',
       'feedback',
@@ -134,6 +135,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect(data.readMarks).toEqual([
       expect.objectContaining({ sentence: { germanSentence: 'Wir gehen an den Strand.', id: content.sentence } }),
     ])
+    expect(data.examStudyMarks).toEqual([expect.objectContaining({ letterKey: 'heizung' })])
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])

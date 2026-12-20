@@ -75,6 +75,7 @@ export interface Config {
     'review-logs': ReviewLog;
     'exercise-results': ExerciseResult;
     'grammar-done-marks': GrammarDoneMark;
+    'exam-study-marks': ExamStudyMark;
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
@@ -136,6 +137,7 @@ export interface Config {
     'review-logs': ReviewLogsSelect<false> | ReviewLogsSelect<true>;
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
     'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
+    'exam-study-marks': ExamStudyMarksSelect<false> | ExamStudyMarksSelect<true>;
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
@@ -2344,6 +2346,22 @@ export interface GrammarDoneMark {
    * Marked done; cleared when the learner marks it not done.
    */
   done?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Study letters learners have marked as studied.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-marks".
+ */
+export interface ExamStudyMark {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  letterKey: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -5167,6 +5185,10 @@ export interface PayloadLockedDocument {
         value: number | GrammarDoneMark;
       } | null)
     | ({
+        relationTo: 'exam-study-marks';
+        value: number | ExamStudyMark;
+      } | null)
+    | ({
         relationTo: 'read-marks';
         value: number | ReadMark;
       } | null)
@@ -5610,6 +5632,16 @@ export interface GrammarDoneMarksSelect<T extends boolean = true> {
   learner?: T;
   topic?: T;
   done?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-marks_select".
+ */
+export interface ExamStudyMarksSelect<T extends boolean = true> {
+  learner?: T;
+  letterKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }

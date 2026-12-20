@@ -229,6 +229,7 @@ describe('the account data in the privacy policy', () => {
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
     'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list.*whether you get the weekly email/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
+    'exam-study-marks': /the study letters you marked as studied/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exam-handwritings': /what the AI read in them/,
