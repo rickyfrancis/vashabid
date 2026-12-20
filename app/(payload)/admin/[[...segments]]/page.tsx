@@ -15,6 +15,9 @@ type Args = {
   }>
 }
 
+/** Also changed: the admin saves through the API, so none of its pages may come from the client cache (#190). */
+export const unstable_dynamicStaleTime = 0
+
 export async function generateMetadata({ params, searchParams }: Args): Promise<Metadata> {
   await requirePrivateHost()
   return generatePageMetadata({ config, params, searchParams })

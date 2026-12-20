@@ -1,15 +1,14 @@
 diff --git a/dist/client/components/app-router-instance.js b/dist/client/components/app-router-instance.js
-index 95ac95c18f8d77daa9d391233cdd7ea5be6d8453..cfa8fe0f9ef3fcb9c341bf473f7298a5ad3b73c2 100644
+index 95ac95c18f8d77daa9d391233cdd7ea5be6d8453..b44c72a050beb5e86813952948c97889be5ddc1b 100644
 --- a/dist/client/components/app-router-instance.js
 +++ b/dist/client/components/app-router-instance.js
-@@ -240,6 +240,11 @@ const publicAppRouterInstance = {
+@@ -240,6 +240,10 @@ const publicAppRouterInstance = {
      replace: _navigator.replace,
      push: _navigator.push,
      refresh: _navigator.refresh,
 +    forget: ()=>{
 +        (0, require("./segment-cache/bfcache").invalidateBfCache)();
-+        const state = getCurrentAppRouterState();
-+        if (state !== null) (0, require("./segment-cache/cache").invalidateEntirePrefetchCache)(state.nextUrl, state.root);
++        (0, require("./segment-cache/cache").forgetSegmentCacheEntries)();
 +    },
      hmrRefresh: _navigator.hmrRefresh,
      // Default value. Each route segment provides its own value at runtime. Refer
@@ -133,6 +132,39 @@ index aeb21e33ae82d5a0a21d93c3f43e2f3c0d136589..9c81be39e0c12be336f80d2c29dcb0e3
          entry.varyParams = cacheNode.varyParams;
      }
  }
+diff --git a/dist/client/components/segment-cache/cache.js b/dist/client/components/segment-cache/cache.js
+index e2d236daa03d4cd92dfbe63f6dc0b94b4d2b67bf..d6abe9a3b65486d1200398330668f326cbaaaf7b 100644
+--- a/dist/client/components/segment-cache/cache.js
++++ b/dist/client/components/segment-cache/cache.js
+@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", {
+     value: true
+ });
+ 0 && (module.exports = {
++    forgetSegmentCacheEntries: null,
+     EntryStatus: null,
+     MetadataOnlyRequestTree: null,
+     attemptToFulfillDynamicSegmentFromBFCache: null,
+@@ -51,6 +52,9 @@ function _export(target, all) {
+     });
+ }
+ _export(exports, {
++    forgetSegmentCacheEntries: function() {
++        return forgetSegmentCacheEntries;
++    },
+     EntryStatus: function() {
+         return _cachemap.EntryStatus;
+     },
+@@ -259,6 +263,10 @@ function getCurrentRouteCacheVersion() {
+ function getCurrentSegmentCacheVersion() {
+     return currentSegmentCacheVersion;
+ }
++/** The data held is stale; nothing is fetched ahead again. */
++function forgetSegmentCacheEntries() {
++    currentSegmentCacheVersion++;
++}
+ function invalidateEntirePrefetchCache(nextUrl, root) {
+     currentRouteCacheVersion++;
+     currentSegmentCacheVersion++;
 diff --git a/dist/client/components/sequential-router-queue.js b/dist/client/components/sequential-router-queue.js
 index 06250f4ba70479e21eb56bf19c930b5fcc557ddb..78d320e7a06998257fc7327f50e97a6f06467a80 100644
 --- a/dist/client/components/sequential-router-queue.js
@@ -152,23 +184,22 @@ index 06250f4ba70479e21eb56bf19c930b5fcc557ddb..78d320e7a06998257fc7327f50e97a6f
      });
  }
 diff --git a/dist/esm/client/components/app-router-instance.js b/dist/esm/client/components/app-router-instance.js
-index a321bdfc65532794dfdea2f75beb126b642853ba..8caa0e864933adcb3c6a080a6f58aeae662436b8 100644
+index a321bdfc65532794dfdea2f75beb126b642853ba..987c897bb1e9a6ba5ad0d87af620bc9b2d5c525d 100644
 --- a/dist/esm/client/components/app-router-instance.js
 +++ b/dist/esm/client/components/app-router-instance.js
 @@ -1,3 +1,5 @@
 +import { invalidateBfCache as forgetSeenPages } from './segment-cache/bfcache';
-+import { invalidateEntirePrefetchCache as forgetPrefetched } from './segment-cache/cache';
++import { forgetSegmentCacheEntries as forgetPrefetched } from './segment-cache/cache';
  import { ACTION_REFRESH, ACTION_SERVER_ACTION, ACTION_NAVIGATE, ACTION_RESTORE, ScrollBehavior } from './router-reducer/router-reducer-types';
  import { reducer } from './router-reducer/router-reducer';
  import { startTransition } from 'react';
-@@ -218,6 +220,11 @@ export function getCurrentAppRouterState() {
+@@ -218,6 +220,10 @@ export function getCurrentAppRouterState() {
      replace: replace,
      push: push,
      refresh: refresh,
 +    forget: ()=>{
 +        forgetSeenPages();
-+        const state = getCurrentAppRouterState();
-+        if (state !== null) forgetPrefetched(state.nextUrl, state.root);
++        forgetPrefetched();
 +    },
      hmrRefresh: hmrRefresh,
      // Default value. Each route segment provides its own value at runtime. Refer
@@ -301,6 +332,23 @@ index 302fb81eed81dbd141282ed651b8a84142e33d61..fcac3d1dc3a1506aa5ff1d6449789476
          entry.varyParams = cacheNode.varyParams;
      }
  }
+diff --git a/dist/esm/client/components/segment-cache/cache.js b/dist/esm/client/components/segment-cache/cache.js
+index 4884d8518bc4c8c38cd9ced325b4922f3d6fb52b..27e221039da07ab797f74cf38fe41b1681d68c44 100644
+--- a/dist/esm/client/components/segment-cache/cache.js
++++ b/dist/esm/client/components/segment-cache/cache.js
+@@ -116,7 +116,11 @@ export function getCurrentSegmentCacheVersion() {
+  *
+  * After invalidation, triggers re-prefetching of visible links and notifies
+  * invalidation listeners.
+- */ export function invalidateEntirePrefetchCache(nextUrl, root) {
++ */ /** The data held is stale; nothing is fetched ahead again. */
++export function forgetSegmentCacheEntries() {
++    currentSegmentCacheVersion++;
++}
++export function invalidateEntirePrefetchCache(nextUrl, root) {
+     currentRouteCacheVersion++;
+     currentSegmentCacheVersion++;
+     pingVisibleLinks(nextUrl, root);
 diff --git a/dist/esm/client/components/sequential-router-queue.js b/dist/esm/client/components/sequential-router-queue.js
 index da5f12a37bcf7ad7239acf3a3296884c17db8a14..42a505645cdfaf357aa59ac743a71cfe9d7d314b 100644
 --- a/dist/esm/client/components/sequential-router-queue.js
