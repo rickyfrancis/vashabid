@@ -143,6 +143,9 @@
   --color-success: var(--color-ds-success); --color-warning: var(--color-ds-warning); --color-error: var(--color-danger);
 }
 
+/* A filled danger button of today's: the palette's red for dark is light, so its words take the colour made for it. */
+.ds-frame button.bg-error { background-color: var(--color-danger-solid); color: var(--color-on-danger); }
+
 /* Home and the public start page */
 .ds-home{display:grid;gap:24px}
 .ds-home-hero{background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);padding:20px;display:grid;gap:12px;border-top:var(--hero-stripe,0px) solid var(--area)}
