@@ -12,11 +12,11 @@ import { areaClass, AreaTile } from './areas'
 import type { Continue } from './continue-card'
 import { MockNote } from './mock-note'
 import { PlanList } from './plan-list'
-import { PlanStateScope, TodayWeekChart } from './plan-state'
+import { MinutesCard, PlanStateScope, TodayWeekChart } from './plan-state'
 import { ReadinessMeters } from './readiness-meters'
 import { SettingsScope } from './settings-context'
 import { SettingsSheet } from './settings-sheet'
-import { DaysCard, MinutesCard, StatusColumn } from './status-column'
+import { DaysCard, StatusColumn } from './status-column'
 import type { WeekDay } from './week'
 
 /**
