@@ -33,23 +33,24 @@
   sheet; axe in 4 themes × light/dark at 440, 1536 and 2048 px (and the sheet); layout shift; no overflow at 360 px
   in English and Bangla; one picture per theme.
 
-## Changes to the foundation (#168)
+## Changes to shared parts
 
-- The element defaults under `.ds-root` (`:where(h1, p, ul, a, button, …)`) are now in `@layer base`. Unlayered, they
-  beat every utility inside the frame: a reused button lost its own text colour, a card its padding.
 - `ThemePicker` paints each theme card as a light and a dark half (the slice's criterion).
+- `AppFrame` takes a `statusLabel`: its status column is a complementary region beside the side navigation, and the
+  two need names that differ.
 
 ## What can be learned
 
-- Look at a visual snapshot before accepting it: the first run had saved loading states as baselines, and one theme's
-  meters had collapsed (a hidden tile left the meter in the tile's grid column).
-- An absolutely positioned radio inside a scrolling row needs a positioned label, or it widens the whole page.
-- A readiness meter shows the newest first attempts that reach the rule's 20 items, not an average of everything:
-  18 of 25 shows 72 %, which is what the Results page says too.
+- Look at a visual snapshot before accepting it: the first run had saved loading states as baselines, one theme's
+  meters had collapsed, and a date mask covered a heading (dates inside a folded table have a box too).
+- A loading skeleton shorter than the page shows the site's footer, which then jumps away: layout shift over 0.05.
+- A never-resolved server action in a test holds back every later React action of the file.
+- An absolutely positioned radio inside a scrolling row needs a positioned label, or it widens the whole page; the row
+  also needs room for the focus ring, which it clips.
+- A readiness meter shows the newest first attempts that reach the rule's 20 items, not an average of everything.
 
 ## Known follow-ups
 
-- The practice exam form and cards, the mistakes and the speaking practice are today's components, coloured with the new
-  tokens through `.ds-frame`; restyling them is for the sweep (#167, slice 9).
-- The loading state of the three pages is still today's skeleton (layout shift stays under 0.05).
-- `AppFrame` here is a stand-in: the frame slice's one replaces it at merge.
+- The practice exam and mock cards, the points over time, the first-try tables, letters, mistakes and speaking practice
+  are today's components, coloured with the new tokens through `.ed-old-tokens`; restyling them is for the sweep
+  (#167, slice 9).
