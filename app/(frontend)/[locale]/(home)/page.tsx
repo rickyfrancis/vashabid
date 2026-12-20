@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation'
+import type { Locale } from 'next-intl'
 
 import { AccountDeletedNotice } from '@/features/account/account-deleted-notice'
 import { getSession } from '@/features/auth/session.server'
@@ -8,9 +8,10 @@ import { PersonalHomeContent } from '@/features/home/personal-home-content'
 import { personalHomeForSession } from '@/features/home/personal-home.server'
 import { PublicStartContent } from '@/features/home/public-start-content'
 import { HomeService } from '@/features/home/service'
+import { redirect } from '@/features/i18n/navigation'
 
 type HomePageProps = {
-  params: Promise<{ locale: string }>
+  params: Promise<{ locale: Locale }>
   searchParams: Promise<{ account?: string | string[] }>
 }
 
@@ -29,7 +30,7 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
   if (!home) {
     const personal = await personalHomeForSession()
     // The session ended between reading it and building the page (#184): the sign-in, not an empty page.
-    if (!personal) redirect(`/${(await params).locale}/login`)
+    if (!personal) return redirect({ href: '/login', locale: (await params).locale })
     return (
       <div className="ds-page">
         <PersonalHomeContent home={personal.home} name={personal.name} />

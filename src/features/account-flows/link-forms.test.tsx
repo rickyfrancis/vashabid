@@ -1,3 +1,4 @@
+import { deadLinkTexts } from '@/features/account-links/link-texts'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
@@ -131,6 +132,13 @@ describe('ConfirmAddressFlowForm and DeadLinkNotice', () => {
     show(<DeadLinkNotice arrived kind="invitation" />)
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('group', { name: en.AccountLinks.deadTitle })).toBe(document.activeElement)
+  })
+
+  test('the focus that lands on it reads why the link failed and how to get another (#184)', () => {
+    show(<DeadLinkNotice arrived kind="invitation" />)
+    const { help, why } = deadLinkTexts.invitation
+    const notice = screen.getByRole('group', { name: en.AccountLinks.deadTitle })
+    expect(notice).toHaveAccessibleDescription(`${en.AccountLinks[why]} ${en.AccountLinks[help!]}`)
   })
 
   test('a link that was dead when the page opened takes no focus', () => {

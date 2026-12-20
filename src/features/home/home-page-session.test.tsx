@@ -1,12 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-const { redirect } = vi.hoisted(() => ({
-  redirect: vi.fn((to: string) => {
-    throw new Error(`redirect:${to}`)
-  }),
+vi.mock('@/features/i18n/navigation', () => ({
+  redirect: ({ href, locale }: { href: string; locale: string }) => {
+    throw new Error(`redirect:${href} in ${locale}`)
+  },
 }))
-vi.mock('next/navigation', () => ({ redirect }))
 vi.mock('@/features/auth/session.server', () => ({ getSession: async () => ({ user: { id: 1 } }) }))
 vi.mock('@/features/design/rollout.server', () => ({ newDesign: async () => true }))
 vi.mock('@/features/home/personal-home.server', () => ({ personalHomeForSession: async () => null }))
@@ -21,6 +20,6 @@ import HomePage from '../../../app/(frontend)/[locale]/(home)/page'
 describe('the Home of a session that ends while it is built (#184)', () => {
   it('shows the sign-in, not an empty page', async () => {
     const page = HomePage({ params: Promise.resolve({ locale: 'bn' }), searchParams: Promise.resolve({}) })
-    await expect(page).rejects.toThrow('redirect:/bn/login')
+    await expect(page).rejects.toThrow('redirect:/login in bn')
   })
 })

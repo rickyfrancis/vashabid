@@ -28,13 +28,16 @@
 
 ## Tests added
 
+- Migration: up, down and up again for the index, with reviews in the log.
 - Unit: every route's loading state in and out of the frame, the error page, the plan following a tick, the parity of
   old and new pages (figures taken from both sides, every readiness area, Practise), dialogs and the scroll lock, the
   e2e data helper's database and clean-up.
 - Postgres: kept minutes after new minutes per day, `settings()` against `today()`, the review log index.
-- `tests/e2e/sweep.spec.ts`: axe on the frame, account flows and exam home in 4 themes × light/dark at 360, 440, 1536
-  and 2048 px in English and Bangla, overflow at 360 px, focus order and visible focus, reduced motion, the scrollbar,
-  the focus ring, a walk with every area off, and a picture of loading, empty, error and offline per theme.
+- `tests/e2e/sweep.spec.ts`: axe on the frame, account flows and exam home in English and Bangla, with overflow, focus
+  order and visible focus; reduced motion, the scrollbar, the focus ring, a walk with every area off, and a picture of
+  loading, empty, error and offline per theme. The matrix, kept small enough to run with every gate: 4 themes ×
+  light/dark at 440 and 1536 px; Coded light and dark at 360 and 2048 px, where only the layout differs. The spec puts
+  the design switches back as it found them and removes its accounts.
 
 ## What can be learned
 
@@ -53,5 +56,4 @@
 
 ## Known follow-ups
 
-- The migration for the index is to be generated after the coordinator's go-ahead.
 - The offline page and the offline banner have one look of their own, not the four themes.

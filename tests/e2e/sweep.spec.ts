@@ -3,7 +3,8 @@ import { chromium, expect, test, type APIRequestContext, type Browser, type Page
 
 /**
  * The sweep (#184) over the frame, the account flows and the exam home: every theme × mode, at a small phone, the target
- * phone and the two desktop sizes, in English and Bangla.
+ * phone and the two desktop sizes, in English and Bangla. Every theme × mode runs at the target phone and the laptop;
+ * the other two sizes, where only the layout differs, run Coded light and dark.
  */
 const adminLogin = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 const password = 'a-long-enough-password'
@@ -11,10 +12,10 @@ const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 const modes = ['light', 'dark'] as const
 const locales = ['en', 'bn'] as const
 const sizes = [
-  { height: 780, width: 360 },
-  { height: 956, width: 440 },
-  { height: 864, width: 1536 },
-  { height: 1152, width: 2048 },
+  { height: 780, looks: themes.slice(0, 1), width: 360 },
+  { height: 956, looks: themes, width: 440 },
+  { height: 864, looks: themes, width: 1536 },
+  { height: 1152, looks: themes.slice(0, 1), width: 2048 },
 ] as const
 
 const visitorPages = ['/', '/sources', '/privacy', '/legal-notice', '/terms', '/login', '/signup', '/forgot-password', '/reset-password', '/invitation', '/confirm-address']
@@ -28,21 +29,42 @@ const byLook = ['color-contrast', 'link-in-text-block', 'target-size']
 
 /** What axe finds on the page as it looks now, one line per finding with the elements. */
 async function axeFindings(page: Page, where: string, all: boolean) {
-  const axe = new AxeBuilder({ page })
+  // Legacy mode: otherwise every run opens a blank page to merge what cross-origin frames found, and there are none.
+  const axe = new AxeBuilder({ page }).setLegacyMode(true)
   const { violations } = await (all ? axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']) : axe.withRules(byLook)).analyze()
   return violations.map((v) => `${where}: ${v.id} ${v.nodes.map((n) => n.html).join(' ')}`)
 }
 
-async function setSwitches(browser: Browser, on: boolean) {
+async function asAdmin<T>(browser: Browser, act: (admin: APIRequestContext) => Promise<T>) {
   const context = await browser.newContext()
   try {
     expect((await context.request.post('/api/users/login', { data: adminLogin })).ok()).toBe(true)
-    const saved = await context.request.post('/api/globals/design-preview', { data: { frame: on, exam: on } })
-    expect(saved.ok(), await saved.text()).toBe(true)
+    return await act(context.request)
   } finally {
     await context.close()
   }
 }
+
+type Switches = { exam: boolean; frame: boolean; players: boolean }
+
+const readSwitches = (browser: Browser) =>
+  asAdmin(browser, async (admin): Promise<Switches> => {
+    const read = await admin.get('/api/globals/design-preview')
+    expect(read.ok(), await read.text()).toBe(true)
+    const { exam, frame, players } = await read.json()
+    return { exam: !!exam, frame: !!frame, players: !!players }
+  })
+
+const setSwitches = (browser: Browser, switches: Partial<Switches>) =>
+  asAdmin(browser, async (admin) => {
+    const saved = await admin.post('/api/globals/design-preview', { data: switches })
+    expect(saved.ok(), await saved.text()).toBe(true)
+  })
+
+const areas = (on: boolean) => ({ exam: on, frame: on })
+
+/** The accounts this run made, to take away again. */
+const made: number[] = []
 
 async function createLearner(admin: APIRequestContext, key: string, features: string[]) {
   const email = `sweep-${key}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
@@ -50,6 +72,7 @@ async function createLearner(admin: APIRequestContext, key: string, features: st
     data: { accountStatus: 'active', displayName: 'Sweep learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
   })
   expect(created.status(), await created.text()).toBe(201)
+  made.push((await created.json()).doc.id as number)
   return email
 }
 
@@ -71,27 +94,31 @@ async function look(page: Page, theme: string, mode: string) {
 }
 
 /**
- * Every locale, theme and mode on one page, one load per locale: axe finds nothing (all rules at the first look, then
- * those a look can change), and at 360 px nothing hides sideways.
+ * Every locale and the size's looks on one page, one load per locale: axe finds nothing (all rules at the first look,
+ * then those a look can change), and nothing hides sideways. The locales run side by side, each in its own tab, so that
+ * the sweep stays short; the last one stays in `page`.
  */
-async function sweepPage(page: Page, path: string, width: number) {
-  const findings: string[] = []
-  for (const locale of locales) {
-    await page.goto(`/${locale}${path}`)
-    await expect(page.locator('main h1').first()).toBeVisible()
-    for (const theme of themes) {
+async function sweepPage(page: Page, path: string, looks: readonly string[]) {
+  const sweep = async (tab: Page, locale: string) => {
+    const findings: string[] = []
+    await tab.goto(`/${locale}${path}`)
+    await expect(tab.locator('main h1').first()).toBeVisible()
+    for (const theme of looks) {
       for (const mode of modes) {
-        await look(page, theme, mode)
+        await look(tab, theme, mode)
         const where = `/${locale}${path} ${theme}/${mode}`
-        findings.push(...(await axeFindings(page, where, theme === themes[0] && mode === modes[0])))
-        if (width === 360) {
-          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-          if (overflow > 0) findings.push(`${where}: ${overflow}px too wide`)
-        }
+        findings.push(...(await axeFindings(tab, where, theme === themes[0] && mode === modes[0])))
+        const overflow = await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        if (overflow > 0) findings.push(`${where}: ${overflow}px too wide`)
       }
     }
+    return findings
   }
-  expect(findings).toEqual([])
+  const beside = await page.context().newPage()
+  const found = await Promise.all([sweep(beside, locales[0]), sweep(page, locales[1])])
+  await beside.close()
+  await page.bringToFront()
+  expect(found.flat()).toEqual([])
 }
 
 /** Tab through the page: every stop shows a focus indicator and stops appear in DOM order. */
@@ -139,21 +166,28 @@ const moving = (page: Page) =>
 
 let examEmail = ''
 let learnerEmail = ''
+let before: Switches | undefined
 
 test.describe('an accessibility sweep (#184)', () => {
   test.beforeAll(async ({ browser }) => {
-    await setSwitches(browser, true)
-    const admin = await browser.newContext()
-    try {
-      expect((await admin.request.post('/api/users/login', { data: adminLogin })).ok()).toBe(true)
-      examEmail = await createLearner(admin.request, 'exam', ['exam'])
-      learnerEmail = await createLearner(admin.request, 'plain', [])
-    } finally {
-      await admin.close()
-    }
+    before = await readSwitches(browser)
+    await setSwitches(browser, areas(true))
+    await asAdmin(browser, async (admin) => {
+      examEmail = await createLearner(admin, 'exam', ['exam'])
+      learnerEmail = await createLearner(admin, 'plain', [])
+    })
   })
 
-  test.afterAll(async ({ browser }) => setSwitches(browser, false))
+  test.afterAll(async ({ browser }) => {
+    if (before) await setSwitches(browser, before)
+    // Removing an account takes its learning data with it.
+    await asAdmin(browser, async (admin) => {
+      for (const id of made.splice(0)) {
+        const gone = await admin.delete(`/api/users/${id}`)
+        expect(gone.ok(), `account ${id} is removed: ${gone.status()}`).toBe(true)
+      }
+    })
+  })
 
   const who = [
     { email: () => null, name: 'a visitor', paths: visitorPages },
@@ -213,7 +247,7 @@ test.describe('an accessibility sweep (#184)', () => {
 
   test('with every area off, the swept pages are today’s', async ({ browser, page }) => {
     test.slow()
-    await setSwitches(browser, false)
+    await setSwitches(browser, areas(false))
     try {
       for (const { email, paths } of who) {
         const account = email()
@@ -227,7 +261,7 @@ test.describe('an accessibility sweep (#184)', () => {
         }
       }
     } finally {
-      await setSwitches(browser, true)
+      await setSwitches(browser, areas(true))
     }
   })
 
@@ -291,10 +325,9 @@ test.describe('an accessibility sweep (#184)', () => {
     })
   })
 
-
   for (const size of sizes) {
     test.describe(`at ${size.width}x${size.height}`, () => {
-      test.use({ contextOptions: { reducedMotion: 'reduce' }, viewport: size })
+      test.use({ contextOptions: { reducedMotion: 'reduce' }, viewport: { height: size.height, width: size.width } })
 
       for (const { email, name, paths } of who) {
         for (const path of paths) {
@@ -302,7 +335,7 @@ test.describe('an accessibility sweep (#184)', () => {
             test.slow()
             const account = email()
             if (account) await signIn(page, account)
-            await sweepPage(page, path, size.width)
+            await sweepPage(page, path, size.looks)
             await tabSweep(page, `/bn${path}`)
           })
         }
