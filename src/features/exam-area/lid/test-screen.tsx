@@ -85,7 +85,7 @@ function OpenTest({ onResult, test }: { onResult: (result: FinishedLidTest) => v
           </li>
         ))}
       </ol>
-      <InAnswerBar>{inPlayer ? <AnswerBar {...ending_} isBarTelling /> : <EndAttempt {...ending_} />}</InAnswerBar>
+      <InAnswerBar>{inPlayer ? <AnswerBar {...ending_} isBarTelling what="test" /> : <EndAttempt {...ending_} />}</InAnswerBar>
     </div>
   )
 }

@@ -324,4 +324,9 @@ describeBothDesigns('the player around the word cards', () => {
     // One title: the bar's in the player, the page's own today.
     expect(screen.queryAllByRole('heading', { name: enMessages.Review.title })).toHaveLength(isPlayer() ? 0 : 1)
   })
+
+  test('which card it is is seen once: in the player the line on the page is only for screen readers', async () => {
+    await startWith([mann, gehen])
+    expect(screen.getByText('Card 1 of 2').classList.contains('sr-only')).toBe(isPlayer())
+  })
 })

@@ -7,7 +7,6 @@ import {
   Noto_Serif_Bengali,
 } from 'next/font/google'
 import { notFound } from 'next/navigation'
-import ReactDOM from 'react-dom'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
@@ -139,13 +138,6 @@ export default async function LocaleLayout({
   // "System" is resolved before first paint by the script in the head; until then the page guesses light.
   const design = designState.preferences
   const paintedMode = design.mode === 'dark' ? 'dark' : 'light'
-  // Only the active theme's fonts are preloaded, and only where somebody sees the new design.
-  if (showsNewDesign) {
-    for (const file of fontFilesFor(design.theme, typedLocale)) {
-      ReactDOM.preload(fontUrl(file), { as: 'font', crossOrigin: 'anonymous', type: 'font/woff2' })
-    }
-  }
-
   // Today's interface carries none of this: the attributes, the colour of the browser bar and the script are for
   // whoever is shown the new design (admins, and learners and visitors once an area is on).
   const designAttributes = showsNewDesign
@@ -170,6 +162,11 @@ export default async function LocaleLayout({
       {showsNewDesign ? (
         <head>
           <meta content={themeBarColour(design.theme, paintedMode)} name="theme-color" />
+          {/* Only the active theme's fonts, and in the head itself: `ReactDOM.preload` here reaches the browser with the
+              page's data, after the text is up, which then jumps as the font arrives (#187). */}
+          {fontFilesFor(design.theme, typedLocale).map((file) => (
+            <link as="font" crossOrigin="anonymous" href={fontUrl(file)} key={file} rel="preload" type="font/woff2" />
+          ))}
           <script
             dangerouslySetInnerHTML={{ __html: themeBootScript(design, { syncCookies: designState.syncCookies }) }}
             nonce={nonce}

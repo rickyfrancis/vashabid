@@ -98,7 +98,7 @@ function LocalStep({ createRecorder, index, onRecorded, step, total }: { createR
   const status = phase === 'asking' ? t('record.asking') : phase === 'recording' ? t('record.recording') : ''
   return (
     <Card className="space-y-3 p-5">
-      <UnsavedGuard active={phase === 'recording'} />
+      <UnsavedGuard active={phase === 'recording'} what="recording" />
       <p className="text-sm font-semibold text-muted">{t('step', { number: index + 1, total })}</p>
       <p className="text-sm leading-6 text-muted">{stages(step.stage)}</p>
       <PartHeading arrives={false} lang="de">{step.question}</PartHeading>

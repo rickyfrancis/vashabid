@@ -155,7 +155,7 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
         {isExam ? <PlayerTimer label={t('write.timeLeft')} said={said} time={clockOf(left ?? 0)} /> : null}
       </InBar>
       {/* Only where the browser can not keep it either. */}
-      <UnsavedGuard active={isUnsaved && !isKept} />
+      <UnsavedGuard active={isUnsaved && !isKept} what="letter" />
       {isExam && !inPlayer ? (
         <>
           <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top,0px))] z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>

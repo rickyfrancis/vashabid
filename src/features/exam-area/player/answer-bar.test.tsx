@@ -164,3 +164,77 @@ test('AnswerBar: where the bar above tells of a failed save, its own line is see
   expect(screen.getByText(/^Not saved yet/)).toBeVisible()
   expect(screen.getByText(/^Not saved yet/).closest('[role=status]')).toBeNull()
 })
+
+test('AnswerBar: the test of "Leben in Deutschland" is asked about as a test, not as a part', () => {
+  show(<AnswerBar answered={33} ending="no" isTimeUp={false} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={33} what="test" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  expect(screen.getByText("Hand in the test? Answers can't be changed afterwards.")).toBeInTheDocument()
+})
+
+test('AnswerBar: when time runs out with the question open, it closes and the focus goes to what says so', () => {
+  const bar = (isTimeUp: boolean) => <AnswerBar answered={1} ending="no" isTimeUp={isTimeUp} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />
+  const { rerender } = show(bar(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  expect(document.activeElement).toHaveTextContent('Hand in this part?')
+  rerender(bar(true))
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(document.activeElement).not.toBe(document.body)
+  expect(document.activeElement).toHaveTextContent('Time is up.')
+})
+
+const timeUp = (ending: 'failed' | 'no' | 'running', mayBeLate: null | number) => (
+  <AnswerBar answered={2} ending={ending} isTimeUp mayBeLate={mayBeLate} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />
+)
+
+test('AnswerBar: time up with nothing waiting says the answers are being handed in, also after the grace period', () => {
+  const { rerender } = show(timeUp('running', null))
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOver)
+
+  rerender(timeUp('running', 0))
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOver)
+})
+
+test('AnswerBar: time up with answers the server has not confirmed says the result waits for the connection', () => {
+  show(timeUp('running', 3))
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOverWaiting)
+})
+
+test('AnswerBar: once a hand-in has failed, the result waits for the connection, also while the next try runs', () => {
+  const { rerender } = show(timeUp('failed', 0))
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOverWaiting)
+
+  rerender(timeUp('running', 0))
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOverWaiting)
+})
+
+/** The hand-in question is open, and then the time runs out. */
+function askedAtTheEnd(sending: 'saved' | 'signed-out', before?: () => void) {
+  const bar = (isTimeUp: boolean) => (
+    <>
+      <textarea aria-label="letter" />
+      <AnswerBar answered={1} ending="no" isTimeUp={isTimeUp} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending={isTimeUp ? sending : 'saved'} total={2} />
+    </>
+  )
+  const { rerender } = show(bar(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  before?.()
+  rerender(bar(true))
+}
+
+test('AnswerBar: the line about the time that takes the focus is not an alert besides: it is read once', () => {
+  askedAtTheEnd('saved')
+  expect(document.activeElement).toHaveAccessibleName(enMessages.ExamItems.timeOver)
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('AnswerBar: time running out never takes the focus out of an answer field, and is then announced', () => {
+  askedAtTheEnd('saved', () => screen.getByRole('textbox').focus())
+  expect(screen.getByRole('textbox')).toHaveFocus()
+  expect(screen.getByRole('alert')).toHaveTextContent(enMessages.ExamItems.timeOver)
+})
+
+test('AnswerBar: a refusal instead of the line about the time takes the focus', () => {
+  askedAtTheEnd('signed-out')
+  expect(document.activeElement).not.toBe(document.body)
+  expect(document.activeElement).toHaveTextContent('you are not signed in any more')
+})

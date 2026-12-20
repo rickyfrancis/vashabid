@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Locator, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { accessibleEverywhere, asAdmin, axe, copyOf, expectStillOnLoad, inBangla, look, looksPerTheme, overflow, shift, signedIn as signedInTo, themes } from './support/player'
 
 /**
  * The exercise player of the new design (#177). The `players` area stays off, so learners see today's pages; an admin,
@@ -12,8 +12,6 @@ import { hasBuild, startApp } from './support/app-server'
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }, viewport: { height: 956, width: 440 } })
 test.skip(!hasBuild && !process.env.CI, 'needs the production build: run `pnpm build` first')
 
-const password = 'a-long-enough-password'
-const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 const exampleTask = (key: string) => JSON.parse(readFileSync(`src/lib/exam-import/example/tasks/${key}.json`, 'utf8'))
 const formNumber = 800 + Math.floor(Math.random() * 90)
 
@@ -21,35 +19,19 @@ let app: Awaited<ReturnType<typeof startApp>>
 const created: { forms: number[]; tasks: number[] } = { forms: [], tasks: [] }
 const tasks: Record<string, number> = {}
 const base = () => `http://localhost:${app.port}`
-
-async function asAdmin<T>(browser: Browser, work: (request: APIRequestContext) => Promise<T>): Promise<T> {
-  const context = await browser.newContext({ baseURL: base() })
-  try {
-    const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
-    expect(signedIn.ok()).toBe(true)
-    return await work(context.request)
-  } finally {
-    await context.close()
-  }
-}
-
-async function copyOf(request: APIRequestContext, key: string, pool: string): Promise<number> {
-  const [doc] = (await (await request.get(`/api/exam-tasks?depth=0&where[importKey][equals]=${key}`)).json()).docs
-  expect(doc, `${key} is seeded`).toBeTruthy()
-  const task = JSON.parse(JSON.stringify(doc), (name, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(name) ? undefined : value))
-  const copy = await request.post('/api/exam-tasks', { data: { ...task, _status: 'published', pool } })
-  expect(copy.status(), await copy.text()).toBe(201)
-  const id = (await copy.json()).doc.id as number
-  created.tasks.push(id)
-  return id
-}
+const signedIn = (browser: Browser, role: 'admin' | 'learner') => signedInTo(browser, base, role, { features: ['exam'] })
 
 test.beforeAll(async ({ browser }) => {
   app = await startApp({ MOCK_SHORT_FORMS: 'true' })
-  await asAdmin(browser, async (request) => {
-    for (const key of ['beispiel-lesen-2', 'beispiel-hoeren-1', 'beispiel-hoeren-4']) tasks[key] = await copyOf(request, key, 'practice')
+  await asAdmin(browser, base, async (request) => {
+    const copy = async (key: string, pool: string) => {
+      const id = await copyOf(request, key, pool)
+      created.tasks.push(id)
+      return id
+    }
+    for (const key of ['beispiel-lesen-2', 'beispiel-hoeren-1', 'beispiel-hoeren-4']) tasks[key] = await copy(key, 'practice')
     const form = []
-    for (const key of ['beispiel-hoeren-1', 'beispiel-hoeren-4', 'beispiel-lesen-1', 'beispiel-lesen-2', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copyOf(request, key, `form-${formNumber}`))
+    for (const key of ['beispiel-hoeren-1', 'beispiel-hoeren-4', 'beispiel-lesen-1', 'beispiel-lesen-2', 'beispiel-lesen-3', 'beispiel-schreiben', 'beispiel-schreiben']) form.push(await copy(key, `form-${formNumber}`))
     const saved = await request.post('/api/exam-forms', { data: { _status: 'published', number: formNumber, tasks: form, title: `Probesatz ${formNumber}` } })
     expect(saved.status(), await saved.text()).toBe(201)
     created.forms.push((await saved.json()).doc.id)
@@ -58,108 +40,13 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async ({ browser }) => {
   if (app) {
-    await asAdmin(browser, async (request) => {
+    await asAdmin(browser, base, async (request) => {
       for (const id of created.forms) await request.delete(`/api/exam-forms/${id}`)
       for (const id of created.tasks) await request.delete(`/api/exam-tasks/${id}`)
     })
   }
   await app?.stop()
 })
-
-/** An account of its own, signed in: a theme it chooses changes nobody else's. */
-async function signedIn(browser: Browser, role: 'admin' | 'learner'): Promise<Page> {
-  const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
-  await asAdmin(browser, async (request) => {
-    const user = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Player learner', email, features: ['exam'], password, role, supportMode: 'en', uiLocale: 'en' },
-    })
-    expect(user.status(), await user.text()).toBe(201)
-  })
-  const context = await browser.newContext({ baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 } })
-  expect((await context.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
-  const page = await context.newPage()
-  await page.addInitScript(() => {
-    ;(window as unknown as { shift: number }).shift = 0
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as unknown as Array<{ hadRecentInput: boolean; value: number }>) {
-        if (!entry.hadRecentInput) (window as unknown as { shift: number }).shift += entry.value
-      }
-    }).observe({ buffered: true, type: 'layout-shift' })
-  })
-  return page
-}
-
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const shift = (page: Page) => page.evaluate(() => (window as unknown as { shift: number }).shift)
-
-/** The same address opened as a page of its own: what is on it does not move as it loads. */
-async function expectStillOnLoad(page: Page) {
-  const url = page.url()
-  await page.goto('about:blank')
-  await page.goto(url)
-  await expect(page.locator('[data-player]')).toBeVisible()
-  await page.waitForLoadState('networkidle')
-  expect(await shift(page)).toBeLessThan(0.05)
-}
-
-/** The page as it is, in every theme and mode at the three widths: no violation. The look is only attributes. */
-async function accessibleEverywhere(page: Page) {
-  const found: string[] = []
-  for (const [width, height] of [[440, 956], [1536, 864], [2048, 1152]]) {
-    await page.setViewportSize({ height, width })
-    for (const theme of themes) {
-      for (const mode of ['light', 'dark']) {
-        await page.emulateMedia({ colorScheme: mode as 'dark' | 'light', reducedMotion: 'reduce' })
-        await look(page, theme, mode)
-        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-        for (const violation of violations) found.push(`${theme} ${mode} ${width}: ${violation.id} ${violation.nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''}]`).slice(0, 3).join(', ')}`)
-      }
-    }
-  }
-  expect(found).toEqual([])
-  await page.setViewportSize({ height: 956, width: 440 })
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-  await look(page, 'coded', 'light')
-}
-
-const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
-
-/** How it looks, per theme: on a phone in the light, on a laptop in the dark. */
-async function looksPerTheme(page: Page, name: string, mask: Locator[] = []) {
-  for (const theme of themes) {
-    await look(page, theme, 'light')
-    await expect(page).toHaveScreenshot(`${name}-${theme}-440.png`, { mask, maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 864, width: 1536 })
-    await look(page, theme, 'dark')
-    await expect(page).toHaveScreenshot(`${name}-${theme}-1536.png`, { mask, maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 956, width: 440 })
-  }
-  await look(page, 'coded', 'light')
-}
-
-/** The Bangla page of the same attempt: no violation, and nothing wider than a small phone. */
-async function inBangla(page: Page) {
-  const url = page.url()
-  await page.goto(url.replace('/en/', '/bn/'))
-  await expect(page.locator('[data-player]')).toBeVisible()
-  await page.setViewportSize({ height: 740, width: 360 })
-  expect(await axe(page)).toEqual([])
-  expect(await overflow(page)).toBe(0)
-  await page.setViewportSize({ height: 956, width: 440 })
-  await page.goto(url)
-}
-
-async function look(page: Page, theme: string, mode: string) {
-  await page.evaluate(async ([theme, mode]) => {
-    // No colour fades from the look before: what is checked is the look itself.
-    const still = new CSSStyleSheet()
-    still.replaceSync('*, *::before, *::after { transition: none !important; animation: none !important }')
-    document.adoptedStyleSheets = [still]
-    Object.assign(document.documentElement.dataset, { dialogStyle: theme === 'native' ? 'alert' : 'card', mode, theme })
-    await document.fonts.ready
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-  }, [theme, mode])
-}
 
 test('with the players area off a learner sees today’s pages', async ({ browser }) => {
   const page = await signedIn(browser, 'learner')

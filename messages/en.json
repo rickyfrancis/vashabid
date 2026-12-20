@@ -2499,6 +2499,7 @@
     "notCountedUntimed": "{count, plural, one {# of your answers did not arrive before the task was finished and does not count.} other {# of your answers did not arrive before the task was finished and do not count.}}",
     "proof": "It says:",
     "handInSure": "Hand in this part? Answers can't be changed afterwards.",
+    "handInSureTest": "Hand in the test? Answers can't be changed afterwards.",
     "keepWorking": "Keep working",
     "noAnswerYet": "{count, plural, one {# question has} other {# questions have}} no answer."
   },
@@ -3503,7 +3504,10 @@
     },
     "unsaved": {
       "title": "Leave without saving?",
-      "text": "What you recorded or wrote here is not saved yet. If you leave, it is lost.",
+      "recording": "Your recording is only on this page. If you leave, it is lost.",
+      "letter": "What you wrote is not saved yet. If you leave, it is lost.",
+      "message": "What you typed has not been sent. If you leave, it is lost.",
+      "photo": "Your photo is still being sent. If you leave, it is lost.",
       "stay": "Stay",
       "leave": "Leave"
     }
