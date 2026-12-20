@@ -76,7 +76,7 @@ export async function generate(folderPath: string, options: Options, { plans, pr
     } else {
       const candidates = await invent(asked)
       if (candidates === undefined) return 1
-      const taken = [...folder.tasks, ...folder.letters.map(({ situation }) => situation)]
+      const taken = [...folder.tasks, ...folder.letters.map(({ points, situation }) => ({ points, situation }))]
       const chosen = chooseCandidates(candidates, { count: options.count, taken })
       for (const { reason, situation } of chosen.dropped) print(`Left out: "${brief(situation)}" (${reason})`)
       if (chosen.kept.length < options.count) print(`Only ${count(chosen.kept.length, 'situation')} of ${options.count} are new: run the command again for more.`)
@@ -99,7 +99,7 @@ export async function generate(folderPath: string, options: Options, { plans, pr
   return code
 
   async function invent(askedFor: number): Promise<Candidate[] | undefined> {
-    const taken = [...folder.tasks, ...folder.letters.map(({ situation }) => situation)]
+    const taken = [...folder.tasks, ...folder.letters.map(({ points, situation }) => ({ points, situation }))]
     const answer = await askStructured(() => situationsRequest(provider, plans, { count: askedFor, taken }), situationsSchema, spent, patienceForTokens(plans.situations.maxTokens))
     if (answer.kind === 'answered') return answer.value.candidates
     print(`No situations: the AI provider gave no usable answer (${answer.kind}).`)

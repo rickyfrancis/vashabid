@@ -81,6 +81,12 @@ describe('a letter', () => {
     expect(result.problems.map((problem) => problem.split(':')[0])).toEqual(['A2 letter, run 1', 'A2 letter, run 2', 'A2 letter, run 3', 'variants at their first option, run 1'])
   })
 
+  test('fails when the B1 or the A2 letter has no runs at all, as it has when nothing was graded', () => {
+    expect(decideLetter({ a2: threeTimes(good.a2[0]) }).problems).toEqual(['B1 letter: 3 runs are needed, there are 0'])
+    expect(decideLetter({ b1: threeTimes(good.b1[0]) }).problems).toEqual(['A2 letter: 3 runs are needed, there are 0'])
+    expect(decideLetter({}).passed).toBe(false)
+  })
+
   test('has no variant letters to grade for a letter without variants', () => {
     expect(decideLetter({ a2: threeTimes(good.a2[0]), b1: threeTimes(good.b1[0]) }).passed).toBe(true)
   })

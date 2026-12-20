@@ -52,3 +52,23 @@ test('a variant with one option only is used at its second, too; a letter withou
   const without: StudyLetter = { ...exampleLetter, closing: [{ ...exampleLetter.closing[0], variants: undefined }], sections: [{ ...section, sentences: [{ ...first, variants: undefined }, second] }, ...exampleLetter.sections.slice(1)] }
   expect(variantLetterTexts(without)).toBeNull()
 })
+
+test('puts an option in as it is written, also when it has the signs that a replacement pattern would act on', () => {
+  const [section] = exampleLetter.sections
+  const [first, second] = section.sentences
+  const dollar: StudyLetter = {
+    ...exampleLetter,
+    sections: [{ ...section, sentences: [{ ...first, variants: [{ options: ["Ich muss $& absagen, $' $1", 'Anders'], text: 'Leider muss ich den Termin verschieben' }] }, second] }, ...exampleLetter.sections.slice(1)],
+  }
+  expect(variantLetterTexts(dollar)!.first).toContain("Ich muss $& absagen, $' $1, deshalb")
+})
+
+test('fails loudly when a piece of a variant is not in its sentence when its turn comes', () => {
+  const [section] = exampleLetter.sections
+  const [first, second] = section.sentences
+  const lost: StudyLetter = {
+    ...exampleLetter,
+    sections: [{ ...section, sentences: [{ ...first, variants: [{ options: ['a', 'b'], text: 'Leider muss' }, { options: ['c', 'd'], text: 'Leider muss ich' }] }, second] }, ...exampleLetter.sections.slice(1)],
+  }
+  expect(() => variantLetterTexts(lost)).toThrow(/p1s1: the variant text "Leider muss ich" is not in the sentence/)
+})

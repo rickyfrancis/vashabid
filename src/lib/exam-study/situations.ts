@@ -24,22 +24,43 @@ export const situationsSchema = z.object({
   ),
 })
 
-/** Words of this length and more tell tasks apart; the rest (articles, *Sie*, *und*) are in every task. */
+/** Words of this length and more can tell tasks apart. */
 const MIN_WORD = 4
-const BOILERPLATE = new Set(['schreiben'])
-/** Of the words of the shorter situation, how many of the other's must be there for it to count as the same task. */
+/** Of the words of the shorter task, how many of the other's must be there for it to count as the same task. */
 const SAME_TASK = 0.55
+/**
+ * Words that are in every task or every letter and tell nothing: articles, pronouns, modal and auxiliary verbs, question
+ * words, conjunctions and the words of the task itself (*schreiben*, *Sie*, *Ihre*). Shorter words are left out already.
+ */
+const STOP_WORDS = new Set(
+  `ihre ihren ihrem ihrer ihres ihnen ihnen einen einem einer eines diese dieser diesem dieses jede jeden jeder alle alles mein meine
+   meinen meinem meiner sein seine seinen seinem seiner haben habe hast hatte hatten sind seid waren wird werden wurde wurden worden
+   können kann könnte könnten möchte möchten müssen muss musste müsste sollen soll sollte sollten wollen will wollte dürfen darf
+   dass nicht auch aber oder dann wenn weil denn obwohl damit sondern noch schon sehr mehr nach vor bei mit von aus für über unter
+   wann warum wieso wohin woher welche welcher welches wie was wer schreiben schreibt schreibe nächste nächsten nächster nächstes
+   gerade jetzt heute morgen bitte frage fragen grund gründe`.split(/\s+/),
+)
 
-const wordsOf = (situation: string) =>
+const wordsOf = ({ points, situation }: TaskText) =>
   new Set(
-    situation
+    [situation, ...points]
+      .join(' ')
       .toLowerCase()
       .split(/[^\p{L}]+/u)
-      .filter((word) => word.length >= MIN_WORD && !BOILERPLATE.has(word)),
+      .filter((word) => word.length >= MIN_WORD && !STOP_WORDS.has(word)),
   )
 
-/** Whether two situations are the same task, in the same words or in other ones: most of the shorter one's words are in the other. */
-export function isRepeat(a: string, b: string): boolean {
+/** What a task says: its situation and its four points. */
+export interface TaskText {
+  points: readonly string[]
+  situation: string
+}
+
+/**
+ * Whether two tasks are the same, in the same words or in other ones: most of the words of the shorter one (situation and
+ * points together, without the words that every task has) are in the other.
+ */
+export function isRepeat(a: TaskText, b: TaskText): boolean {
   const [first, second] = [wordsOf(a), wordsOf(b)]
   const shared = [...first].filter((word) => second.has(word)).length
   return shared / Math.max(1, Math.min(first.size, second.size)) >= SAME_TASK
@@ -65,13 +86,13 @@ export function registerShares(count: number): Record<StudyRegister, number> {
  * registers of `registerShares`: a register that has too few candidates is filled from the others. In the order given. The
  * others that repeat are named with why.
  */
-export function chooseCandidates(candidates: Candidate[], { count, taken }: { count: number; taken: readonly string[] }): { dropped: Dropped[]; kept: Candidate[] } {
+export function chooseCandidates(candidates: Candidate[], { count, taken }: { count: number; taken: readonly TaskText[] }): { dropped: Dropped[]; kept: Candidate[] } {
   const fresh: Candidate[] = []
   const dropped: Dropped[] = []
   for (const candidate of candidates) {
     const { situation } = candidate
-    if (taken.some((task) => isRepeat(task, situation))) dropped.push({ reason: 'repeats a letter task', situation })
-    else if (fresh.some((other) => isRepeat(other.situation, situation))) dropped.push({ reason: 'repeats another candidate', situation })
+    if (taken.some((task) => isRepeat(task, candidate))) dropped.push({ reason: 'repeats a letter task', situation })
+    else if (fresh.some((other) => isRepeat(other, candidate))) dropped.push({ reason: 'repeats another candidate', situation })
     else fresh.push(candidate)
   }
   const room = registerShares(count)

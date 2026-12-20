@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { chooseCandidates, isRepeat, registerShares, type Candidate } from './situations'
+import { chooseCandidates, isRepeat, registerShares, type Candidate, type TaskText } from './situations'
 
 const candidate = (situation: string, changes: Partial<Candidate> = {}): Candidate => ({
   points: ['Grund', 'Wann', 'Wo', 'Frage'],
@@ -10,17 +10,28 @@ const candidate = (situation: string, changes: Partial<Candidate> = {}): Candida
   topic: 'wohnen',
   ...changes,
 })
+const text = (situation: string, points: string[] = ['Grund', 'Wann', 'Wo', 'Frage']): TaskText => ({ points, situation })
 const heating = 'Die Heizung in Ihrer Wohnung ist seit drei Tagen kaputt. Schreiben Sie an Ihre Vermieterin, Frau Berger.'
 
-describe('a repeated situation', () => {
-  test('is the same task in other words, or the same words', () => {
-    expect(isRepeat(heating, heating)).toBe(true)
-    expect(isRepeat(heating, 'Die Heizung in Ihrer Wohnung ist seit einer Woche kaputt! Schreiben Sie an Ihre Vermieterin Frau Berger.')).toBe(true)
+describe('a repeated task', () => {
+  const points = ['Was kaputt ist', 'Seit wann', 'Bitte um Reparatur', 'Frage nach dem Termin']
+
+  test('is the same task in other words, the same words, or a renamed copy', () => {
+    expect(isRepeat(text(heating, points), text(heating, points))).toBe(true)
+    expect(isRepeat(text(heating, points), text('Die Heizung in Ihrer Wohnung ist seit einer Woche kaputt! Schreiben Sie an Ihre Vermieterin Frau Berger.', points))).toBe(true)
+    // A renamed copy: other recipient and wording around, the same trouble and the same four points.
+    expect(isRepeat(text(heating, points), text('Seit drei Tagen funktioniert die Heizung in Ihrer Wohnung nicht. Schreiben Sie an Ihren Vermieter, Herrn Costa.', points))).toBe(true)
   })
 
   test('is not another task of the same topic', () => {
-    expect(isRepeat(heating, 'Ihr Nachbar feiert jeden Abend laut Musik. Schreiben Sie an Ihren Nachbarn, Herrn Costa.')).toBe(false)
-    expect(isRepeat(heating, 'Sie suchen eine neue Wohnung und möchten eine Besichtigung vereinbaren. Schreiben Sie an den Makler.')).toBe(false)
+    expect(isRepeat(text(heating, points), text('Ihr Nachbar feiert jeden Abend laut Musik. Schreiben Sie an Ihren Nachbarn, Herrn Costa.'))).toBe(false)
+    expect(isRepeat(text(heating, points), text('Sie suchen eine neue Wohnung und möchten eine Besichtigung vereinbaren. Schreiben Sie an den Makler.'))).toBe(false)
+  })
+
+  test('is not a task that shares only what every letter to neighbours has: the birthday and the move', () => {
+    const birthday = text('Sie feiern Ihren Geburtstag und möchten Ihre Nachbarn einladen. Schreiben Sie an Ihre Nachbarn.', ['Warum Sie schreiben', 'Wann die Feier ist', 'Wo die Feier ist', 'Bitte um Rücksicht wegen der Musik'])
+    const move = text('Sie ziehen nächsten Monat um und möchten Ihre Nachbarn informieren. Schreiben Sie an Ihre Nachbarn.', ['Warum Sie schreiben', 'Wann der Umzug ist', 'Wo Sie neu wohnen', 'Bitte um Verständnis wegen des Lärms'])
+    expect(isRepeat(birthday, move)).toBe(false)
   })
 })
 
@@ -29,7 +40,7 @@ describe('the situations that are kept', () => {
   const arzt = candidate('Sie haben nächste Woche einen Termin beim Arzt, aber Sie sind verreist. Schreiben Sie an die Praxis.', { topic: 'gesundheit' })
 
   test('drop one that repeats a letter task, and one that repeats another candidate, and keep the first of those', () => {
-    const kept = chooseCandidates([candidate(heating), candidate(heating.replace('drei Tagen', 'zwei Tagen')), nachbar, arzt], { count: 10, taken: ['Sie wohnen in einem Haus ohne Heizung. Die Heizung ist kaputt in Ihrer Wohnung! Schreiben Sie an die Vermieterin Berger.'] })
+    const kept = chooseCandidates([candidate(heating), candidate(heating.replace('drei Tagen', 'zwei Tagen')), nachbar, arzt], { count: 10, taken: [text('Sie wohnen in einem Haus ohne Heizung. Die Heizung ist kaputt in Ihrer Wohnung! Schreiben Sie an die Vermieterin Berger.')] })
     expect(kept.kept.map(({ situation }) => situation)).toEqual([nachbar.situation, arzt.situation])
     expect(kept.dropped).toEqual([
       { reason: 'repeats a letter task', situation: heating },

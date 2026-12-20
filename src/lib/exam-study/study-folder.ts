@@ -18,7 +18,7 @@ export interface Folder {
   warnings: string[]
   phrases: ExamPhraseFile[]
   /** The situations of the writing tasks of the bundle. */
-  tasks: string[]
+  tasks: { points: readonly string[]; situation: string }[]
 }
 
 const STUDY = 'study'
@@ -44,7 +44,7 @@ export function readFolder(directory: string): Folder {
       problems.push(`${STUDY}/${name}: is not JSON`)
     }
   }
-  const tasks = bundle.tasks.flatMap((task) => (task.part === 'schreiben' && 'situation' in task && task.situation ? [task.situation] : []))
+  const tasks = bundle.tasks.flatMap((task) => (task.part === 'schreiben' && 'situation' in task && task.situation ? [{ points: 'points' in task ? (task.points as string[]) : [], situation: task.situation }] : []))
   return { directory, letters: letters.sort((a, b) => a.order - b.order), phrases: bundle.phrases, problems, tasks, warnings }
 }
 

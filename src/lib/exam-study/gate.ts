@@ -58,8 +58,9 @@ export function decideRuns(kind: LetterKind, runs: Run[]): Decision {
 /** Whether a study letter passes: every letter made of it. A letter without variants has no variant letters to grade. */
 export function decideLetter(runs: Partial<Record<'a2' | 'b1' | 'variantFirst' | 'variantSecond', Run[]>>): Decision {
   const parts: [LetterKind, Run[] | undefined][] = [
-    ['b1', runs.b1],
-    ['a2', runs.a2],
+    // Never optional: a letter that was not graded has not passed.
+    ['b1', runs.b1 ?? []],
+    ['a2', runs.a2 ?? []],
     ['variant-first', runs.variantFirst],
     ['variant-second', runs.variantSecond],
   ]
