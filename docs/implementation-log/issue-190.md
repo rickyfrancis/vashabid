@@ -1,0 +1,50 @@
+# Issue 190 Implementation Log: native navigation
+
+Part of the interface redesign (spec #167). No migration.
+
+## What was achieved
+
+- A page seen in the last five minutes shows at once; it is then fetched again and replaced in place, without a
+  skeleton, keeping scroll position and focus. The same happens when the app comes back to the foreground.
+- The frame's tabs are fetched in full once the app is idle, each at most once in five minutes (opening Today builds the
+  day's plan).
+- A page that has to be waited for leaves the current screen where it is, and the tapped tab or link says it is busy.
+  The skeleton is for a cold load.
+- Exercise pages, attempts, mock exams and the admin never come from the client cache, also not by Back or Forward.
+- After anything is written to the server, and when another account takes over in another tab, nothing kept is shown.
+
+## How it was implemented
+
+- `experimental.staleTimes` (300 s).
+- `export const unstable_dynamicStaleTime = 0` on every page that must be fresh; `always-fresh.test.ts` lists them.
+- `src/features/native-navigation/`: `SeenPages` (root layout: the background refresh, forgetting after a write, the
+  account), `FrameNavigation` (in `FrameShell`: tabs ahead of time, the current screen stays, busy links), `LinkBusy`.
+- `patches/next@16.5.1.patch`, because Next.js 16.5.1 has no public way to do these:
+  1. `router.refresh({ keepCache: true })` fetches only the page segment again and keeps every other page. The stock
+     `refresh()` empties the whole client cache.
+  2. `router.forget()` makes everything held stale without fetching.
+  3. The event `next:shown-from-cache`.
+  4. `window.__NEXT_KEEP_SCREEN`: a loading boundary made from then on has no skeleton.
+  5. A response of a page with `unstable_dynamicStaleTime = 0` is not kept for Back and Forward either.
+
+**Upgrading Next.js:** the patch applies to exactly 16.5.1, so `pnpm install` fails on another version. Port it, then
+run `tests/e2e/native-navigation.spec.ts`, which fails if any of the five is lost.
+
+## Tests
+
+- Unit: `may-refresh`, `seen-pages`, `frame-navigation`, `always-fresh`.
+- `tests/e2e/native-navigation.spec.ts`: one test per acceptance criterion, against the production build.
+
+## What can be learned
+
+- `useRouter()` from `next/navigation` lists the router's methods one by one: a method added to the router instance
+  alone is missing there.
+- A refresh that re-fetches shared layouts holds up every step made while it is on its way.
+- A new page with an exercise, a clock or a hand-in needs `unstable_dynamicStaleTime = 0` and a line in
+  `always-fresh.test.ts`.
+
+## Known follow-ups
+
+- Payload logs a warning at start about `staleTimes.dynamic`; the admin is exempted by its page's export.
+- After a write the tabs are not fetched ahead again until five minutes have passed: a first tap waits, with the current
+  screen in place.
