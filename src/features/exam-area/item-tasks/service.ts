@@ -30,8 +30,8 @@ export interface ItemTaskOverview {
   doneToday: number[]
   /** For each part, what was right in tasks the learner had never seen before. */
   firstTry: Partial<Record<ExamPart, FirstTry>>
-  /** The attempts that are begun and not finished. */
-  open: { attempt: number; part: ExamPart }[]
+  /** The attempts that are begun and not finished, with how many of their items are answered. */
+  open: { answered: number; attempt: number; part: ExamPart; total: number }[]
   /** Every task for practice: what is begun first, then those never seen; `timesDone` is on how many days. */
   tasks: Practised<ListedItemTask>[]
 }
@@ -78,7 +78,9 @@ export class ItemTaskService {
       }),
       doneToday: tasks.map(({ id }) => id).filter((id) => finished.some(({ day, task }) => task === id && day === siteDay(now))),
       firstTry: Object.fromEntries(this.parts.map((part) => [part, firstTry(finished, part)])),
-      open: attempts.flatMap(({ finishedAt, id, part, task }) => (finishedAt === null && tasks.some((each) => each.id === task) ? [{ attempt: id, part }] : [])),
+      open: attempts.flatMap(({ answers, asked, finishedAt, id, part, task }) =>
+        finishedAt === null && tasks.some((each) => each.id === task) ? [{ answered: Object.values(answers).filter((given) => given !== null && given !== '').length, attempt: id, part, total: asked.length }] : [],
+      ),
       tasks: offered,
     }
   }

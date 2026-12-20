@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 
+import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { newPractise } from '@/features/exam-area/design/screens.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { PractisePageContent } from '@/features/exam-area/practise-page-content'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
@@ -15,7 +17,9 @@ type PractisePageProps = { params: Promise<{ locale: Locale }> }
 export const generateMetadata = ({ params }: PractisePageProps): Promise<Metadata> => examPageMetadata(params, 'practise')
 
 export default async function ExamPractisePage() {
-  const { user } = await requireFeature('exam')
+  const session = await requireFeature('exam')
+  const { user } = session
+  if (await newDesign('exam', user)) return newPractise(session)
   const [letters, reading, listening, tasks, { open }] = await Promise.all([
     writingServiceFor(user).tasks(),
     readingServiceFor(user).items.overview(new Date()),

@@ -1,0 +1,125 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, test, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@/test/render'
+import enMessages from '../../../../messages/en.json'
+import { PractiseScreen } from './practise-screen'
+
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  usePathname: () => '/exam/practise',
+}))
+
+const task = (id: number, part: string, timesDone: number) => ({ id, part, topic: 'arbeit', timesDone })
+
+const base = {
+  reading: {
+    again: [],
+    doneToday: [],
+    firstTry: {},
+    open: [],
+    tasks: [task(1, 'lesen-1', 1), task(2, 'lesen-1', 0), task(3, 'lesen-2', 0)],
+  },
+  listening: { again: [], doneToday: [], firstTry: {}, open: [], tasks: [] },
+  letters: [],
+  tasks: [{ id: 10, part: 'sprechen-1' as const, topic: 'arbeit', timesDone: 0 }],
+  mock: null as number | null,
+}
+
+const show = (change: Record<string, unknown> = {}) => render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC"><PractiseScreen {...(base as unknown as React.ComponentProps<typeof PractiseScreen>)} {...change} /></NextIntlClientProvider>)
+
+const rowOf = (link: HTMLElement) => link.closest('li') as HTMLElement
+
+describe('PractiseScreen', () => {
+  test('shows the heading and the show filter', () => {
+    show()
+    expect(screen.getByRole('heading', { level: 1, name: 'Practise' })).toBeDefined()
+    const group = screen.getByRole('radiogroup', { name: 'Show' })
+    for (const name of ['All', 'Lesen', 'Hören', 'Schreiben', 'Sprechen']) {
+      expect(within(group).getByRole('radio', { name })).toBeDefined()
+    }
+    expect(within(group).getByRole('radio', { name: 'All' })).toBeChecked()
+  })
+
+  test('counts each reading part and links to the first of its tasks', () => {
+    show()
+    const part1 = screen.getByRole('link', { name: /Lesen Teil 1/ })
+    expect(part1).toHaveAttribute('href', '/exam/practise/reading/1')
+    expect(within(rowOf(part1)).getByText('1 of 2 done')).toBeDefined()
+    const part2 = screen.getByRole('link', { name: /Lesen Teil 2/ })
+    expect(part2).toHaveAttribute('href', '/exam/practise/reading/3')
+    expect(within(rowOf(part2)).getByText('0 of 1 done')).toBeDefined()
+  })
+
+  test('filters the rows by the chosen radio', () => {
+    show()
+    const group = screen.getByRole('radiogroup', { name: 'Show' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'Sprechen' }))
+    expect(screen.queryByRole('link', { name: /Lesen Teil 1/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Sprechen Teil 1/ })).toBeDefined()
+    fireEvent.click(within(group).getByRole('radio', { name: 'All' }))
+    expect(screen.getByRole('link', { name: /Lesen Teil 1/ })).toBeDefined()
+    expect(screen.getByRole('link', { name: /Sprechen Teil 1/ })).toBeDefined()
+  })
+
+  test('links to an unfinished reading attempt', () => {
+    show({ reading: { ...base.reading, open: [{ answered: 1, attempt: 7, part: 'lesen-2', total: 3 }] } })
+    expect(screen.getByRole('link', { name: /Unfinished.*Lesen Teil 2/ })).toHaveAttribute(
+      'href',
+      '/exam/practise/reading/attempt/7',
+    )
+  })
+
+  test('links to the mock exam', () => {
+    const { unmount } = show({ mock: 12 })
+    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exam/mock/12')
+    unmount()
+    show({ mock: null })
+    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', '/exam/mock')
+  })
+
+  test('offers what was wrong to do again', () => {
+    show({ reading: { ...base.reading, again: [{ id: 4, part: 'lesen-3', topic: 'arbeit', items: 2 }] } })
+    const again = screen.getByRole('list', { name: 'Do again what was wrong' })
+    const link = within(again).getByRole('link', { name: /Lesen Teil 3: Arbeit/ })
+    expect(link).toHaveAttribute('href', '/exam/practise/reading/4')
+    expect(link).toHaveTextContent('2 questions')
+  })
+
+  test('keeps every task of a part to choose from', () => {
+    const { container } = show()
+    expect(screen.getAllByText('All tasks (2)').length).toBeGreaterThan(0)
+    const textOf = (href: string) => [...container.querySelectorAll(`a[href="${href}"]`)].map((link) => link.textContent).join(' ')
+    expect(textOf('/exam/practise/reading/1')).toContain('Done on 1 day')
+    expect(textOf('/exam/practise/reading/2')).toContain('Not done yet')
+  })
+
+  test('keeps each letter with its status and points', () => {
+    const { container } = show({ letters: [{ id: 31, topic: 'arbeit', status: 'done', isRetired: false, points: 14, pointsBy: 'person' }] })
+    const links = [...container.querySelectorAll('a[href="/exam/practise/writing/31"]')]
+    expect(links.map((link) => link.textContent).join(' ')).toContain('14 of 20 points from a person')
+  })
+
+  test('offers dictation only where there are listening tasks (G8)', () => {
+    const { unmount } = show()
+    expect(screen.queryByRole('link', { name: 'Dictation' })).toBeNull()
+    unmount()
+    show({ listening: { ...base.listening, tasks: [task(20, 'hoeren-1', 0)] } })
+    expect(screen.getByRole('link', { name: 'Dictation' })).toBeDefined()
+  })
+
+  test('a part row leads to the first of its tasks, as the old page: the begun one first (G9)', () => {
+    show({ reading: { ...base.reading, tasks: [task(5, 'lesen-1', 1), task(6, 'lesen-1', 0)] } })
+    expect(screen.getByRole('link', { name: /Lesen Teil 1/ })).toHaveAttribute('href', '/exam/practise/reading/5')
+  })
+
+  test('a retired letter that is done has no row to open (G9)', () => {
+    const letter = { id: 30, isRetired: true, points: null, pointsBy: null, status: 'done', topic: 'arbeit' }
+    show({ letters: [letter] })
+    expect(screen.queryByRole('link', { name: /Letter or e-mail|Schreiben/ })).toBeNull()
+  })
+
+  test('a folded list keeps a marker that it opens (G15)', () => {
+    const { container } = show()
+    for (const summary of container.querySelectorAll('summary')) expect(summary.querySelector('.ed-disclosure')).not.toBeNull()
+  })
+})

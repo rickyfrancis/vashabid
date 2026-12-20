@@ -1,1 +1,1 @@
-export { ExamFeatureGate as default } from '@/features/exam-area/page-gate'
+export { ExamHomeGate as default } from '@/features/exam-area/design/home-gate'
