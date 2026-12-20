@@ -320,6 +320,9 @@ describe("exam items' grammar topics (#147)", () => {
   })
 })
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests reach into JSON they just read
+type Sentences = any
+
 describe('study letters and strategy pages in the bundle (#193)', () => {
   const studyFindings = () => findings().filter(({ file }) => file.startsWith('study') || file.startsWith('strategy'))
   const secondLetter = (change: (letter: Record<string, unknown>) => void = () => {}) => {
@@ -438,12 +441,12 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
   })
 
   test.each([
-    ['the greeting', 'greeting.phrases[0].phrase', (letter: any) => letter.greeting],
-    ['the opening', 'opening[0].phrases[0].phrase', (letter: any) => letter.opening[0]],
-    ['a B1 sentence', 'sections[1].sentences[0].phrases[0].phrase', (letter: any) => letter.sections[1].sentences[0]],
-    ['an A2 sentence', 'sections[2].a2[0].phrases[0].phrase', (letter: any) => letter.sections[2].a2[0]],
-    ['the closing', 'closing[0].phrases[0].phrase', (letter: any) => letter.closing[0]],
-    ['the sign-off', 'signOff.phrases[0].phrase', (letter: any) => letter.signOff],
+    ['the greeting', 'greeting.phrases[0].phrase', (letter: Sentences) => letter.greeting],
+    ['the opening', 'opening[0].phrases[0].phrase', (letter: Sentences) => letter.opening[0]],
+    ['a B1 sentence', 'sections[1].sentences[0].phrases[0].phrase', (letter: Sentences) => letter.sections[1].sentences[0]],
+    ['an A2 sentence', 'sections[2].a2[0].phrases[0].phrase', (letter: Sentences) => letter.sections[2].a2[0]],
+    ['the closing', 'closing[0].phrases[0].phrase', (letter: Sentences) => letter.closing[0]],
+    ['the sign-off', 'signOff.phrases[0].phrase', (letter: Sentences) => letter.signOff],
   ])('a phrase link in %s must name an exam phrase of the bundle', (_where, field, pick) => {
     copy.change('study/beispiel-heizung.json', (letter) => {
       const sentence = pick(letter)

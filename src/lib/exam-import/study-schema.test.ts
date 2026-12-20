@@ -6,6 +6,9 @@ import { describe, expect, test } from 'vitest'
 
 import { checkStrategyPage, checkStudyLetter, studyLetterWords } from './study-schema'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests reach into JSON they just read
+type Json = any
+
 const example = path.resolve(import.meta.dirname, 'example')
 const letter = () => JSON.parse(readFileSync(path.join(example, 'study/beispiel-heizung.json'), 'utf8'))
 const problems = (value: unknown) => {
@@ -41,23 +44,23 @@ describe('the folder format of study letters', () => {
     expect(problems(short)).toEqual([{ field: 'sections', message: 'must hold 4 sections, holds 3' }])
   })
 
-  const clone = (change: (letter: any) => void) => {
+  const clone = (change: (letter: Json) => void) => {
     const value = letter()
     change(value)
     return value
   }
-  const sentence = (letterValue: any) => structuredClone(letterValue.opening[0])
-  const withIds = (sentences: any[]) => sentences.map((one, index) => ({ ...one, id: `${one.id}-extra-${index}` }))
+  const sentence = (letterValue: Json) => structuredClone(letterValue.opening[0])
+  const withIds = (sentences: Json[]) => sentences.map((one, index) => ({ ...one, id: `${one.id}-extra-${index}` }))
 
   test.each([
-    ['opening', 'below', (v: any) => (v.opening = []), 'must hold 1 to 2 sentences, holds 0'],
-    ['opening', 'above', (v: any) => v.opening.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
-    ['closing', 'below', (v: any) => (v.closing = []), 'must hold 1 to 2 sentences, holds 0'],
-    ['closing', 'above', (v: any) => v.closing.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
-    ['sections[2].sentences', 'below', (v: any) => (v.sections[2].sentences = v.sections[2].sentences.slice(0, 1)), 'must hold 2 to 3 sentences, holds 1'],
-    ['sections[2].sentences', 'above', (v: any) => v.sections[2].sentences.push(...withIds([sentence(v), sentence(v)])), 'must hold 2 to 3 sentences, holds 4'],
-    ['sections[3].a2', 'below', (v: any) => (v.sections[3].a2 = []), 'must hold 1 to 2 sentences, holds 0'],
-    ['sections[3].a2', 'above', (v: any) => v.sections[3].a2.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+    ['opening', 'below', (v: Json) => (v.opening = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['opening', 'above', (v: Json) => v.opening.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+    ['closing', 'below', (v: Json) => (v.closing = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['closing', 'above', (v: Json) => v.closing.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+    ['sections[2].sentences', 'below', (v: Json) => (v.sections[2].sentences = v.sections[2].sentences.slice(0, 1)), 'must hold 2 to 3 sentences, holds 1'],
+    ['sections[2].sentences', 'above', (v: Json) => v.sections[2].sentences.push(...withIds([sentence(v), sentence(v)])), 'must hold 2 to 3 sentences, holds 4'],
+    ['sections[3].a2', 'below', (v: Json) => (v.sections[3].a2 = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['sections[3].a2', 'above', (v: Json) => v.sections[3].a2.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
   ])('the sentences of %s, %s the bounds, are an error', (field, _side, change, message) => {
     expect(problems(clone(change))).toContainEqual({ field, message })
   })
