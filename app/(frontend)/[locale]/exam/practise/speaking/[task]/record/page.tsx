@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
@@ -36,11 +35,9 @@ export default async function RecordPage({ params }: RecordPageProps) {
     if (inPlayer) {
       const title = examParts['sprechen-3'].label
       return (
-        <AppFrame title={title}>
-          <TaskPlayer area="sprechen" onLeave="/exam/practise" title={title}>
-            <ConversationScreen account={Number(user.id)} key={found.view.task.id} view={found.view} />
-          </TaskPlayer>
-        </AppFrame>
+        <TaskPlayer area="sprechen" onLeave="/exam/practise" title={title}>
+          <ConversationScreen account={Number(user.id)} key={found.view.task.id} view={found.view} />
+        </TaskPlayer>
       )
     }
     return (
@@ -54,11 +51,9 @@ export default async function RecordPage({ params }: RecordPageProps) {
   if (inPlayer) {
     const title = examParts[found.view.task.part].label
     return (
-      <AppFrame title={title}>
-        <TaskPlayer area="sprechen" onLeave="/exam/practise" title={title}>
-          <SpeakingPractice account={Number(user.id)} key={found.view.task.id} offer={offer} view={found.view} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="sprechen" onLeave="/exam/practise" title={title}>
+        <SpeakingPractice account={Number(user.id)} key={found.view.task.id} offer={offer} view={found.view} />
+      </TaskPlayer>
     )
   }
   return (

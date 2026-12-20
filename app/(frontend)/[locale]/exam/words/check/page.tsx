@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
@@ -28,12 +27,10 @@ export default async function ExamWordsCheckPage({ params, searchParams }: Check
   const t = await getTranslations({ locale, namespace: 'ExamArea.words' })
   if (await newDesign('players', session.user)) {
     return (
-      <AppFrame title={t('checkTitle')}>
-        <TaskPlayer area="neutral" onLeave="/exam/words" title={t('checkTitle')} titleLang={locale}>
-          <p className="leading-7 text-muted">{t('checkIntro')}</p>
-          <QuickCheck from={from} group={group} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="neutral" onLeave="/exam/words" title={t('checkTitle')} titleLang={locale}>
+        <p className="leading-7 text-muted">{t('checkIntro')}</p>
+        <QuickCheck from={from} group={group} />
+      </TaskPlayer>
     )
   }
   return (

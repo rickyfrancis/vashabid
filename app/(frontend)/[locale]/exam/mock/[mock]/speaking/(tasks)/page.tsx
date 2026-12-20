@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
@@ -24,11 +23,9 @@ export default async function MockSpeakingPage({ params }: MockSpeakingPageProps
   const { alone, tasks } = found
   if (await newDesign('players', session.user)) {
     return (
-      <AppFrame title="Sprechen">
-        <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}`} title="Sprechen">
-          <MockSpeaking alone={alone} mock={Number(mock)} tasks={tasks} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}`} title="Sprechen">
+        <MockSpeaking alone={alone} mock={Number(mock)} tasks={tasks} />
+      </TaskPlayer>
     )
   }
   return (

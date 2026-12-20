@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { hasFeature } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
@@ -43,11 +42,9 @@ export default async function ReviewPage({ params, searchParams }: ReviewPagePro
     const t = await getTranslations({ locale, namespace: 'Review' })
     const back = originOf(from) === 'exam' && hasFeature(session.user, 'exam') ? '/exam' : '/'
     return (
-      <AppFrame title={t('title')}>
-        <TaskPlayer area="neutral" onLeave={back} title={t('title')} titleLang={locale}>
-          {content}
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="neutral" onLeave={back} title={t('title')} titleLang={locale}>
+        {content}
+      </TaskPlayer>
     )
   }
   return (

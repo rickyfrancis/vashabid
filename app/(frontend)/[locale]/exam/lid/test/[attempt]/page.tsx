@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
@@ -25,11 +24,9 @@ export default async function LidTestPage({ params }: LidTestPageProps) {
   const t = await getTranslations({ locale, namespace: 'ExamLid' })
   if (await newDesign('players', session.user)) {
     return (
-      <AppFrame title={t('testHeading')}>
-        <TaskPlayer area="lid" onLeave="/exam/lid" title={t('testHeading')} titleLang={locale}>
-          <LidTestScreen key={`${test.id}-${test.kind}`} test={test} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="lid" onLeave="/exam/lid" title={t('testHeading')} titleLang={locale}>
+        <LidTestScreen key={`${test.id}-${test.kind}`} test={test} />
+      </TaskPlayer>
     )
   }
   return (

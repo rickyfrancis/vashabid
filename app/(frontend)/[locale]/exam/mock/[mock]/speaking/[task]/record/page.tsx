@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
@@ -27,11 +26,9 @@ export default async function MockRecordPage({ params }: MockRecordPageProps) {
   if (await newDesign('players', user)) {
     const title = examParts[view.task.part].label
     return (
-      <AppFrame title={title}>
-        <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}/speaking`} title={title}>
-          <SpeakingPractice account={Number(user.id)} key={view.task.id} mock={Number(mock)} offer={offer} view={view} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}/speaking`} title={title}>
+        <SpeakingPractice account={Number(user.id)} key={view.task.id} mock={Number(mock)} offer={offer} view={view} />
+      </TaskPlayer>
     )
   }
 

@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
@@ -32,11 +31,9 @@ export default async function WritingPage({ params }: WritingPageProps) {
   if (await newDesign('players', user)) {
     const title = examParts.schreiben.label
     return (
-      <AppFrame title={title}>
-        <TaskPlayer area="schreiben" onLeave="/exam/practise" title={title}>
-          <WritingScreen account={Number(user.id)} key={view.task.id} offer={offer} view={view} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="schreiben" onLeave="/exam/practise" title={title}>
+        <WritingScreen account={Number(user.id)} key={view.task.id} offer={offer} view={view} />
+      </TaskPlayer>
     )
   }
 

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { AppFrame } from '@/components/frame/app-frame'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
@@ -25,11 +24,9 @@ export default async function DictationPage({ params }: DictationPageProps) {
   if (await newDesign('players', session.user)) {
     const title = examParts[view.part].label
     return (
-      <AppFrame title={title}>
-        <TaskPlayer area="hoeren" onLeave="/exam/practise/dictation" title={title}>
-          <DictationScreen view={view} />
-        </TaskPlayer>
-      </AppFrame>
+      <TaskPlayer area="hoeren" onLeave="/exam/practise/dictation" title={title}>
+        <DictationScreen view={view} />
+      </TaskPlayer>
     )
   }
   return (
