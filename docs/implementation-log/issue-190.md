@@ -25,7 +25,7 @@ Part of the interface redesign (spec #167). No migration.
   1. `router.refresh({ keepCache: true })` fetches only the page segment again and keeps every other page. The stock
      `refresh()` empties the whole client cache.
   2. `router.forget()` makes everything held stale without fetching.
-  3. The event `next:shown-from-cache`.
+  3. The event `next:shown-from-cache`, not sent for the page a server action's redirect brings with it.
   4. `window.__NEXT_KEEP_SCREEN`: a loading boundary made from then on has no skeleton.
   5. A response of a page with `unstable_dynamicStaleTime = 0` is not kept for Back and Forward either.
 
@@ -47,6 +47,9 @@ run `tests/e2e/native-navigation.spec.ts`, which fails if any of the five is los
 
 ## Known follow-ups
 
-- Payload logs a warning at start about `staleTimes.dynamic`; the admin is exempted by its page's export.
+- Payload logs a warning at start about `staleTimes.dynamic`, and for any such value has its admin refresh itself on
+  every step, which empties an upload form being filled in. `next.config.ts` switches that refresh off again; the
+  admin's pages are never kept, by their export. The admin walk in `security-headers.spec.ts` fails if it comes back.
+- The mock exam's sitting loads itself anew once (its audio policy), as before; a click in that moment is lost.
 - After a write the tabs are not fetched ahead again until five minutes have passed: a first tap waits, with the current
   screen in place.
