@@ -31,6 +31,12 @@ describe('ThemePicker', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith({ theme: 'native', mode: 'system', textSize: 'normal' }))
   })
 
+  it('previews every theme in its own light and dark half', () => {
+    const { container } = show()
+    const halves = [...container.querySelectorAll('.ds-theme-card .ds-theme-swatch')].map((half) => `${half.getAttribute('data-theme')}/${half.getAttribute('data-mode')}`)
+    expect(halves).toEqual(['coded', 'quiet', 'quiet-blue', 'native'].flatMap((theme) => [`${theme}/light`, `${theme}/dark`]))
+  })
+
   it('stores nothing for a choice that a later one overtook, and the later one carries both changes', async () => {
     let finishFirst: (applied: boolean) => void = () => {}
     apply.mockImplementationOnce(() => new Promise((resolve) => { finishFirst = resolve }))

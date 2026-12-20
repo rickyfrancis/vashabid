@@ -6,7 +6,7 @@ import { Notice, SegmentedControl, VisuallyHidden } from '@/components/ds'
 import { saveDesignChoice } from './actions'
 import { applyDesign, preloadThemeFonts } from './apply-client'
 import type { DesignPreferences } from './preferences'
-import { modePreferences, textSizes, themes, type Theme } from './themes'
+import { modePreferences, textSizes, themeModes, themes, type Theme } from './themes'
 
 const themeKey: Record<Theme, 'coded' | 'quiet' | 'quietBlue' | 'native'> = {
   coded: 'coded',
@@ -63,8 +63,13 @@ export function ThemePicker({ initial, onSaved }: { initial: DesignPreferences; 
                 value={theme}
               />
               <span className="ds-theme-card-body">
-                <span className="ds-theme-swatch" data-mode={current.mode === 'dark' ? 'dark' : 'light'} data-theme={theme} aria-hidden="true">
-                  <i /><i /><i />
+                {/* A live preview in the theme's own tokens: its light half and its dark half. */}
+                <span aria-hidden="true" className="ds-theme-halves">
+                  {themeModes.map((mode) => (
+                    <span className="ds-theme-swatch" data-mode={mode} data-theme={theme} key={mode}>
+                      <i /><i /><i />
+                    </span>
+                  ))}
                 </span>
                 <span className="ds-row-title">{t(`themeNames.${themeKey[theme]}`)}</span>
                 <span className="ds-t-meta">{t(`themeDescriptions.${themeKey[theme]}`)}</span>

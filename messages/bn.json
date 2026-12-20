@@ -3348,6 +3348,79 @@
       }
     }
   },
+  "ExamHome": {
+    "today": {
+      "title": "আজ",
+      "examOn": "পরীক্ষা {date}",
+      "daysUnit": "পরীক্ষার আগে বাকি দিন",
+      "unfinished": "অসমাপ্ত",
+      "continue": "চালিয়ে যান",
+      "continueMock": "আপনার মক পরীক্ষা খোলা আছে। যেখানে থেমেছিলেন সেখান থেকে শুরু করুন।",
+      "continuePart": "{part}। যেখানে থেমেছিলেন সেখান থেকে শুরু করুন।",
+      "mockExam": "মক পরীক্ষা",
+      "planTitle": "আজকের পরিকল্পনা",
+      "minutesLeft": "আর {minutes, number} মিনিট বাকি",
+      "doneTitle": "আজ করা হয়েছে",
+      "ringLabel": "আজ {total, number} মিনিটের মধ্যে {done, number} মিনিট",
+      "ringOf": "মিনিট, আজকের লক্ষ্য {total, number}",
+      "weekTitle": "এই সপ্তাহ",
+      "weekTotal": "৭ দিনে {minutes, number} মিনিট",
+      "dayMinutes": "{minutes, number} মিনিট",
+      "readinessDetails": "বিস্তারিত",
+      "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে",
+      "setDate": "পরীক্ষার তারিখ দিন",
+      "statusLabel": "এক নজরে"
+    },
+    "readiness": {
+      "markA2": "A2 চিহ্ন",
+      "markB1": "B1 চিহ্ন",
+      "markPass": "পাসের চিহ্ন"
+    },
+    "practise": {
+      "filterLabel": "দেখান",
+      "filterAll": "সব",
+      "partDone": "{total, number}-এর মধ্যে {done, number}টি করা হয়েছে",
+      "noTasks": "এখানে এখনো কোনো টাস্ক নেই।",
+      "open": "অসমাপ্ত",
+      "dictation": "ডিকটেশন",
+      "officialTitle": "অফিসিয়াল অনুশীলন পরীক্ষা"
+    },
+    "progress": {
+      "title": "অগ্রগতি",
+      "readinessTitle": "সময়ের সঙ্গে আপনার প্রস্তুতি",
+      "trendLabel": "{area}: সময়ের সঙ্গে ফলাফল",
+      "mocksTitle": "মক পরীক্ষা ও অনুশীলন পরীক্ষা",
+      "noMocks": "আপনি এখনো কোনো মক পরীক্ষা দেননি, বা অনুশীলন পরীক্ষার পয়েন্ট লেখেননি।",
+      "addPaper": "অনুশীলন পরীক্ষার পয়েন্ট লিখুন",
+      "firstTryTitle": "প্রথম চেষ্টায় সঠিক"
+    },
+    "settings": {
+      "title": "সেটিংস",
+      "close": "সেটিংস বন্ধ করুন",
+      "done": "সম্পন্ন",
+      "examTitle": "পরীক্ষা",
+      "minutesPerDay": "দিনে কত মিনিট",
+      "minutesFewer": "মিনিট কমান",
+      "minutesMore": "মিনিট বাড়ান",
+      "minutesValue": "দিনে {minutes, number} মিনিট",
+      "notificationsTitle": "বিজ্ঞপ্তি",
+      "accountTitle": "অ্যাকাউন্ট",
+      "accountLink": "অ্যাকাউন্ট ও সেটিংস",
+      "optional": "তারিখ খালি রাখতে পারেন।",
+      "usual": "সাধারণত দিনে {minutes, number} মিনিট।",
+      "useUsual": "সাধারণটি রাখুন"
+    }
+  },
+  "AccountFlow": {
+    "summaryTitle": "{count, plural, one {এগোতে এটি ঠিক করুন} other {এগোতে এই {count}টি বিষয় ঠিক করুন}}",
+    "signOutTitle": "Vashabid থেকে সাইন আউট করবেন?",
+    "signOutText": "ফিরে আসতে আপনার ইমেইল ও পাসওয়ার্ড লাগবে। আপনার উত্তরগুলো সংরক্ষিত আছে।",
+    "signOutStay": "সাইন ইন থাকুন",
+    "signOutWorking": "সাইন আউট হচ্ছে…",
+    "passwordMissing": "আপনার পাসওয়ার্ড লিখুন।",
+    "sideLabel": "Vashabid সম্পর্কে",
+    "sideLine": "ইংরেজি ও বাংলাভাষীদের জন্য জার্মান, ধাপে ধাপে।"
+  },
   "Frame": {
     "skipToContent": "মূল অংশে যান",
     "mainNav": "প্রধান ন্যাভিগেশন",
@@ -3410,16 +3483,6 @@
       "signUp": "অ্যাকাউন্ট খুলুন",
       "browse": "শব্দ দেখুন"
     }
-  },
-  "AccountFlow": {
-    "summaryTitle": "{count, plural, one {এগোতে এটি ঠিক করুন} other {এগোতে এই {count}টি বিষয় ঠিক করুন}}",
-    "signOutTitle": "Vashabid থেকে সাইন আউট করবেন?",
-    "signOutText": "ফিরে আসতে আপনার ইমেইল ও পাসওয়ার্ড লাগবে। আপনার উত্তরগুলো সংরক্ষিত আছে।",
-    "signOutStay": "সাইন ইন থাকুন",
-    "signOutWorking": "সাইন আউট হচ্ছে…",
-    "passwordMissing": "আপনার পাসওয়ার্ড লিখুন।",
-    "sideLabel": "Vashabid সম্পর্কে",
-    "sideLine": "ইংরেজি ও বাংলাভাষীদের জন্য জার্মান, ধাপে ধাপে।"
   },
   "Player": {
     "leave": "বেরিয়ে যান",

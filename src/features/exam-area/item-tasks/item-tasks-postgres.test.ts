@@ -274,7 +274,7 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect(one).toBe(two)
       expect(await begin(learner, 'frei-4', 'exam')).toBe(one)
       expect(await service.task(ids['frei-4'], morning)).toMatchObject({ open: one })
-      expect((await service.overview(morning)).open).toEqual([{ attempt: one, part: 'lesen-4' }])
+      expect((await service.overview(morning)).open).toEqual([{ answered: expect.any(Number), attempt: one, part: 'lesen-4', total: expect.any(Number) }])
       await service.finish(one, {}, morning)
       expect((await service.overview(morning)).open).toEqual([])
     })
@@ -296,6 +296,11 @@ describe.skipIf(!process.env.DATABASE_URL)('exam tasks on the screen (real Postg
       expect(await service.task(ids['frei-5'], morning)).toMatchObject({ open: answered })
       expect(await begin(learner, 'frei-5', 'exam')).toBe(answered)
       expect(await service.attempt(answered, morning)).toMatchObject({ answers: { 0: 'a' }, mode: 'practice', msLeft: null })
+      // An answer that was emptied again is none (#174: what Continue counts).
+      const howFar = async () => (await service.overview(morning)).open.find((each) => each.attempt === answered)?.answered
+      expect(await howFar()).toBe(1)
+      await service.save(answered, given({ 0: null }, at('01T10:30:00')), at('01T10:30:00'))
+      expect(await howFar()).toBe(0)
     })
 
     test('what is begun comes before anything new, in the list and for today', async () => {

@@ -134,8 +134,19 @@ export class TodayService {
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
-      weeklyEmail: this.email && { confirmed: this.email.confirmed, on: this.email.confirmed && weeklyEmail },
+      weeklyEmail: this.weeklyEmailOf(weeklyEmail),
     }
+  }
+
+  /** What the settings need, without building or changing the plan of the day. */
+  async settings(): Promise<Pick<TodayView, 'profile' | 'weeklyEmail'>> {
+    const stored = await this.profiles.find()
+    const { examDate = null, focus = true, minutesPerDay = null } = stored ?? {}
+    return { profile: { examDate, focus, minutesPerDay }, weeklyEmail: this.weeklyEmailOf(stored?.weeklyEmail === true) }
+  }
+
+  private weeklyEmailOf(on: boolean): TodayView['weeklyEmail'] {
+    return this.email && { confirmed: this.email.confirmed, on: this.email.confirmed && on }
   }
 
   /** The profile with the plan of this day, begun or brought up to date. */
