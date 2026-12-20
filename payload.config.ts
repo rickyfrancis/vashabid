@@ -24,6 +24,8 @@ import { ExamAudio } from './collections/ExamAudio'
 import { ExamDictations } from './collections/ExamDictations'
 import { ExamForms } from './collections/ExamForms'
 import { ExamPhrases } from './collections/ExamPhrases'
+import { ExamStrategyPages } from './collections/ExamStrategyPages'
+import { ExamStudyLetters } from './collections/ExamStudyLetters'
 import { ExamListEntries } from './collections/ExamListEntries'
 import { LidQuestions } from './collections/LidQuestions'
 import { ExamTasks } from './collections/ExamTasks'
@@ -131,6 +133,8 @@ const config = buildConfig({
     ExamAudio,
     ExamDictations,
     ExamPhrases,
+    ExamStudyLetters,
+    ExamStrategyPages,
     ExamListEntries,
     LidQuestions,
     Feedback,

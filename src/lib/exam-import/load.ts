@@ -11,7 +11,14 @@ import { canonicalJson } from '../worter-import/fingerprint'
 import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
 import { importWrite, loadImportedCollection, type CollectionLoadResult } from '../worter-import/update-rules'
 import { formatFindings, hasErrors, type ExamBundle } from './bundle'
-import { importedExamForms, importedExamPhrases, importedExamTasks, type ExamTaskRow } from './imported-exam'
+import {
+  importedExamForms,
+  importedExamPhrases,
+  importedExamStrategyPages,
+  importedExamStudyLetters,
+  importedExamTasks,
+  type ExamTaskRow,
+} from './imported-exam'
 import type { ExamPhoto, ExamTaskFile } from './schema'
 
 interface LoadedCollection extends Pick<CollectionLoadResult, 'archived' | 'conflicts' | 'counts'> {
@@ -104,7 +111,7 @@ export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): P
 const withImportLock = <T>(payload: Payload, work: () => Promise<T>) => withDocumentLock(payload, 'exam-import', work)
 
 async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
-  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms, bundle.phrases])).digest('hex').slice(0, 12)
+  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms, bundle.phrases, bundle.studyLetters, bundle.strategyPages])).digest('hex').slice(0, 12)
 
   const taskRows: ExamTaskRow[] = []
   for (const task of bundle.tasks) taskRows.push(await taskRow(payload, bundle.directory, task))
@@ -127,13 +134,28 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
     worterVersion: version,
   })
 
-  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys()])
+  const studyLetters = await loadImportedCollection(
+    payload,
+    importedExamStudyLetters,
+    bundle.studyLetters.map((letter) => ({ importKey: letter.key, letter })),
+    { archiveMissing, importKeyIDs: {}, worterVersion: version },
+  )
+  const strategyPages = await loadImportedCollection(
+    payload,
+    importedExamStrategyPages,
+    bundle.strategyPages.map((page) => ({ importKey: `${page.part}.${page.language}`, page })),
+    { archiveMissing, importKeyIDs: {}, worterVersion: version },
+  )
+
+  const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys(), ...studyLetters.ids.keys(), ...strategyPages.ids.keys()])
   return {
     audio: await loadBundleAudio(payload, bundle.directory, tasks.ids),
     collections: [
       { collection: 'exam-tasks', ...tasks },
       { collection: 'exam-forms', ...forms },
       { collection: 'exam-phrases', ...phrases },
+      { collection: 'exam-study-letters', ...studyLetters },
+      { collection: 'exam-strategy-pages', ...strategyPages },
     ],
     edited: await keptEdits(payload, inBundle),
     unknownGrammarTopics: await unknownGrammarTopics(payload, bundle.tasks),
@@ -163,7 +185,13 @@ async function unknownGrammarTopics(payload: Payload, tasks: readonly ExamTaskFi
 }
 
 /** The field a document of the exam collections is named by. */
-const titleField: Record<ExamCollection, string> = { 'exam-forms': 'title', 'exam-phrases': 'german', 'exam-tasks': 'title' }
+const titleField: Record<ExamCollection, string> = {
+  'exam-forms': 'title',
+  'exam-phrases': 'german',
+  'exam-strategy-pages': 'title',
+  'exam-study-letters': 'title',
+  'exam-tasks': 'title',
+}
 const named = (collection: ExamCollection, doc: Data): Named => ({ importKey: String(doc.importKey), title: String(doc[titleField[collection]] ?? '') })
 
 /** After the import has archived what is missing, what is still published and active has the archiving on a draft. */
@@ -206,7 +234,13 @@ async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promi
   return kept
 }
 
-const labels: Record<ExamCollection, string> = { 'exam-forms': 'Exam forms', 'exam-phrases': 'Exam phrases', 'exam-tasks': 'Exam tasks' }
+const labels: Record<ExamCollection, string> = {
+  'exam-forms': 'Exam forms',
+  'exam-phrases': 'Exam phrases',
+  'exam-strategy-pages': 'Strategy pages',
+  'exam-study-letters': 'Study letters',
+  'exam-tasks': 'Exam tasks',
+}
 
 /** What the import did, as the command prints it. */
 export function formatExamImport({ audio, collections, edited, stillPublished, unknownGrammarTopics: unknown }: ExamImportResult): string {

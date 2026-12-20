@@ -1,4 +1,4 @@
-import { importedExamForms, importedExamPhrases, importedExamTasks } from '../exam-import/imported-exam'
+import { importedExamForms, importedExamPhrases, importedExamStrategyPages, importedExamStudyLetters, importedExamTasks } from '../exam-import/imported-exam'
 import { importedListEntries } from '../exam-word-list/imported-list'
 import { importedLidQuestions } from '../lid-import/imported-questions'
 import type { BundleGlobal } from './bundle'
@@ -32,6 +32,8 @@ export const importedCollectionRules = {
   batches: importedBatches,
   'exam-forms': importedExamForms,
   'exam-phrases': importedExamPhrases,
+  'exam-strategy-pages': importedExamStrategyPages,
+  'exam-study-letters': importedExamStudyLetters,
   'exam-list-entries': importedListEntries,
   'exam-tasks': importedExamTasks,
   examples: importedExamples,

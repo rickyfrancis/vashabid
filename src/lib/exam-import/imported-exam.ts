@@ -1,5 +1,6 @@
 import type { ImportedCollection } from '../worter-import/imported-collection'
 import type { ExamFormFile, ExamPhraseFile, StoredExamTask } from './schema'
+import type { StrategyPageFile, StudyLetterFile } from './study-schema'
 
 /**
  * How an exam task and an exam form are stored, and how they take part in
@@ -151,4 +152,62 @@ export const importedExamPhrases: ImportedCollection<ExamPhraseRow> = {
   importedValues: (source) => pick(source, 'english', 'example', 'german', 'purpose', 'register'),
   title: (doc) => String(doc.german ?? ''),
   updateData: phraseFields,
+}
+
+export interface StudyLetterRow {
+  importKey: string
+  letter: StudyLetterFile
+}
+
+/**
+ * The stored fields of a study letter (#193): the letter's structured parts stay JSON, as the file has them, so the
+ * admin shows them as they are written; the four points are rows, like a task's.
+ */
+function letterFields({ letter }: StudyLetterRow) {
+  return {
+    closing: letter.closing,
+    criteria: letter.criteria,
+    greeting: letter.greeting,
+    opening: letter.opening,
+    order: letter.order,
+    phraseTable: letter.phraseTable,
+    points: textRows(letter.points),
+    register: letter.register,
+    sections: letter.sections,
+    signature: letter.signature,
+    signOff: letter.signOff,
+    situation: letter.situation,
+    title: letter.title,
+    topic: letter.topic,
+  }
+}
+
+/** A stored study letter as its file would hold it, without the key. */
+export const studyLetterOfDocument = (source: Data): Data => ({
+  ...pick(source, 'closing', 'criteria', 'greeting', 'opening', 'order', 'phraseTable', 'register', 'sections', 'signature', 'signOff', 'situation', 'title', 'topic'),
+  points: texts(source.points),
+})
+
+export const importedExamStudyLetters: ImportedCollection<StudyLetterRow> = {
+  collection: 'exam-study-letters',
+  createData: (row) => ({ ...letterFields(row), ...created(row.importKey) }),
+  importedValues: (source) => studyLetterOfDocument(source),
+  title,
+  updateData: letterFields,
+}
+
+export interface StrategyPageRow {
+  importKey: string
+  page: StrategyPageFile
+}
+
+const pageFields = ({ page: { body, language, part, title } }: StrategyPageRow) => ({ body, language, part, title })
+
+/** A strategy page (#193): one per part and language, its key `schreiben.en`. */
+export const importedExamStrategyPages: ImportedCollection<StrategyPageRow> = {
+  collection: 'exam-strategy-pages',
+  createData: (row) => ({ ...pageFields(row), ...created(row.importKey) }),
+  importedValues: (source) => pick(source, 'body', 'language', 'part', 'title'),
+  title,
+  updateData: pageFields,
 }
