@@ -243,10 +243,11 @@ test('an account changed in another tab leaves nothing of the first one behind',
   await signOutHere(other)
   await expect(other).not.toHaveURL(/sign-out/)
   await learner(browser, other, 'there', info.project.use.baseURL, 'Zweites Konto')
-  await expect.poll(() => page.content()).not.toContain('Erstes Konto')
+  // Today was seen under the first account: the step there is a page load, with nothing of it left.
   await tab(page, 'Today').click()
   await expect(heading(page, 'Today')).toBeVisible()
-  expect(await page.content()).not.toContain('Erstes Konto')
+  await expect.poll(() => page.content()).not.toContain('Erstes Konto')
+  expect(await page.content()).toContain('Zweites Konto')
 })
 
 /** Keeps note of whether something was on the screen at any moment from now on. */

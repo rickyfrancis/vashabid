@@ -11,7 +11,9 @@ Part of the interface redesign (spec #167). No migration.
 - A page that has to be waited for leaves the current screen where it is, and the tapped tab or link says it is busy.
   The skeleton is for a cold load.
 - Exercise pages, attempts, mock exams and the admin never come from the client cache, also not by Back or Forward.
-- After anything is written to the server, and when another account takes over in another tab, nothing kept is shown.
+- After anything is written to the server nothing kept is shown. Once another tab has signed out or in as somebody else,
+  the screen stays as it is and the next step away is a page load. Tabs tell each other by `BroadcastChannel`, which
+  keeps nothing in the browser.
 
 ## How it was implemented
 

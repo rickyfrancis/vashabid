@@ -41,10 +41,27 @@ index 1140ca592857f4f4aa4b02437d4b82e70623c5ca..de1b233d79c59bcaa6199ee5ddf5fc97
              push: router.push,
              replace: router.replace,
 diff --git a/dist/client/components/render-tree.js b/dist/client/components/render-tree.js
-index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..0754cf8bc9e68f44ad07aab9c125f56ba82a0463 100644
+index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..f8e12eabbd1fbef8fdadf46d42649479706c6570 100644
 --- a/dist/client/components/render-tree.js
 +++ b/dist/client/components/render-tree.js
-@@ -701,7 +701,7 @@ preparedAt) {
+@@ -105,6 +105,8 @@ function createInitialRenderTreeForHydration(navigatedAt, initialRoot, seedDynam
+     const head = createRenderTreeOnNavigation(navigatedAt, initialRoot.head, 1, seedDynamicStaleAt, parentNeedsDynamicRequest, accumulation, map, restrictToShell, preparedAt);
+     return createRootNavigationTask(tree, head);
+ }
++/** Whether the step under way brought data of its own, as a redirect after a server action does. */
++let broughtData = false;
+ function startPPRNavigation(navigatedAt, oldUrl, oldRenderedSearch, oldRoot, newRoot, freshness, seedDynamicStaleAt, isSamePageNavigation, accumulation, // The segment cache map this navigation is bound to: a locked navigation's
+ // driving-task map, or the shared map. See `segmentCacheMap` in cache.ts.
+ map, // Instant Navigation Testing API only — restricts segment reads to shell
+@@ -112,6 +114,7 @@ map, // Instant Navigation Testing API only — restricts segment reads to shell
+ restrictToShell, // When freshness is CommitPrepared, the time the prepare phase started.
+ // Null for all other navigations.
+ preparedAt) {
++    broughtData = false;
+     const parentNeedsDynamicRequest = false;
+     const parentRefreshState = null;
+     const oldRootRefreshState = {
+@@ -701,7 +704,7 @@ preparedAt) {
      let cachedRsc = null;
      let isCachedRscPartial = true;
      let cachedVaryParams = null;
@@ -53,7 +70,15 @@ index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..0754cf8bc9e68f44ad07aab9c125f56b
      if (segmentEntry !== null) {
          switch(segmentEntry.status){
              case _cache.EntryStatus.Fulfilled:
-@@ -823,7 +823,10 @@ preparedAt) {
+@@ -780,6 +783,7 @@ preparedAt) {
+     let varyParams;
+     let doesSegmentNeedDynamicRequest;
+     if (seedRsc !== null) {
++        broughtData = true;
+         // We already have a dynamic server response for this segment.
+         if (isCachedRscPartial) {
+             // The seed data may still be streaming in, so it's worth showing the
+@@ -823,7 +827,10 @@ preparedAt) {
      // Skip BFCache writes for optimistic navigations since they are transient
      // and will be replaced by the canonical navigation.
      const cacheNode = createCacheNode(rsc, prefetchRsc, varyParams, bfcacheId);
@@ -65,11 +90,11 @@ index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..0754cf8bc9e68f44ad07aab9c125f56b
          (0, _bfcache.writeToBFCache)(now, tree.varyPath, cacheNode, dynamicStaleAt);
      }
      return {
-@@ -879,6 +882,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
+@@ -879,6 +886,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
  // in cache.ts.
  map, signal) {
      let dynamicRequestTree = navigation.tree.dynamicRequestTree;
-+    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && typeof window !== 'undefined') {
++    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && !broughtData && typeof window !== 'undefined') {
 +        window.dispatchEvent(new Event('next:shown-from-cache'));
 +    }
      if (dynamicRequestTree === null) {
@@ -232,7 +257,7 @@ index 9da476198d5fbbf06de31e5c1a614bdafee6f2ff..9ba7f335109c79512499e75a292a984c
              push: router.push,
              replace: router.replace,
 diff --git a/dist/esm/client/components/render-tree.js b/dist/esm/client/components/render-tree.js
-index a29612cbfadfd0183fbd42d5f113684136418942..6239ddf388959d77f91a719bbab0d71ec0ede045 100644
+index a29612cbfadfd0183fbd42d5f113684136418942..43e7435cf3ed9aea0060c8b8ebfae674c94b9eb9 100644
 --- a/dist/esm/client/components/render-tree.js
 +++ b/dist/esm/client/components/render-tree.js
 @@ -12,7 +12,7 @@ import { segmentCacheMap, rebaseInactiveRouteTree, doesRouteStructureMatch, read
@@ -244,7 +269,24 @@ index a29612cbfadfd0183fbd42d5f113684136418942..6239ddf388959d77f91a719bbab0d71e
  export function createRootNavigationTask(tree, head) {
      return {
          tree,
-@@ -680,7 +680,7 @@ preparedAt) {
+@@ -84,6 +84,8 @@ export function createInitialRenderTreeForHydration(navigatedAt, initialRoot, se
+ // resolved by the navigation response.
+ //
+ // A return value of `null` means a full-page (MPA) navigation is required.
++/** Whether the step under way brought data of its own, as a redirect after a server action does. */
++let broughtData = false;
+ export function startPPRNavigation(navigatedAt, oldUrl, oldRenderedSearch, oldRoot, newRoot, freshness, seedDynamicStaleAt, isSamePageNavigation, accumulation, // The segment cache map this navigation is bound to: a locked navigation's
+ // driving-task map, or the shared map. See `segmentCacheMap` in cache.ts.
+ map, // Instant Navigation Testing API only — restricts segment reads to shell
+@@ -91,6 +93,7 @@ map, // Instant Navigation Testing API only — restricts segment reads to shell
+ restrictToShell, // When freshness is CommitPrepared, the time the prepare phase started.
+ // Null for all other navigations.
+ preparedAt) {
++    broughtData = false;
+     const parentNeedsDynamicRequest = false;
+     const parentRefreshState = null;
+     const oldRootRefreshState = {
+@@ -680,7 +683,7 @@ preparedAt) {
      let cachedRsc = null;
      let isCachedRscPartial = true;
      let cachedVaryParams = null;
@@ -253,7 +295,15 @@ index a29612cbfadfd0183fbd42d5f113684136418942..6239ddf388959d77f91a719bbab0d71e
      if (segmentEntry !== null) {
          switch(segmentEntry.status){
              case EntryStatus.Fulfilled:
-@@ -802,7 +802,10 @@ preparedAt) {
+@@ -759,6 +762,7 @@ preparedAt) {
+     let varyParams;
+     let doesSegmentNeedDynamicRequest;
+     if (seedRsc !== null) {
++        broughtData = true;
+         // We already have a dynamic server response for this segment.
+         if (isCachedRscPartial) {
+             // The seed data may still be streaming in, so it's worth showing the
+@@ -802,7 +806,10 @@ preparedAt) {
      // Skip BFCache writes for optimistic navigations since they are transient
      // and will be replaced by the canonical navigation.
      const cacheNode = createCacheNode(rsc, prefetchRsc, varyParams, bfcacheId);
@@ -265,11 +315,11 @@ index a29612cbfadfd0183fbd42d5f113684136418942..6239ddf388959d77f91a719bbab0d71e
          writeToBFCache(now, tree.varyPath, cacheNode, dynamicStaleAt);
      }
      return {
-@@ -873,6 +876,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
+@@ -873,6 +880,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
  // in cache.ts.
  map, signal) {
      let dynamicRequestTree = navigation.tree.dynamicRequestTree;
-+    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && typeof window !== 'undefined') {
++    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && !broughtData && typeof window !== 'undefined') {
 +        window.dispatchEvent(new Event('next:shown-from-cache'));
 +    }
      if (dynamicRequestTree === null) {

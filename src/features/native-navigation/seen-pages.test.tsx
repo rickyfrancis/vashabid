@@ -3,8 +3,10 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 
-const { refresh, forget } = vi.hoisted(() => ({ refresh: vi.fn(), forget: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, forget }) }))
+const { refresh, forget, path } = vi.hoisted(() => ({ refresh: vi.fn(), forget: vi.fn(), path: { current: '/en' } }))
+const router = vi.hoisted(() => ({}) as Record<string, unknown>)
+Object.assign(router, { forget, refresh })
+vi.mock('next/navigation', () => ({ usePathname: () => path.current, useRouter: () => router }))
 
 const { SeenPages } = await import('./seen-pages')
 
@@ -177,42 +179,64 @@ describe('SeenPages', () => {
     expect(forget).not.toHaveBeenCalled()
   })
 
-  it('reloads the window when another account takes over', async () => {
-    const reload = vi.fn()
+  /** Another tab of this browser says whose pages it shows. */
+  const otherTab = async (account: string) => {
+    const channel = new BroadcastChannel('vb-account')
+    channel.postMessage(account)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    channel.close()
+  }
+  const tap = () => {
+    const link = document.createElement('a')
+    link.href = '/en/exam/results'
+    document.body.append(link)
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+    link.dispatchEvent(event)
+    return event
+  }
+  const mount = async (account = 'abc') => {
     vi.stubGlobal('fetch', vi.fn(async () => response(200)))
-    render(<SeenPages account="abc" reload={reload} />)
-    await act(async () => {
-      window.dispatchEvent(new StorageEvent('storage', { key: 'vb-account', newValue: 'another-account' }))
-    })
-    expect(forget).toHaveBeenCalledTimes(1)
-    expect(reload).toHaveBeenCalledTimes(1)
+    const load = vi.fn()
+    const view = render(<SeenPages account={account} load={load} />)
+    await flush()
+    return { load, view }
+  }
+
+  it('forgets at once, and loads the next step anew, when another account takes over in another tab', async () => {
+    const { load } = await mount()
+    await otherTab('another')
+    expect(forget).toHaveBeenCalled()
+    expect(load).not.toHaveBeenCalled()
+    expect(tap().defaultPrevented).toBe(true)
+    expect(load).toHaveBeenCalledWith(expect.stringMatching(/\/en\/exam\/results$/))
+    await shown()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
-  it('only forgets when the account is cleared', async () => {
-    const reload = vi.fn()
-    vi.stubGlobal('fetch', vi.fn(async () => response(200)))
-    render(<SeenPages account="abc" reload={reload} />)
-    await flush()
-    await act(async () => {
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: 'vb-account', newValue: 'none' }),
-      )
-    })
-    await flush()
-    expect(forget).toHaveBeenCalledTimes(1)
-    expect(reload).not.toHaveBeenCalled()
+  it('loads a step made without a link anew as well', async () => {
+    const { load, view } = await mount()
+    await otherTab('another')
+    path.current = '/en/back'
+    view.rerender(<SeenPages account="abc" load={load} />)
+    expect(load).toHaveBeenCalledWith(expect.any(String))
   })
 
-  it('does nothing when the same account stays signed in', async () => {
-    const reload = vi.fn()
-    vi.stubGlobal('fetch', vi.fn(async () => response(200)))
-    render(<SeenPages account="abc" reload={reload} />)
-    await flush()
-    await act(async () => {
-      window.dispatchEvent(new StorageEvent('storage', { key: 'vb-account', newValue: 'abc' }))
-    })
-    await flush()
-    expect(reload).not.toHaveBeenCalled()
-    expect(forget).not.toHaveBeenCalled()
+  it('goes on as before once the same account is back', async () => {
+    const { load } = await mount()
+    await otherTab('none')
+    await otherTab('abc')
+    expect(tap().defaultPrevented).toBe(false)
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('says whose pages it shows, and keeps nothing in the browser', async () => {
+    const heard = vi.fn()
+    const channel = new BroadcastChannel('vb-account')
+    channel.onmessage = ({ data }) => heard(data)
+    await mount()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    channel.close()
+    expect(heard).toHaveBeenCalledWith('abc')
+    expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
   })
 })
