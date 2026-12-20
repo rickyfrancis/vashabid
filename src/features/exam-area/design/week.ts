@@ -1,4 +1,8 @@
 import { dayNumber, type Day } from '../days'
+import type { TodayView } from '../today-service'
+
+/** The minutes of the entries ticked off: what the plan counts as practised today. */
+export const minutesDone = ({ entries }: Pick<TodayView, 'entries'>) => entries.filter(({ ticked }) => ticked).reduce((sum, { minutes }) => sum + minutes, 0)
 
 export interface WeekDay {
   day: Day

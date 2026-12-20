@@ -7,11 +7,8 @@ import type { AreaReadiness } from '../readiness/readiness'
 import type { TodayView } from '../today-service'
 import { SetDateButton } from './settings-context'
 import { ReadinessMeters } from './readiness-meters'
-import type { WeekDay } from './week'
-import { WeekChart } from './week-chart'
-
-/** The minutes of the entries ticked off: what the plan counts as practised today. */
-export const minutesDone = ({ entries }: Pick<TodayView, 'entries'>) => entries.filter(({ ticked }) => ticked).reduce((sum, { minutes }) => sum + minutes, 0)
+import { TodayWeekChart, useShownEntries } from './plan-state'
+import { minutesDone, type WeekDay } from './week'
 
 /** The minutes of all entries of the plan: what the old page calls the time of the plan. */
 export const minutesPlanned = ({ entries }: Pick<TodayView, 'entries'>) => entries.reduce((sum, { minutes }) => sum + minutes, 0)
@@ -50,7 +47,7 @@ export function DaysCard({ today }: { today: TodayView }) {
 /** The minutes ticked today of the minutes planned, as a ring and numerals. */
 export function MinutesCard({ today }: { today: TodayView }) {
   const t = useTranslations('ExamHome.today')
-  const done = minutesDone(today)
+  const done = minutesDone({ entries: useShownEntries(today) })
   const planned = minutesPlanned(today)
   return (
     <Card className="ed-minutes">
@@ -75,7 +72,7 @@ export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadi
         </div>
         <ReadinessMeters areas={areas} />
       </Card>
-      <Card><WeekChart week={week} /></Card>
+      <Card><TodayWeekChart today={today} week={week} /></Card>
     </div>
   )
 }
