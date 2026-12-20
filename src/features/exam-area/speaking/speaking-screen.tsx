@@ -4,6 +4,9 @@ import { ArrowLeftRight, ChevronLeft, ChevronRight, Pause, Play, X } from 'lucid
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useState, type MouseEvent } from 'react'
 
+import { PlayerProgress } from '@/components/player/player-frame'
+import { SaveState } from '@/components/player/save-state'
+import { InAnswerBar, InBar, useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { examParts } from '@/features/exam/parts'
@@ -41,6 +44,7 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
   const { back, begin, end, isRunning, left, next, pause, run, start } = useSpeakingRun(task.part)
   const step = run && stepOf(run)
   useScreenOn(step !== null)
+  const inPlayer = useInPlayer()
 
   const nameOf = (person: 'A' | 'B') => names[person].trim() || person
   const swap = () => setNames(({ A, B }) => ({ A: B, B: A }))
@@ -63,13 +67,17 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
-        <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={mock ? `/exam/mock/${mock.id}` : '/exam/practise'}>
-          <X aria-hidden="true" size={16} />
-          {t('leave')}
-        </Link>
-      </div>
+      {inPlayer ? null : (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
+          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={mock ? `/exam/mock/${mock.id}` : '/exam/practise'}>
+            <X aria-hidden="true" size={16} />
+            {t('leave')}
+          </Link>
+        </div>
+      )}
+      {run && step ? <InBar><PlayerProgress done={run.index + 1} label={t('step', { number: run.index + 1, total: run.steps.length })} total={run.steps.length} /></InBar> : null}
+      {run && isFinished(run) && !mock ? <InBar><SaveState state={kept === 'saving' ? 'saving' : kept === 'saved' ? 'saved' : 'unsent'} /></InBar> : null}
 
       {!run ? (
         <Setup arrives={isAgain} names={names} onBegin={begin} onNames={setNames} onSwap={swap} together={task.part === 'sprechen-3'} />
@@ -86,7 +94,9 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
       {run && step ? (
         <>
           <StepView inMock={mock !== undefined} isRunning={isRunning} key={run.index} left={left} nameOf={nameOf} number={run.index + 1} step={step} task={step.speaker === 'B' && mock?.forB ? mock.forB : task} total={run.steps.length} />
-          <Controls isRunning={isRunning} key={`controls-${run.index}`} left={left} onBack={back} onNext={goOn} onPause={pause} onStart={start} run={run} />
+          <InAnswerBar>
+            <Controls isRunning={isRunning} key={`controls-${run.index}`} left={left} onBack={back} onNext={goOn} onPause={pause} onStart={start} run={run} />
+          </InAnswerBar>
         </>
       ) : null}
 
@@ -132,9 +142,11 @@ function Controls({ isRunning, left, onBack, onNext, onPause, onStart, run }: {
 }) {
   const t = useTranslations('ExamSpeaking')
   const takesTaps = useTakesTaps()
+  const inPlayer = useInPlayer()
 
   return (
-    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4">
+    // In the player the answer bar holds them in view.
+    <div className={inPlayer ? undefined : 'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border border-border bg-surface p-2 shadow-lg sm:bottom-4'}>
       <p className={left === 0 ? 'px-2 pb-2 font-semibold text-warning dark:text-accent-300' : 'sr-only'} role="status">{left === 0 ? t('timeUp') : ''}</p>
       <div className="grid grid-cols-[auto_1fr_auto] gap-2 whitespace-nowrap">
         <Button aria-label={t('back')} className="px-3!" disabled={run.index === 0} onClick={onBack} size="lg" variant="secondary">
@@ -174,7 +186,7 @@ function Setup({ arrives, names, onBegin, onNames, onSwap, together }: {
   return (
     <Card className="space-y-5 p-5">
       <div className="scroll-mt-4">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('setupTitle')}</h1>
+        <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('setupTitle')}</TaskTitle>
         <p className="mt-2 text-lg leading-8">{t(together ? 'setupTogether' : 'setupIntro')}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -226,9 +238,9 @@ function StepView({ inMock, isRunning, left, nameOf, number, step, task, total }
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 scroll-mt-4">
           <p className="text-sm text-muted" id={stepId}>{t('step', { number, total })}</p>
-          <h1 aria-describedby={stepId} className="break-words font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>
+          <TaskTitle aria-describedby={stepId} className="break-words font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>
             {speaker === 'both' ? t('bothSpeak', { a: nameOf('A'), b: nameOf('B') }) : t('speaks', { name: nameOf(speaker) })}
-          </h1>
+          </TaskTitle>
         </div>
         <div
           aria-label={t('timeLeft')}
@@ -282,6 +294,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   const heading = useArrival<HTMLHeadingElement>()
   const t = useTranslations('ExamSpeaking')
   const common = useTranslations('Common')
+  const inPlayer = useInPlayer()
   const takesTaps = useTakesTaps()
   const waits = takesTaps ? undefined : true
   // Its links too: those would leave the page.
@@ -294,9 +307,10 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   return (
     <Card className="space-y-5 p-5" onClickCapture={takesTaps ? undefined : swallow}>
       <div className="scroll-mt-4">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</h1>
+        <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</TaskTitle>
         <p className="mt-2 text-lg leading-8">{t('done')}</p>
-        <p className="text-muted" role="status">{t(message[kept])}</p>
+        {/* In the player the bar above tells of the save. */}
+        <p className="text-muted" role={inPlayer ? undefined : 'status'}>{t(message[kept])}</p>
       </div>
       {kept === 'failed' || kept === 'signed-out' ? (
         <div className="flex flex-wrap items-center gap-3">

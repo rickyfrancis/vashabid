@@ -20,6 +20,129 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
   return to.pathname === location.pathname && to.search === location.search && to.hash ? null : link
 }
 
+/** A way out that was asked about: what Leave and Stay do for it. */
+interface Question {
+  leave: () => void
+  stay: () => void
+}
+
+/** One user of the guard: its dialog can show the page's question. */
+interface Holder {
+  hide: () => void
+  show: (question: Question) => void
+}
+
+/**
+ * The page is guarded once, however many parts of it want to be: one entry in the history and one question, in the
+ * dialog of the first that asks for the guard, for as long as any does.
+ */
+const holders: Holder[] = []
+let page: null | { disarm: () => void; leaving: boolean; showAgain: () => void } = null
+
+function guardPage(locale: string) {
+  /** The question that is open, and whose dialog shows it. */
+  let open: null | { in: Holder; question: Question } = null
+  /** Whether the entry that catches Back, pushed here, is the one the history is on. */
+  let armed = false
+  const show = (question: Question) => {
+    open = { in: holders[0], question }
+    holders[0]?.show(question)
+  }
+  const ask = (leave: () => void, stayHere: () => void = () => {}) =>
+    show({
+      leave: () => {
+        open = null
+        leave()
+      },
+      stay: () => {
+        open = null
+        stayHere()
+      },
+    })
+  const onClick = (event: MouseEvent) => {
+    const link = leavingLink(event)
+    if (!link) return
+    event.preventDefault()
+    event.stopPropagation()
+    ask(() => leavePage(link.href))
+  }
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (guard.leaving) return
+    event.preventDefault()
+    // Older browsers ask only when this is set.
+    event.returnValue = ''
+  }
+  // Back within the site goes to an entry of this same address first, which asks.
+  /** Where the entry that catches Back is, and whether the page has an entry before its own to go back to. */
+  let guardAt = ''
+  let hasEntryBefore = true
+  const arm = () => {
+    history.pushState({ ...(history.state as object | null), [GUARD]: true }, '', location.href)
+    armed = true
+    guardAt = location.href
+    // The push dropped any entry ahead: the guard's is the last, and the page's own is just before it.
+    hasEntryBefore = history.length > 2
+  }
+  /** Back once more; where the page's entry is the first of the tab, there is none, and it leaves for the exam overview. */
+  const goBack = () => {
+    if (hasEntryBefore) history.back()
+    else leavePage(`/${locale}/exam`)
+  }
+  /** Leaves with `leave` from the page's own entry, so that Back afterwards leaves the page in one press. */
+  const offTheGuard = (leave: () => void) => {
+    if (!armed) return leave()
+    armed = false
+    window.addEventListener('popstate', () => leave(), { once: true })
+    history.back()
+  }
+  const onPopState = (event: PopStateEvent) => {
+    if (guard.leaving || isGuard(event.state)) return
+    armed = false
+    ask(goBack, arm)
+  }
+  arm()
+  const stopAsking = askBeforeLeaving((leave) => ask(() => offTheGuard(leave)))
+  document.addEventListener('click', onClick, true)
+  window.addEventListener('beforeunload', onBeforeUnload)
+  window.addEventListener('popstate', onPopState)
+
+  const guard = {
+    disarm() {
+      stopAsking()
+      document.removeEventListener('click', onClick, true)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('popstate', onPopState)
+      // The recording stopped here: the entry that caught Back goes, so that Back works as before. Only while the history
+      // is still on it, at its address (its state may have been replaced by the router): a navigation is never undone.
+      if (armed && !guard.leaving && location.href === guardAt) history.back()
+    },
+    leaving: false,
+    /** The dialog that showed the question has gone while others stay: one of theirs shows it. */
+    showAgain() {
+      if (open && !holders.includes(open.in)) show(open.question)
+    },
+  }
+  return guard
+}
+
+/** Holds the guard until the returned function is called. */
+function hold(holder: Holder, locale: string): () => void {
+  holders.push(holder)
+  page ??= guardPage(locale)
+  page.leaving = false
+  page.showAgain()
+  return () => {
+    holders.splice(holders.indexOf(holder), 1)
+    holder.hide()
+    // In the same pass one part may let go and another take over: only then is it known whether anybody is left.
+    queueMicrotask(() => {
+      if (holders.length > 0) return page?.showAgain()
+      page?.disarm()
+      page = null
+    })
+  }
+}
+
 /**
  * The asking itself, for a dialog of any look: it is opened and closed through `dialog`, the focus goes to `stay`, and
  * `onClose` has to hear every closing of it.
@@ -29,82 +152,30 @@ export function useLeaveGuard(active: boolean) {
   const dialog = useRef<HTMLDialogElement>(null)
   const stay = useRef<HTMLButtonElement>(null)
   /** What Leave and Stay do for the way out that was asked about; null once the dialog has no question. */
-  const choice = useRef<{ leave: () => void; stay: () => void } | null>(null)
-  const leaving = useRef(false)
+  const choice = useRef<null | Question>(null)
 
   useEffect(() => {
     if (!active) return
     const asking = dialog.current
-    leaving.current = false
-    /** Whether the entry that catches Back, pushed here, is the one the history is on. */
-    let armed = false
-    const ask = (leave: () => void, stayHere: () => void = () => {}) => {
-      choice.current = { leave, stay: stayHere }
-      asking?.showModal()
-      stay.current?.focus()
-    }
-    const onClick = (event: MouseEvent) => {
-      const link = leavingLink(event)
-      if (!link) return
-      event.preventDefault()
-      event.stopPropagation()
-      ask(() => leavePage(link.href))
-    }
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (leaving.current) return
-      event.preventDefault()
-      // Older browsers ask only when this is set.
-      event.returnValue = ''
-    }
-    // Back within the site goes to an entry of this same address first, which asks.
-    /** Where the entry that catches Back is, and whether the page has an entry before its own to go back to. */
-    let guardAt = ''
-    let hasEntryBefore = true
-    const arm = () => {
-      history.pushState({ ...(history.state as object | null), [GUARD]: true }, '', location.href)
-      armed = true
-      guardAt = location.href
-      // The push dropped any entry ahead: the guard's is the last, and the page's own is just before it.
-      hasEntryBefore = history.length > 2
-    }
-    /** Back once more; where the page's entry is the first of the tab, there is none, and it leaves for the exam overview. */
-    const goBack = () => {
-      if (hasEntryBefore) history.back()
-      else leavePage(`/${locale}/exam`)
-    }
-    /** Leaves with `leave` from the page's own entry, so that Back afterwards leaves the page in one press. */
-    const offTheGuard = (leave: () => void) => {
-      if (!armed) return leave()
-      armed = false
-      window.addEventListener('popstate', () => leave(), { once: true })
-      history.back()
-    }
-    const onPopState = (event: PopStateEvent) => {
-      if (leaving.current || isGuard(event.state)) return
-      armed = false
-      ask(goBack, arm)
-    }
-    arm()
-    const stopAsking = askBeforeLeaving((leave) => ask(() => offTheGuard(leave)))
-    document.addEventListener('click', onClick, true)
-    window.addEventListener('beforeunload', onBeforeUnload)
-    window.addEventListener('popstate', onPopState)
-    return () => {
-      stopAsking()
-      document.removeEventListener('click', onClick, true)
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      window.removeEventListener('popstate', onPopState)
-      // No answer after this: closing the dialog stays nowhere.
-      choice.current = null
-      if (asking?.open) asking.close()
-      // The recording stopped here: the entry that caught Back goes, so that Back works as before. Only while the history
-      // is still on it, at its address (its state may have been replaced by the router): a navigation is never undone.
-      if (armed && !leaving.current && location.href === guardAt) history.back()
-    }
+    return hold(
+      {
+        hide() {
+          // No answer after this: closing the dialog stays nowhere.
+          choice.current = null
+          if (asking?.open) asking.close()
+        },
+        show(question) {
+          choice.current = question
+          asking?.showModal()
+          stay.current?.focus()
+        },
+      },
+      locale,
+    )
   }, [active, locale])
 
   function leave() {
-    leaving.current = true
+    if (page) page.leaving = true
     const chosen = choice.current
     choice.current = null
     dialog.current?.close()

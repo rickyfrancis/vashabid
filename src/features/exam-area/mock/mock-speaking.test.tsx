@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { cleanup } from '@testing-library/react'
 
@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import type { SpeakingTaskView } from '../speaking/types'
+import { describeBothDesigns, inDesign } from '@/test/designs'
 import { MockSpeaking } from './mock-speaking'
 import type { SprechenAlone } from './types'
 
@@ -28,7 +29,7 @@ const tasks: SpeakingTaskView[] = [
 const show = (locale: 'bn' | 'en' = 'en', alone: null | SprechenAlone = null) =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <MockSpeaking alone={alone} mock={7} tasks={tasks} />
+      {inDesign(<MockSpeaking alone={alone} mock={7} tasks={tasks} />)}
     </NextIntlClientProvider>,
   )
 const notBegun: SprechenAlone = {
@@ -56,7 +57,7 @@ beforeEach(() => {
 })
 afterEach(() => void vi.useRealTimers())
 
-describe('Sprechen of a mock exam with a partner (#151)', () => {
+describeBothDesigns('Sprechen of a mock exam with a partner (#151)', () => {
   test('parts 1, 2 and 3 in order, part 2 with B on their own task, and no possible answers', () => {
     show()
     expect(screen.getByText(/^Part 1 of 3:/)).toHaveTextContent('Sprechen Teil 1')
@@ -78,7 +79,7 @@ describe('Sprechen of a mock exam with a partner (#151)', () => {
 
     expect(screen.getByText(/^Part 3 of 3:/)).toBeInTheDocument()
     through(1)
-    expect(screen.getByRole('heading', { level: 1, name: 'The points of Sprechen' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The points of Sprechen' })).toBeInTheDocument()
     expect(screen.getAllByRole('textbox')).toHaveLength(9)
   })
 
@@ -107,10 +108,10 @@ describe('Sprechen of a mock exam with a partner (#151)', () => {
   })
 })
 
-describe('Sprechen of a mock exam alone (#151)', () => {
+describeBothDesigns('Sprechen of a mock exam alone (#151)', () => {
   test('asks how first: with a partner it goes on as before', () => {
     show('en', notBegun)
-    expect(screen.getByRole('heading', { level: 1, name: 'How do you do Sprechen?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How do you do Sprechen?' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'With a partner' }))
     expect(screen.getByText(/^Part 1 of 3:/)).toBeInTheDocument()
   })
@@ -118,7 +119,7 @@ describe('Sprechen of a mock exam alone (#151)', () => {
   test('alone: parts 1 and 2 on pages of their own, as plain links for the microphone, and part 3 left to a partner', () => {
     show('en', notBegun)
     fireEvent.click(screen.getByRole('button', { name: 'Alone, with recordings' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Sprechen alone' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Sprechen alone' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Answer Sprechen Teil 1' })).toHaveAttribute('href', '/en/exam/mock/7/speaking/11/record')
     expect(screen.getByRole('link', { name: 'Answer Sprechen Teil 2' })).toHaveAttribute('href', '/en/exam/mock/7/speaking/12/record')
     expect(screen.getByText(/Part 3 is a conversation and needs a partner/)).toBeInTheDocument()
@@ -133,7 +134,7 @@ describe('Sprechen of a mock exam alone (#151)', () => {
     expect(screen.getByText('being graded')).toBeInTheDocument()
     cleanup()
     show('bn', begun)
-    expect(screen.getByRole('heading', { level: 1, name: 'একা Sprechen' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'একা Sprechen' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sprechen Teil 1-এর উত্তর দিন' })).toHaveAttribute('href', '/bn/exam/mock/7/speaking/11/record')
   })
 })

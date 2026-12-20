@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
@@ -7,6 +7,7 @@ import enMessages from '../../../../messages/en.json'
 import type { LidTestView } from './service'
 import { LidTestScreen } from './test-screen'
 import type { QuestionView } from './types'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
@@ -54,17 +55,19 @@ beforeEach(() => {
 const show = (test: LidTestView, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LidTestScreen test={test} />
+      {inDesign(<LidTestScreen test={test} />)}
     </NextIntlClientProvider>,
   )
 
-describe('the test "Leben in Deutschland" as the real one (#152)', () => {
+describeBothDesigns('the test "Leben in Deutschland" as the real one (#152)', () => {
   test('all questions, numbered and German, under a clock; nothing tells the right answers', () => {
     show(open)
     expect(screen.getByRole('timer', { name: 'Time left' })).toHaveTextContent('60:00')
     const groups = screen.getAllByRole('radiogroup')
     expect(groups.map((group) => group.getAttribute('lang'))).toEqual(['de', 'de', 'de'])
-    expect(within(groups[2]).getByText(/^3\./)).toBeInTheDocument()
+    // The number stands before the question: as its own mark in the player, in the group's name on today's page.
+    if (isPlayer()) expect(groups[2].closest('fieldset')!.querySelector('.ds-pl-number')).toHaveTextContent(/^3\.$/)
+    else expect(groups[2]).toHaveAccessibleName('3.Frage 3?')
     expect(screen.getByText('0 of 3 answered')).toBeInTheDocument()
     expect(screen.queryByText(/Right answer/)).toBeNull()
   })
@@ -79,7 +82,8 @@ describe('the test "Leben in Deutschland" as the real one (#152)', () => {
     await act(async () => fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getByRole('radio', { name: /A1/ })))
     expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toContainEqual({ answers: { 0: { answer: 'a', at: expect.any(Number) } }, end: false })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Hand in' })))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Yes, hand in' })))
+    // The player asks once, with the same word on the button; today's page asks about the missing answers.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: isPlayer() ? 'Hand in' : 'Yes, hand in' })))
     expect(await screen.findByRole('heading', { name: '1 of 3 right' })).toBeInTheDocument()
   })
 
@@ -108,5 +112,48 @@ describe('the test "Leben in Deutschland" as the real one (#152)', () => {
     show(all, 'bn')
     expect(screen.getByText(bnMessages.ExamLid.resultPassed.replace('{pass, number}', '১৫'))).toBeInTheDocument()
     expect(screen.getByText(bnMessages.ExamLid.allRight)).toBeInTheDocument()
+  })
+})
+
+describeBothDesigns('the player around the test', () => {
+  test('in the player the clock and the save state are in the bar, and the score heads the result', () => {
+    const { container, unmount } = show(open)
+    const bar = container.querySelector('.ds-pl-bar')
+    expect(bar !== null).toBe(isPlayer())
+    if (bar) {
+      expect(bar).toContainElement(screen.getByRole('timer', { name: 'Time left' }))
+      expect(screen.getByRole('progressbar', { name: '0 of 3 answered' })).toBeInTheDocument()
+    }
+    unmount()
+    const result = show(finished).container
+    expect(result.querySelectorAll('.ds-pl-result')).toHaveLength(bar ? 1 : 0)
+  })
+})
+
+describeBothDesigns('the test as its time runs out (#178)', () => {
+  test.each([false, true])('it is handed in without the question, also while the question is open (%s)', async (isAsking) => {
+    vi.useFakeTimers()
+    // The page asks what the server has as it loads; only the last request hands in.
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) =>
+      Response.json(JSON.parse(String(init.body)).end ? { kind: 'result', result: { ...finished, timeUp: true } } : { answeredAt: {}, answers: {}, kind: 'open', msLeft: 5_000, now: Date.now() }))
+    const ends = () => fetchMock.mock.calls.filter(([, init]) => JSON.parse(String(init.body)).end).length
+    await act(async () => void show({ ...open, msLeft: 5_000 }))
+    if (isAsking) await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Hand in' })))
+    expect(ends()).toBe(0)
+    await act(() => vi.advanceTimersByTimeAsync(6_000))
+    expect(ends()).toBe(1)
+    expect(screen.getByRole('heading', { name: '1 of 3 right' })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+})
+
+describeBothDesigns('an answer of the test that is not kept (#178)', () => {
+  const spoken = () => screen.queryAllByRole('status').map(({ textContent }) => textContent).filter(Boolean)
+
+  test('is announced once', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+    show(open)
+    await act(async () => fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getByRole('radio', { name: /A1/ })))
+    expect(spoken()).toEqual([isPlayer() ? 'Not sent yet' : expect.stringMatching(/Not saved/)])
   })
 })

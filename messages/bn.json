@@ -2784,7 +2784,8 @@
     },
     "allDictations": "সব শ্রুতলিপি",
     "toPractise": "অনুশীলন পাতায় ফিরে যান",
-    "practiseLink": "শ্রুতলিপি (Hören Teil 1 ও 2)"
+    "practiseLink": "শ্রুতলিপি (Hören Teil 1 ও 2)",
+    "progress": "{total}টির মধ্যে {done}টি বাক্য মিলিয়ে দেখা হয়েছে"
   },
   "ExamPhrases": {
     "purposes": {
@@ -3498,6 +3499,12 @@
       "right": "সঠিক উত্তর",
       "givenRight": "আপনার উত্তর, সঠিক",
       "givenWrong": "আপনার উত্তর, সঠিক নয়"
+    },
+    "unsaved": {
+      "title": "সেভ না করেই বের হবেন?",
+      "text": "এখানে যা রেকর্ড করেছেন বা লিখেছেন, তা এখনো সেভ হয়নি। বের হয়ে গেলে তা হারিয়ে যাবে।",
+      "stay": "থাকুন",
+      "leave": "বের হোন"
     }
   },
   "InstallableApp": {

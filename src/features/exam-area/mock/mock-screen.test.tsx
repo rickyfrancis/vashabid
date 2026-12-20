@@ -360,6 +360,8 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       // As `router.refresh()` does when Hören ends.
       history.replaceState({}, '')
       cleanup()
+      // It goes once it is certain that nothing else on the page wants the guard (#178).
+      await wait(0)
       expect(back).toHaveBeenCalledTimes(1)
     })
 

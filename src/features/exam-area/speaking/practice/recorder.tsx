@@ -10,6 +10,7 @@ import type { RecordingPayload } from '@/features/installable-app/outbox/browser
 import { MAX_SAMPLE_SECONDS } from '@/features/voice-samples/steps'
 import { useRecording, type MicrophoneFailure, type Recording } from '@/features/voice-samples/use-recording'
 import { useClockTime } from '@/features/voice-samples/voice-samples'
+import { UnsavedGuard } from '../../player/unsaved-guard'
 import { sendSpokenRecording, type SpokenSendFailure } from './send'
 import type { RecordingKind } from './states'
 
@@ -110,6 +111,7 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
 
   return (
     <div className="space-y-3">
+      <UnsavedGuard active={phase === 'recording' || isWaiting} />
       <p className="font-semibold text-foreground" role="status">{status}</p>
       {phase === 'recording' ? (
         <>

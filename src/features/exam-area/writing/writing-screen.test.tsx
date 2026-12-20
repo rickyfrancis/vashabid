@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -44,7 +45,7 @@ async function show(view: Partial<WritingView> = {}, offer: GradingOffer = { kin
   if (!actions.readWriting.getMockImplementation()) actions.readWriting.mockImplementation(async () => ({ ...empty, ...view }))
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <WritingScreen account={5} offer={offer} view={{ ...empty, ...view }} />
+      {inDesign(<WritingScreen account={5} offer={offer} view={{ ...empty, ...view }} />)}
     </NextIntlClientProvider>,
   )
   await pass()
@@ -70,7 +71,7 @@ beforeEach(() => {
 })
 afterEach(() => void vi.useRealTimers())
 
-describe('writing a letter (#140)', () => {
+describeBothDesigns('writing a letter (#140)', () => {
   test('begins with the task, as practice or as in the exam', async () => {
     actions.beginWriting.mockResolvedValue({ ...empty, first: letter(), mode: 'practice' })
     await show()
@@ -141,7 +142,7 @@ describe('without a connection, in the installable app (#169)', () => {
   })
 })
 
-describe('a page that can not read its letter at first', () => {
+describeBothDesigns('a page that can not read its letter at first', () => {
   test('shows it only to read, says why, and reads it when the learner asks', async () => {
     actions.readWriting.mockRejectedValue(new TypeError('Failed to fetch'))
     await show({ first: letter({ text }), mode: 'practice' })
@@ -186,7 +187,7 @@ describe('a page that can not read its letter at first', () => {
   })
 })
 
-describe('a text that another page left in this browser', () => {
+describeBothDesigns('a text that another page left in this browser', () => {
   const keptHere = (base: string, words: string) =>
     letterBackup.keep({ account: 5, id: 3, window: 'b'.repeat(16) }, { base, builtOn: {}, letter: { plan: letter().plan, text: words }, revision: `${'b'.repeat(16)}-1`, task: 9 })
 
@@ -224,7 +225,7 @@ describe('a text that another page left in this browser', () => {
   })
 })
 
-describe('a text that did not arrive', () => {
+describeBothDesigns('a text that did not arrive', () => {
   test('when the time is up stays in view, and the page says so and goes on trying', async () => {
     actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
     await show({ first: letter({ text }), mode: 'exam', secondsLeft: 10 })
@@ -390,7 +391,7 @@ describe('a text that did not arrive', () => {
   })
 })
 
-describe('asking before the AI is used', () => {
+describeBothDesigns('asking before the AI is used', () => {
   const draft = { first: letter({ text }), mode: 'practice' as const }
 
   test('says what is sent, to whom, what for and for how long, and sends nothing before the answer', async () => {
@@ -434,7 +435,7 @@ describe('asking before the AI is used', () => {
   })
 })
 
-describe('a letter that was handed in', () => {
+describeBothDesigns('a letter that was handed in', () => {
   test('may be left alone while it is graded, and the page finds the grade by itself', async () => {
     actions.readWriting.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ ...empty, first: letter({ grade: grade(), state: 'done', text }), mode: 'practice' })
     await show({ first: letter({ state: 'running', text }), mode: 'practice' })
@@ -562,7 +563,7 @@ describe('a letter that was handed in', () => {
   })
 })
 
-describe('a correction to practise (#147)', () => {
+describeBothDesigns('a correction to practise (#147)', () => {
   const nebensaetze = { id: 4, name: 'Nebensätze', slug: 'subordinate-clauses' }
   const topics = [{ id: 4, name: 'Nebensätze' }, { id: 9, name: 'Satzstellung' }]
   const graded = (practice: LetterView['practice']) => ({
@@ -665,7 +666,7 @@ describe('a correction to practise (#147)', () => {
   })
 })
 
-describe('a page that the browser or the site brings back', () => {
+describeBothDesigns('a page that the browser or the site brings back', () => {
   test('shows the letter that was begun meanwhile, without moving the focus', async () => {
     actions.readWriting.mockResolvedValue({ ...empty, first: letter({ text }), mode: 'practice' })
     await show()
@@ -694,7 +695,7 @@ describe('a page that the browser or the site brings back', () => {
   })
 })
 
-describe('finding the way', () => {
+describeBothDesigns('finding the way', () => {
   test('the focus goes to what is new, and stays where it is on a page that has just been opened', async () => {
     const waiting = { ...empty, first: letter({ state: 'waiting', text }), mode: 'practice' as const }
     const done = { ...empty, first: letter({ grade: grade(), state: 'done', text }), mode: 'practice' as const }
@@ -727,7 +728,10 @@ describe('finding the way', () => {
     actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
     write('xy')
     await pass(2_000)
-    expect(screen.getByText(/^Your text can't be saved right now/).closest('[role=status]')).not.toBeNull()
+    // In the player the bar above reads it out instead (#178).
+    const problem = screen.getByText(/^Your text can't be saved right now/)
+    if (isPlayer()) expect(screen.getByText('Not sent yet', { selector: '[role=status]' })).toBeInTheDocument()
+    else expect(problem.closest('[role=status]')).not.toBeNull()
   })
 
   test('the clock says when 10, 5 and 1 minute are left', async () => {
@@ -752,7 +756,7 @@ describe('finding the way', () => {
   })
 })
 
-describe('writing a letter again', () => {
+describeBothDesigns('writing a letter again', () => {
   const finished = { first: letter({ failure: 'not-available', state: 'failed', text }), mode: 'practice' as const, model, second: letter({ failure: 'not-available', id: 4, state: 'failed', text: 'zweite', version: 2 }) }
 
   test('may be as in the exam this time', async () => {
@@ -793,6 +797,65 @@ describe('writing a letter again', () => {
   test('and have it graded after all, once an admin has switched AI on', async () => {
     await show({ first: letter({ failure: 'not-allowed', state: 'failed', text }), mode: 'practice', model })
     expect(screen.getByRole('button', { name: 'Ask for the grade again' })).toBeVisible()
+  })
+})
+
+describeBothDesigns('the player around the letter', () => {
+  test('in the player the bar says whether the text is saved, and holds the clock of the exam', async () => {
+    await show({ first: letter(), mode: 'exam', secondsLeft: 1_800 })
+    const bar = document.querySelector('.ds-pl-bar')
+    expect(bar !== null).toBe(isPlayer())
+    write('Sehr geehrte Frau Lorenz,')
+    await pass(5_000)
+    if (!bar) return void expect(screen.getByRole('timer')).toBeInTheDocument()
+    expect(bar).toContainElement(screen.getByRole('timer', { name: 'Time left' }))
+    expect(bar.querySelector('.ds-pl-save')).toHaveAttribute('data-state', 'saved')
+    expect(screen.getByRole('heading', { level: 2, name: 'Write a letter' })).toBeInTheDocument()
+  })
+})
+
+describeBothDesigns('a letter that is not kept (#178)', () => {
+  const spoken = () => screen.queryAllByRole('status').map(({ textContent }) => textContent).filter(Boolean)
+
+  test('is asked about before leaving, in the player only; where the browser keeps it, nothing is asked', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    expect(asksBeforeLeaving()).toBe(false)
+    // A text of its own for each design: what the browser would not store stays in memory between the two.
+    write(`x ${isPlayer()}`)
+    await pass(2_000)
+    expect(asksBeforeLeaving()).toBe(isPlayer())
+    full.mockRestore()
+  })
+
+  test('that the browser can not keep it either is read out, in the player too', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    write(`y ${isPlayer()}`)
+    await pass(2_000)
+    const warning = screen.getByText(/^This browser can't keep it either/)
+    expect(warning.closest('[role=status]')).not.toBeNull()
+    // Only that line: the bar tells that the text is not sent, and the line that says so again is only seen.
+    if (isPlayer()) {
+      expect(spoken()).toEqual(['Not sent yet', warning.textContent])
+      expect(screen.getByText(/^Your text can't be saved right now/).closest('[role=status]')).toBeNull()
+    } else expect(spoken()).toHaveLength(1)
+    full.mockRestore()
+  })
+
+  test('a save that fails is announced once', async () => {
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    write('x')
+    await pass(2_000)
+    expect(spoken()).toEqual([isPlayer() ? 'Not sent yet' : expect.stringMatching(/can't be saved right now/)])
+    expect(screen.getByText(/^Your text can't be saved right now/)).toBeVisible()
   })
 })
 

@@ -150,3 +150,17 @@ test('AttemptSaveState: announces saving state changes through role=status', () 
   rerender(<AttemptSaveState isTimeUp={false} sending="saved" />)
   expect(screen.getByRole('status')).toHaveTextContent('Saved')
 })
+
+test('AnswerBar: while handing in, the question says so on its button too', () => {
+  const bar = (ending: 'no' | 'running') => <AnswerBar answered={2} ending={ending === 'no' ? 'no' : 'running'} isTimeUp={false} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />
+  const { rerender } = show(bar('no'))
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  rerender(bar('running'))
+  expect(screen.getByRole('button', { name: enMessages.ExamItems.handingIn })).toBeDisabled()
+})
+
+test('AnswerBar: where the bar above tells of a failed save, its own line is seen and not read out', () => {
+  show(<AnswerBar answered={1} ending="no" isBarTelling isTimeUp={false} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="failed" total={2} />)
+  expect(screen.getByText(/^Not saved yet/)).toBeVisible()
+  expect(screen.getByText(/^Not saved yet/).closest('[role=status]')).toBeNull()
+})

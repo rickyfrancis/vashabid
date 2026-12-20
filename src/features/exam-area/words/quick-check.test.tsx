@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -30,7 +31,7 @@ const group = {
 const show = (locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <QuickCheck from="wohnen" group={group} />
+      {inDesign(<QuickCheck from="wohnen" group={group} />)}
     </NextIntlClientProvider>,
   )
 
@@ -50,7 +51,7 @@ const twoQuestions = {
   token: 'token-1',
 }
 
-describe('the quick check (#145)', () => {
+describeBothDesigns('the quick check (#145)', () => {
   test('each word is a checkbox named by the German word, which can be ticked and unticked before going on', () => {
     show()
     const words = within(screen.getByRole('group', { name: 'Tick the words you already know' }))
@@ -185,5 +186,17 @@ describe('the quick check (#145)', () => {
     show('bn')
     expect(screen.getByRole('checkbox', { name: 'die Miete' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'এগিয়ে যান' })).toBeVisible()
+  })
+})
+
+describeBothDesigns('the player around the quick check', () => {
+  test('in the player the bar says which question it is, and going on stands in the answer bar', async () => {
+    actions.quickCheckQuestions.mockResolvedValue(twoQuestions)
+    show()
+    expect(document.querySelector('.ds-pl') !== null).toBe(isPlayer())
+    fireEvent.click(screen.getByRole('checkbox', { name: 'die Miete' }))
+    if (isPlayer()) expect(document.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Go on' }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Go on' })))
+    expect(screen.queryByRole('progressbar', { name: /Question 1 of 2/ })?.getAttribute('aria-valuenow') ?? null).toBe(isPlayer() ? '1' : null)
   })
 })

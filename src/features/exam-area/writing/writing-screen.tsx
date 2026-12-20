@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
 
+import { useInPlayer, TaskTitle } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { examParts } from '@/features/exam/parts'
@@ -35,6 +36,7 @@ const ASK_EVERY = 4_000
 /** A letter task from the plan to the second version (#140). The server has the state; this page shows it. */
 export function WritingScreen({ account, offer: firstOffer, view: firstView }: { account: number; offer: GradingOffer; view: WritingView }) {
   const t = useTranslations('ExamWriting')
+  const inPlayer = useInPlayer()
   const [view, setView] = useState(firstView)
   const [offer, setOffer] = useState(firstOffer)
   /** Whether the page has gone on since it was opened: then what is new gets the focus. */
@@ -75,14 +77,16 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-muted" lang="de">{examParts.schreiben.label}</p>
-        <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href="/exam/practise">
-          <X aria-hidden="true" size={16} />
-          {t('toPractise')}
-        </Link>
-      </div>
-      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('chooseTitle')}</h1>
+      {inPlayer ? null : (
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-muted" lang="de">{examParts.schreiben.label}</p>
+          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href="/exam/practise">
+            <X aria-hidden="true" size={16} />
+            {t('toPractise')}
+          </Link>
+        </div>
+      )}
+      <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('chooseTitle')}</TaskTitle>
       <TaskSheet task={task} />
       {isRetired ? <p className="leading-7 text-muted">{t('retired')}</p> : null}
       {/* Always there, so that a screen reader says what comes into it. */}

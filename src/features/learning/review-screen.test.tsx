@@ -1,8 +1,9 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { fireEvent, render, screen, waitFor, within } from '@/test/render'
 import type { RetiredWordView } from './retired-words-service'
 import type { ReviewCardView } from './review-view-model'
@@ -75,12 +76,12 @@ function renderPage(
 ) {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'bn' ? bnMessages : enMessages}>
-      <ReviewPageContent preview={preview} retiredWords={retiredWords} />
+      {inDesign(<ReviewPageContent preview={preview} retiredWords={retiredWords} />)}
     </NextIntlClientProvider>,
   )
 }
 
-describe('retired words on the review page (#41)', () => {
+describeBothDesigns('retired words on the review page (#41)', () => {
   test("a learner with retired words sees the notice above the review", () => {
     renderPage({ dueCards: 0, newWords: 0 }, 'en', [{ headword: 'oh weh', successor: null, wordId: 301 }])
 
@@ -108,7 +109,7 @@ beforeEach(() => {
   answerReviewCard.mockResolvedValue({ status: 'answered' })
 })
 
-describe('the review page', () => {
+describeBothDesigns('the review page', () => {
   test('asks a visitor to sign up; nothing to review without an account', () => {
     renderPage(null)
 
@@ -313,5 +314,14 @@ describe('the review page', () => {
     renderPage({ dueCards: 1, newWords: 0 }, 'bn')
 
     expect(screen.getByRole('button', { name: 'রিভিউ শুরু করুন' })).toBeInTheDocument()
+  })
+})
+
+describeBothDesigns('the player around the word cards', () => {
+  test('in the player the bar says which card it is, below the one title', async () => {
+    await startWith([mann, gehen])
+    expect(screen.queryByRole('progressbar', { name: 'Card 1 of 2' })?.getAttribute('aria-valuenow') ?? null).toBe(isPlayer() ? '1' : null)
+    // One title: the bar's in the player, the page's own today.
+    expect(screen.queryAllByRole('heading', { name: enMessages.Review.title })).toHaveLength(isPlayer() ? 0 : 1)
   })
 })

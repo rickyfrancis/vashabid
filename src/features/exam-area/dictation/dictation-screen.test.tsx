@@ -6,6 +6,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { checkDictation } from './check'
 import { DictationList } from './dictation-list'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { DictationScreen } from './dictation-screen'
 import type { DictationTask, DictationView } from './types'
 
@@ -53,13 +54,13 @@ afterEach(() => {
 const show = (shown: DictationView = view, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <DictationScreen view={shown} />
+      {inDesign(<DictationScreen view={shown} />)}
     </NextIntlClientProvider>,
   )
 const settle = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))))
 const first = () => screen.getByRole('region', { name: 'Sentence 1' })
 
-describe('dictation (#146)', () => {
+describeBothDesigns('dictation (#146)', () => {
   test('each sentence has its clip to play as often as one likes, also slower, and no words of it before checking', async () => {
     show()
     await settle()
@@ -146,6 +147,20 @@ describe('dictation (#146)', () => {
     await settle()
     expect(screen.getAllByRole('region').length).toBeGreaterThan(1)
     expect(document.body.textContent).not.toMatch(/ExamDictation\./)
+  })
+})
+
+describeBothDesigns('the player around dictation', () => {
+  test('the bar says how many sentences are checked; the title stands below the bar', async () => {
+    const { container } = show()
+    await settle()
+    expect(container.querySelector('.ds-pl') !== null).toBe(isPlayer())
+    if (!isPlayer()) return void expect(screen.getByRole('heading', { level: 1, name: /Dictation/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Dictation/ })).toBeInTheDocument()
+    fireEvent.change(within(first()).getByRole('textbox'), { target: { value: 'ab 10 Uhr' } })
+    fireEvent.click(within(first()).getByRole('button', { name: 'Check' }))
+    await settle()
+    expect(screen.getByRole('progressbar', { name: '1 of 2 sentences checked' })).toHaveAttribute('aria-valuenow', '1')
   })
 })
 

@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
+import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer, openDialogs } from '@/test/designs'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -81,17 +82,17 @@ afterEach(() => {
 function open(shown: ConversationView = view(), locale: 'bn' | 'en' = 'en') {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <ConversationScreen account={7} createRecorder={() => recorder} view={shown} />
+      {inDesign(<ConversationScreen account={7} createRecorder={() => recorder} view={shown} />)}
     </NextIntlClientProvider>,
   )
 }
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }))
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
-describe('the conversation with the AI partner', () => {
+describeBothDesigns('the conversation with the AI partner', () => {
   test('shows the situation, the points and what the examiner says, in German', () => {
     open(view({ conversation: null }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Einen Ausflug planen' })).toHaveAttribute('lang', 'de')
+    expect(screen.getByRole('heading', { name: 'Einen Ausflug planen' })).toHaveAttribute('lang', 'de')
     expect(screen.getByText('Ihr Kurs macht einen Ausflug.')).toHaveAttribute('lang', 'de')
     expect(within(screen.getByRole('list', { name: 'The points on your sheet' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Wohin?', 'Wann?'])
     expect(screen.getByText('Sprechen Sie miteinander und planen Sie den Ausflug.')).toBeInTheDocument()
@@ -359,3 +360,27 @@ describe('the conversation with the AI partner', () => {
   })
 })
 
+describeBothDesigns('leaving the conversation with something unsent (#178)', () => {
+  test('a typed turn that was not sent is asked about, in the player only', () => {
+    open()
+    expect(asksBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Hallo!' } })
+    expect(asksBeforeLeaving()).toBe(isPlayer())
+  })
+
+  test('with a draft and a recording, Back once asks once, and Stay leaves nothing open', async () => {
+    const pushed = vi.spyOn(history, 'pushState')
+    open()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Hallo!' } })
+    click('Record your turn')
+    act(() => recorder.heard?.onStart())
+    await pass(1_000)
+    expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument()
+    expect(pushed).toHaveBeenCalledTimes(isPlayer() ? 1 : 0)
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
+    expect(openDialogs()).toBe(isPlayer() ? 1 : 0)
+    if (isPlayer()) click('Stay')
+    expect(openDialogs()).toBe(0)
+    pushed.mockRestore()
+  })
+})

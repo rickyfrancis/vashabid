@@ -20,7 +20,7 @@ export interface AnswerOption {
  * The answers to one question as keys: radio buttons, so the arrow keys and Space work by themselves. `rows`: one below
  * the other; `pair`: two side by side; `chips`: a row of letters. `legend` names the group, shown by `children`.
  */
-export function AnswerKeys({ children, disabled, footer, lang, legend, onChange, options, value, variant = 'rows' }: {
+export function AnswerKeys({ children, disabled, footer, lang, legend, onChange, options, radiogroup, value, variant = 'rows' }: {
   /** What is shown as the question, between the name of the group and its keys. */
   children?: ReactNode
   disabled?: boolean
@@ -30,6 +30,8 @@ export function AnswerKeys({ children, disabled, footer, lang, legend, onChange,
   legend: string
   onChange?: (value: string) => void
   options: AnswerOption[]
+  /** Read out as a group of radio buttons rather than a group. */
+  radiogroup?: boolean
   value: null | string
   variant?: 'chips' | 'pair' | 'rows'
 }) {
@@ -38,7 +40,7 @@ export function AnswerKeys({ children, disabled, footer, lang, legend, onChange,
   const locale = useLocale()
   const stateName = { correct: t('right'), 'given-correct': t('givenRight'), wrong: t('givenWrong') }
   return (
-    <fieldset className="ds-pl-keys" disabled={disabled} lang={lang}>
+    <fieldset className="ds-pl-keys" disabled={disabled} lang={lang} role={radiogroup ? 'radiogroup' : undefined}>
       <legend className="ds-sr-only">{legend}</legend>
       {children}
       <div className={cn('ds-pl-options', `ds-pl-${variant}`)}>

@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
+import { TaskPlayer } from '@/components/player/task-player'
+import { newDesign } from '@/features/design/rollout.server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { MockSpeaking } from '@/features/exam-area/mock/mock-speaking'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
@@ -19,6 +21,13 @@ export default async function MockSpeakingPage({ params }: MockSpeakingPageProps
   const found = await mockSpeaking(session, mock)
   if (!found) notFound()
   const { alone, tasks } = found
+  if (await newDesign('players', session.user)) {
+    return (
+      <TaskPlayer area="sprechen" onLeave={`/exam/mock/${mock}`} title="Sprechen">
+        <MockSpeaking alone={alone} mock={Number(mock)} tasks={tasks} />
+      </TaskPlayer>
+    )
+  }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">
       <MockSpeaking alone={alone} mock={Number(mock)} tasks={tasks} />

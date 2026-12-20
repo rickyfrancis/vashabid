@@ -3,6 +3,9 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
+import { PlayerProgress } from '@/components/player/player-frame'
+import { ResultHeader } from '@/components/player/result-header'
+import { InAnswerBar, InBar, useInPlayer } from '@/components/player/task-player'
 import { Button, buttonStyles } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { LidAnswer } from '@/features/exam/lid'
@@ -91,6 +94,7 @@ export function LidPractice(practice: Practice) {
   const isLast = index === items.length - 1
   return (
     <div className="space-y-4">
+      <InBar><PlayerProgress done={index + 1} label={t(practice.kind === 'cards' ? 'cardOf' : 'questionOf', { number: index + 1, total: items.length })} total={items.length} /></InBar>
       <h2 className="font-display text-xl font-semibold text-foreground focus:outline-none" ref={heading} tabIndex={-1}>
         {t(practice.kind === 'cards' ? 'cardOf' : 'questionOf', { number: index + 1, total: items.length })}
       </h2>
@@ -106,6 +110,7 @@ export function LidPractice(practice: Practice) {
           {problem === 'duringTest' ? <Link className="font-semibold underline underline-offset-4" href="/exam/lid">{t('back')}</Link> : null}
         </div>
       ) : null}
+      <InAnswerBar>
       <div className="flex flex-wrap gap-2">
         {problem === 'gone' ? (
           <Button onClick={next} size="lg">{t('next')}</Button>
@@ -122,6 +127,7 @@ export function LidPractice(practice: Practice) {
           </>
         )}
       </div>
+      </InAnswerBar>
       {checked?.isRight && item.reps === 0 && practice.kind === 'cards' ? <p className="text-sm text-muted">{t('knownHint')}</p> : null}
     </div>
   )
@@ -130,6 +136,7 @@ export function LidPractice(practice: Practice) {
 function Finished({ heading, practice, right, total }: { heading: React.RefObject<HTMLHeadingElement | null>; practice: Practice; right: number; total: number }) {
   const t = useTranslations('ExamLid')
   const locale = useLocale()
+  const inPlayer = useInPlayer()
   useEffect(() => {
     if (total > 0) heading.current?.focus()
   }, [heading, total])
@@ -137,9 +144,13 @@ function Finished({ heading, practice, right, total }: { heading: React.RefObjec
   if (total === 0) return <p className="leading-7 text-muted">{t(practice.kind === 'cards' ? 'noCards' : 'noQuiz')}</p>
   return (
     <div className="space-y-3">
-      <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" ref={heading} tabIndex={-1}>
-        {practice.kind === 'cards' ? t('allDone') : t('quizResult', { right, total })}
-      </h2>
+      {inPlayer && practice.kind === 'quiz' ? (
+        <ResultHeader headingRef={heading} right={right} title={t('quizResult', { right, total })} total={total} />
+      ) : (
+        <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" ref={heading} tabIndex={-1}>
+          {practice.kind === 'cards' ? t('allDone') : t('quizResult', { right, total })}
+        </h2>
+      )}
       {practice.kind === 'cards' ? <p className="leading-7 text-muted">{t('allDoneHint')}</p> : null}
       <div className="flex flex-wrap gap-2">
         {practice.kind === 'quiz' && practice.topic ? (

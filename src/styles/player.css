@@ -202,3 +202,20 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 .ds-pl-ask { display: grid; gap: 8px; font-weight: 600; }
 .ds-pl-ask > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .ds-pl-alert { color: var(--color-danger); font-weight: 600; display: grid; gap: 6px; }
+
+/* ---- today's tasks in the player (#178, task-player) ---- */
+.ds-pl-barslot { display: contents; }
+.ds-pl-answerbar:has(> .ds-pl-slot:empty) { display: none; }
+.ds-pl-slot { display: grid; gap: 8px; }
+/* Their buttons, cards and fields take the theme's shape and colours; their layout stays theirs. */
+.ds-pl-skin .ui-btn { border-radius: var(--btn-radius); }
+.ds-pl-skin .ui-btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(var(--press-scale)); }
+.ds-pl-skin .ui-btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.ds-pl-skin .ui-btn-secondary { background: var(--btn2-bg); color: var(--btn2-fg); border-color: var(--btn2-border); }
+.ds-pl-skin .ui-btn-ghost { color: var(--btn3-fg); }
+.ds-pl-skin .ui-btn-danger { background: transparent; color: var(--color-danger); border: max(1px, var(--btn-border-w)) solid currentColor; }
+@media (hover: hover) {
+  .ds-pl-skin .ui-btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+}
+.ds-pl-skin .ui-card { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+.ds-pl-skin .ui-field { border-radius: var(--field-radius); background: var(--field-bg); border: var(--border-w-control) solid var(--color-border-control); color: var(--color-fg); }
