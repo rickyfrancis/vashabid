@@ -99,7 +99,12 @@ const switchAreas = (browser: Browser, baseURL: string | undefined, on: boolean)
   })
 
 test.beforeAll(async ({ browser }, info) => switchAreas(browser, info.project.use.baseURL, true))
-test.afterAll(async ({ browser }, info) => switchAreas(browser, info.project.use.baseURL, false))
+test.afterAll(async ({ browser }, info) => {
+  await switchAreas(browser, info.project.use.baseURL, false)
+  // The switches are cached on disk, which an app another spec starts from this build reads too: a page read now writes
+  // them there as they are.
+  await asAdmin(browser, info.project.use.baseURL, (request) => request.get('/en'))
+})
 
 async function learner(browser: Browser, page: Page, name: string, baseURL: string | undefined, displayName?: string) {
   await signIn(page, await account(browser, `native-${name}`, ['exam'], baseURL, displayName))
@@ -315,17 +320,36 @@ async function watchFor(page: Page, selector: string, text: string) {
 }
 const sawIt = (page: Page) => page.evaluate(() => (window as unknown as { __old?: boolean }).__old === true)
 
-test('an attempt handed in elsewhere never shows as still open, also not by going forward to it again', async ({ browser, page }, info) => {
-  let task = 0
-  await asAdmin(browser, info.project.use.baseURL, async (request) => {
+/** A reading task of its own to practise, published. */
+async function practiceTask(browser: Browser, baseURL: string | undefined): Promise<number> {
+  return asAdmin(browser, baseURL, async (request) => {
     const { items, key, ...rest } = JSON.parse(readFileSync('src/lib/exam-import/example/tasks/beispiel-lesen-4.json', 'utf8'))
     expect(key).toBeTruthy()
     const created = await request.post('/api/exam-tasks', {
       data: { ...rest, _status: 'published', items: items.map(({ options, ...item }: { options?: string[] }) => ({ ...item, ...(options ? { options: options.map((text) => ({ text })) } : {}) })), pool: 'practice' },
     })
     expect(created.status(), await created.text()).toBe(201)
-    task = (await created.json()).doc.id
+    return (await created.json()).doc.id as number
   })
+}
+
+const removeTask = (browser: Browser, baseURL: string | undefined, task: number) =>
+  asAdmin(browser, baseURL, (request) => request.delete(`/api/exam-tasks/${task}`))
+
+/** Hands in the attempt at `address` in a second tab of the same account. */
+async function handInElsewhere(page: Page, address: string) {
+  const other = await page.context().newPage()
+  await other.goto(address)
+  await other.getByRole('button', { name: 'Check answers' }).click()
+  const confirm = other.getByRole('button', { name: /^Yes/ })
+  await expect(other.getByRole('article').first().or(confirm)).toBeVisible()
+  if (await confirm.isVisible()) await confirm.click()
+  await expect(other.getByRole('article').first()).toBeVisible()
+  await other.close()
+}
+
+test('an attempt handed in elsewhere never shows as still open, also not by going forward to it again', async ({ browser, page }, info) => {
+  const task = await practiceTask(browser, info.project.use.baseURL)
   try {
     await learner(browser, page, 'attempt', info.project.use.baseURL)
     await page.goto(`/en/exam/practise/reading/${task}`)
@@ -335,21 +359,40 @@ test('an attempt handed in elsewhere never shows as still open, also not by goin
     await page.goBack()
     await expect(page.getByRole('button', { name: 'Check answers' })).toHaveCount(0)
 
-    const other = await page.context().newPage()
-    await other.goto(address)
-    await other.getByRole('button', { name: 'Check answers' }).click()
-    const confirm = other.getByRole('button', { name: /^Yes/ })
-    await expect(other.getByRole('article').first().or(confirm)).toBeVisible()
-    if (await confirm.isVisible()) await confirm.click()
-    await expect(other.getByRole('article').first()).toBeVisible()
-    await other.close()
+    await handInElsewhere(page, address)
 
     await watchFor(page, 'button', 'Check answers')
     await page.goForward()
     await expect(page.getByRole('article').first()).toBeVisible()
     expect(await sawIt(page)).toBe(false)
   } finally {
-    await asAdmin(browser, info.project.use.baseURL, (request) => request.delete(`/api/exam-tasks/${task}`))
+    await removeTask(browser, info.project.use.baseURL, task)
+  }
+})
+
+test('nor where the attempt was begun by an action and nothing was written since: the page a redirect brings is not kept', async ({ browser, page }, info) => {
+  const task = await practiceTask(browser, info.project.use.baseURL)
+  try {
+    await learner(browser, page, 'redirected', info.project.use.baseURL)
+    await page.goto(`/en/exam/practise/reading/${task}`)
+    // What the attempt's page sends when it opens never arrives: otherwise that write would empty the client cache.
+    await page.route('**/*', (route) => {
+      const request = route.request()
+      return request.method() === 'POST' && !request.headers()['next-action'] ? undefined : route.fallback()
+    })
+    await page.getByRole('button', { name: 'Practise' }).click()
+    await expect(page.getByRole('button', { name: 'Check answers' })).toBeVisible()
+    const address = page.url()
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'Check answers' })).toHaveCount(0)
+    await handInElsewhere(page, address)
+
+    await watchFor(page, 'button', 'Check answers')
+    await page.goForward()
+    await expect(page.getByRole('article').first()).toBeVisible()
+    expect(await sawIt(page)).toBe(false)
+  } finally {
+    await removeTask(browser, info.project.use.baseURL, task)
   }
 })
 

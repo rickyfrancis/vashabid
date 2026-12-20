@@ -126,6 +126,55 @@ index 70f700e7f8914c4d378f823c23106087257a52f2..93e174f9188f96ba35666d1ebcba936e
      const currentNextUrl = state.nextUrl;
      // We always send the last next-url, not the current when performing a dynamic
      // request. This is because we update the next-url after a navigation, but we
+diff --git a/dist/client/components/router-reducer/reducers/server-action-reducer.js b/dist/client/components/router-reducer/reducers/server-action-reducer.js
+index 3d3dde2c5c3163fd82c503a6308bd14d73e3e5a1..cb581051e26b429b10d05749cb3af7939287d674 100644
+--- a/dist/client/components/router-reducer/reducers/server-action-reducer.js
++++ b/dist/client/components/router-reducer/reducers/server-action-reducer.js
+@@ -146,6 +146,8 @@ async function fetchServerAction(state, nextUrl, action) {
+     let actionFlightData;
+     let actionFlightDataRenderedSearch;
+     let couldBeIntercepted = false;
++    // The page's own `unstable_dynamicStaleTime`, which the answer brings with the page.
++    let actionDynamicStaleTime;
+     if (isRscResponse) {
+         const flightOptions = {
+             callServer: _appcallserver.callServer,
+@@ -169,6 +171,7 @@ async function fetchServerAction(state, nextUrl, action) {
+         // An internal redirect can send an RSC response, but does not have a useful `actionResult`.
+         actionResult = redirectLocation ? undefined : response.a;
+         couldBeIntercepted = response.i;
++        actionDynamicStaleTime = response.d;
+         // Check if the response build ID matches the client build ID.
+         // In a multi-zone setup, when a server action triggers a redirect,
+         // the server pre-fetches the redirect target as RSC. If the redirect
+@@ -205,7 +208,8 @@ async function fetchServerAction(state, nextUrl, action) {
+         redirectType,
+         revalidationKind,
+         isPrerender,
+-        couldBeIntercepted
++        couldBeIntercepted,
++        actionDynamicStaleTime
+     };
+ }
+ function serverActionReducer(state, action) {
+@@ -220,7 +224,7 @@ function serverActionReducer(state, action) {
+     // interception route to be matched that used the last
+     // next-url.
+     (state.previousNextUrl || state.nextUrl) && (0, _hasinterceptionrouteincurrenttree.hasInterceptionRouteInCurrentTree)(state.tree) ? state.previousNextUrl || state.nextUrl : null;
+-    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted })=>{
++    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted, actionDynamicStaleTime })=>{
+         if (revalidationKind !== _actionrevalidationkind.ActionDidNotRevalidate) {
+             // There was either a revalidation or a refresh, or maybe both.
+             // Evict the BFCache, which may contain dynamic data.
+@@ -327,7 +331,7 @@ function serverActionReducer(state, action) {
+             // the conservative value.
+             true, // Navigation responses always include the param values in the
+             // tree, so there's no pathname to parse them from (nor a need to).
+-            null, flightDataRenderedSearch, null, _bfcache.UnknownDynamicStaleTime);
++            null, flightDataRenderedSearch, null, actionDynamicStaleTime ?? _bfcache.UnknownDynamicStaleTime);
+             // Learn the route pattern so we can predict it for future navigations.
+             (0, _optimisticroutes.discoverKnownRoute)(now, redirectUrl.pathname, redirectUrl.search, nextUrl, null, redirectSeed.root, couldBeIntercepted, redirectCanonicalUrl, redirectSeed.renderedSearch, isPrerender, false // hasDynamicRewrite
+             );
 diff --git a/dist/client/components/segment-cache/bfcache.js b/dist/client/components/segment-cache/bfcache.js
 index aeb21e33ae82d5a0a21d93c3f43e2f3c0d136589..9c81be39e0c12be336f80d2c29dcb0e30f72236c 100644
 --- a/dist/client/components/segment-cache/bfcache.js
@@ -351,6 +400,55 @@ index 19265bb35aeaa789b639d8416023f44b2bfd05b6..a080b1ec51e6650acdfa14701eeeaa69
      const currentNextUrl = state.nextUrl;
      // We always send the last next-url, not the current when performing a dynamic
      // request. This is because we update the next-url after a navigation, but we
+diff --git a/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js b/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
+index cf3c6b99502fd7754c0e52783142abfde09389d2..199f7fb1bb1cff1877635e2e6e095dc27c159f1a 100644
+--- a/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
++++ b/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
+@@ -138,6 +138,8 @@ async function fetchServerAction(state, nextUrl, action) {
+     let actionFlightData;
+     let actionFlightDataRenderedSearch;
+     let couldBeIntercepted = false;
++    // The page's own `unstable_dynamicStaleTime`, which the answer brings with the page.
++    let actionDynamicStaleTime;
+     if (isRscResponse) {
+         const flightOptions = {
+             callServer,
+@@ -161,6 +163,7 @@ async function fetchServerAction(state, nextUrl, action) {
+         // An internal redirect can send an RSC response, but does not have a useful `actionResult`.
+         actionResult = redirectLocation ? undefined : response.a;
+         couldBeIntercepted = response.i;
++        actionDynamicStaleTime = response.d;
+         // Check if the response build ID matches the client build ID.
+         // In a multi-zone setup, when a server action triggers a redirect,
+         // the server pre-fetches the redirect target as RSC. If the redirect
+@@ -197,7 +200,8 @@ async function fetchServerAction(state, nextUrl, action) {
+         redirectType,
+         revalidationKind,
+         isPrerender,
+-        couldBeIntercepted
++        couldBeIntercepted,
++        actionDynamicStaleTime
+     };
+ }
+ /*
+@@ -215,7 +219,7 @@ async function fetchServerAction(state, nextUrl, action) {
+     // interception route to be matched that used the last
+     // next-url.
+     (state.previousNextUrl || state.nextUrl) && hasInterceptionRouteInCurrentTree(state.tree) ? state.previousNextUrl || state.nextUrl : null;
+-    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted })=>{
++    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted, actionDynamicStaleTime })=>{
+         if (revalidationKind !== ActionDidNotRevalidate) {
+             // There was either a revalidation or a refresh, or maybe both.
+             // Evict the BFCache, which may contain dynamic data.
+@@ -322,7 +326,7 @@ async function fetchServerAction(state, nextUrl, action) {
+             // the conservative value.
+             true, // Navigation responses always include the param values in the
+             // tree, so there's no pathname to parse them from (nor a need to).
+-            null, flightDataRenderedSearch, null, UnknownDynamicStaleTime);
++            null, flightDataRenderedSearch, null, actionDynamicStaleTime ?? UnknownDynamicStaleTime);
+             // Learn the route pattern so we can predict it for future navigations.
+             discoverKnownRoute(now, redirectUrl.pathname, redirectUrl.search, nextUrl, null, redirectSeed.root, couldBeIntercepted, redirectCanonicalUrl, redirectSeed.renderedSearch, isPrerender, false // hasDynamicRewrite
+             );
 diff --git a/dist/esm/client/components/segment-cache/bfcache.js b/dist/esm/client/components/segment-cache/bfcache.js
 index 302fb81eed81dbd141282ed651b8a84142e33d61..fcac3d1dc3a1506aa5ff1d644978947674cd5b4e 100644
 --- a/dist/esm/client/components/segment-cache/bfcache.js

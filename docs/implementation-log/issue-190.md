@@ -9,7 +9,7 @@ Part of the interface redesign (spec #167). No migration.
 - Never refreshed in place: the exercise, clock and hand-in pages (their screens hold their own place in the data; a
   timed attempt brings itself up to date), and any page once a newer build answers `/build-id.txt`, which would load it
   anew and lose unsent work. The update notice tells of the new build.
-- The frame's tabs are fetched in full once the app is idle, each at most once in five minutes (opening Today builds the
+- The frame's tabs are fetched in full once the app is idle, each at most once in five minutes or again after a write (opening Today builds the
   day's plan).
 - A page that has to be waited for leaves the current screen where it is, and the tapped tab or link says it is busy.
   The skeleton is for a cold load.
@@ -34,6 +34,8 @@ Part of the interface redesign (spec #167). No migration.
   5. A response of a page with `unstable_dynamicStaleTime = 0` is not kept for Back and Forward either.
   6. A full refresh (`router.refresh()`, or a refresh after a server action) takes nothing from prefetched data: it
      skips the segment cache, so what was fetched ahead is not put back over the fresh answer.
+  7. The page a server action brings (a redirect, or a revalidation) is kept only as long as its own
+     `unstable_dynamicStaleTime` says: the action reducer passes the answer's `d` on, which Next.js 16.5.1 drops.
 
 **Upgrading Next.js:** the patch applies to exactly 16.5.1, so `pnpm install` fails on another version. Port it, then
 run `tests/e2e/native-navigation.spec.ts`, which covers what the app does with them.
@@ -58,4 +60,3 @@ run `tests/e2e/native-navigation.spec.ts`, which covers what the app does with t
   admin's pages are never kept, by their export. The admin walk in `security-headers.spec.ts` fails if it comes back.
 - The mock exam's sitting loads itself anew once (its audio policy), as before; a click in that moment is lost.
 - Right after a write the first tap waits, with the current screen in place.
-- A server action's redirect still keeps the new page for five minutes (held: waits for the decision on the patch).
