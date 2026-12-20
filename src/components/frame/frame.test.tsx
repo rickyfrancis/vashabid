@@ -77,6 +77,17 @@ const openSheet = () => {
   return within(screen.getByRole('dialog', { hidden: true }))
 }
 
+describe('AppFrame', () => {
+  it('names its status column, which stands beside the side navigation (#184)', () => {
+    render(
+      <AppFrame statusColumn={<p>status</p>} statusLabel="Status" title="Today">
+        <p>page</p>
+      </AppFrame>,
+    )
+    expect(screen.getByRole('complementary', { name: 'Status' })).toHaveTextContent('status')
+  })
+})
+
 describe('FrameShell', () => {
   it('has a skip link first, one main landmark and a footer with the legal links', () => {
     show(plain)
