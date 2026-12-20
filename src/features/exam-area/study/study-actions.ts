@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { requireFeature } from '@/features/account-features/require-feature.server'
+import { kindOf } from '@/lib/error-kind'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import type { SetStudiedOutcome } from './marks'
 import { practisePhraseService, studyMarkService, studyReader } from './study.server'
@@ -18,7 +19,8 @@ export async function setStudied(key: string, studied: boolean): Promise<SetStud
       revalidatePath('/(frontend)/[locale]/exam/practise', 'page')
     }
     return outcome
-  } catch {
+  } catch (error) {
+    console.error('Study mark failed:', kindOf(error))
     return 'error'
   }
 }
@@ -29,7 +31,8 @@ export async function practisePhrase(german: string): Promise<PractisePhraseOutc
   if (typeof german !== 'string' || german.length > 300) return 'error'
   try {
     return await (await practisePhraseService()).practise(german, await studyReader(), new Date())
-  } catch {
+  } catch (error) {
+    console.error('Practise phrase failed:', kindOf(error))
     return 'error'
   }
 }

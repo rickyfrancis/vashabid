@@ -4,7 +4,7 @@ import { getSession } from '@/features/auth/session.server'
 import { actingUser } from '@/features/learning/learner-state.server'
 import { fsrs } from '@/features/learning/fsrs-scheduler'
 import { PayloadReviewCards } from '@/features/learning/review-repository'
-import { findPublished } from '@/lib/payload'
+import { getPayloadClient } from '@/lib/payload/getPayload'
 import { fixtureStudySource } from './fixture'
 import { StudyMarkService, type Reader } from './marks'
 import { PayloadStudyMarks } from './marks-repository'
@@ -19,13 +19,19 @@ export function studySource(): StudySource {
 
 export const studyMarkService = () => new StudyMarkService((reader) => new PayloadStudyMarks(reader), studySource())
 
-/** The id of the published, active exam phrase with this German text, as the learner is given it. */
+/**
+ * The id of the published, active exam phrase with this German text. Learners cannot read exam phrases through the API,
+ * so this reads them as the review does, after the exam feature has been asked for.
+ */
 async function findPhraseId(german: string): Promise<null | number> {
-  const { docs } = await findPublished('exam-phrases', {
+  const { docs } = await (await getPayloadClient()).find({
+    collection: 'exam-phrases',
     depth: 0,
     limit: 1,
+    overrideAccess: true,
+    pagination: false,
     select: { german: true },
-    where: { and: [{ german: { equals: german } }, { lifecycleStatus: { equals: 'active' } }] },
+    where: { and: [{ german: { equals: german } }, { _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }] },
   })
   return docs[0] ? Number(docs[0].id) : null
 }
