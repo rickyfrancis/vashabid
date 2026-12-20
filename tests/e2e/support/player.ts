@@ -1,7 +1,7 @@
-import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-/** What the specs of the player in the new design share (#178): accounts, copies of the example tasks, and the checks. */
+/** What the specs of the player in the new design share (#177, #178): accounts, copies of the example tasks, and the checks. */
 export const password = 'a-long-enough-password'
 export const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 
@@ -29,16 +29,16 @@ export async function copyOf(request: APIRequestContext, key: string, pool = 'pr
 export const accounts: number[] = []
 
 /** An account of its own, signed in: a theme it chooses changes nobody else's. */
-export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', options: { serviceWorkers?: 'block' } = {}): Promise<Page> {
+export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', { features = ['ai', 'exam'], ...options }: { features?: string[]; serviceWorkers?: 'block'; viewport?: { height: number; width: number } } = {}): Promise<Page> {
   const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, base, async (request) => {
     const user = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Player learner', email, features: ['ai', 'exam'], password, role, supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Player learner', email, features, password, role, supportMode: 'en', uiLocale: 'en' },
     })
     expect(user.status(), await user.text()).toBe(201)
     accounts.push((await user.json()).doc.id)
   })
-  const context = await browser.newContext({ ...options, baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 } })
+  const context = await browser.newContext({ baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 }, ...options })
   expect((await context.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
   const page = await context.newPage()
   await page.addInitScript(() => {
@@ -95,4 +95,31 @@ export async function look(page: Page, theme: string, mode: string) {
     await document.fonts.ready
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   }, [theme, mode])
+}
+
+export const axe = async (page: Page) => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations
+
+/** How it looks, per theme: on a phone in the light, on a laptop in the dark. */
+export async function looksPerTheme(page: Page, name: string, mask: Locator[] = []) {
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-440.png`, { mask, maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 864, width: 1536 })
+    await look(page, theme, 'dark')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-1536.png`, { mask, maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 956, width: 440 })
+  }
+  await look(page, 'coded', 'light')
+}
+
+/** The Bangla page of the same attempt: no violation, and nothing wider than a small phone. */
+export async function inBangla(page: Page) {
+  const url = page.url()
+  await page.goto(url.replace('/en/', '/bn/'))
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await page.setViewportSize({ height: 740, width: 360 })
+  expect(await axe(page)).toEqual([])
+  expect(await overflow(page)).toBe(0)
+  await page.setViewportSize({ height: 956, width: 440 })
+  await page.goto(url)
 }
