@@ -235,5 +235,6 @@ test('AnswerBar: time running out never takes the focus out of an answer field, 
 
 test('AnswerBar: a refusal instead of the line about the time takes the focus', () => {
   askedAtTheEnd('signed-out')
+  expect(document.activeElement).not.toBe(document.body)
   expect(document.activeElement).toHaveTextContent('you are not signed in any more')
 })
