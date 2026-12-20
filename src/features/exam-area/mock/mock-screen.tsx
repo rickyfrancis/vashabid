@@ -12,7 +12,7 @@ import { GapField, ItemField, type MatchTargets } from '../item-tasks/item-field
 import { GRACE_MS, letterOf } from '../item-tasks/rules'
 import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
-import { ExamPlayer } from '../listening/player'
+import { ExamPlayer, type Phase } from '../listening/player'
 import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import { ReadingTexts } from '../reading/reading-text'
 import { useArrival } from '../speaking/use-arrival'
@@ -25,9 +25,9 @@ import { sectionNames } from './names'
 import { mockSections, type HoerenStep } from './rules'
 import type { MockSectionView, MockTask } from './types'
 
-type ItemSection = Extract<MockSectionView, { section: 'hoeren' | 'lesen' }>
-type Hoeren = Extract<MockSectionView, { section: 'hoeren' }>
-type Schreiben = Extract<MockSectionView, { section: 'schreiben' }>
+export type ItemSection = Extract<MockSectionView, { section: 'hoeren' | 'lesen' }>
+export type Hoeren = Extract<MockSectionView, { section: 'hoeren' }>
+export type Schreiben = Extract<MockSectionView, { section: 'schreiben' }>
 
 /**
  * The open section of a mock exam (#151). The server holds the clock; when a section ends, by the learner or by the time,
@@ -195,18 +195,17 @@ function onStorage(changed: () => void) {
 }
 
 /**
- * The recordings of Hören in order, each as in listening's exam conditions: time to read its items, one tap plays it once
- * with nothing to stop it, then time to answer before the next one. One that began before a reload does not play again.
+ * Which recording of Hören is up and how far it is: `step` is its phase, null before the first one begins. What began to
+ * play is kept, also over a reload.
  */
-function Recordings({ view }: { view: Hoeren }) {
-  const t = useTranslations('ExamMock')
+export function useRecordings(view: Hoeren) {
   const locale = useLocale()
   // What began here or in another window counts even before the server has it.
   const kept = useSyncExternalStore(onStorage, () => localStorage.getItem(playedKey(view.id)) ?? '[]', () => '[]')
   const [playedHere, setPlayed] = useState<number[]>([])
   const played = new Set([...view.played, ...parsePlayed(kept), ...playedHere])
   const [now, setNow] = useState(() => Date.now())
-  const [step, setStep] = useState<{ at: number; phase: 'answering' | 'playing' | 'reading'; task: number } | null>(null)
+  const [at, setStep] = useState<{ at: number; phase: 'answering' | 'playing' | 'reading'; task: number } | null>(null)
   const [away, setAway] = useState<null | number>(null)
 
   useEffect(() => {
@@ -214,11 +213,11 @@ function Recordings({ view }: { view: Hoeren }) {
     return () => clearInterval(timer)
   }, [view.id])
 
-  const current: HoerenStep | undefined = step && step.phase !== 'reading' ? view.run.find(({ task }) => task === step.task) : view.run.find(({ task }) => !played.has(task))
+  const current: HoerenStep | undefined = at && at.phase !== 'reading' ? view.run.find(({ task }) => task === at.task) : view.run.find(({ task }) => !played.has(task))
   // The next recording's time to read begins when it becomes the current one.
-  if (current && step?.task !== current.task) setStep({ at: now, phase: 'reading', task: current.task })
-  if (step?.phase === 'answering' && current && now - step.at >= current.answeringMs) setStep(null)
-  const readingLeft = step?.phase === 'reading' && current ? Math.max(0, current.readingMs - (now - step.at)) : 0
+  if (current && at?.task !== current.task) setStep({ at: now, phase: 'reading', task: current.task })
+  if (at?.phase === 'answering' && current && now - at.at >= current.answeringMs) setStep(null)
+  const readingLeft = at?.phase === 'reading' && current ? Math.max(0, current.readingMs - (now - at.at)) : 0
   const index = current ? view.run.indexOf(current) : view.run.length
 
   function play(task: number) {
@@ -252,24 +251,38 @@ function Recordings({ view }: { view: Hoeren }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const step: null | Phase = !at ? null : at.phase === 'reading' ? (readingLeft > 0 ? 'reading' : 'ready') : at.phase === 'playing' ? 'playing' : 'played'
+  function ended() {
+    if (!current) return
+    localStorage.removeItem(awayKey(view.id))
+    setStep({ at: Date.now(), phase: 'answering', task: current.task })
+  }
+  return { away, current, ended, index, play, readingLeft, step, url: `/${locale}/exam/mock/${view.id}/recording/${current?.task}` }
+}
+
+/**
+ * The recordings of Hören in order, each as in listening's exam conditions: time to read its items, one tap plays it once
+ * with nothing to stop it, then time to answer before the next one. One that began before a reload does not play again.
+ */
+function Recordings({ view }: { view: Hoeren }) {
+  const t = useTranslations('ExamMock')
+  const { away, current, ended, index, play, readingLeft, step, url } = useRecordings(view)
+
   return (
     <Card aria-label={t('recordings')} className="space-y-3 p-4" role="region">
       {away === null ? null : (
         <p className="rounded-xl border border-warning p-3 leading-7 text-foreground" role="status">{t('playedAway', { number: away, total: view.run.length })}</p>
       )}
       <p className="font-semibold text-foreground">{t('recordingOf', { number: Math.min(index + 1, view.run.length), total: view.run.length })}</p>
-      <LeaveGuard playing={current && step?.phase === 'playing' ? { number: index + 1, total: view.run.length } : null} />
+      <LeaveGuard playing={current && step === 'playing' ? { number: index + 1, total: view.run.length } : null} />
       {current && step ? (
         <ExamPlayer
           key={current.task}
-          onEnded={() => {
-            localStorage.removeItem(awayKey(view.id))
-            setStep({ at: Date.now(), phase: 'answering', task: current.task })
-          }}
+          onEnded={ended}
           onPlay={() => play(current.task)}
-          phase={step.phase === 'reading' ? (readingLeft > 0 ? 'reading' : 'ready') : step.phase === 'playing' ? 'playing' : 'played'}
+          phase={step}
           readingLeft={readingLeft}
-          url={`/${locale}/exam/mock/${view.id}/recording/${current.task}`}
+          url={url}
         />
       ) : (
         <p className="text-muted" role="status">{t('allPlayed')}</p>
@@ -278,9 +291,8 @@ function Recordings({ view }: { view: Hoeren }) {
   )
 }
 
-/** Schreiben: task A or B, then the letter, kept as it is written. Handing it in ends the written exam. */
-function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreiben }) {
-  const t = useTranslations('ExamMock')
+/** Choosing the letter task, and the end of the section's time. */
+export function useSchreiben(view: Schreiben) {
   const locale = useLocale()
   const router = useRouter()
   const [choosing, setChoosing] = useState<null | number>(null)
@@ -307,6 +319,14 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
       setChoosing(null)
     }
   }
+  return { choose, choosing, failed, left }
+}
+
+/** Schreiben: task A or B, then the letter, kept as it is written. Handing it in ends the written exam. */
+function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreiben }) {
+  const t = useTranslations('ExamMock')
+  const router = useRouter()
+  const { choose, choosing, failed, left } = useSchreiben(view)
 
   if (view.letter) {
     const task = view.tasks.find(({ id }) => id === view.letterTask) ?? view.tasks[0]

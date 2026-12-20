@@ -2497,7 +2497,10 @@
     "timeOverGone": "Time is up, and this task is not there any more for the account you are signed in with.",
     "mayBeLate": "{count, plural, one {# answer} other {# answers}} may not have arrived in time.",
     "notCountedUntimed": "{count, plural, one {# of your answers did not arrive before the task was finished and does not count.} other {# of your answers did not arrive before the task was finished and do not count.}}",
-    "proof": "It says:"
+    "proof": "It says:",
+    "handInSure": "Hand in this part? Answers can't be changed afterwards.",
+    "keepWorking": "Keep working",
+    "noAnswerYet": "{count, plural, one {# question has} other {# questions have}} no answer."
   },
   "ExamReading": {
     "metadataTitle": "Reading practice",
@@ -3417,6 +3420,22 @@
     "passwordMissing": "Enter your password.",
     "sideLabel": "About Vashabid",
     "sideLine": "German for English and Bangla speakers, one step at a time."
+  },
+  "Player": {
+    "leave": "Leave",
+    "show": "Show",
+    "questions": "Questions",
+    "clearAnswer": "Clear answer",
+    "save": {
+      "saving": "Saving",
+      "saved": "Saved",
+      "unsent": "Not sent yet"
+    },
+    "key": {
+      "right": "right answer",
+      "givenRight": "your answer, right",
+      "givenWrong": "your answer, not right"
+    }
   },
   "InstallableApp": {
     "signOut": {

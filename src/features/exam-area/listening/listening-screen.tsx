@@ -25,7 +25,7 @@ type Finished = Extract<ListeningAttemptView, { kind: 'finished' }>
 const RETRY_MS = 3000
 const TICK_MS = 250
 
-const attemptUrl = (locale: string, id: number, what: 'answers' | 'audio') => `/${locale}/exam/practise/listening/attempt/${id}/${what}`
+export const attemptUrl = (locale: string, id: number, what: 'answers' | 'audio') => `/${locale}/exam/practise/listening/attempt/${id}/${what}`
 /** This device has begun to play it, whether or not the server heard of it yet. */
 const PLAYED_PREFIX = 'vashabid:listening-played:'
 const playedKey = (id: number) => `${PLAYED_PREFIX}${id}`
@@ -33,7 +33,7 @@ const playedKey = (id: number) => `${PLAYED_PREFIX}${id}`
 const PLAYED_MARK_KEPT_MS = 24 * 60 * 60 * 1000
 
 /** Marks of attempts long over, that the server never heard of because the page was not opened again. */
-function forgetOldPlayedMarks(now: number) {
+export function forgetOldPlayedMarks(now: number) {
   for (const key of Object.keys(localStorage)) {
     if (!key.startsWith(PLAYED_PREFIX)) continue
     const at = Number(localStorage.getItem(key))
@@ -80,7 +80,7 @@ function useTargets({ part, statements }: ListeningAttemptView): MatchTargets | 
  * Under exam conditions: reading, playing, played. Once this device has begun to play it, it says so to the server until
  * the server has heard it, and the recording is not offered again, also after the page is loaded anew.
  */
-function useExamPhase(attempt: Open): { onEnded: () => void; onPlay: () => void; phase: Phase; readingLeft: number } {
+export function useExamPhase(attempt: Open): { onEnded: () => void; onPlay: () => void; phase: Phase; readingLeft: number } {
   const locale = useLocale()
   const [readingLeft, setReadingLeft] = useState(attempt.readingMsLeft ?? 0)
   const [phase, setPhase] = useState<Phase>(() => (attempt.played ? 'played' : attempt.readingMsLeft ? 'reading' : 'ready'))
