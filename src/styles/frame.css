@@ -146,6 +146,7 @@
 /* Home and the public start page */
 .ds-home{display:grid;gap:24px}
 .ds-home-hero{background:var(--card-bg);border:var(--card-border);border-radius:var(--card-radius);padding:20px;display:grid;gap:12px;border-top:var(--hero-stripe,0px) solid var(--area)}
+.ds-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
 .ds-home-card{display:grid;gap:12px}
 .ds-home-card h2{font:var(--text-title2--font-weight) var(--text-title2) / var(--text-title2--line-height) var(--font-title2)}
 .ds-home > section,.ds-start > section{display:grid;gap:12px}
