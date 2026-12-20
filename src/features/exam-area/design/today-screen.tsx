@@ -39,6 +39,7 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
         <AppFrame
           actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
           statusColumn={<StatusColumn areas={readiness} today={today} week={week} />}
+          statusLabel={t('statusLabel')}
           title={t('title')}
         >
           <div className="ed-xl-hidden ed-two"><DaysCard today={today} /><MinutesCard today={today} /></div>

@@ -264,6 +264,30 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     }
   })
 
+  test('inside the app frame (#172): no axe violation, nothing sticks out, one navigation', async ({ browser, page }) => {
+    test.slow()
+    await seasoned(browser, page)
+    const frame = (on: boolean) => asAdmin(browser, async (request) => expect((await request.post('/api/globals/design-preview', { data: { frame: on } })).ok()).toBe(true))
+    await frame(true)
+    try {
+      for (const width of widths) {
+        await page.setViewportSize({ height: width === 440 ? 956 : 864, width })
+        for (const path of pages) {
+          await page.goto(path)
+          await expect(page.locator('.ds-frame .ds-page h1')).toBeVisible()
+          await expect(page.getByRole('navigation', { name: 'Exam practice' })).toHaveCount(0)
+          const where = `${width}${path}`
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBe(0)
+          const { violations } = await new AxeBuilder({ page }).analyze()
+          expect(violations.map(({ id: rule, nodes }) => `${where}: ${rule} ${nodes[0]?.target}`)).toEqual([])
+          if (width !== 2048) await page.screenshot({ path: `test-results/framed-${width}-${path.split('/').pop()}.png` })
+        }
+      }
+    } finally {
+      await frame(false)
+    }
+  })
+
   test('a picture of Today in Bangla', async ({ browser, page }) => {
     test.slow()
     await seasoned(browser, page)

@@ -1,6 +1,8 @@
+import { ChevronRight } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card, ProgressRing } from '@/components/ds'
+import { Link } from '@/features/i18n/navigation'
 import type { AreaReadiness } from '../readiness/readiness'
 import type { TodayView } from '../today-service'
 import { SetDateButton } from './settings-context'
@@ -61,12 +63,16 @@ export function MinutesCard({ today }: { today: TodayView }) {
 /** The status column from 1280 px (#174): days to the exam, minutes today as a ring, readiness and the week. */
 export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadiness[]; today: TodayView; week: readonly WeekDay[] }) {
   const r = useTranslations('ExamArea.readiness')
+  const t = useTranslations('ExamHome.today')
   return (
     <div className="ed-stack">
       <DaysCard today={today} />
       <MinutesCard today={today} />
       <Card aria-labelledby="ed-status-ready" className="ed-stack" role="region">
-        <h3 className="ds-t-title2" id="ed-status-ready">{r('title')}</h3>
+        <div className="ed-section-head">
+          <h3 className="ds-t-title2" id="ed-status-ready">{r('title')}</h3>
+          <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+        </div>
         <ReadinessMeters areas={areas} />
       </Card>
       <Card><WeekChart week={week} /></Card>

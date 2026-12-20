@@ -3365,7 +3365,8 @@
       "dayMinutes": "{minutes, number} মিনিট",
       "readinessDetails": "বিস্তারিত",
       "answered": "{total, number}টির মধ্যে {answered, number}টির উত্তর দেওয়া হয়েছে",
-      "setDate": "পরীক্ষার তারিখ দিন"
+      "setDate": "পরীক্ষার তারিখ দিন",
+      "statusLabel": "এক নজরে"
     },
     "readiness": {
       "markA2": "A2 চিহ্ন",

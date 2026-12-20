@@ -251,4 +251,11 @@ describe('Today in the new design (#174)', () => {
     expect(container.querySelector('.ds-frame, .ds-frame-main')).toBeNull()
     expect(container.querySelector('.ds-status-col > .ed-stack')).not.toBeNull()
   })
+
+  // The column scrolls by itself and stands beside the frame's own side column (#172).
+  test('the status column has a name of its own and something to reach by keyboard', () => {
+    show()
+    const column = screen.getByRole('complementary', { name: 'At a glance' })
+    expect(within(column).getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/exam/results')
+  })
 })
