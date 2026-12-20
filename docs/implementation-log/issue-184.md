@@ -6,7 +6,7 @@
 - **Home** points to the review when nothing is due (new words arrive there), and sends a session that ended while the
   page was built to the sign-in.
 - **Frame**: an exam account's sidebar names each place once; the sheet's sign-out leads to the sign-out page; a
-  dialog no longer shifts the page where scrollbars take room; `/admin-design` builds no frame shell.
+  dialog no longer shifts the page where scrollbars take room (the room is kept only there, and only while it is open); `/admin-design` builds no frame shell.
 - **Forms**: an error summary, and a dead link that takes a form's place, are said once; the summary shows its ring
   after a mouse submit too.
 - **Exam home**: new minutes per day are in the week bar at once; the ring and week chart follow a tick at once.
@@ -22,6 +22,9 @@
   goes to the browser and is narrowed in the layout.
 - Danger buttons of today's pages shown inside the frame take the palette's colour for words on red: in dark modes
   they were white on light red.
+
+- The example learner's letters and spoken answers are removed before their tasks: the clean-up, once checked, showed
+  that the tasks had been staying behind.
 
 ## Tests added
 
@@ -44,6 +47,9 @@
 - next-intl catches formatting errors, so a broken `Intl` does not reach the error boundary.
 - axe's rules that a theme can change are contrast, link distinction and target size; the sweep runs all rules once
   per page load and those three for the other looks.
+
+- `scrollbar-gutter: stable` reserves room in headless Chromium although its scrollbars are hidden, which narrows
+  every page under test; the scroll lock sets it from the measured scrollbar instead.
 
 ## Known follow-ups
 
