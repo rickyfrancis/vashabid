@@ -101,6 +101,16 @@ describe('Today in the new design (#174)', () => {
     await waitFor(() => expect(actions.tickPlanEntry).toHaveBeenCalledWith('2026-06-01', 'review', false))
   })
 
+  test('the ring and the week follow a tick at once, like the rows, before it is stored (#184)', async () => {
+    const release = holdTicks()
+    show()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Done: Write a letter' }))
+    await waitFor(() => expect(screen.getAllByRole('progressbar', { name: '33 of 93 minutes today' }).length).toBe(2))
+    for (const chart of screen.getAllByRole('list', { name: 'This week' })) expect(within(chart).getByText('Monday: 33 minutes')).toBeInTheDocument()
+    expect(screen.getAllByText('58 min in 7 days').length).toBe(2)
+    await release()
+  })
+
   test('readiness per area with its marks; an area without data says so and is no bar', () => {
     show()
     const [section] = screen.getAllByRole('region', { name: 'How ready you are' })

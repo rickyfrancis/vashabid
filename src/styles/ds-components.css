@@ -265,6 +265,8 @@ dialog.ds-dialog, dialog.ds-sheet { color: var(--color-fg); }
 @media (prefers-reduced-motion: reduce) {
   .ds-spinner { animation-duration: 1.6s; }
   .ds-skeleton::after { animation: none; }
+  /* The global rule's `*` doesn't reach what lies behind a dialog (#184). */
+  .ds-dialog::backdrop, .ds-sheet::backdrop { animation: none; }
 }
 
 /* ---- theme picker ---- */

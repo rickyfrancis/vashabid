@@ -25,7 +25,7 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
       ? { action: t('continueAction'), href: '/review', text: t('continueReview', { count: next.count }) }
       : next.kind === 'today'
         ? { action: t('continueToday'), href: '/exam', text: t('todayText') }
-        : { action: t('continueBrowse'), href: '/batches', text: figures ? t('continueNone') : t('continueUnknown') }
+        : { action: t('continueBrowse'), href: '/batches', text: figures ? t('continueNewWords') : t('continueUnknown') }
 
   return (
     <div className="ds-home">
@@ -38,11 +38,15 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
         <Card className="ds-home-hero">
           <h2 id="home-continue">{t('continueTitle')}</h2>
           <p className="ds-hero-text">{lead.text}</p>
-          <div>
+          <div className="ds-hero-actions">
             <Link className={buttonClass()} href={lead.href}>
               {lead.action}
               <ArrowRight aria-hidden="true" className="ds-icon" />
             </Link>
+            {/* With nothing due, the review is still where new words arrive (#184). */}
+            {next.kind === 'browse' ? (
+              <Link className={buttonClass({ variant: 'secondary' })} href="/review">{t('continueOpenReview')}</Link>
+            ) : null}
           </div>
         </Card>
       </section>

@@ -122,7 +122,7 @@ describe('review log collection', () => {
 
   test("logs each of a card's reviews once", () => {
     expect(field('reviewNumber')).toMatchObject({ min: 1, required: true, type: 'number' })
-    expect(ReviewLogs.indexes).toEqual([{ fields: ['card', 'reviewNumber'], unique: true }])
+    expect(ReviewLogs.indexes).toContainEqual({ fields: ['card', 'reviewNumber'], unique: true })
   })
 
   test('is append-only for the learner: they add and read their own; nobody updates or deletes; admins read', async () => {

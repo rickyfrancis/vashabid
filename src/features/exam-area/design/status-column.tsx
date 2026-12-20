@@ -1,20 +1,14 @@
 import { ChevronRight } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { Card, ProgressRing } from '@/components/ds'
+import { Card } from '@/components/ds'
 import { Link } from '@/features/i18n/navigation'
 import type { AreaReadiness } from '../readiness/readiness'
 import type { TodayView } from '../today-service'
 import { SetDateButton } from './settings-context'
 import { ReadinessMeters } from './readiness-meters'
+import { MinutesCard, TodayWeekChart } from './plan-state'
 import type { WeekDay } from './week'
-import { WeekChart } from './week-chart'
-
-/** The minutes of the entries ticked off: what the plan counts as practised today. */
-export const minutesDone = ({ entries }: Pick<TodayView, 'entries'>) => entries.filter(({ ticked }) => ticked).reduce((sum, { minutes }) => sum + minutes, 0)
-
-/** The minutes of all entries of the plan: what the old page calls the time of the plan. */
-export const minutesPlanned = ({ entries }: Pick<TodayView, 'entries'>) => entries.reduce((sum, { minutes }) => sum + minutes, 0)
 
 /** The count-down as a line: where the exam is, today, over or without a date. */
 export function ExamCountdown({ today: { daysLeft, profile } }: { today: TodayView }) {
@@ -47,19 +41,6 @@ export function DaysCard({ today }: { today: TodayView }) {
   )
 }
 
-/** The minutes ticked today of the minutes planned, as a ring and numerals. */
-export function MinutesCard({ today }: { today: TodayView }) {
-  const t = useTranslations('ExamHome.today')
-  const done = minutesDone(today)
-  const planned = minutesPlanned(today)
-  return (
-    <Card className="ed-minutes">
-      <ProgressRing label={t('ringLabel', { done, total: planned })} size={72} value={planned > 0 ? (done * 100) / planned : 0} />
-      <p className="ed-minutes-num"><span className="ds-t-numeral">{done}</span><span className="ds-t-meta">{t('ringOf', { total: planned })}</span></p>
-    </Card>
-  )
-}
-
 /** The status column from 1280 px (#174): days to the exam, minutes today as a ring, readiness and the week. */
 export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadiness[]; today: TodayView; week: readonly WeekDay[] }) {
   const r = useTranslations('ExamArea.readiness')
@@ -75,7 +56,7 @@ export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadi
         </div>
         <ReadinessMeters areas={areas} />
       </Card>
-      <Card><WeekChart week={week} /></Card>
+      <Card><TodayWeekChart today={today} week={week} /></Card>
     </div>
   )
 }

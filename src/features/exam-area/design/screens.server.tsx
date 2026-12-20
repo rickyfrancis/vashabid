@@ -17,9 +17,8 @@ import { continueOf } from './continue-card'
 import { PractiseScreen } from './practise-screen'
 import { ProgressScreen } from './progress-screen'
 import { SettingsSheet } from './settings-sheet'
-import { minutesDone } from './status-column'
 import { TodayScreen } from './today-screen'
-import { weekMinutes } from './week'
+import { minutesDone, weekMinutes } from './week'
 
 /** The three exam pages in the new design (#174), with the data the old pages show: same services, same numbers. */
 

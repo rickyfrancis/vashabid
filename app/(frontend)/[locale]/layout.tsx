@@ -212,7 +212,7 @@ export default async function LocaleLayout({
                     <FrameSwitch
                       bare={children}
                       framed={
-                        <FrameShell design={design} examHome={examHome} notice={notice} user={session?.user ?? null}>
+                        <FrameShell design={design} examHome={examHome} notice={notice} user={session ? { accountStatus: session.user.accountStatus, displayName: session.user.displayName, features: session.user.features } : null}>
                           {children}
                         </FrameShell>
                       }

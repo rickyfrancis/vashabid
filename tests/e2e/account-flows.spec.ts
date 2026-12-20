@@ -203,7 +203,7 @@ test.describe('with the frame area on', () => {
     await page.goto(at('/en/login'))
     await page.getByLabel('Email').fill('somebody@example.com')
     await page.getByTestId('login-submit').click()
-    const summary = page.getByRole('alert').filter({ hasText: 'Fix this to go on' })
+    const summary = page.getByRole('group').filter({ hasText: 'Fix this to go on' })
     await expect(summary).toBeFocused()
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('aria-invalid', 'true')
     await summary.getByRole('link', { name: 'Enter your password.' }).click()
@@ -295,7 +295,7 @@ test.describe('with the frame area on', () => {
   test('an empty sign-in names what is wrong, linked to its field, and the link works by keyboard', async ({ page }) => {
     await page.goto(at('/en/login'))
     await page.getByTestId('login-submit').click()
-    const summary = page.getByRole('alert').filter({ hasText: 'Fix these 2 things to go on' })
+    const summary = page.getByRole('group').filter({ hasText: 'Fix these 2 things to go on' })
     await expect(summary).toBeVisible()
     await expect(summary).toBeFocused()
     await page.keyboard.press('Tab')
@@ -399,7 +399,7 @@ test.describe('with the frame area on', () => {
         open: async (page) => {
           await page.goto(at('/en/login'))
           await page.getByTestId('login-submit').click()
-          await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
+          await expect(page.getByRole('group').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
         },
       },
       { name: 'sign-up', open: async (page) => void (await page.goto(at('/en/signup'))) },
@@ -408,7 +408,7 @@ test.describe('with the frame area on', () => {
         open: async (page) => {
           await page.goto(at('/en/signup'))
           await page.getByTestId('signup-submit').click()
-          await expect(page.getByRole('alert').filter({ hasText: 'Fix' })).toBeVisible()
+          await expect(page.getByRole('group').filter({ hasText: 'Fix' })).toBeVisible()
         },
       },
       { name: 'forgot', open: async (page) => void (await page.goto(at('/en/forgot-password'))) },
@@ -418,7 +418,7 @@ test.describe('with the frame area on', () => {
           await page.goto(at('/en/forgot-password'))
           await page.getByLabel('Email').fill('not-an-address')
           await page.getByTestId('forgot-password-submit').click()
-          await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
+          await expect(page.getByRole('group').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
         },
       },
       { name: 'dead reset link', open: async (page) => void (await page.goto(at('/en/reset-password?token=a'))) },
@@ -433,7 +433,7 @@ test.describe('with the frame area on', () => {
       await page.goto(address)
       await page.locator('input[name="password"]').fill('short')
       await page.getByTestId('new-password-submit').click()
-      await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
+      await expect(page.getByRole('group').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
     }
     pages.push(
       { name: 'reset', open: async (page) => void (await page.goto(links.reset)) },
@@ -480,7 +480,7 @@ test.describe('with the frame area on', () => {
             await clean('onboarding')
             await page.getByRole('radiogroup', { name: 'Also show a second language' }).getByRole('radio', { name: 'English' }).check()
             await page.getByTestId('onboarding-submit').click()
-            await expect(page.getByRole('alert').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
+            await expect(page.getByRole('group').filter({ hasText: /Fix th(is|ese)/ })).toBeVisible()
             await clean('onboarding error')
             await page.goto(at('/en/sign-out'))
             await clean('sign-out')

@@ -210,7 +210,9 @@
   scroll-margin-top: 16px;
 }
 
-.flow-summary:focus-visible {
+/* `:focus`, not `:focus-visible`: focus moved here by script after a mouse submit shows too (#184). Stronger than
+   the design system's "no ring without a keyboard". */
+.ds-root .flow-summary:focus {
   outline: 2px solid var(--color-ds-focus);
 }
 

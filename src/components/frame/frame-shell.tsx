@@ -1,3 +1,5 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
 
 import { Logo } from '@/components/ds'
@@ -11,12 +13,15 @@ import { SideNav } from './side-nav'
 import { SignedOutHeader } from './signed-out-header'
 import { TabBar } from './tab-bar'
 
-type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string; id?: number | string }
+type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string }
 
 /**
  * The app frame (#172): skip link, a top bar and tabs on a phone, a rail from 600 px, a sidebar from 1024 px, the
  * account sheet and the footer. It stands in the root layout where the `frame` area is on; pages put their own title,
  * actions and status column in `AppFrame`.
+ *
+ * A client component (#184): on the design gallery's page it is then only named, not built. Its `user` therefore goes
+ * to the browser: give it no more than `FrameUser` has.
  */
 export function FrameShell({
   children,
@@ -39,7 +44,7 @@ export function FrameShell({
 
   return (
     <FrameBody signedOut={!user}>
-      <AccountSheetProvider account={user?.id === undefined ? null : Number(user.id)} design={design} more={more} name={user ? (user.displayName ?? '') : null}>
+      <AccountSheetProvider design={design} more={more} name={user ? (user.displayName ?? '') : null}>
         <a className="ds-skip-link" href="#main-content">
           {t('skipToContent')}
         </a>

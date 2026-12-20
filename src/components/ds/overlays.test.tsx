@@ -140,3 +140,48 @@ describe('Toast', () => {
     expect(screen.queryByText('Saved')).toBeNull()
   })
 })
+
+describe('the page behind a dialog (#184)', () => {
+  const held = () => document.documentElement.style.overflow === 'hidden'
+  const two = (outer: boolean, inner: boolean) => (
+    <Sheet closeLabel="Close" onClose={() => {}} open={outer} title="Settings">
+      <Dialog onClose={() => {}} open={inner} title="Sure?">x</Dialog>
+    </Sheet>
+  )
+
+  it('stays held until the last of two dialogs has closed, in either order', () => {
+    const { rerender } = render(two(true, false))
+    rerender(two(true, true))
+    rerender(two(true, false))
+    expect(held()).toBe(true)
+    rerender(two(true, true))
+    rerender(two(false, true))
+    expect(held()).toBe(true)
+    rerender(two(false, false))
+    expect(held()).toBe(false)
+  })
+
+  it('is let go when open dialogs are taken out of the page, and can be held again', () => {
+    const first = render(two(true, true))
+    expect(held()).toBe(true)
+    first.unmount()
+    expect(held()).toBe(false)
+    const second = render(two(true, false))
+    expect(held()).toBe(true)
+    second.unmount()
+    expect(held()).toBe(false)
+  })
+
+  it('keeps the room of a scrollbar that takes some, so that nothing moves sideways, and only while it is held', () => {
+    const { style } = document.documentElement
+    const width = vi.spyOn(document.documentElement, 'clientWidth', 'get')
+    for (const [clientWidth, kept] of [[window.innerWidth - 15, 'stable'], [window.innerWidth, '']] as const) {
+      width.mockReturnValue(clientWidth)
+      const open = render(two(true, false))
+      expect(style.scrollbarGutter ?? '').toBe(kept)
+      open.unmount()
+      expect(style.scrollbarGutter ?? '').toBe('')
+    }
+    width.mockRestore()
+  })
+})

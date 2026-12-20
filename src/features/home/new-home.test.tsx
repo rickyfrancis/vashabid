@@ -44,6 +44,14 @@ describe('PersonalHomeContent', () => {
     expect(screen.getByText('No reviews yet. Your first review will show here.')).toBeInTheDocument()
   })
 
+  it('points to the review as well when nothing is due: new words arrive there (#184)', () => {
+    wrap(<PersonalHomeContent home={home({ continue: { kind: 'browse' }, figures: { due: 0, last7: 0, streak: 0 } })} name="T" />)
+    const hero = within(screen.getByRole('region', { name: 'Continue where you left off' }))
+    expect(hero.getByText(/New words may be ready in your review/)).toBeInTheDocument()
+    expect(hero.getByRole('link', { name: 'Open the review' })).toHaveAttribute('href', '/review')
+    expect(hero.getByRole('link', { name: 'Browse batches' })).toHaveAttribute('href', '/batches')
+  })
+
   it('leads an exam account to Today', () => {
     wrap(<PersonalHomeContent home={home({ continue: { kind: 'today' } })} name="T" />)
     expect(screen.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/exam')
