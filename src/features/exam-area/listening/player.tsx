@@ -9,18 +9,14 @@ import { clockOf } from '../item-tasks/clock'
 import { useScreenOn } from '../speaking/use-screen-on'
 import { useRecording } from './use-recording'
 
-const BACK_SECONDS = 5
+export const BACK_SECONDS = 5
 const SLOWER = 0.75
 
 /** `1:05`, the second that has begun not counted yet. */
-const positionOf = (seconds: number) => clockOf(Math.floor(seconds) * 1000)
+export const positionOf = (seconds: number) => clockOf(Math.floor(seconds) * 1000)
 
-/**
- * The recording for practice (#146): to play and pause, go back 5 seconds, from the start, and slower. How far it is comes
- * when asked for, not every second. The screen stays on while it plays.
- */
-export function PracticePlayer({ seconds, url }: { seconds: number; url: string }) {
-  const t = useTranslations('ExamListening')
+/** What practising with a recording needs: it loads it, plays it and keeps the screen on. */
+export function usePracticeRecording(url: string) {
   const { recording, retry } = useRecording(url, true)
   const audio = useRef<HTMLAudioElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -35,6 +31,16 @@ export function PracticePlayer({ seconds, url }: { seconds: number; url: string 
   }, [isSlower, recording])
 
   const play = () => void audio.current?.play().catch(() => setIsPlaying(false))
+  return { audio, isPlaying, isSlower, play, recording, retry, said, setIsPlaying, setIsSlower, setSaid }
+}
+
+/**
+ * The recording for practice (#146): to play and pause, go back 5 seconds, from the start, and slower. How far it is comes
+ * when asked for, not every second. The screen stays on while it plays.
+ */
+export function PracticePlayer({ seconds, url }: { seconds: number; url: string }) {
+  const t = useTranslations('ExamListening')
+  const { audio, isPlaying, isSlower, play, recording, retry, said, setIsPlaying, setIsSlower, setSaid } = usePracticeRecording(url)
   const status = <p aria-live="polite" className="sr-only" role="status">{said}</p>
 
   if (recording.kind !== 'ready') return <Loading onRetry={retry} recording={recording.kind} />
@@ -97,17 +103,10 @@ const COUNT_DOWN_MS = 5000
 export type Phase = 'played' | 'playing' | 'ready' | 'reading'
 
 /**
- * The recording under exam conditions (#146): first the time to read the items, then one tap plays it once, with nothing
- * to stop it or go back. Nothing more is loaded once it has played.
+ * The recording under exam conditions as a page plays it: loaded before, started by itself when the time to read is over,
+ * and not to be stopped by the keys of a headset.
  */
-export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
-  onEnded: () => void
-  onPlay: () => void
-  phase: Phase
-  readingLeft: number
-  url: string
-}) {
-  const t = useTranslations('ExamListening')
+export function useExamRecording({ onPlay, phase, readingLeft, url }: { onPlay: () => void; phase: Phase; readingLeft: number; url: string }) {
   const { recording, retry } = useRecording(url, phase !== 'played')
   const audio = useRef<HTMLAudioElement>(null)
   useScreenOn(phase === 'playing')
@@ -161,6 +160,23 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
     }
   }, [phase])
 
+  return { audio, recording, refused, retry, startsSoon }
+}
+
+/**
+ * The recording under exam conditions (#146): first the time to read the items, then one tap plays it once, with nothing
+ * to stop it or go back. Nothing more is loaded once it has played.
+ */
+export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
+  onEnded: () => void
+  onPlay: () => void
+  phase: Phase
+  readingLeft: number
+  url: string
+}) {
+  const t = useTranslations('ExamListening')
+  const { audio, recording, refused, retry, startsSoon } = useExamRecording({ onPlay, phase, readingLeft, url })
+
   const sound =
     phase !== 'played' && recording.kind === 'ready' ? (
       <audio
@@ -211,7 +227,7 @@ export function ExamPlayer({ onPlay, phase, readingLeft, url, onEnded }: {
   )
 }
 
-function Loading({ onRetry, recording }: { onRetry: () => void; recording: 'failed' | 'loading' }) {
+export function Loading({ onRetry, recording }: { onRetry: () => void; recording: 'failed' | 'loading' }) {
   const t = useTranslations('ExamListening')
   if (recording === 'loading') return <p className="text-muted" role="status">{t('loading')}</p>
   return (

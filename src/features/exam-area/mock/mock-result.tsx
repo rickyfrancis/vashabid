@@ -15,7 +15,13 @@ import type { MockResultView, SprechenAlone } from './types'
  * A closed mock exam (#151): the result in the official form, what is still open, then every item with the answer given,
  * the right one, why and the sentence that proves it, and the letter beside the model letter.
  */
-export function MockResult({ result }: { result: MockResultView }) {
+export function MockResult({ Item = CheckedItemCard, result, withTitle = true }: {
+  /** How one reviewed item is shown: the new design has its own (#177). */
+  Item?: typeof CheckedItemCard
+  result: MockResultView
+  /** False where the page's bar names it already. */
+  withTitle?: boolean
+}) {
   const t = useTranslations('ExamMock.result')
   const speaking = useTranslations('ExamMock.speaking')
   const reading = useTranslations('ExamReading')
@@ -29,7 +35,7 @@ export function MockResult({ result }: { result: MockResultView }) {
     <div className="space-y-6">
       <div className="space-y-1">
         <p className="text-sm font-semibold text-muted" lang="de">{form.title}</p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
+        {withTitle ? <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('title')}</h1> : null}
         <p className="text-sm text-muted">{format.dateTime(new Date(`${result.day}T00:00:00.000Z`), { dateStyle: 'long', timeZone: 'UTC' })}</p>
         {result.attemptNumber > 1 ? <p>{t('repetition')}</p> : null}
       </div>
@@ -71,7 +77,7 @@ export function MockResult({ result }: { result: MockResultView }) {
           <section aria-labelledby={`review-${part}`} className="space-y-3" key={part}>
             <h3 className="text-lg font-semibold text-foreground" id={`review-${part}`} lang="de">{examParts[part].label}</h3>
             {items.filter((item) => item.part === part).map((item) => (
-              <CheckedItemCard
+              <Item
                 checked={item}
                 item={item.item}
                 key={item.number}

@@ -21,20 +21,16 @@ function leavingLink(event: MouseEvent): HTMLAnchorElement | null {
 }
 
 /**
- * While a recording of Hören plays (#166), leaving the page asks first, since the recording is used up all the same: a
- * link of the site, Back within the site and a change of language open this dialog (Escape stays), and the browser
- * asks its own question before the page goes. Nothing asks before or after a recording.
+ * The asking itself, for a dialog of any look: it is opened and closed through `dialog`, the focus goes to `stay`, and
+ * `onClose` has to hear every closing of it.
  */
-export function LeaveGuard({ playing }: { playing: { number: number; total: number } | null }) {
-  const t = useTranslations('ExamMock')
+export function useLeaveGuard(active: boolean) {
   const locale = useLocale()
-  const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const stay = useRef<HTMLButtonElement>(null)
   /** What Leave and Stay do for the way out that was asked about; null once the dialog has no question. */
   const choice = useRef<{ leave: () => void; stay: () => void } | null>(null)
   const leaving = useRef(false)
-  const active = playing !== null
 
   useEffect(() => {
     if (!active) return
@@ -115,16 +111,30 @@ export function LeaveGuard({ playing }: { playing: { number: number; total: numb
     chosen?.leave()
   }
 
+  /** Escape, or Stay: the page stays as it is. */
+  function onClose() {
+    const chosen = choice.current
+    choice.current = null
+    chosen?.stay()
+  }
+  return { dialog, leave, onClose, stay }
+}
+
+/**
+ * While a recording of Hören plays (#166), leaving the page asks first, since the recording is used up all the same: a
+ * link of the site, Back within the site and a change of language open this dialog (Escape stays), and the browser
+ * asks its own question before the page goes. Nothing asks before or after a recording.
+ */
+export function LeaveGuard({ playing }: { playing: { number: number; total: number } | null }) {
+  const t = useTranslations('ExamMock')
+  const titleId = useId()
+  const { dialog, leave, onClose, stay } = useLeaveGuard(playing !== null)
+
   return (
     <dialog
       aria-labelledby={titleId}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-5 text-foreground shadow-xl backdrop:bg-black/50 sm:p-6"
-      onClose={() => {
-        // Escape, or Stay: the page stays as it is.
-        const chosen = choice.current
-        choice.current = null
-        chosen?.stay()
-      }}
+      onClose={onClose}
       ref={dialog}
     >
       <h2 className="font-display text-xl font-semibold tracking-tight" id={titleId}>{t('leaveTitle')}</h2>
