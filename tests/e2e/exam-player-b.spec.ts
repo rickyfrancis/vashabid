@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
 import { expect, test, type Page } from '@playwright/test'
 
@@ -22,9 +23,10 @@ let app: Awaited<ReturnType<typeof startApp>>
 const base = () => `http://localhost:${app.port}`
 
 test.beforeAll(async ({ browser }) => {
-  app = await startApp({})
+  // With AI, by the stand-in for its provider; without a speech service.
+  app = await startApp({ AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'not-a-key', NODE_OPTIONS: `--import=${path.resolve('tests/e2e/support/anthropic-stand-in.mjs')}` })
   await asAdmin(browser, base, async (request) => {
-    for (const key of ['beispiel-schreiben', 'beispiel-sprechen-1', 'beispiel-hoeren-1']) tasks[key] = await copyOf(request, key)
+    for (const key of ['beispiel-schreiben', 'beispiel-sprechen-1', 'beispiel-sprechen-3', 'beispiel-hoeren-1']) tasks[key] = await copyOf(request, key)
   })
 })
 
@@ -81,7 +83,7 @@ test('writing: the letter with its save state, a reload, today’s page, and the
   await page.getByRole('button', { name: 'Plan and write' }).click()
   const letter = page.getByRole('textbox', { name: 'Your letter' })
   await expect(letter).toBeEditable()
-  const written = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen. Mit freundlichen Grüßen'
+  const written = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil meine Mutter operiert wird und ich ihr helfen muss. Ich fehle nur einmal. Könnten Sie mir bitte schreiben, was ich zu Hause üben kann? Außerdem möchte ich wissen, welches Material ich für die nächste Stunde brauche. Vielen Dank für Ihre Hilfe! Mit freundlichen Grüßen'
   await letter.fill(written)
   await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeVisible()
   await expect(letter).toBeFocused()
@@ -104,9 +106,8 @@ test('writing: the letter with its save state, a reload, today’s page, and the
   await look(page, 'coded', 'light')
 
   await page.getByRole('button', { name: 'Hand in' }).press('Enter')
-  // Without AI: the letter is kept, and the checklist stands for the grade.
-  await expect(letter).toHaveCount(0)
-  await expect(page.getByText(written).first()).toBeAttached()
+  await page.getByRole('button', { name: 'Yes, have it graded by AI' }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Your grade' })).toBeVisible({ timeout: 30_000 })
   await inPlayer(page)
   await accessibleEverywhere(page)
   await page.context().close()
@@ -148,6 +149,30 @@ test('speaking for two and alone: the steps, recording and playback with the key
   await stop.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Your recording').first()).toBeVisible()
+  await inPlayer(page)
+  await accessibleEverywhere(page)
+  await page.context().close()
+})
+
+test('speaking with the AI partner: a typed conversation and its grade', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const page = await signedIn(browser, base, 'admin')
+  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-3']}/record`)
+  await inPlayer(page)
+  await page.getByRole('button', { name: 'Yes, talk with the AI partner' }).press('Enter')
+  await page.getByRole('button', { name: 'I begin' }).press('Enter')
+  const box = page.getByRole('textbox', { name: 'Your turn' })
+  await box.fill('Wollen wir am Samstag an den See fahren?')
+  // What is typed and not sent is only on this page.
+  await page.getByRole('link', { name: 'Leave', exact: true }).press('Enter')
+  await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Stay' }).press('Enter')
+  await expect(box).toHaveValue('Wollen wir am Samstag an den See fahren?')
+  await page.getByRole('button', { name: 'Send' }).press('Enter')
+  await expect(page.getByRole('status', { name: 'Your partner says' })).toContainText('Gute Idee!', { timeout: 30_000 })
+  await accessibleEverywhere(page)
+  await page.getByRole('button', { name: 'End the conversation' }).press('Enter')
+  await page.getByRole('button', { name: 'Get feedback' }).press('Enter')
+  await expect(page.getByRole('heading', { name: 'Practice estimate' })).toBeVisible({ timeout: 30_000 })
   await inPlayer(page)
   await accessibleEverywhere(page)
   await page.context().close()

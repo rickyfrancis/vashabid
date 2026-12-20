@@ -18,6 +18,7 @@ today's pages.
 - `components/player/task-player.tsx`: the player around today's screen. The screen asks whether it is in a player,
   leaves its own title row to the frame, and puts save state, clock and actions into the two bars (`InBar`,
   `InAnswerBar`). One component serves both designs, so saves, results and points are the same code.
+- A player page returns the player alone, not inside `AppFrame` (#172), and `player.css` hides the frame's chrome.
 - Today's buttons, cards and fields carry marker classes (`ui-btn`, `ui-card`, `ui-field`); inside such a player they
   take the theme's shape and colours.
 - `features/exam-area/player/unsaved-guard.tsx` puts the mock exam's leave guard over the generic leave dialog.
@@ -28,12 +29,15 @@ today's pages.
 - The screen tests of all these screens run over both designs (`src/test/designs.tsx`), each with a case for what only
   the player shows.
 - `tests/e2e/exam-player-b.spec.ts`: players off; each exercise in the new design with keyboard, reload, today's page on
-  the same data, axe in 4 themes x light/dark at three widths, layout shift, 360 px and snapshots per theme.
+  the same data, the AI-graded letter and AI partner by the provider stand-in, axe in 4 themes x light/dark at three
+  widths, layout shift, 360 px and snapshots per theme of the letter task.
 
 ## What can be learned
 
 - Wrapping a screen whose behaviour is right is cheaper and safer than a second view of it: only what belongs to the
   frame has to be named.
+- Only a fresh load in a browser showed that the dictation clips grew as their audio arrived; the player uses the
+  controls of slice 7, which keep their room.
 
 ## Known follow-ups
 

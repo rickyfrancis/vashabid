@@ -30,7 +30,7 @@ export async function signedIn(browser: Browser, base: () => string, role: 'admi
   const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, base, async (request) => {
     const user = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Player learner', email, features: ['exam'], password, role, supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Player learner', email, features: ['ai', 'exam'], password, role, supportMode: 'en', uiLocale: 'en' },
     })
     expect(user.status(), await user.text()).toBe(201)
   })
