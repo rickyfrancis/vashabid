@@ -114,6 +114,22 @@ async function tabSweep(page: Page, where: string) {
   expect(findings).toEqual([])
 }
 
+/** Elements and their parts that would animate or move over more than a millisecond. */
+const moving = (page: Page) =>
+  page.evaluate(() => {
+    const long = (value: string) => value.split(',').some((part) => parseFloat(part) * (part.trim().endsWith('ms') ? 1 : 1000) > 1)
+    const found: string[] = []
+    for (const element of document.querySelectorAll('*')) {
+      for (const part of ['', '::before', '::after', ...(element instanceof HTMLDialogElement && element.open ? ['::backdrop'] : [])]) {
+        const style = getComputedStyle(element, part || null)
+        if ((style.animationName !== 'none' && long(style.animationDuration)) || long(style.transitionDuration)) {
+          found.push(`${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${part}`)
+        }
+      }
+    }
+    return [...new Set(found)]
+  })
+
 let examEmail = ''
 let learnerEmail = ''
 
@@ -139,6 +155,19 @@ test.describe('an accessibility sweep (#184)', () => {
     const html = await response.text()
     expect(html).not.toContain('ds-skip-link')
     expect(html).not.toContain('ds-footer')
+  })
+
+  test('with reduced motion asked for, nothing moves: not a pane, not what lies behind it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await signIn(page, examEmail)
+    for (const path of ['/en/exam', '/en/exam/practise', '/en/exam/results', '/en/settings', '/en']) {
+      await page.goto(path)
+      await expect(page.locator('main h1').first()).toBeVisible()
+      expect(await moving(page), path).toEqual([])
+    }
+    await page.getByRole('button', { name: /Account and settings/ }).first().click()
+    await expect(page.getByTestId('account-sheet')).toBeVisible()
+    expect(await moving(page), 'account sheet').toEqual([])
   })
 
   const who = [
