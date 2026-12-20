@@ -102,10 +102,16 @@ async function sameWords(page: Page, selector: string) {
 async function closedMock(page: Page): Promise<string> {
   await page.goto('/en/exam/mock')
   await page.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+  // The sitting loads itself anew once, for its own policy on audio: what is clicked before that is lost with the page.
+  const reloaded = page.waitForEvent('load')
   await page.getByRole('button', { name: 'Yes, begin' }).click()
+  await reloaded
   await expect(page).toHaveURL(/\/exam\/mock\/\d+$/)
   const mock = new URL(page.url()).pathname
-  await page.getByRole('button', { name: 'Hand in' }).click()
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Hand in' }).click()
+    await expect(page.getByRole('button', { name: 'Yes, hand in' })).toBeVisible({ timeout: 1000 })
+  }).toPass()
   await page.getByRole('button', { name: 'Yes, hand in' }).click()
   await expect(page.getByRole('heading', { name: 'Result of the mock exam' })).toBeVisible()
   return `${mock}/speaking`

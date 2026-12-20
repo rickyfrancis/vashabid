@@ -217,6 +217,22 @@ async function signOutHere(page: Page) {
   await page.getByTestId('sign-out-confirm').click()
 }
 
+test('where a server action redirects, the page it brings is not fetched a second time', async ({ browser, page }, info) => {
+  await learner(browser, page, 'redirect', info.project.use.baseURL)
+  await page.goto('/en/exam/lid')
+  await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  const again: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/exam/lid/test/') && request.headers().rsc === '1') again.push(request.url())
+  })
+  await page.getByRole('button', { name: 'Begin a test' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await page.waitForTimeout(1500)
+  expect(again).toEqual([])
+})
+
 test('after signing out, another account sees nothing of the first one’s pages', async ({ browser, page }, info) => {
   await learner(browser, page, 'first-account', info.project.use.baseURL, 'Erstes Konto')
   await settle(page)
