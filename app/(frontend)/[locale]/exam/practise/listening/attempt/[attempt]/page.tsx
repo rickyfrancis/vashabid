@@ -6,6 +6,9 @@ import { requireFeature } from '@/features/account-features/require-feature.serv
 import { ListeningScreen } from '@/features/exam-area/listening/listening-screen'
 import { listeningPageMetadata } from '@/features/exam-area/listening/page.server'
 import { listeningAttempt } from '@/features/exam-area/page-lookups.server'
+import { newDesign } from '@/features/design/rollout.server'
+import { ListeningPlayer } from '@/features/exam-area/listening/listening-player'
+import { examParts } from '@/features/exam/parts'
 import type { Locale } from '@/features/i18n/types'
 
 type ListeningAttemptPageProps = { params: Promise<{ attempt: string; locale: Locale }> }
@@ -18,6 +21,9 @@ export default async function ListeningAttemptPage({ params }: ListeningAttemptP
   const { attempt: id } = await params
   const found = await listeningAttempt(session, id)
   if (!found) notFound()
+  if (await newDesign('players', session.user)) {
+    return <ListeningPlayer key={found.attempt.id} {...found} />
+  }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">
       <ListeningScreen key={found.attempt.id} {...found} />

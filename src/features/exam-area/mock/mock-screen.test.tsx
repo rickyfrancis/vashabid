@@ -8,6 +8,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { LanguageSwitcher } from '@/features/i18n/language-switcher'
 import { ForgetHoeren, MockScreen } from './mock-screen'
+import { MockPlayer } from './mock-player'
 import type { MockSectionView } from './types'
 
 const { leavePage, refresh, replace } = vi.hoisted(() => ({ leavePage: vi.fn(), refresh: vi.fn(), replace: vi.fn() }))
@@ -133,272 +134,285 @@ const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/en/exam/practise">Practise</a>
       <LanguageSwitcher />
-      <MockScreen offer={{ kind: 'unavailable' } as never} view={view} />
+      <Screen offer={{ kind: 'unavailable' } as never} view={view} />
     </NextIntlClientProvider>,
   )
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
 
-describe('a section of a mock exam (#151)', () => {
-  test('shows where in the written exam the learner is, with the German names, and its clock', () => {
-    show(lesen)
-    expect(screen.getByRole('heading', { level: 1, name: 'Lesen' })).toBeInTheDocument()
-    const steps = screen.getByRole('list', { name: 'Parts of the written exam' })
-    expect(within(steps).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
-    expect(within(steps).getByText('Hören')).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('timer', { name: 'Time left in Lesen' })).toHaveTextContent('45:00')
+/** The same attempt, in today's design and in the new one (#177): the same answers, saves, timing and results. */
+let Screen = MockScreen
+describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)('%s', (_design, screenOfDesign) => {
+  beforeEach(() => {
+    Screen = screenOfDesign
   })
 
-  test('Lesen: what was saved is there, a change is sent, and nothing shows the right answer', async () => {
-    show(lesen)
-    expect(screen.getByRole('radio', { name: /Im Hof/ })).toBeChecked()
-    fireEvent.click(screen.getByRole('radio', { name: /Im Flur/ }))
-    await wait(5_000)
-    expect(told).toContainEqual(expect.objectContaining({ section: 'lesen' }))
-    expect(told.map(({ answers }) => JSON.stringify(answers)).join()).toContain('"c"')
-    expect(screen.queryByText(/right answer/i)).toBeNull()
-  })
-
-  test('ending the section reads what follows from the server', async () => {
-    show(lesen)
-    fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
-    await wait(100)
-    expect(told).toContainEqual(expect.objectContaining({ end: true, section: 'lesen' }))
-    expect(refresh).toHaveBeenCalled()
-  })
-
-  test('Hören: time to read, then the recording plays once by itself (#170), and the server is told before it ends', async () => {
-    show(hoeren)
-    await wait(0)
-    expect(screen.getByText('Recording 1 of 2')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
-    await wait(10_000)
-    await wait(0)
-    expect(screen.queryByRole('button', { name: /Play/ })).toBeNull()
-    expect(audio.played).toBe(1)
-    expect(told).toContainEqual(expect.objectContaining({ played: 31, section: 'hoeren' }))
-    expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull()
-    // Kept in the browser until the site has it, then forgotten.
-    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
-
-    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
-    await wait(10_000)
-    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
-  })
-
-  test('Hören: a recording that began before a reload does not play again', async () => {
-    localStorage.setItem('vashabid-mock-played-7', '[31]')
-    show(hoeren)
-    await wait(0)
-    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
-    expect(urls.some((url) => url.endsWith('/recording/31'))).toBe(false)
-    // The page tells the server what it had not heard yet, and then forgets it.
-    expect(told).toContainEqual(expect.objectContaining({ played: 31 }))
-    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
-  })
-
-  /** Plays the first recording of Hören. */
-  async function playFirst() {
-    show(hoeren)
-    // The recording starts by itself when the time to read is over (#170).
-    await wait(10_000)
-    await wait(0)
-  }
-  const unload = () => {
-    const event = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(event)
-    return event.defaultPrevented
-  }
-  const followLink = () => fireEvent.click(screen.getByRole('link', { name: 'Practise' }))
-
-  test('Hören: while a recording plays, a link of the site asks first, and staying keeps the page (#166)', async () => {
-    await playFirst()
-    expect(followLink()).toBe(false)
-    const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
-    expect(dialog).toHaveTextContent('Recording 1 of 2 is playing. If you leave, it counts as played and does not play again.')
-    expect(within(dialog).getByRole('button', { name: 'Stay' })).toHaveFocus()
-    // Escape is staying.
-    fireEvent(dialog, new Event('cancel', { cancelable: true }))
-    ;(dialog as HTMLDialogElement).close()
-    await wait(0)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(leavePage).not.toHaveBeenCalled()
-
-    followLink()
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-    expect(leavePage).toHaveBeenCalledWith(new URL('/en/exam/practise', location.href).href)
-  })
-
-  test('Hören: the browser asks before the page goes only while a recording plays (#166)', async () => {
-    show(hoeren)
-    await wait(1_000)
-    expect(unload()).toBe(false)
-    expect(followLink()).toBe(true)
-    await wait(9_000)
-    await wait(0)
-    expect(unload()).toBe(true)
-    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
-    await wait(0)
-    expect(unload()).toBe(false)
-    expect(followLink()).toBe(true)
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  test('Hören: back on the page, it says which recording played while the learner was away (#166)', async () => {
-    await playFirst()
-    cleanup()
-    // Away while it played: the page went before the recording ended.
-    show({ ...hoeren, played: [31] })
-    await wait(0)
-    expect(screen.getByText('Recording 1 of 2 played while you were away. It counts as played and does not play again.')).toBeInTheDocument()
-    expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
-    cleanup()
-    // Said once.
-    show({ ...hoeren, played: [31] })
-    await wait(0)
-    expect(screen.queryByText(/while you were away/)).toBeNull()
-  })
-
-  test('Hören: a recording heard to its end is not said to have played while away (#166)', async () => {
-    await playFirst()
-    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
-    await wait(0)
-    cleanup()
-    show({ ...hoeren, played: [31] })
-    await wait(0)
-    expect(screen.queryByText(/while you were away/)).toBeNull()
-  })
-
-  test('Hören: changing the language while a recording plays asks first, as it leaves the page (#166)', async () => {
-    await playFirst()
-    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
-    const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
-    expect(replace).not.toHaveBeenCalled()
-    expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
-    vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
-    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
-  })
-
-  test('Hören: before a recording, the language changes at once (#166)', async () => {
-    show(hoeren)
-    // Still reading: nothing plays yet.
-    await wait(1_000)
-    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
-    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  /** As many entries as the tab's history holds, the guard's own included. */
-  const entries = (length: number) => vi.spyOn(history, 'length', 'get').mockReturnValue(length)
-
-  test('Hören: Back while a recording plays asks; Leave goes back, however long the page before takes (#166)', async () => {
-    entries(3)
-    await playFirst()
-    // Back goes to another document, which takes its time: nothing happens here meanwhile.
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-    expect(back).toHaveBeenCalledTimes(1)
-    await wait(10_000)
-    expect(leavePage).not.toHaveBeenCalled()
-  })
-
-  test('Hören: where the page is the first of the tab, Leave after Back goes to the exam overview (#166)', async () => {
-    entries(2)
-    await playFirst()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-    expect(back).not.toHaveBeenCalled()
-    expect(leavePage).toHaveBeenCalledWith('/en/exam')
-  })
-
-  test('Hören: Leave by a change of language takes the entry that catches Back away first (#166)', async () => {
-    await playFirst()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {
-      expect(replace).not.toHaveBeenCalled()
-      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+  describe('a section of a mock exam (#151)', () => {
+    test('shows where in the written exam the learner is, with the German names, and its clock', () => {
+      show(lesen)
+      expect(screen.getByRole('heading', { level: 1, name: 'Lesen' })).toBeInTheDocument()
+      const steps = screen.getByRole('list', { name: 'Parts of the written exam' })
+      expect(within(steps).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
+      expect(within(steps).getByText('Hören')).not.toHaveAttribute('aria-current')
+      expect(screen.getByRole('timer', { name: 'Time left in Lesen' })).toHaveTextContent('45:00')
     })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-    expect(back).toHaveBeenCalledTimes(1)
-    expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
-    // Leaving, the page does not ask again for that Back.
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
 
-  test('Hören: going to another address while a recording plays is not undone (#166)', async () => {
-    await playFirst()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    const here = location.href
-    try {
-      // As a redirect of the router does.
-      history.pushState(history.state, '', '/en/exam/mock')
-      cleanup()
-      expect(back).not.toHaveBeenCalled()
-    } finally {
-      history.replaceState(null, '', here)
+    test('Lesen: what was saved is there, a change is sent, and nothing shows the right answer', async () => {
+      show(lesen)
+      expect(screen.getByRole('radio', { name: /Im Hof/ })).toBeChecked()
+      fireEvent.click(screen.getByRole('radio', { name: /Im Flur/ }))
+      await wait(5_000)
+      expect(told).toContainEqual(expect.objectContaining({ section: 'lesen' }))
+      expect(told.map(({ answers }) => JSON.stringify(answers)).join()).toContain('"c"')
+      expect(screen.queryByText(/right answer/i)).toBeNull()
+    })
+
+    test('ending the section reads what follows from the server', async () => {
+      show(lesen)
+      fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+      // The new design's button is always under the thumb, so it asks once (#177).
+      if (screen.queryByRole('button', { name: 'Keep working' })) {
+        expect(told).not.toContainEqual(expect.objectContaining({ end: true }))
+        fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+      }
+      await wait(100)
+      expect(told).toContainEqual(expect.objectContaining({ end: true, section: 'lesen' }))
+      expect(refresh).toHaveBeenCalled()
+    })
+
+    test('Hören: time to read, then the recording plays once by itself (#170), and the server is told before it ends', async () => {
+      show(hoeren)
+      await wait(0)
+      expect(screen.getByText('Recording 1 of 2')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+      await wait(10_000)
+      await wait(0)
+      expect(screen.queryByRole('button', { name: /Play/ })).toBeNull()
+      expect(audio.played).toBe(1)
+      expect(told).toContainEqual(expect.objectContaining({ played: 31, section: 'hoeren' }))
+      expect(screen.queryByRole('button', { name: /Pause/ })).toBeNull()
+      // Kept in the browser until the site has it, then forgotten.
+      expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+
+      fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+      await wait(10_000)
+      expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+    })
+
+    test('Hören: a recording that began before a reload does not play again', async () => {
+      localStorage.setItem('vashabid-mock-played-7', '[31]')
+      show(hoeren)
+      await wait(0)
+      expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+      expect(urls.some((url) => url.endsWith('/recording/31'))).toBe(false)
+      // The page tells the server what it had not heard yet, and then forgets it.
+      expect(told).toContainEqual(expect.objectContaining({ played: 31 }))
+      expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+    })
+
+    /** Plays the first recording of Hören. */
+    async function playFirst() {
+      show(hoeren)
+      // The recording starts by itself when the time to read is over (#170).
+      await wait(10_000)
+      await wait(0)
     }
-  })
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const followLink = () => fireEvent.click(screen.getByRole('link', { name: 'Practise' }))
 
-  test('Hören: the entry that catches Back goes when the recording stops here, also after the router replaced its state (#166)', async () => {
-    await playFirst()
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    // As `router.refresh()` does when Hören ends.
-    history.replaceState({}, '')
-    cleanup()
-    expect(back).toHaveBeenCalledTimes(1)
-  })
+    test('Hören: while a recording plays, a link of the site asks first, and staying keeps the page (#166)', async () => {
+      await playFirst()
+      expect(followLink()).toBe(false)
+      const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
+      expect(dialog).toHaveTextContent('Recording 1 of 2 is playing. If you leave, it counts as played and does not play again.')
+      expect(within(dialog).getByRole('button', { name: 'Stay' })).toHaveFocus()
+      // Escape is staying.
+      fireEvent(dialog, new Event('cancel', { cancelable: true }))
+      ;(dialog as HTMLDialogElement).close()
+      await wait(0)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(leavePage).not.toHaveBeenCalled()
 
-  test('Hören: a recording that ends while Back asks leaves no entry behind (#166)', async () => {
-    await playFirst()
-    const push = vi.spyOn(history, 'pushState')
-    const back = vi.spyOn(history, 'back').mockImplementation(() => {})
-    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
-    await wait(0)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(push).not.toHaveBeenCalled()
-    // Back already took the entry away.
-    expect(back).not.toHaveBeenCalled()
-  })
+      followLink()
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+      expect(leavePage).toHaveBeenCalledWith(new URL('/en/exam/practise', location.href).href)
+    })
 
-  test('after Hören, the page forgets what it kept of it, also which recording played while away (#166)', async () => {
-    localStorage.setItem('vashabid-mock-away-7', '31')
-    localStorage.setItem('vashabid-mock-played-7', '[31]')
-    show(lesen)
-    await wait(0)
-    expect(localStorage.getItem('vashabid-mock-away-7')).toBeNull()
-    expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+    test('Hören: the browser asks before the page goes only while a recording plays (#166)', async () => {
+      show(hoeren)
+      await wait(1_000)
+      expect(unload()).toBe(false)
+      expect(followLink()).toBe(true)
+      await wait(9_000)
+      await wait(0)
+      expect(unload()).toBe(true)
+      fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+      await wait(0)
+      expect(unload()).toBe(false)
+      expect(followLink()).toBe(true)
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
 
-    localStorage.setItem('vashabid-mock-away-8', '31')
-    render(<ForgetHoeren mock={8} />)
-    expect(localStorage.getItem('vashabid-mock-away-8')).toBeNull()
-  })
+    test('Hören: back on the page, it says which recording played while the learner was away (#166)', async () => {
+      await playFirst()
+      cleanup()
+      // Away while it played: the page went before the recording ended.
+      show({ ...hoeren, played: [31] })
+      await wait(0)
+      expect(screen.getByText('Recording 1 of 2 played while you were away. It counts as played and does not play again.')).toBeInTheDocument()
+      expect(screen.getByText('Recording 2 of 2')).toBeInTheDocument()
+      cleanup()
+      // Said once.
+      show({ ...hoeren, played: [31] })
+      await wait(0)
+      expect(screen.queryByText(/while you were away/)).toBeNull()
+    })
 
-  test('Schreiben: task A and task B, and the choice is sent', async () => {
-    show(schreiben)
-    expect(screen.getByRole('region', { name: 'Task A' })).toHaveTextContent('Sie können nicht zum Kurs kommen.')
-    fireEvent.click(screen.getByRole('button', { name: 'Write task B' }))
-    await wait(0)
-    expect(told).toEqual([{ answers: {}, choose: 52, section: 'schreiben' }])
-    expect(refresh).toHaveBeenCalled()
-    expect(screen.queryByRole('alert')).toBeNull()
-  })
+    test('Hören: a recording heard to its end is not said to have played while away (#166)', async () => {
+      await playFirst()
+      fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+      await wait(0)
+      cleanup()
+      show({ ...hoeren, played: [31] })
+      await wait(0)
+      expect(screen.queryByText(/while you were away/)).toBeNull()
+    })
 
-  test('Schreiben: a choice the server did not take is said, and the tasks can be chosen again', async () => {
-    show({ ...schreiben, tasks: [{ ...schreiben.tasks[0], id: 99 }, schreiben.tasks[1]] })
-    fireEvent.click(screen.getByRole('button', { name: 'Write task A' }))
-    await wait(0)
-    expect(screen.getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
-    expect(screen.getByRole('button', { name: 'Write task A' })).toBeEnabled()
-  })
+    test('Hören: changing the language while a recording plays asks first, as it leaves the page (#166)', async () => {
+      await playFirst()
+      fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+      const dialog = screen.getByRole('dialog', { name: 'Leave while the recording plays?' })
+      expect(replace).not.toHaveBeenCalled()
+      expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
+      vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
+      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+    })
 
-  test('in Bangla, the sections keep their German names', () => {
-    show(schreiben, 'bn')
-    expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'টাস্ক A লিখুন' })).toBeInTheDocument()
-    expect(screen.getByRole('timer')).toHaveAccessibleName('Schreiben-এ বাকি সময়')
+    test('Hören: before a recording, the language changes at once (#166)', async () => {
+      show(hoeren)
+      // Still reading: nothing plays yet.
+      await wait(1_000)
+      fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    /** As many entries as the tab's history holds, the guard's own included. */
+    const entries = (length: number) => vi.spyOn(history, 'length', 'get').mockReturnValue(length)
+
+    test('Hören: Back while a recording plays asks; Leave goes back, however long the page before takes (#166)', async () => {
+      entries(3)
+      await playFirst()
+      // Back goes to another document, which takes its time: nothing happens here meanwhile.
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+      expect(back).toHaveBeenCalledTimes(1)
+      await wait(10_000)
+      expect(leavePage).not.toHaveBeenCalled()
+    })
+
+    test('Hören: where the page is the first of the tab, Leave after Back goes to the exam overview (#166)', async () => {
+      entries(2)
+      await playFirst()
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+      expect(back).not.toHaveBeenCalled()
+      expect(leavePage).toHaveBeenCalledWith('/en/exam')
+    })
+
+    test('Hören: Leave by a change of language takes the entry that catches Back away first (#166)', async () => {
+      await playFirst()
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {
+        expect(replace).not.toHaveBeenCalled()
+        window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+      })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
+      expect(back).toHaveBeenCalledTimes(1)
+      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+      // Leaving, the page does not ask again for that Back.
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    test('Hören: going to another address while a recording plays is not undone (#166)', async () => {
+      await playFirst()
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+      const here = location.href
+      try {
+        // As a redirect of the router does.
+        history.pushState(history.state, '', '/en/exam/mock')
+        cleanup()
+        expect(back).not.toHaveBeenCalled()
+      } finally {
+        history.replaceState(null, '', here)
+      }
+    })
+
+    test('Hören: the entry that catches Back goes when the recording stops here, also after the router replaced its state (#166)', async () => {
+      await playFirst()
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+      // As `router.refresh()` does when Hören ends.
+      history.replaceState({}, '')
+      cleanup()
+      expect(back).toHaveBeenCalledTimes(1)
+    })
+
+    test('Hören: a recording that ends while Back asks leaves no entry behind (#166)', async () => {
+      await playFirst()
+      const push = vi.spyOn(history, 'pushState')
+      const back = vi.spyOn(history, 'back').mockImplementation(() => {})
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      fireEvent(document.querySelector('audio') as HTMLAudioElement, new Event('ended'))
+      await wait(0)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(push).not.toHaveBeenCalled()
+      // Back already took the entry away.
+      expect(back).not.toHaveBeenCalled()
+    })
+
+    test('after Hören, the page forgets what it kept of it, also which recording played while away (#166)', async () => {
+      localStorage.setItem('vashabid-mock-away-7', '31')
+      localStorage.setItem('vashabid-mock-played-7', '[31]')
+      show(lesen)
+      await wait(0)
+      expect(localStorage.getItem('vashabid-mock-away-7')).toBeNull()
+      expect(localStorage.getItem('vashabid-mock-played-7')).toBeNull()
+
+      localStorage.setItem('vashabid-mock-away-8', '31')
+      render(<ForgetHoeren mock={8} />)
+      expect(localStorage.getItem('vashabid-mock-away-8')).toBeNull()
+    })
+
+    test('Schreiben: task A and task B, and the choice is sent', async () => {
+      show(schreiben)
+      expect(screen.getByRole('region', { name: 'Task A' })).toHaveTextContent('Sie können nicht zum Kurs kommen.')
+      fireEvent.click(screen.getByRole('button', { name: 'Write task B' }))
+      await wait(0)
+      expect(told).toEqual([{ answers: {}, choose: 52, section: 'schreiben' }])
+      expect(refresh).toHaveBeenCalled()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    test('Schreiben: a choice the server did not take is said, and the tasks can be chosen again', async () => {
+      show({ ...schreiben, tasks: [{ ...schreiben.tasks[0], id: 99 }, schreiben.tasks[1]] })
+      fireEvent.click(screen.getByRole('button', { name: 'Write task A' }))
+      await wait(0)
+      expect(screen.getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+      expect(screen.getByRole('button', { name: 'Write task A' })).toBeEnabled()
+    })
+
+    test('in Bangla, the sections keep their German names', () => {
+      show(schreiben, 'bn')
+      expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'টাস্ক A লিখুন' })).toBeInTheDocument()
+      expect(screen.getByRole('timer')).toHaveAccessibleName('Schreiben-এ বাকি সময়')
+    })
   })
 })

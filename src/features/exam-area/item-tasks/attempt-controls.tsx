@@ -12,8 +12,38 @@ import type { Ending, Sending } from './use-attempt'
 
 const sendingTexts = { failed: 'notSaved', saved: 'saved', saving: 'saving' } as const
 /** Why the server takes nothing at the moment. The page keeps what is on it and goes on asking; after the end, for the result. */
-const refusalTexts = { gone: 'gone', 'signed-out': 'sessionEnded', 'switched-off': 'switchedOff' } as const
-const refusalTextsAfterTheEnd = { gone: 'timeOverGone', 'signed-out': 'timeOverSignedOut', 'switched-off': 'timeOverSwitchedOff' } as const
+export const refusalTexts = { gone: 'gone', 'signed-out': 'sessionEnded', 'switched-off': 'switchedOff' } as const
+export const refusalTextsAfterTheEnd = { gone: 'timeOverGone', 'signed-out': 'timeOverSignedOut', 'switched-off': 'timeOverSwitchedOff' } as const
+
+/** Why the server takes nothing at the moment, if that is so. */
+export const refusalOf = (sending: Sending) => (sending in refusalTexts ? (sending as keyof typeof refusalTexts) : null)
+
+/**
+ * Handing in with items left empty asks first. The button that was pressed is gone then: the focus goes to the question,
+ * and to the button again after a "no". Where the question goes because the last item was answered, the focus stays there.
+ */
+export function useEndQuestion({ always = false, answered, isTimeUp, total }: { always?: boolean; answered: number; isTimeUp: boolean; total: number }) {
+  const [isAsking, setIsAsking] = useState(false)
+  const missing = total - answered
+  const question = useRef<HTMLParagraphElement & HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const asksAboutMissing = isAsking && (always || missing > 0) && !isTimeUp
+  const hasPressed = useRef(false)
+
+  useEffect(() => {
+    if (!hasPressed.current) return
+    hasPressed.current = false
+    if (asksAboutMissing) question.current?.focus()
+    else button.current?.focus()
+  }, [asksAboutMissing])
+  if (isAsking && missing === 0 && !always) setIsAsking(false)
+
+  function ask(asks: boolean) {
+    hasPressed.current = true
+    setIsAsking(asks)
+  }
+  return { ask, asksAboutMissing, button, missing, question }
+}
 
 export function AttemptClock({ left }: { left: number }) {
   const t = useTranslations('ExamItems')
@@ -40,30 +70,10 @@ export function EndAttempt({ answered, ending, isTimeUp, mayBeLate, mode, onEnd,
   total: number
 }) {
   const t = useTranslations('ExamItems')
-  const [isAsking, setIsAsking] = useState(false)
   const isExam = mode === 'exam'
   const isRunning = ending === 'running'
-  const missing = total - answered
-  const refusal = sending in refusalTexts ? (sending as keyof typeof refusalTexts) : null
-  const question = useRef<HTMLParagraphElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-  const asksAboutMissing = isAsking && missing > 0 && !isTimeUp
-  const hasPressed = useRef(false)
-
-  // The button that was pressed is gone: the focus goes to the question, and to the button again after a "no". Where the
-  // question goes because the last item was answered, the focus stays there.
-  useEffect(() => {
-    if (!hasPressed.current) return
-    hasPressed.current = false
-    if (asksAboutMissing) question.current?.focus()
-    else button.current?.focus()
-  }, [asksAboutMissing])
-  if (isAsking && missing === 0) setIsAsking(false)
-
-  function ask(asks: boolean) {
-    hasPressed.current = true
-    setIsAsking(asks)
-  }
+  const refusal = refusalOf(sending)
+  const { ask, asksAboutMissing, button, missing, question } = useEndQuestion({ answered, isTimeUp, total })
 
   const late = mayBeLate ? <p>{t('mayBeLate', { count: mayBeLate })}</p> : null
 
