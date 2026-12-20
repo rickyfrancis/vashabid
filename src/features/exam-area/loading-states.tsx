@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 
+import { FramedLoading } from '@/components/layout/framed-loading'
 import { PageContainer } from '@/components/layout/page-container'
 import { Card, Skeleton } from '@/components/ui'
 
@@ -10,14 +11,16 @@ import { Card, Skeleton } from '@/components/ui'
 function ExamLoadingFrame({ children }: { children: React.ReactNode }) {
   const t = useTranslations('Common')
   return (
-    <PageContainer className="py-6 sm:py-10" size="narrow">
-      <div aria-label={t('loading')} role="status">
-        <span className="sr-only">{t('loading')}</span>
-        <Skeleton className="h-9 w-2/3 sm:h-10" />
-        <Skeleton className="mt-2 h-7 w-5/6" />
-        <div className="mt-6 space-y-6">{children}</div>
-      </div>
-    </PageContainer>
+    <FramedLoading>
+      <PageContainer className="py-6 sm:py-10" size="narrow">
+        <div aria-label={t('loading')} role="status">
+          <span className="sr-only">{t('loading')}</span>
+          <Skeleton className="h-9 w-2/3 sm:h-10" />
+          <Skeleton className="mt-2 h-7 w-5/6" />
+          <div className="mt-6 space-y-6">{children}</div>
+        </div>
+      </PageContainer>
+    </FramedLoading>
   )
 }
 
