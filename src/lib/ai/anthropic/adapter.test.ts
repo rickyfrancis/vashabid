@@ -43,6 +43,16 @@ describe('what Anthropic is asked', () => {
     expect(server.requests.map(({ body }) => body.model)).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5'])
   })
 
+  test('is the model, effort and room that an offline command asks for, over those of the purpose', async () => {
+    await send({ plan: { effort: 'high', maxTokens: 32_000, model: 'claude-sonnet-5-5' } })
+    await send({ plan: { maxTokens: 20_000 } })
+    expect(server.requests.map(({ body }) => [body.model, body.output_config, body.max_tokens])).toEqual([
+      ['claude-sonnet-5-5', { effort: 'high' }, 32_000],
+      ['claude-opus-5-5', { effort: 'medium' }, 20_000],
+    ])
+    expect(() => new AnthropicProvider({ apiKey: key, baseURL: server.baseURL, models: {} }).prepare({ ...request, plan: { model: 'unpriced' } })).toThrow(/No price/)
+  })
+
   test('keeps to what these models accept: nothing but the fields meant, and no other model for a refusal', async () => {
     await send({ schema: z.object({ points: z.number().min(0).max(20) }) })
 

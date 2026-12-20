@@ -18,7 +18,7 @@ export const prices: ReadonlyMap<string, Prices> = new Map([
 ])
 
 interface Plan {
-  effort: 'low' | 'medium'
+  effort: 'high' | 'low' | 'medium'
   /** The most an answer may have, with the thinking before it, which these models always do. */
   maxTokens: number
   model: string
