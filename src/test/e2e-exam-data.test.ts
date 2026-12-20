@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import { drizzle } from '@payloadcms/db-postgres/drizzle/node-postgres'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { removeForm } from '../../tests/e2e/support/exam-data'
@@ -20,7 +22,23 @@ describe('the exam data helper of the browser tests', () => {
     expect(read).not.toHaveBeenCalled()
   })
 
+  // A database of its own: the tables of the app's may not be there yet, as in a gate run.
   it.skipIf(!process.env.DATABASE_URL)('says when there was nothing to clean up', async () => {
-    await expect(removeForm(-1)).rejects.toThrow(/was not removed/)
+    const url = new URL(process.env.DATABASE_URL!)
+    const name = `${url.pathname.slice(1)}_e2edata_${process.pid}`
+    const admin = drizzle({ connection: { connectionString: url.toString(), max: 1 } })
+    try {
+      await admin.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
+      await admin.execute(sql.raw(`CREATE DATABASE "${name}"`))
+      url.pathname = `/${name}`
+      const own = drizzle({ connection: { connectionString: url.toString(), max: 1 } })
+      await own.execute(sql`CREATE TABLE "exam_forms" ("id" integer)`)
+      await own.$client.end()
+      vi.stubEnv('DATABASE_URL', url.toString())
+      await expect(removeForm(-1)).rejects.toThrow(/was not removed/)
+    } finally {
+      await admin.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
+      await admin.$client.end()
+    }
   })
 })
