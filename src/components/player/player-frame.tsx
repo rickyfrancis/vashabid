@@ -15,7 +15,8 @@ function bringClear({ currentTarget, target }: FocusEvent<HTMLDivElement>) {
   if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return
   const bar = currentTarget.querySelector(':scope > .ds-pl-bar')
   const answers = currentTarget.querySelector(':scope > .ds-pl-answerbar')
-  if (!bar || bar.contains(target) || answers?.contains(target)) return
+  // A dialog lies above the bars.
+  if (!bar || bar.contains(target) || answers?.contains(target) || target.closest('dialog')) return
   const box = target.getBoundingClientRect()
   // No answer bar, or an empty one that is not shown: the window's end.
   const end = answers?.getClientRects().length ? answers.getBoundingClientRect().top : window.innerHeight
