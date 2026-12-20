@@ -12,15 +12,15 @@ everyone else sees today's pages. No migration.
 - The test "Leben in Deutschland" is asked about as a test, not as a part.
 - The question before leaving names what is waiting: a recording, a text, a typed turn or a photo.
 - Speaking says its step once, in the bar; a screen reader still hears it with the heading.
-- Nothing in a player moves where the learner asks for reduced motion.
+- Reduced motion needed no new rule: the site's global one and the design system's (#184) cover the players. A test now
+  holds that.
 - A reload of a reading task no longer jumps as the theme's font arrives.
 - The keyboard no longer lands on a control that the answer bar or the top bar covers (speaking, dictation and words
   did).
 
 ## How it was implemented
 
-- `player.css`: `--rec-max` for the recording and the matching scroll margin; a landscape rule; a reduced-motion rule
-  scoped to `[data-player]`.
+- `player.css`: `--rec-max` for the recording and the matching scroll margin; a landscape rule.
 - `answer-bar.tsx` notes that its question was open when the time ran out. `mock-result-player.tsx` takes the focus when
   it arrives.
 - `UnsavedGuard` takes `what`, which chooses the words.

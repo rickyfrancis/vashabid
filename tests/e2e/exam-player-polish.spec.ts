@@ -279,7 +279,9 @@ test('with reduced motion asked for, nothing in a player moves', async ({ browse
         for (const pseudo of [undefined, '::before', '::after', '::backdrop']) {
           if (pseudo === '::backdrop' && !element.matches('dialog[open]')) continue
           const style = getComputedStyle(element, pseudo)
-          const moves = style.transitionDuration.split(', ').some((time) => parseFloat(time) > 0) || style.animationName !== 'none'
+          // The site's rule leaves a hundredth of a millisecond, so that what waits for a transition's end still hears it.
+          const lasts = (times: string) => times.split(', ').some((time) => parseFloat(time) > 0.001)
+          const moves = lasts(style.transitionDuration) || (style.animationName !== 'none' && lasts(style.animationDuration))
           if (moves && !element.matches('.ds-spinner, .animate-spin')) found.add(`${element.tagName}.${element.className} ${pseudo ?? ''}`)
         }
       }

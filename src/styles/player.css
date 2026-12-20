@@ -226,10 +226,3 @@ body:has([data-player], [data-player-route]) .ds-frame-main { margin-left: 0; }
 }
 .ds-pl-skin .ui-card { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 .ds-pl-skin .ui-field { border-radius: var(--field-radius); background: var(--field-bg); border: var(--border-w-control) solid var(--color-border-control); color: var(--color-fg); }
-
-/* ---- motion ---- */
-/* Nothing moves where the learner asks for that; a spinner only turns slower (ds-components.css). */
-@media (prefers-reduced-motion: reduce) {
-  [data-player] *, [data-player] *::before, [data-player] *::after, [data-player] dialog::backdrop { transition: none !important; }
-  [data-player] *:not(.ds-spinner, .animate-spin), [data-player] *::before, [data-player] *::after, [data-player] dialog::backdrop { animation: none !important; }
-}
