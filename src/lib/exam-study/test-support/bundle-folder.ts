@@ -34,3 +34,6 @@ export function scriptedProvider() {
   }
   return script
 }
+
+/** The report of the gate, at the root of the bundle. */
+export const readReport = (folder: string) => JSON.parse(readFileSync(path.join(folder, 'study-report.json'), 'utf8'))

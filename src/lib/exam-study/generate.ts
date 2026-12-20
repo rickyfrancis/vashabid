@@ -113,7 +113,7 @@ export async function generate(folderPath: string, options: Options, { plans, pr
     }
     writeLetter(folder.directory, result.letter)
     keys?.push(result.letter.key)
-    for (const link of result.dropped) print(`Dropped a phrase link of ${result.letter.key} (${link})`)
+    for (const link of result.dropped) print(`Dropped a phrase ${link.startsWith('phrase table') ? 'table entry' : 'link'} of ${result.letter.key} (${link})`)
     print(`Written ${name ?? `study/${result.letter.key}.json`}: ${countWords(b1LetterText(result.letter))} words, ${count(allSentences(result.letter).length, 'sentence')}.`)
     return 0
   }

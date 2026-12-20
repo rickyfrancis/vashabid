@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
@@ -7,7 +7,7 @@ import type { StudyLetter } from '@/features/exam/study-types'
 import { runStudyCommand } from './command'
 import { studyPlans } from './settings'
 import { writeLetter } from './study-folder'
-import { bundleFolder, readStudy, scriptedProvider, studyFiles } from './test-support/bundle-folder'
+import { bundleFolder, readReport, readStudy, scriptedProvider, studyFiles } from './test-support/bundle-folder'
 import { exampleDraft, exampleLetter } from './test-support/example-letter'
 
 let folder: string
@@ -64,11 +64,14 @@ test('grades the B1 letter three times, the A2 letter three times and each varia
   expect(sent[3]).not.toContain('Ich hoffe, dass')
   expect(sent[6]).toContain('Es tut mir leid, aber ich muss den Termin verschieben')
   expect(sent[7]).toContain('Ich muss den Termin leider verschieben')
+  expect(existsSync(`${folder}/study-report.txt`)).toBe(true)
+  expect(readFileSync(`${folder}/study-report.txt`, 'utf8')).toContain('arzttermin-verschieben: passed')
+  expect(studyFiles(folder)).toEqual(['arzttermin-verschieben.json'])
   expect(output).toContain('arzttermin-verschieben: passed')
   expect(output).toMatch(/B1 letter, run 1: B1, 20 of 20 points \(5 5 5 5\)/)
   expect(output).toContain('1 passed, 0 failed.')
   expect(output).toMatch(/Tokens: [\d,]+ in, [\d,]+ out, 0 from the cache\. Cost: \$\d+\.\d{4}\./)
-  const report = readStudy(folder, 'report.json')
+  const report = readReport(folder)
   expect(report.letters['arzttermin-verschieben']).toMatchObject({ passed: true, replace: false, rewrites: 0 })
   expect(report.letters['arzttermin-verschieben'].runs.b1).toHaveLength(3)
   expect(report.letters['arzttermin-verschieben'].runs.a2[0]).toMatchObject({ level: 'A2', points: 8 })
@@ -84,7 +87,7 @@ test('fails a letter whose A2 version comes out B1, and names the rule', async (
   expect(output).toContain('fails: A2 letter, run 1: level B1, it must be A2')
   expect(output).toContain('0 passed, 1 failed.')
   expect(output).toContain('--rewrite')
-  expect(readStudy(folder, 'report.json').letters['arzttermin-verschieben']).toMatchObject({ passed: false, replace: false })
+  expect(readReport(folder).letters['arzttermin-verschieben']).toMatchObject({ passed: false, replace: false })
 })
 
 test('counts an answer that was cut off as no grade, and fails the letter', async () => {
@@ -101,7 +104,7 @@ test('with --rewrite writes a failing letter again with the grader\'s correction
   const { code, output } = await run('--yes', '--rewrite')
   expect(code).toBe(0)
   expect(output).toContain('arzttermin-verschieben: passed (after 1 rewrite)')
-  expect(studyFiles(folder)).toEqual(['arzttermin-verschieben.json', 'report.json'])
+  expect(studyFiles(folder)).toEqual(['arzttermin-verschieben.json'])
   expect(readStudy(folder, 'arzttermin-verschieben.json')).toMatchObject({ key: 'arzttermin-verschieben', order: 1, title: 'Arzttermin verschieben' })
 
   // The author is told the rule that was broken and the reason of the grader, and gets the letter that failed.
@@ -122,7 +125,7 @@ test('with --rewrite gives up after three rewrites, and says the situation must 
   expect(script.requests).toHaveLength(35)
   expect(output).toContain('arzttermin-verschieben: FAILED (after 3 rewrites)')
   expect(output).toContain('Replace the situation of: arzttermin-verschieben.')
-  expect(readStudy(folder, 'report.json').letters['arzttermin-verschieben']).toMatchObject({ replace: true, rewrites: 3 })
+  expect(readReport(folder).letters['arzttermin-verschieben']).toMatchObject({ replace: true, rewrites: 3 })
 })
 
 test('takes the one letter of --only and keeps the report of the others', async () => {
@@ -135,7 +138,7 @@ test('takes the one letter of --only and keeps the report of the others', async 
   expect(script.requests).toHaveLength(8)
   expect(output).toContain('zweiter-brief: passed')
   expect(output).not.toContain('arzttermin-verschieben: passed')
-  expect(Object.keys(readStudy(folder, 'report.json').letters)).toEqual(['arzttermin-verschieben', 'zweiter-brief'])
+  expect(Object.keys(readReport(folder).letters)).toEqual(['arzttermin-verschieben', 'zweiter-brief'])
 })
 
 test('stops before a request that would pass --max-usd, and reports what it has', async () => {

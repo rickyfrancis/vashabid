@@ -44,11 +44,13 @@ export const runReport = (run: Run): RunReport =>
         points: run.points,
       }
 
-const FILE = 'report.json'
+/** At the root of the bundle, so that the reader of the `study` folder never sees it. */
+const FILE = 'study-report.json'
+const SUMMARY = 'study-report.txt'
 
 /** The report of earlier runs of the folder, so that a run with `--only` keeps the other letters. */
 export function readReport(directory: string): Report {
-  const file = path.join(directory, 'study', FILE)
+  const file = path.join(directory, FILE)
   const fresh: Report = { gradingVersion: GRADING_VERSION, letters: {}, studyVersion: STUDY_VERSION }
   if (!existsSync(file)) return fresh
   try {
@@ -59,8 +61,9 @@ export function readReport(directory: string): Report {
   }
 }
 
-export function writeReport(directory: string, report: Report): void {
-  writeFileSync(path.join(directory, 'study', FILE), `${JSON.stringify(report, null, 2)}\n`)
+export function writeReport(directory: string, report: Report, summary: readonly string[]): void {
+  writeFileSync(path.join(directory, FILE), `${JSON.stringify(report, null, 2)}\n`)
+  writeFileSync(path.join(directory, SUMMARY), `${summary.join('\n')}\n`)
 }
 
 const pointsLine = ({ criteria: each, failure, level, max, points }: RunReport) =>

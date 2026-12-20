@@ -58,7 +58,7 @@ const letterOf = <S extends z.ZodType>(sentence: S) => z.object({
     correctness: trilingual('Why this letter is B1 for correctness'),
     vocabulary: trilingual('Why this letter is B1 for vocabulary'),
   }),
-  phraseTable: z.array(z.object({ purpose: z.enum(examPhrasePurposes), sentence: text('A whole sentence of the B1 letter, copied exactly, that uses a phrase for this purpose.') })),
+  phraseTable: z.array(z.object({ purpose: z.enum(examPhrasePurposes), sentence: text('A whole sentence of the B1 letter, copied exactly (the command turns it into the id of the sentence), that uses a phrase for this purpose.') })),
 })
 
 /** The form of the answer of the letter step: a study letter without `id`, `order`, `audio` and `key`; the command fills those. */

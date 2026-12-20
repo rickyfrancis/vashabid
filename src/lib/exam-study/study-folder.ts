@@ -20,14 +20,13 @@ export interface Folder {
 }
 
 const STUDY = 'study'
-export const REPORT = 'report.json'
 
 export function readFolder(directory: string): Folder {
   const bundle = readExamBundle(directory)
   const letters: StudyLetter[] = []
   const problems: string[] = []
   const root = path.join(directory, STUDY)
-  const names = existsSync(root) ? readdirSync(root).filter((name) => name.endsWith('.json') && name !== REPORT).sort() : []
+  const names = existsSync(root) ? readdirSync(root).filter((name) => name.endsWith('.json')).sort() : []
   for (const name of names) {
     try {
       const parsed = storedLetterSchema.safeParse(JSON.parse(readFileSync(path.join(root, name), 'utf8')))

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { chooseCandidates, isRepeat, type Candidate } from './situations'
+import { chooseCandidates, isRepeat, registerShares, type Candidate } from './situations'
 
 const candidate = (situation: string, changes: Partial<Candidate> = {}): Candidate => ({
   points: ['Grund', 'Wann', 'Wo', 'Frage'],
@@ -37,13 +37,39 @@ describe('the situations that are kept', () => {
     ])
   })
 
-  test('are as many as were asked for, in the order given', () => {
-    expect(chooseCandidates([nachbar, arzt, candidate(heating)], { count: 2, taken: [] }).kept.map(({ topic }) => topic)).toEqual(['wohnen', 'gesundheit'])
+  test('are as many as were asked for, in the order given, with the shares of the registers: mostly formal', () => {
+    // Two tasks are both formal: the informal one is left for another run, though it came first.
+    expect(chooseCandidates([nachbar, arzt, candidate(heating)], { count: 2, taken: [] }).kept.map(({ topic }) => topic)).toEqual(['gesundheit', 'wohnen'])
+  })
+
+  test('fill from another register when one has too few candidates', () => {
+    const informal = [nachbar, candidate('Sie wollen mit Ihrem Freund ins Kino gehen. Schreiben Sie ihm eine Nachricht.', { register: 'informal' })]
+    expect(chooseCandidates([...informal, arzt], { count: 3, taken: [] }).kept).toHaveLength(3)
   })
 
   test('drop a repeat of an earlier candidate by saying so', () => {
     const { dropped, kept } = chooseCandidates([candidate(heating), candidate(heating.replace('drei Tagen', 'zwei Tagen'))], { count: 10, taken: [] })
     expect(kept).toHaveLength(1)
     expect(dropped).toEqual([{ reason: 'repeats another candidate', situation: heating.replace('drei Tagen', 'zwei Tagen') }])
+  })
+})
+
+describe('the shares of the registers', () => {
+  test.each([
+    [10, { formal: 7, informal: 1, 'semi-formal': 2 }],
+    [15, { formal: 10, informal: 2, 'semi-formal': 3 }],
+    [5, { formal: 3, informal: 1, 'semi-formal': 1 }],
+    [2, { formal: 2, informal: 0, 'semi-formal': 0 }],
+    [1, { formal: 1, informal: 0, 'semi-formal': 0 }],
+  ])('for %i tasks are %j', (count, shares) => {
+    expect(registerShares(count)).toEqual(shares)
+  })
+
+  test('always add up, with at least one formal', () => {
+    for (let count = 1; count <= 40; count += 1) {
+      const { formal, informal, 'semi-formal': semi } = registerShares(count)
+      expect(formal + informal + semi).toBe(count)
+      expect(formal).toBeGreaterThanOrEqual(1)
+    }
   })
 })

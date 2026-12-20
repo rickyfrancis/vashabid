@@ -50,16 +50,38 @@ export interface Dropped {
   situation: string
 }
 
-/** The first `count` candidates that repeat neither a task of `taken` nor an earlier candidate; the others, with why. */
+/**
+ * How many tasks of each register to ask for: the exam asks mostly for formal letters. About 70 % formal, 20 % semi-formal and
+ * 10 % informal, and at least one formal (10 tasks: 7, 2, 1).
+ */
+export function registerShares(count: number): Record<StudyRegister, number> {
+  const informal = Math.round(count * 0.1)
+  const semi = Math.round(count * 0.2)
+  return { formal: count - informal - semi, informal, 'semi-formal': semi }
+}
+
+/**
+ * The first `count` candidates that repeat neither a task of `taken` nor an earlier candidate, with the shares of the
+ * registers of `registerShares`: a register that has too few candidates is filled from the others. In the order given. The
+ * others that repeat are named with why.
+ */
 export function chooseCandidates(candidates: Candidate[], { count, taken }: { count: number; taken: readonly string[] }): { dropped: Dropped[]; kept: Candidate[] } {
-  const kept: Candidate[] = []
+  const fresh: Candidate[] = []
   const dropped: Dropped[] = []
   for (const candidate of candidates) {
-    if (kept.length >= count) break
     const { situation } = candidate
     if (taken.some((task) => isRepeat(task, situation))) dropped.push({ reason: 'repeats a letter task', situation })
-    else if (kept.some((other) => isRepeat(other.situation, situation))) dropped.push({ reason: 'repeats another candidate', situation })
-    else kept.push(candidate)
+    else if (fresh.some((other) => isRepeat(other.situation, situation))) dropped.push({ reason: 'repeats another candidate', situation })
+    else fresh.push(candidate)
   }
-  return { dropped, kept }
+  const room = registerShares(count)
+  const chosen = new Set<Candidate>()
+  for (const candidate of fresh) {
+    if (room[candidate.register] > 0) {
+      room[candidate.register] -= 1
+      chosen.add(candidate)
+    }
+  }
+  for (const candidate of fresh) if (chosen.size < count && !chosen.has(candidate)) chosen.add(candidate)
+  return { dropped, kept: fresh.filter((candidate) => chosen.has(candidate)) }
 }

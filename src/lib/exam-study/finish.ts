@@ -52,3 +52,20 @@ export function finishLetter(draft: Draft, candidate: Task, { existingKeys, orde
     signOff: { ...draft.signOff, id: 'so' },
   }
 }
+
+/**
+ * The phrase table names sentences by id in the file. The model answers with the German of a sentence: this maps each entry to
+ * the id of the B1 sentence whose German it equals, and drops, and names, an entry that equals none.
+ */
+export function phraseTableIds(letter: StudyLetter): { dropped: string[]; letter: StudyLetter } {
+  const ids = new Map([letter.greeting, ...letter.opening, ...letter.sections.flatMap(({ sentences }) => sentences), ...letter.closing].map(({ german, id }) => [german, id]))
+  const known = new Set(ids.values())
+  const dropped: string[] = []
+  const phraseTable = letter.phraseTable.flatMap(({ purpose, sentence }) => {
+    const id = known.has(sentence) ? sentence : ids.get(sentence)
+    if (id) return [{ purpose, sentence: id }]
+    dropped.push(`phrase table: "${sentence}" is no sentence of the B1 letter`)
+    return []
+  })
+  return { dropped, letter: { ...letter, phraseTable } }
+}

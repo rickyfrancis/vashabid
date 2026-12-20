@@ -9,7 +9,7 @@ and check them. The format of the files is in [`exam-bundle.md`](exam-bundle.md)
 pnpm exam:study:generate <bundle folder>             # says the highest cost of each step; sends nothing
 pnpm exam:study:generate <bundle folder> --yes       # situations, then a letter for each: writes study/<key>.json
 pnpm exam:study:verify <bundle folder>               # says the highest cost of grading; sends nothing
-pnpm exam:study:verify <bundle folder> --yes         # the grader gate: grades every letter, writes study/report.json
+pnpm exam:study:verify <bundle folder> --yes         # the grader gate: grades every letter, writes study-report.json
 pnpm exam:study:verify <bundle folder> --yes --rewrite
 ```
 
@@ -41,7 +41,7 @@ provider did nothing with is sent again up to three times, a wrong key stops eve
    that remain are kept.
 2. **Letter.** One request for each, as structured output in the format: the B1 letter split into its four points, the A2
    version of each point, why-B1 notes per point and per criterion, links to the bundle's exam phrases, 0 to 2 variants per
-   sentence, the phrase table, English and Bangla for everything. The command gives sentences their ids (`g`, `o1`, `p1s1`,
+   sentence, the phrase table (the model names a sentence by its German; the command writes its id, and drops and names an entry that matches no B1 sentence), English and Bangla for everything. The command gives sentences their ids (`g`, `o1`, `p1s1`,
    `p1a1`, `c1`, `so`), the letter its `order` (after the letters that are there) and a `key` from the title (kebab-case,
    unique); it takes the task (situation, points, register, topic) from the candidate.
 3. **Checks.** The rules of the format (four points in order, two or three B1 sentences each, 100 to 140 words, ids, variant
@@ -72,13 +72,12 @@ has no variant letters. The decision is a pure function of the runs ([`gate.ts`]
 
 ### The report
 
-`study/report.json` and the same in words at the end of the output. For each letter and each run: the level, the points and
+`study-report.json` at the root of the bundle (not in `study/`), the same in words in `study-report.txt` beside it and at the end of the output. For each letter and each run: the level, the points and
 the points per criterion (task, communication, correctness, vocabulary, each of 5), then *passed* or *FAILED* with the rule that
 a run broke (`B1 letter, run 2: 15 of 20 points, at least 16 are needed`). It holds no text of any letter. After the letters:
 how many passed and failed, and, with `--rewrite`, which letters **still fail after three rewrites**: *replace the situation of
 …* (delete the file and run `generate` again). Without `--rewrite` it says which letters could be written again.
 
-`study/report.json` is not a letter: tools that read `study/` skip it.
 
 ## What it costs
 
@@ -106,4 +105,4 @@ same as before.
 ## Where the files go
 
 `<bundle folder>/study/<key>.json`, one file for each letter (private, like the rest of the bundle), and
-`study/report.json`. Audio for the sentences is made later, by its own command.
+`study-report.json` and `study-report.txt` at the root. Audio for the sentences is made later, by its own command.

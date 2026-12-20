@@ -102,8 +102,9 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
     print(error.message)
     stopped = true
   } finally {
-    writeReport(folder.directory, report)
-    for (const line of summaryOf(report, letters.map(({ key }) => key))) print(line)
+    const summary = summaryOf(report, letters.map(({ key }) => key))
+    writeReport(folder.directory, report, summary)
+    for (const line of summary) print(line)
     print(usage(spent))
   }
   return stopped || letters.some(({ key }) => !report.letters[key]?.passed) ? 1 : 0

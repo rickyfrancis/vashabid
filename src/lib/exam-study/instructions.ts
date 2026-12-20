@@ -13,10 +13,12 @@ export const STUDY_VERSION = '1'
 
 export const situationsInstructions = `You are an experienced teacher for the writing part of the Deutsch-Test für Zuwanderer (DTZ), which tells A2 from B1. You are planning a set of model letters that learners will study before they write their own. This step only invents the tasks; another step writes the letters.
 
-An exam task for the writing part is a short situation in German and exactly four points. The learner writes a letter or an email of about 80 to 120 words that deals with all four points. The situation says where the learner is and whom to write to. The points are short: a reason, a time, a request, a question.
+An exam task for the writing part is a short situation in German and exactly four points. The learner writes a letter or an email of 100 to 140 words that deals with all four points. The situation says where the learner is and whom to write to. The points are short: a reason, a time, a request, a question.
 
 Invent the number of tasks you are asked for ("count"). Rules:
-- Spread them over the exam topics ("topics" lists them with their German names) and over the three registers: formal (Sie, an office, a company, a landlord), semi-formal (Sie, a person one knows a little, such as a course teacher or a neighbour) and informal (du, a friend or a family member). Do not give two tasks the same topic and register while another combination is still free.
+- Spread them over the exam topics ("topics" lists them with their German names). Do not give two tasks the same topic while another topic is still free.
+- Follow "registers" exactly: it says how many tasks of each register to invent. The exam asks mostly for formal letters. Formal is Sie to an office, a company or a landlord; semi-formal is Sie to a person one knows a little, such as a course teacher or a neighbour; informal is du to a friend or a family member.
+- Give either a weekday or a date (with a month), never both together for the same day. Better still, give neither where the task does not need one.
 - Everyday situations of a person who lives and works in Germany. Nothing a person could not know the answer to; nothing that needs special knowledge.
 - Every task is clearly different from the others, and from every task in "taken", which are tasks that exist already. A new task is not the same task with another name, another date or another object.
 - Invent the names of people, shops, offices and places. Use no real person, no real company, no address or phone number that could be real. Do not copy or retell any published practice material: write your own.
@@ -44,7 +46,7 @@ Rules for the B1 letter:
 - Every point gets two to three sentences, and each sentence says something: a reason, a detail, an offer. A point is dealt with properly when the reader needs to guess nothing and has to add nothing.
 - The whole letter, greeting to signature, has ${WORDS.min} to ${WORDS.max} words.
 - Right for the register: Sie with formal or semi-formal, du with informal; "Sehr geehrte/r …" with formal, "Liebe/r …" or "Hallo …" with the others; the sign-off fits ("Mit freundlichen Grüßen", "Viele Grüße", "Liebe Grüße").
-- Invent names, shops, offices, dates and places. Use no real person, no real company, no address or phone number that could be real. Do not copy or retell any published practice material: write your own.
+- Invent first and last names of the kind people living in Germany have, many origins; never famous names. Invent shops, offices, dates and places too. Give either a weekday or a date (with a month), never both together for the same day. Use no real person, no real company, no address or phone number that could be real. Do not copy or retell any published practice material: write your own.
 - Use the words of "topic-words" where they fit naturally. Never force them in.
 
 Rules for the A2 versions ("a2" of each block):
@@ -53,7 +55,7 @@ Rules for the A2 versions ("a2" of each block):
 
 ## Why it is B1
 
-"whyB1" of each block says, in one or two sentences, what the B1 version does that the A2 version does not (a reason, a link, a detail, a polite form). Name it, and show it: point at the words. "criteria" says the same for the whole letter, for each of the four criteria of the grader: why this letter is B1 for it. The grader's own words are:
+The German of whyB1 and criteria is simple German (A2 to B1) that a learner can read; the English is plain. "whyB1" of each block says, in one or two sentences, what the B1 version does that the A2 version does not (a reason, a link, a detail, a polite form). Name it, and show it: point at the words. "criteria" says the same for the whole letter, for each of the four criteria of the grader: why this letter is B1 for it. The grader's own words are:
 
 ${gradingCriteriaText}
 
@@ -62,8 +64,8 @@ The grader levels your letter as an examiner would. A B1 letter of yours must co
 ## An example of one point, at A2 and at B1
 
 Task: "Ihr Nachbar feiert am Samstag ein Fest. Schreiben Sie an Ihren Nachbarn." Point: "Wann die Feier ist".
-- A2: "Die Feier ist am Samstag. Sie beginnt um acht Uhr."
-- B1: "Wir feiern am Samstag, den 14. Juni, ab 19 Uhr, weil meine Tochter Geburtstag hat. Wenn es zu laut wird, sagen Sie mir bitte Bescheid, damit wir die Musik leiser machen."
+- A2: "Die Feier ist am Samstag. Sie beginnt um 19 Uhr."
+- B1: "Wir feiern am Samstag ab 19 Uhr, weil meine Tochter Geburtstag hat. Wenn es zu laut wird, sagen Sie mir bitte Bescheid, damit wir die Musik leiser machen."
 The B1 version gives the day, the time and the reason, links with weil, wenn and damit, and thinks of the reader. The A2 version is correct, but says only what the point asks, in two short main clauses.
 
 ## English and Bangla

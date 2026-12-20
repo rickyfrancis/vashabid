@@ -67,6 +67,23 @@ test('invents situations, drops one that repeats a letter task of the bundle, wr
   expect(JSON.stringify(script.requests[0])).toContain('Nähkurs')
 })
 
+test('tells the situations step how many tasks of each register it wants, mostly formal', async () => {
+  await run('generate', '--yes', '--count', '10')
+  // 15 are asked for (the extra ones may repeat a task), in the same shares.
+  expect(JSON.stringify(script.requests[0])).toContain('formal: 10')
+  expect(JSON.stringify(script.requests[0])).toContain('semi-formal: 3')
+  expect(JSON.stringify(script.requests[0])).toContain('informal: 2')
+})
+
+test('turns the phrase table into sentence ids, and names an entry that matches no sentence', async () => {
+  const draft = exampleDraft()
+  draft.phraseTable.push({ purpose: 'suggest', sentence: 'Ein Satz, den es nicht gibt.' })
+  script.answers.push({ text: situations(candidate(doctor)) }, { text: JSON.stringify({ ...draft, title: 'Arzttermin verschieben' }) })
+  const { output } = await run('generate', '--yes', '--count', '1')
+  expect(readStudy(folder, 'arzttermin-verschieben.json').phraseTable).toEqual([{ purpose: 'apologise', sentence: 'p1s1' }])
+  expect(output).toContain('Dropped a phrase table entry of arzttermin-verschieben (phrase table: "Ein Satz, den es nicht gibt." is no sentence of the B1 letter)')
+})
+
 test('gives the letter step the exam phrases of the register, and the situation and points of the candidate', async () => {
   script.answers.push({ text: situations(candidate(doctor)) }, { text: letter('Arzttermin verschieben') })
   await run('generate', '--yes', '--count', '1')

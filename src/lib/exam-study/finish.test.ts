@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 
-import { finishLetter, keyOf } from './finish'
+import { finishLetter, keyOf, phraseTableIds } from './finish'
 import { exampleDraft, exampleLetter } from './test-support/example-letter'
 
 test('gives every sentence its id and the letter its key and order, and nothing else changes', () => {
   const candidate = { register: exampleLetter.register, situation: exampleLetter.situation, title: exampleLetter.title, topic: exampleLetter.topic }
   const letter = finishLetter(exampleDraft(), { ...candidate, points: exampleLetter.points }, { existingKeys: [], order: 1 })
-  expect(letter).toEqual(exampleLetter)
+  expect(phraseTableIds(letter).letter).toEqual(exampleLetter)
 })
 
 test('numbers the sentences of a longer letter by place: opening o1 o2, points p1s1 p1a1, closing c1 c2', () => {
@@ -33,4 +33,16 @@ test('keeps the key unique and within the limits of a key', () => {
   expect(keyOf('Arzttermin', ['arzttermin', 'arzttermin-2'])).toBe('arzttermin-3')
   expect(keyOf('x'.repeat(200), []).length).toBeLessThanOrEqual(60)
   expect(keyOf('???', [])).toBe('brief')
+})
+
+test('turns the German sentences of the phrase table into the ids of the B1 sentences, and names an entry that matches none', () => {
+  const candidate = { points: exampleLetter.points, register: 'formal' as const, situation: 's', title: 't', topic: 'wohnen' as const }
+  const draft = exampleDraft()
+  draft.phraseTable = [...draft.phraseTable, { purpose: 'suggest', sentence: 'Ein Satz, den es nicht gibt.' }, { purpose: 'close-letter', sentence: 'Vielen Dank für Ihre Hilfe.' }]
+  const { dropped, letter } = phraseTableIds(finishLetter(draft, candidate, { existingKeys: [], order: 1 }))
+  expect(letter.phraseTable).toEqual([
+    { purpose: 'apologise', sentence: 'p1s1' },
+    { purpose: 'close-letter', sentence: 'c1' },
+  ])
+  expect(dropped).toEqual(['phrase table: "Ein Satz, den es nicht gibt." is no sentence of the B1 letter'])
 })

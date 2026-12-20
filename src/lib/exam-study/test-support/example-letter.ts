@@ -17,7 +17,7 @@ export const exampleLetter: StudyLetter = {
   key: 'arzttermin-verschieben',
   opening: [say('o1', 'ich habe nächsten Dienstag um 9 Uhr einen Termin bei Ihnen.', 'I have an appointment with you next Tuesday at 9 o’clock.', 'আগামী মঙ্গলবার সকাল ৯টায় আপনার কাছে আমার একটি অ্যাপয়েন্টমেন্ট আছে।')],
   order: 1,
-  phraseTable: [{ purpose: 'apologise', sentence: 'Leider muss ich den Termin verschieben, deshalb schreibe ich Ihnen.' }],
+  phraseTable: [{ purpose: 'apologise', sentence: 'p1s1' }],
   points: ['Grund für Ihr Schreiben', 'Warum Sie nicht kommen können', 'Wann Sie kommen können', 'Frage nach den Unterlagen'],
   register: 'formal',
   sections: [
@@ -79,8 +79,11 @@ export const examplePhrases: ExamPhraseFile[] = [
 export function exampleDraft() {
   const bare = (sentence: StudySentence) => omit(sentence, ['audio', 'id'])
   const { closing, greeting, opening, sections, signOff, ...rest } = omit(exampleLetter, ['key', 'order'])
+  const german = new Map(sections.flatMap(({ sentences }) => sentences).map(({ german, id }) => [id, german]))
   return {
     ...rest,
+    // The model answers with the German of the sentence; the command turns it into the id.
+    phraseTable: rest.phraseTable.map(({ purpose, sentence }) => ({ purpose, sentence: german.get(sentence) ?? sentence })),
     closing: closing.map(bare),
     greeting: bare(greeting),
     opening: opening.map(bare),

@@ -25,7 +25,7 @@ describe('the structure of a study letter', () => {
     ['a letter that is too short', (l: StudyLetter) => void l.sections.forEach((section) => (section.sentences[0].german = 'Ich komme nicht.')), /words, it needs 100 to 140/],
     ['an id used twice', (l: StudyLetter) => void (l.closing[0].id = 'o1'), /id o1 is used twice/],
     ['a variant whose text is not in the sentence', (l: StudyLetter) => void (l.closing[0].variants![0].text = 'Danke schön'), /c1: the variant text "Danke schön" is not in the sentence/],
-    ['a phrase table sentence that is not a sentence of the letter', (l: StudyLetter) => void (l.phraseTable[0].sentence = 'Etwas anderes.'), /phrase table: "Etwas anderes\." is not a sentence/],
+    ['a phrase table entry that is no sentence id of the B1 letter', (l: StudyLetter) => void (l.phraseTable[0].sentence = 'p1a1'), /phrase table: "p1a1" is not the id of a sentence of the B1 letter/],
   ])('finds %s', (_what, change, said) => {
     expect(structureProblems(edit(change)).join('\n')).toMatch(said)
   })

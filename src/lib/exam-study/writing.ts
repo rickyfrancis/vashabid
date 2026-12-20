@@ -7,11 +7,11 @@ import type { AiData } from '@/lib/ai/types'
 import type { ExamPhraseFile } from '@/lib/exam-import/schema'
 import { b1LetterText } from './assemble'
 import { dropLinks, linkProblems, structureProblems } from './check'
-import type { Draft, Task } from './finish'
+import { phraseTableIds, type Draft, type Task } from './finish'
 import { letterInstructions, situationsInstructions } from './instructions'
 import { letterSchema, rewriteNote } from './schemas'
 import type { StudyPlans } from './settings'
-import { situationsSchema, type Candidate } from './situations'
+import { registerShares, situationsSchema, type Candidate } from './situations'
 
 /** One more request for a letter that the rules of the format refuse: the author is told what is wrong. */
 export const RETRIES = 1
@@ -19,6 +19,7 @@ export const RETRIES = 1
 export function situationsRequest(provider: AiProvider, plans: StudyPlans, { count, taken }: { count: number; taken: readonly string[] }): PreparedRequest {
   const data: AiData[] = [
     { name: 'count', text: String(count) },
+    { name: 'registers', text: Object.entries(registerShares(count)).map(([register, number]) => `${register}: ${number}`).join('\n') },
     { name: 'topics', text: Object.entries(examTopics).map(([key, name]) => `${key}: ${name}`).join('\n') },
     { name: 'taken', text: taken.length > 0 ? taken.map((situation) => `- ${situation}`).join('\n') : '(none yet)' },
   ]
@@ -75,6 +76,7 @@ export async function writeStudyLetter(
   const known = new Map(phrases.map((phrase) => [phrase.key, phrase]))
   let notesNow = notes
   let best: StudyLetter | undefined
+  const tableDropped: string[] = []
   let problems: string[] = []
   let failure: string | undefined
   for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
@@ -83,16 +85,18 @@ export async function writeStudyLetter(
       failure = asked.kind
       break
     }
-    best = finish(asked.value)
+    const resolved = phraseTableIds(finish(asked.value))
+    best = resolved.letter
+    tableDropped.splice(0, tableDropped.length, ...resolved.dropped)
     const links = linkProblems(best, known)
     problems = [...structureProblems(best), ...links.map(({ message }) => message)]
-    if (problems.length === 0) return { dropped: [], letter: best }
+    if (problems.length === 0) return { dropped: [...tableDropped], letter: best }
     notesNow = { previous: b1LetterText(best), problems: [...(notes?.problems ?? []), ...problems] }
   }
   if (!best) return { dropped: [], unfit: [`no answer (${failure})`] }
   const links = linkProblems(best, known)
   const letter = dropLinks(best, links)
   const structure = structureProblems(letter)
-  const dropped = links.map(({ message }) => message)
+  const dropped = [...links.map(({ message }) => message), ...tableDropped]
   return structure.length > 0 ? { dropped, unfit: structure } : { dropped, letter }
 }

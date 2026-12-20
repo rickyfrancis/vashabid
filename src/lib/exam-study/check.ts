@@ -50,9 +50,9 @@ export function structureProblems(letter: StudyLetter): string[] {
       if (!sentence.german.includes(text)) problems.push(`${sentence.id}: the variant text "${text}" is not in the sentence`)
     }
   }
-  const b1Sentences = new Set([letter.greeting, ...letter.opening, ...letter.sections.flatMap(({ sentences }) => sentences), ...letter.closing].map(({ german }) => german))
+  const b1Ids = new Set([letter.greeting, ...letter.opening, ...letter.sections.flatMap(({ sentences }) => sentences), ...letter.closing].map(({ id }) => id))
   for (const { sentence } of letter.phraseTable) {
-    if (!b1Sentences.has(sentence)) problems.push(`phrase table: "${sentence}" is not a sentence of the B1 letter`)
+    if (!b1Ids.has(sentence)) problems.push(`phrase table: "${sentence}" is not the id of a sentence of the B1 letter`)
   }
   return problems
 }
