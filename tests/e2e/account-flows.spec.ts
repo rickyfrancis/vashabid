@@ -172,6 +172,8 @@ test.describe('with the frame area on', () => {
     await expect(page).toHaveURL(at('/en'))
     await expect(page.getByTestId('account-signed-in')).toBeVisible()
     await page.goto(at('/en/sign-out'))
+    // Streamed content is revealed after `load` when the service worker (#169) has the files at hand.
+    await expect(page.getByTestId('sign-out-confirm')).toBeVisible()
     await page.getByTestId('sign-out-confirm').focus()
     await page.keyboard.press('Enter')
     await expect(page.getByTestId('account-signed-out')).toBeVisible()
@@ -329,6 +331,8 @@ test.describe('with the frame area on', () => {
     await first.close()
 
     await page.goto(at('/en/forgot-password'))
+    // Streamed content is revealed after `load` when the service worker (#169) has the files at hand.
+    await expect(page.getByLabel('Email')).toBeVisible()
     await page.getByLabel('Email').focus()
     await page.keyboard.type(email)
     await page.keyboard.press('Enter')
@@ -336,6 +340,8 @@ test.describe('with the frame area on', () => {
 
     const reset = (await mail.to(email, 2))[1]
     await page.goto(linkIn(reset))
+    // Streamed content is revealed after `load` when the service worker (#169) has the files at hand.
+    await expect(page.getByLabel('New password', { exact: true })).toBeVisible()
     await page.getByLabel('New password', { exact: true }).focus()
     await page.keyboard.type(NEW_PASSWORD)
     await page.keyboard.press('Enter')
@@ -348,6 +354,8 @@ test.describe('with the frame area on', () => {
     await page.goto(await openInvitation())
     await expect(page.getByRole('heading', { level: 1, name: 'Welcome to Vashabid' })).toBeVisible()
     await expect(page.getByTestId('link-for')).toContainText('•••@')
+    // Streamed content is revealed after `load` when the service worker (#169) has the files at hand.
+    await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
     await page.getByLabel('Password', { exact: true }).focus()
     await page.keyboard.type(PASSWORD)
     await page.keyboard.press('Enter')
