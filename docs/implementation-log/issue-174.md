@@ -19,7 +19,7 @@
 
 - New code lives in `src/features/exam-area/design/`; the old components stay as they are. `screens.server.tsx` asks
   the same services as the old pages, so each number is the old page's number (the e2e spec compares the plan).
-- `AppFrame` is a minimal stand-in in `src/components/frame/app-frame.tsx` with the signature that lane u4 owns.
+- The pages stand in the app frame's `AppFrame` (#172).
 - The styles are `src/styles/exam-design.css`: semantic and component tokens only; area colours through the
   foundation's `ds-a-*` classes, so Quiet draws every area in its accent and Native/Coded follow their flags.
 - Settings keeps "usual minutes" as empty until the stepper is touched, so saving the date never turns the default
