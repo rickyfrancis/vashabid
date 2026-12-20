@@ -39,6 +39,8 @@ body {
   background: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
+  /* The installed app (#169) fills the screen to its edges (viewport-fit=cover): nothing hides behind a notch or the bar. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 html[lang="bn"] body {

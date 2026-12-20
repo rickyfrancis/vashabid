@@ -198,7 +198,7 @@ test.describe('a visitor', () => {
     // saveDesignChoice: the frame's account sheet (#172) offers the appearance on every page. It sets the caller's own
     // look cookies, and writes to an account only for that account's own session.
     expect(onOpenPages.map(([, { exportedName }]) => exportedName).sort()).toEqual([
-      'acceptInvitation', 'confirmAddress', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'saveDesignChoice', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'stopWeeklyEmail', 'submitOnboarding',
+      'acceptInvitation', 'confirmAddress', 'endSession', 'login', 'logout', 'persistSupportMode', 'requestPasswordReset', 'saveDesignChoice', 'sendConfirmationAgain', 'setNewPassword', 'signup', 'stopWeeklyEmail', 'submitOnboarding',
     ])
     for (const [id, { exportedName }] of ofTheSite.filter((action) => !onOpenPages.includes(action))) {
       for (const path of ['/en/login', '/bn/privacy']) {

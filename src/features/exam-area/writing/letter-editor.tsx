@@ -6,6 +6,8 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { Button, Card, Input, Textarea } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
+import { useConnected } from '@/features/installable-app/connection'
+import { useOutbox } from '@/features/installable-app/outbox-context'
 import { ConsentQuestion } from './consent-question'
 import { countWords, MAX_NOTE_LENGTH, MAX_TEXT_LENGTH, type LetterPlan } from './letter'
 import { LetterKeeper } from './letter-keeper'
@@ -35,6 +37,8 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   task: WritingView['task']
 }) {
   const t = useTranslations('ExamWriting')
+  const app = useTranslations('InstallableApp')
+  const connected = useConnected()
   const [clock, setClock] = useState({ seconds: secondsLeft })
   const [server] = useState<LetterConnection>(
     () =>
@@ -72,6 +76,15 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   const isRefused = ['not-taken', 'other-account', 'signed-out', 'switched-off'].includes(status)
   // Tried again by itself only when the page is shown again or online: the learner can ask sooner.
   const canTryAgain = ['other-account', 'signed-out', 'switched-off', 'unreachable'].includes(status)
+  // What can't be saved now also waits in the outbox of the app (#169), which sends it though this page is gone by then.
+  const inApp = useOutbox()
+  const [wasQueued, setWasQueued] = useState(false)
+  const isStuck = isUnsaved && isKept && (!connected || status === 'offline' || status === 'unreachable')
+  useEffect(() => {
+    if (!inApp || !isStuck) return
+    const payload = { account, id: draft.id, mock: server.mock, task: task.id }
+    void inApp.outbox.add({ account: inApp.account, kind: 'text', payload, task: `letter:${draft.id}` }).then(() => setWasQueued(true), () => {})
+  }, [account, draft.id, inApp, isStuck, server.mock, task.id])
   const timeUp = !isRead ? 'write.timeUpUnread' : isRefused ? 'write.timeUpRefused' : isWaitingForSomething ? 'write.timeUpNotArrived' : 'write.timeUp'
 
   useEffect(() => {
@@ -94,7 +107,9 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   const problem = (
     <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
       {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
-      {isUnsaved && (isWaitingForSomething || !isRead) ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {isUnsaved && (isWaitingForSomething || !isRead) && !wasQueued ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
+      {wasQueued && isUnsaved ? <p>{app('outbox.saved')}</p> : null}
+      {wasQueued && status === 'saved' && !isUnsaved ? <p>{app('outbox.sent')}</p> : null}
       {canTryAgain ? (
         <Button onClick={() => keeper.tryNow()} size="sm" variant="secondary">{t('keep.tryAgain')}</Button>
       ) : null}
@@ -125,7 +140,7 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
     <div className="space-y-5">
       {isExam ? (
         <>
-          <div className="sticky top-2 z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>
+          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top,0px))] z-20 ml-auto w-fit rounded-xl border border-border-strong bg-surface px-3 py-1 text-xl font-semibold tabular-nums shadow-sm sm:text-3xl" role="timer" aria-label={t('write.timeLeft')}>
             {clockOf(left ?? 0)}
           </div>
           <p className="sr-only" role="status">{TOLD.includes(minutesOf(left)) ? t('write.minutesLeft', { minutes: minutesOf(left) }) : null}</p>
@@ -196,14 +211,16 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
         />
       ) : (
         <Button
+          aria-describedby={connected ? undefined : 'hand-in-needs-connection'}
           className="w-full"
-          disabled={isLocked || (!isExam && letter.text.trim() === '')}
+          disabled={!connected || isLocked || (!isExam && letter.text.trim() === '')}
           onClick={() => (offer.kind === 'ask' ? setStep('asking') : void handIn())}
           size="lg"
         >
           {t(step === 'busy' ? 'write.handingIn' : 'write.handIn')}
         </Button>
       )}
+      {connected ? null : <p className="text-sm text-muted" id="hand-in-needs-connection">{app('needsConnection')}</p>}
       {notChosen ? <NotChosen letter={notChosen} onForget={() => keeper.forgetNotChosen()} /> : null}
     </div>
   )

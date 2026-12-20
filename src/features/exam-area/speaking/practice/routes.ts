@@ -3,6 +3,7 @@ import 'server-only'
 import { hasFeature } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
+import { accountMarker } from '@/features/installable-app/account-marker'
 import { audioExtensions } from '@/features/voice-samples/audio-type'
 import { soundAnswer } from '@/features/voice-samples/audio-route'
 import { MAX_SAMPLE_BYTES } from '@/features/voice-samples/steps'
@@ -62,7 +63,7 @@ const PRIVATE = { 'Cache-Control': 'private, no-store' }
  * `still-sending`: another recording of this account is on its way; `incomplete`: not all of it arrived; `too-many`: the
  * account has sent `MAX_RECORDINGS_PER_HOUR` in the last hour.
  */
-type Refusal = 'incomplete' | 'still-sending' | 'too-many' | RecordRefusal
+type Refusal = 'incomplete' | 'other-account' | 'still-sending' | 'too-many' | RecordRefusal
 const statusOf: Partial<Record<Refusal, number>> = {
   closed: 409,
   confirmed: 409,
@@ -93,6 +94,9 @@ async function speaker(): Promise<null | SessionUser> {
 export async function receiveRecording(request: Request): Promise<Response> {
   const user = await speaker()
   if (!user) return plainNotFound()
+  // A recording that waited on the device names the account it was made in (#169): kept for that one only.
+  const marker = request.headers.get('x-vb-account')
+  if (marker && marker !== accountMarker(user.id)) return refuse('other-account', 409)
   // A form on another site can't send this type, and its scripts may not without our leave.
   if (request.headers.get('content-type') !== 'application/octet-stream') return refuse('invalid', 415)
 

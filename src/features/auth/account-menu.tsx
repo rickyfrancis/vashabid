@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl'
 
 import { Link } from '@/features/i18n/navigation'
 import { logout } from './actions'
+import { SignOutButton } from './sign-out-button'
 import { SignupLink, WhenSignupOpen } from './signup-link'
 import type { Session } from './types'
 
@@ -64,10 +65,10 @@ export function AccountMenu({
       </Link>
       <form action={logout}>
         <input name="locale" type="hidden" value={locale} />
-        <button className={linkClassName} data-testid="logout" type="submit">
+        <SignOutButton account={Number(session.user.id)} className={linkClassName} testId="logout">
           <LogOut aria-hidden="true" size={17} strokeWidth={1.8} />
           {t('logout')}
-        </button>
+        </SignOutButton>
       </form>
     </div>
   )

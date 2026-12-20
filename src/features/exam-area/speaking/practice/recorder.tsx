@@ -1,10 +1,12 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import type { AttemptRecorder } from '@/features/shadowing/attempt-recorder'
+import { useOutbox } from '@/features/installable-app/outbox-context'
+import type { RecordingPayload } from '@/features/installable-app/outbox/browser-outbox'
 import { MAX_SAMPLE_SECONDS } from '@/features/voice-samples/steps'
 import { useRecording, type MicrophoneFailure, type Recording } from '@/features/voice-samples/use-recording'
 import { useClockTime } from '@/features/voice-samples/voice-samples'
@@ -29,6 +31,8 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
 }) {
   const t = useTranslations('ExamSpeakingPractice')
   const microphone = useTranslations('VoiceSamples.notices')
+  const app = useOutbox()
+  const outboxText = useTranslations('InstallableApp.outbox')
   const locale = useLocale()
   const clockTime = useClockTime()
   const [problem, setProblem] = useState<MicrophoneFailure | null | SpokenSendFailure>(null)
@@ -37,6 +41,22 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
   // The recording that waits for the server, with its take.
   const waiting = useRef<null | { recording: Recording; take: string }>(null)
   const [isWaiting, setIsWaiting] = useState(false)
+  /** The recording that waits in the outbox of the app, on this device, and whether it has arrived since. */
+  const [inOutbox, setInOutbox] = useState<{ sent: boolean } | null>(null)
+  const taskKey = `${answer}:${kind}:${index}`
+  // Whether one is waiting there: set before it is put in, so that a send that comes first is not missed.
+  const isInOutbox = useRef(false)
+  const onSentRef = useRef(onSent)
+  useEffect(() => void (onSentRef.current = onSent))
+  useEffect(() => {
+    if (!app) return
+    return app.outbox.onSent((item) => {
+      if (!isInOutbox.current || item.account !== app.account || item.task !== taskKey) return
+      isInOutbox.current = false
+      setInOutbox({ sent: true })
+      void onSentRef.current()
+    })
+  }, [app, taskKey])
   const { elapsed, phase, start, stop } = useRecording(createRecorder, setProblem, (recording) => {
     // A finished recording is sent at once.
     waiting.current = { recording, take: newTake() }
@@ -51,6 +71,24 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
     setProblem(null)
     const result = await sendSpokenRecording({ answer, index, kind, locale, recording: kept.recording.blob, seconds: kept.recording.seconds, take: kept.take })
     setSending('idle')
+    // Without a connection the app keeps it on this device and sends it when there is one; the same take, so once.
+    if (result === 'lost-connection' && app) {
+      const { blob, seconds } = { blob: kept.recording.blob, seconds: kept.recording.seconds }
+      const payload: RecordingPayload = { answer, blob, index, kind, locale, seconds, take: kept.take }
+      isInOutbox.current = true
+      try {
+        await app.outbox.add({ account: app.account, kind: 'recording', payload, task: taskKey })
+      } catch {
+        // No room or no storage on this device: it stays in the page, to be sent again by hand, as without the app.
+        isInOutbox.current = false
+        return setProblem(result)
+      }
+      waiting.current = null
+      setIsWaiting(false)
+      // The outbox may have sent it already.
+      setInOutbox((now) => (now?.sent ? now : { sent: false }))
+      return
+    }
     if (typeof result === 'string') return setProblem(result)
     waiting.current = null
     setIsWaiting(false)
@@ -62,6 +100,8 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
     setTold(null)
     waiting.current = null
     setIsWaiting(false)
+    // What waits in the outbox stays there and is still sent.
+    setInOutbox(null)
     start()
   }
 
@@ -85,6 +125,9 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
           {isWaiting && problem && !isProblemOfMicrophone ? <Button disabled={sending === 'sending'} onClick={send} size="lg">{t('record.sendAgain')}</Button> : null}
         </div>
       )}
+      {inOutbox ? (
+        <p className="font-semibold leading-7 text-foreground" role="status">{inOutbox.sent ? outboxText('sent') : outboxText('saved')}</p>
+      ) : null}
       {problem ? (
         <p className="font-semibold leading-7 text-error dark:text-accent-300" role="alert">
           {isProblemOfMicrophone ? microphone(problem as MicrophoneFailure) : t(`send.${problem as SpokenSendFailure}`)}

@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
+import { ConnectionContext } from '@/features/installable-app/connection'
+import { memoryStore, Outbox } from '@/features/installable-app/outbox/outbox'
+import { OutboxContext } from '@/features/installable-app/outbox-context'
 import { gradeOf, tooShortVerdict, type Verdict } from './grade'
 import { letterBackup } from './letter-backup'
 import { Refused } from './requests'
@@ -117,6 +120,24 @@ describe('writing a letter (#140)', () => {
     await pass(2_000)
     expect(screen.getByText(/^Your text can't be saved right now. You can keep writing/)).toBeVisible()
     expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue('x')
+  })
+})
+
+describe('without a connection, in the installable app (#169)', () => {
+  test('hand-in is off and says why; the letter can still be written', async () => {
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter({ text }), mode: 'practice' })
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <ConnectionContext.Provider value={false}>
+          <WritingScreen account={5} offer={{ kind: 'agreed', provider: 'anthropic' }} view={{ ...empty, first: letter({ text }), mode: 'practice' }} />
+        </ConnectionContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await pass()
+
+    expect(screen.getByRole('button', { name: 'Hand in' })).toBeDisabled()
+    expect(screen.getByText('This needs an internet connection.')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).not.toHaveAttribute('readonly')
   })
 })
 
@@ -772,5 +793,31 @@ describe('writing a letter again', () => {
   test('and have it graded after all, once an admin has switched AI on', async () => {
     await show({ first: letter({ failure: 'not-allowed', state: 'failed', text }), mode: 'practice', model })
     expect(screen.getByRole('button', { name: 'Ask for the grade again' })).toBeVisible()
+  })
+})
+
+describe('a letter typed without a connection, in the installable app (#169)', () => {
+  test('waits in the outbox, says so, and says "Sent" once the server has it', async () => {
+    const outbox = new Outbox(memoryStore(), {})
+    const app = { account: 'marker-5', outbox }
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter(), mode: 'practice' })
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <OutboxContext.Provider value={app}>
+          <WritingScreen account={5} offer={{ kind: 'agreed', provider: 'anthropic' }} view={{ ...empty, first: letter(), mode: 'practice' }} />
+        </OutboxContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await pass()
+
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    write('Liebe Frau Lorenz')
+    await pass(2_000)
+    expect(screen.getByText('Saved on this device, sends when you’re online'.replace('’', "'"))).toBeVisible()
+    expect((await outbox.state('marker-5')).waiting).toBe(1)
+
+    actions.saveLetter.mockResolvedValue({ kind: 'saved' })
+    await pass(6_000)
+    expect(screen.getByText('Sent')).toBeVisible()
   })
 })

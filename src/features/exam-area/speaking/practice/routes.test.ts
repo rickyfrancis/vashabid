@@ -2,6 +2,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { tone } from '@/features/voice-samples/test-support/tones'
+import { accountMarker } from '@/features/installable-app/account-marker'
 import { answerRecordingSound, answerSpeakingRequest, receiveRecording } from './routes'
 
 const { getSession, service, speakingPracticeFor } = vi.hoisted(() => {
@@ -152,4 +153,24 @@ test('the sound only to its learner, also in parts', async () => {
   expect((await answerRecordingSound(new Request(`${ADDRESS}/recordings/x`), 'x')).status).toBe(404)
   getSession.mockResolvedValue(null)
   expect((await answerRecordingSound(new Request(`${ADDRESS}/recordings/4`), '4')).status).toBe(404)
+})
+
+test('a recording that waited for one account is not taken in the session of another (#169)', async () => {
+  vi.stubEnv('PAYLOAD_SECRET', 'a-secret-for-the-test')
+  const send = (marker: string) =>
+    receiveRecording(
+      new Request(`${ADDRESS}/recordings?answer=3&index=0&kind=step&seconds=4&size=3&take=t-1`, {
+        body: new Uint8Array(3),
+        headers: { 'content-type': 'application/octet-stream', 'x-vb-account': marker },
+        method: 'POST',
+      }),
+    )
+  const refused = await send(accountMarker(8))
+  expect(refused.status).toBe(409)
+  expect(await refused.json()).toEqual({ kind: 'refused', reason: 'other-account' })
+  expect(service.record).not.toHaveBeenCalled()
+
+  service.record.mockResolvedValue({ kind: 'recorded' })
+  expect((await send(accountMarker(7))).status).toBe(201)
+  vi.unstubAllEnvs()
 })
