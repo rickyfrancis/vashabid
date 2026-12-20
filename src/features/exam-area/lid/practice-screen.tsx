@@ -94,7 +94,7 @@ export function LidPractice(practice: Practice) {
   const isLast = index === items.length - 1
   return (
     <div className="space-y-4">
-      <InBar><PlayerProgress done={index} label={t(practice.kind === 'cards' ? 'cardOf' : 'questionOf', { number: index + 1, total: items.length })} total={items.length} /></InBar>
+      <InBar><PlayerProgress done={index + 1} label={t(practice.kind === 'cards' ? 'cardOf' : 'questionOf', { number: index + 1, total: items.length })} total={items.length} /></InBar>
       <h2 className="font-display text-xl font-semibold text-foreground focus:outline-none" ref={heading} tabIndex={-1}>
         {t(practice.kind === 'cards' ? 'cardOf' : 'questionOf', { number: index + 1, total: items.length })}
       </h2>

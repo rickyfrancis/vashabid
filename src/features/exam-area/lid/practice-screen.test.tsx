@@ -159,7 +159,7 @@ describeBothDesigns('the player around the cards', () => {
       expect(screen.queryByRole('progressbar')).toBeNull()
       return
     }
-    expect(screen.getByRole('progressbar', { name: 'Card 1 of 2' })).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('progressbar', { name: 'Card 1 of 2' })).toHaveAttribute('aria-valuenow', '1')
     expect(container.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Check' }))
     fireEvent.click(screen.getByRole('radio', { name: /Option zwei/ }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))

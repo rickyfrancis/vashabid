@@ -96,8 +96,11 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
     }
   }
 
+  const barState = status === 'saved' ? 'saved' : status === 'saving' || status === 'unsaved' ? 'saving' : isUnsaved ? 'unsent' : null
+  // In the player the bar says that the text is not sent: then what stands below is only seen. Another account has no bar.
+  const isBarTelling = inPlayer && barState === 'unsent' && status !== 'other-account'
   const problem = (
-    <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role="status">
+    <div className="space-y-1 font-semibold text-warning dark:text-accent-300" role={isBarTelling ? undefined : 'status'}>
       {isCalm || status === 'other-copy' ? null : <p>{t(`keep.${status}`)}</p>}
       {isUnsaved && (isWaitingForSomething || !isRead) ? <p>{t(isKept ? 'keep.inBrowser' : 'keep.notInBrowser')}</p> : null}
       {canTryAgain ? (
@@ -130,7 +133,7 @@ export function LetterEditor({ account, arrives, beside, children, connection, d
   return (
     <div className="space-y-5">
       <InBar>
-        <SaveState state={status === 'saved' ? 'saved' : status === 'saving' || status === 'unsaved' ? 'saving' : isUnsaved ? 'unsent' : null} />
+        <SaveState state={barState} />
         {isExam ? <PlayerTimer label={t('write.timeLeft')} said={said} time={clockOf(left ?? 0)} /> : null}
       </InBar>
       {/* Only where the browser can not keep it either. */}

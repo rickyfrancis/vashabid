@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
-import { accessibleEverywhere, asAdmin, copyOf, expectStillOnLoad, look, overflow, signedIn, themes } from './support/player'
+import { accessibleEverywhere, accounts, asAdmin, copyOf, expectStillOnLoad, look, overflow, signedIn, themes } from './support/player'
 
 /**
  * The exercise player of the new design for writing, speaking, dictation, Leben in Deutschland and words (#178). The
@@ -19,21 +19,42 @@ test.describe.configure({ mode: 'serial' })
 
 const manifest = JSON.parse(readFileSync('src/lib/exam-import/example/audio/manifest.json', 'utf8'))
 const tasks: Record<string, number> = {}
+const formNumber = 700 + Math.floor(Math.random() * 90)
+let form: number
+/** The design switches as they were, to be put back. */
+let switches: { exam?: boolean; frame?: boolean; players?: boolean }
 let app: Awaited<ReturnType<typeof startApp>>
 const base = () => `http://localhost:${app.port}`
 
 test.beforeAll(async ({ browser }) => {
   // With AI, by the stand-in for its provider; without a speech service.
-  app = await startApp({ AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'not-a-key', NODE_OPTIONS: `--import=${path.resolve('tests/e2e/support/anthropic-stand-in.mjs')}` })
+  app = await startApp({ MOCK_SHORT_FORMS: 'true', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'not-a-key', NODE_OPTIONS: `--import=${path.resolve('tests/e2e/support/anthropic-stand-in.mjs')}` })
   await asAdmin(browser, base, async (request) => {
+    const stored = await (await request.get('/api/globals/design-preview')).json()
+    switches = { exam: stored.exam, frame: stored.frame, players: stored.players }
+    expect((await request.post('/api/globals/design-preview', { data: { players: false } })).ok()).toBe(true)
     for (const key of ['beispiel-schreiben', 'beispiel-sprechen-1', 'beispiel-sprechen-3', 'beispiel-hoeren-1']) tasks[key] = await copyOf(request, key)
+    // A short mock exam: one part to hand in, then Sprechen.
+    const inForm = []
+    for (const key of ['beispiel-lesen-1', 'beispiel-sprechen-1']) inForm.push(await copyOf(request, key, `form-${formNumber}`))
+    const saved = await request.post('/api/exam-forms', { data: { _status: 'published', number: formNumber, tasks: inForm, title: `Probesatz ${formNumber}` } })
+    expect(saved.status(), await saved.text()).toBe(201)
+    form = (await saved.json()).doc.id
+    tasks.formLesen = inForm[0]
+    tasks.formSprechen = inForm[1]
   })
 })
 
 test.afterAll(async ({ browser }) => {
   if (app) {
     await asAdmin(browser, base, async (request) => {
-      for (const id of Object.values(tasks)) await request.delete(`/api/exam-tasks/${id}`)
+      expect((await request.post('/api/globals/design-preview', { data: switches })).ok()).toBe(true)
+      // The accounts first, with what they answered: a task that somebody has answered can't be deleted. Then the form,
+      // which names its tasks.
+      for (const address of [...accounts.map((id) => `/api/users/${id}`), `/api/exam-forms/${form}`, ...Object.values(tasks).map((id) => `/api/exam-tasks/${id}`)]) {
+        const gone = await request.delete(address)
+        expect(gone.status(), `${address}: ${await gone.text()}`).toBe(200)
+      }
     })
   }
   await app?.stop()
@@ -77,6 +98,19 @@ async function sameWords(page: Page, selector: string) {
   })
 }
 
+/** Begins the short mock exam on today's pages and closes its written part: the address of its Sprechen. */
+async function closedMock(page: Page): Promise<string> {
+  await page.goto('/en/exam/mock')
+  await page.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+  await page.getByRole('button', { name: 'Yes, begin' }).click()
+  await expect(page).toHaveURL(/\/exam\/mock\/\d+$/)
+  const mock = new URL(page.url()).pathname
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await page.getByRole('button', { name: 'Yes, hand in' }).click()
+  await expect(page.getByRole('heading', { name: 'Result of the mock exam' })).toBeVisible()
+  return `${mock}/speaking`
+}
+
 /** The same page as today's, and back. */
 async function asToday(page: Page, check: () => Promise<void>) {
   await page.context().addCookies([{ name: 'vb-design', url: base(), value: 'old' }])
@@ -93,6 +127,7 @@ test('with the players area off a learner sees today’s pages', async ({ browse
     `/en/exam/practise/writing/${tasks['beispiel-schreiben']}`,
     `/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`,
     '/en/exam/lid/quiz/staat',
+    '/en/exam/lid/cards',
     '/en/exam/words/check',
     '/en/review',
   ]) {
@@ -101,6 +136,80 @@ test('with the players area off a learner sees today’s pages', async ({ browse
     await expect(page.locator('[data-player]')).toHaveCount(0)
     await expect(page.getByRole('navigation').first()).toBeVisible()
   }
+  const todays = async () => {
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('[data-player]')).toHaveCount(0)
+    await expect(page.getByRole('navigation').first()).toBeVisible()
+  }
+  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-1']}`)
+  await page.getByRole('button', { name: 'Practise' }).click()
+  await page.getByRole('button', { name: 'Check answers' }).click()
+  await page.getByRole('button', { name: 'Yes, check' }).click()
+  await page.getByRole('link', { name: 'Practise its sentences as dictation' }).click()
+  await expect(page).toHaveURL(/\/dictation\/\d+$/)
+  await todays()
+  await page.goto('/en/exam/lid')
+  await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Begin a test' }).click()
+  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await todays()
+  await page.goto(await closedMock(page))
+  await todays()
+  await page.context().close()
+})
+
+test('writing: a text the browser can not keep is asked about, also on the way Back', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const page = await signedIn(browser, base, 'admin')
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+  })
+  await page.goto('/en/exam/practise')
+  await page.goto(`/en/exam/practise/writing/${tasks['beispiel-schreiben']}`)
+  await page.getByRole('button', { name: 'Plan and write' }).click()
+  const letter = page.getByRole('textbox', { name: 'Your letter' })
+  await expect(letter).toBeEditable()
+  // From here on nothing reaches the server.
+  await page.route('**/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()))
+  await letter.click()
+  await page.keyboard.type('Sehr geehrte Frau Lorenz')
+  await expect(page.locator('.ds-pl-save[data-state="unsent"]')).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Leave without saving?' })
+  await page.getByRole('link', { name: 'Leave', exact: true }).press('Enter')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Stay' }).press('Enter')
+  await expect(dialog).toBeHidden()
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Stay' }).press('Enter')
+  await expect(letter).toHaveValue('Sehr geehrte Frau Lorenz')
+  // The entry that catches Back comes again once the dialog has closed, which the browser says a moment later.
+  await expect(dialog).toBeHidden()
+  await expect.poll(() => page.evaluate(() => 'vashabidRecordingGuard' in (history.state ?? {}))).toBe(true)
+  await page.goBack()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Leave' }).press('Enter')
+  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await page.context().close()
+})
+
+test('mock exam: Sprechen with a partner in the player, and a part done alone', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const page = await signedIn(browser, base, 'admin')
+  await page.context().addCookies([{ name: 'vb-design', url: base(), value: 'old' }])
+  const speaking = await closedMock(page)
+  await page.context().clearCookies({ name: 'vb-design' })
+  await page.goto(speaking)
+  await inPlayer(page)
+  await accessibleEverywhere(page)
+  await page.goto(`${speaking}/${tasks.formSprechen}/record`)
+  await inPlayer(page)
+  await accessibleEverywhere(page)
   await page.context().close()
 })
 

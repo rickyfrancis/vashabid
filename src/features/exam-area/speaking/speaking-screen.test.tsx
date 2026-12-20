@@ -2,7 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { SESSION_ENDED } from '@/lib/private-installation/session-ended'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -392,11 +392,24 @@ describeBothDesigns('the screen of the device', () => {
 describeBothDesigns('the player around the task for two', () => {
   test('the bar says how far one is and whether the practice is kept; the page has no second way out', async () => {
     const { container } = show('sprechen-1')
-    const isPlayer = container.querySelector('.ds-pl') !== null
+    expect(container.querySelector('.ds-pl') !== null).toBe(isPlayer())
     expect(screen.getAllByRole('link', { name: 'Leave' })).toHaveLength(1)
     press('Begin')
-    if (!isPlayer) return void expect(screen.queryByRole('progressbar')).toBeNull()
-    expect(screen.getByRole('progressbar', { name: /^Step 1 of/ })).toBeInTheDocument()
+    if (!isPlayer()) return void expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.getByRole('progressbar', { name: /^Step 1 of/ })).toHaveAttribute('aria-valuenow', '1')
     expect(container.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Start the time' }))
+  })
+})
+
+describeBothDesigns('a finish of the task that is not kept (#178)', () => {
+  const spoken = () => screen.queryAllByRole('status').map(({ textContent }) => textContent).filter(Boolean)
+
+  test('is announced once', async () => {
+    actions.finishSpeakingTask.mockRejectedValue(new Error('Failed to fetch'))
+    show()
+    for (const name of ['Begin', 'Next', 'Next', 'Next', 'Finish']) press(name)
+    await settle()
+    expect(spoken()).toEqual([isPlayer() ? 'Not sent yet' : 'It could not be noted as done. Please try again.'])
+    expect(screen.getByText('It could not be noted as done. Please try again.')).toBeVisible()
   })
 })

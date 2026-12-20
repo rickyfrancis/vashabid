@@ -126,7 +126,7 @@ export function QuickCheck({ from, group: first }: { from: GroupSource; group: Q
       ) : null}
       {step.kind === 'asking' ? (
         <InBar>
-          <PlayerProgress done={step.answers.length} label={t('question', { count: step.questions.length, number: step.answers.length + 1 })} total={step.questions.length} />
+          <PlayerProgress done={step.answers.length + 1} label={t('question', { count: step.questions.length, number: step.answers.length + 1 })} total={step.questions.length} />
         </InBar>
       ) : null}
       {step.kind === 'asking' ? (

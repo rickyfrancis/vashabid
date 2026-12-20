@@ -2,7 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer, openDialogs } from '@/test/designs'
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -360,3 +360,27 @@ describeBothDesigns('the conversation with the AI partner', () => {
   })
 })
 
+describeBothDesigns('leaving the conversation with something unsent (#178)', () => {
+  test('a typed turn that was not sent is asked about, in the player only', () => {
+    open()
+    expect(asksBeforeLeaving()).toBe(false)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Hallo!' } })
+    expect(asksBeforeLeaving()).toBe(isPlayer())
+  })
+
+  test('with a draft and a recording, Back once asks once, and Stay leaves nothing open', async () => {
+    const pushed = vi.spyOn(history, 'pushState')
+    open()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your turn' }), { target: { value: 'Hallo!' } })
+    click('Record your turn')
+    act(() => recorder.heard?.onStart())
+    await pass(1_000)
+    expect(screen.getByRole('button', { name: 'Stop recording' })).toBeInTheDocument()
+    expect(pushed).toHaveBeenCalledTimes(isPlayer() ? 1 : 0)
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
+    expect(openDialogs()).toBe(isPlayer() ? 1 : 0)
+    if (isPlayer()) click('Stay')
+    expect(openDialogs()).toBe(0)
+    pushed.mockRestore()
+  })
+})

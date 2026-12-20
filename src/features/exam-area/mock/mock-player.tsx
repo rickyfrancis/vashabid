@@ -98,7 +98,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
 
   return (
     <PlayerFrame
-      answerBar={<AnswerBar answered={answered} ending={ending} isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode="exam" notice={isWaiting ? listening('pressPlay') : null} onEnd={end} sending={sending} total={total} />}
+      answerBar={<AnswerBar answered={answered} ending={ending} isBarTelling isTimeUp={isTimeUp} mayBeLate={mayBeLate} mode="exam" notice={isWaiting ? listening('pressPlay') : null} onEnd={end} sending={sending} total={total} />}
       area={view.section}
       onLeave={WAY_OUT}
       progress={{ done: answered, label: t('answered', { answered, total }), total }}

@@ -16,14 +16,17 @@ export async function asAdmin<T>(browser: Browser, base: () => string, work: (re
   }
 }
 
-export async function copyOf(request: APIRequestContext, key: string): Promise<number> {
+export async function copyOf(request: APIRequestContext, key: string, pool = 'practice'): Promise<number> {
   const [doc] = (await (await request.get(`/api/exam-tasks?depth=0&where[importKey][equals]=${key}`)).json()).docs
   expect(doc, `${key} is seeded`).toBeTruthy()
   const task = JSON.parse(JSON.stringify(doc), (name, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(name) ? undefined : value))
-  const copy = await request.post('/api/exam-tasks', { data: { ...task, _status: 'published', pool: 'practice' } })
+  const copy = await request.post('/api/exam-tasks', { data: { ...task, _status: 'published', pool } })
   expect(copy.status(), await copy.text()).toBe(201)
   return (await copy.json()).doc.id as number
 }
+
+/** The accounts made by `signedIn`, for the spec to delete. */
+export const accounts: number[] = []
 
 /** An account of its own, signed in: a theme it chooses changes nobody else's. */
 export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner'): Promise<Page> {
@@ -33,6 +36,7 @@ export async function signedIn(browser: Browser, base: () => string, role: 'admi
       data: { accountStatus: 'active', displayName: 'Player learner', email, features: ['ai', 'exam'], password, role, supportMode: 'en', uiLocale: 'en' },
     })
     expect(user.status(), await user.text()).toBe(201)
+    accounts.push((await user.json()).doc.id)
   })
   const context = await browser.newContext({ baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 } })
   expect((await context.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)

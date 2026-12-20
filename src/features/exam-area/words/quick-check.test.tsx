@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, expect, test, vi } from 'vitest'
 
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -193,10 +193,10 @@ describeBothDesigns('the player around the quick check', () => {
   test('in the player the bar says which question it is, and going on stands in the answer bar', async () => {
     actions.quickCheckQuestions.mockResolvedValue(twoQuestions)
     show()
-    const isPlayer = document.querySelector('.ds-pl') !== null
+    expect(document.querySelector('.ds-pl') !== null).toBe(isPlayer())
     fireEvent.click(screen.getByRole('checkbox', { name: 'die Miete' }))
-    if (isPlayer) expect(document.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Go on' }))
+    if (isPlayer()) expect(document.querySelector('.ds-pl-answerbar')).toContainElement(screen.getByRole('button', { name: 'Go on' }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Go on' })))
-    expect(screen.queryByRole('progressbar', { name: /Question 1 of 2/ }) !== null).toBe(isPlayer)
+    expect(screen.queryByRole('progressbar', { name: /Question 1 of 2/ })?.getAttribute('aria-valuenow') ?? null).toBe(isPlayer() ? '1' : null)
   })
 })

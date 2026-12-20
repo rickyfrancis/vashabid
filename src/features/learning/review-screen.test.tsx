@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { fireEvent, render, screen, waitFor, within } from '@/test/render'
 import type { RetiredWordView } from './retired-words-service'
 import type { ReviewCardView } from './review-view-model'
@@ -320,8 +320,8 @@ describeBothDesigns('the review page', () => {
 describeBothDesigns('the player around the word cards', () => {
   test('in the player the bar says which card it is, below the one title', async () => {
     await startWith([mann, gehen])
-    const isPlayer = document.querySelector('.ds-pl') !== null
-    expect(screen.queryByRole('progressbar', { name: 'Card 1 of 2' }) !== null).toBe(isPlayer)
-    expect(screen.getByRole('heading', { level: isPlayer ? 2 : 1, name: enMessages.Review.title })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar', { name: 'Card 1 of 2' })?.getAttribute('aria-valuenow') ?? null).toBe(isPlayer() ? '1' : null)
+    // One title: the bar's in the player, the page's own today.
+    expect(screen.queryAllByRole('heading', { name: enMessages.Review.title })).toHaveLength(isPlayer() ? 0 : 1)
   })
 })

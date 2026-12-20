@@ -76,7 +76,7 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
           </Link>
         </div>
       )}
-      {run && step ? <InBar><PlayerProgress done={run.index} label={t('step', { number: run.index + 1, total: run.steps.length })} total={run.steps.length} /></InBar> : null}
+      {run && step ? <InBar><PlayerProgress done={run.index + 1} label={t('step', { number: run.index + 1, total: run.steps.length })} total={run.steps.length} /></InBar> : null}
       {run && isFinished(run) && !mock ? <InBar><SaveState state={kept === 'saving' ? 'saving' : kept === 'saved' ? 'saved' : 'unsent'} /></InBar> : null}
 
       {!run ? (
@@ -294,6 +294,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
   const heading = useArrival<HTMLHeadingElement>()
   const t = useTranslations('ExamSpeaking')
   const common = useTranslations('Common')
+  const inPlayer = useInPlayer()
   const takesTaps = useTakesTaps()
   const waits = takesTaps ? undefined : true
   // Its links too: those would leave the page.
@@ -308,7 +309,8 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
       <div className="scroll-mt-4">
         <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground outline-none" ref={heading} tabIndex={-1}>{t('doneTitle')}</TaskTitle>
         <p className="mt-2 text-lg leading-8">{t('done')}</p>
-        <p className="text-muted" role="status">{t(message[kept])}</p>
+        {/* In the player the bar above tells of the save. */}
+        <p className="text-muted" role={inPlayer ? undefined : 'status'}>{t(message[kept])}</p>
       </div>
       {kept === 'failed' || kept === 'signed-out' ? (
         <div className="flex flex-wrap items-center gap-3">

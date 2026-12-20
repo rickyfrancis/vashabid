@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
@@ -707,7 +707,10 @@ describeBothDesigns('finding the way', () => {
     actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
     write('xy')
     await pass(2_000)
-    expect(screen.getByText(/^Your text can't be saved right now/).closest('[role=status]')).not.toBeNull()
+    // In the player the bar above reads it out instead (#178).
+    const problem = screen.getByText(/^Your text can't be saved right now/)
+    if (isPlayer()) expect(screen.getByText('Not sent yet', { selector: '[role=status]' })).toBeInTheDocument()
+    else expect(problem.closest('[role=status]')).not.toBeNull()
   })
 
   test('the clock says when 10, 5 and 1 minute are left', async () => {
@@ -786,5 +789,32 @@ describeBothDesigns('the player around the letter', () => {
     expect(bar).toContainElement(screen.getByRole('timer', { name: 'Time left' }))
     expect(bar.querySelector('.ds-pl-save')).toHaveAttribute('data-state', 'saved')
     expect(screen.getByRole('heading', { level: 2, name: 'Write a letter' })).toBeInTheDocument()
+  })
+})
+
+describeBothDesigns('a letter that is not kept (#178)', () => {
+  const spoken = () => screen.queryAllByRole('status').map(({ textContent }) => textContent).filter(Boolean)
+
+  test('is asked about before leaving, in the player only; where the browser keeps it, nothing is asked', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    expect(asksBeforeLeaving()).toBe(false)
+    // A text of its own for each design: what the browser would not store stays in memory between the two.
+    write(`x ${isPlayer()}`)
+    await pass(2_000)
+    expect(asksBeforeLeaving()).toBe(isPlayer())
+    full.mockRestore()
+  })
+
+  test('a save that fails is announced once', async () => {
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter(), mode: 'practice' })
+    write('x')
+    await pass(2_000)
+    expect(spoken()).toEqual([isPlayer() ? 'Not sent yet' : expect.stringMatching(/can't be saved right now/)])
+    expect(screen.getByText(/^Your text can't be saved right now/)).toBeVisible()
   })
 })

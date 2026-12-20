@@ -22,6 +22,9 @@ today's pages.
 - Today's buttons, cards and fields carry marker classes (`ui-btn`, `ui-card`, `ui-field`); inside such a player they
   take the theme's shape and colours.
 - `features/exam-area/player/unsaved-guard.tsx` puts the mock exam's leave guard over the generic leave dialog.
+- The leave guard arms once per page: however many parts want it, there is one history entry and one question. It lets go
+  one microtask after the last of them, so that a handover in one render does not take the entry away and push another.
+- A failed save is read out once: in a player by the bar, the line on the page is then only seen.
 
 ## Tests
 
@@ -35,6 +38,9 @@ today's pages.
 
 ## What can be learned
 
+- Two users of a hook that changes the history are one more than a browser can take: the review found that a draft and a
+  recording each pushed an entry.
+- A test that asks the page whether it is in a player, and checks only then, passes without a player. Ask the test.
 - Under exam conditions the player of slice 7 asks once before a hand-in, so the test "Leben in Deutschland" does too.
 - Wrapping a screen whose behaviour is right is cheaper and safer than a second view of it: only what belongs to the
   frame has to be named.

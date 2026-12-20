@@ -1,7 +1,7 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { describeBothDesigns, inDesign } from '@/test/designs'
+import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
@@ -209,5 +209,16 @@ describeBothDesigns('a letter written by hand (#157)', () => {
     // Its title and its button name the reading too (fix 2).
     expect(screen.getByRole('region', { name: 'May an AI read and grade your letter?' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Yes, have it read and graded by AI' })).toBeVisible()
+  })
+})
+
+describeBothDesigns('a photo on its way (#178)', () => {
+  test('is asked about before leaving, in the player only', async () => {
+    await show(letter({ handwriting: handwriting() }))
+    expect(asksBeforeLeaving()).toBe(false)
+    sent.mockReturnValue(new Promise(() => {}))
+    fireEvent.change(screen.getByLabelText('Choose a photo'), { target: { files: [new File(['x'], 'page.jpg', { type: 'image/jpeg' })] } })
+    await pass()
+    expect(asksBeforeLeaving()).toBe(isPlayer())
   })
 })

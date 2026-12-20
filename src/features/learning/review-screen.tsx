@@ -6,7 +6,7 @@ import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { PlayerProgress } from '@/components/player/player-frame'
-import { InBar, useInPlayer, TaskTitle } from '@/components/player/task-player'
+import { InBar, useInPlayer } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
@@ -509,7 +509,7 @@ function ReviewScreen({ preview }: { preview: ReviewPreviewCounts }) {
   const ratings = ratingsFor(screen)
   return (
     <Card className="mt-8 p-6 sm:p-8" data-testid="review-card">
-      <InBar><PlayerProgress done={screen.index} label={t('progress', { current: screen.index + 1, total: screen.cards.length })} total={screen.cards.length} /></InBar>
+      <InBar><PlayerProgress done={screen.index + 1} label={t('progress', { current: screen.index + 1, total: screen.cards.length })} total={screen.cards.length} /></InBar>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-800 dark:text-brand-200">
         {t('progress', { current: screen.index + 1, total: screen.cards.length })}
       </p>
@@ -608,9 +608,10 @@ export function ReviewPageContent({
       <div className="mx-auto max-w-2xl" data-testid="review-page">
         {preview ? (
           <>
-            <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              {t('title')}
-            </TaskTitle>
+            {/* In the player the bar carries the title. */}
+            {inPlayer ? null : (
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{t('title')}</h1>
+            )}
             <p className="mt-3 text-base leading-7 text-muted">{t('intro')}</p>
             <RetiredWordsNotice words={retiredWords} />
             <ReviewScreen preview={preview} />
