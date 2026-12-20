@@ -12,6 +12,9 @@ import { Link } from '@/features/i18n/navigation'
 import { mockSheet } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type MarksPageProps = { params: Promise<{ form: string; locale: Locale }> }
 
 export const generateMetadata = ({ params }: MarksPageProps): Promise<Metadata> => mockPageMetadata(params)

@@ -1,11 +1,12 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { act } from 'react'
+import { renderHook } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
 
 import { fireEvent, render, screen, waitFor } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
-import { MockClock } from './mock-clock'
+import { MockClock, useCountdown } from './mock-clock'
 
 const clock = (left: number, locale: 'bn' | 'en' = 'en') => (
   <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages}>
@@ -90,4 +91,16 @@ test('beside a clock the page shows already, only the question and its answer', 
   expect(screen.queryByRole('timer')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'How much time is left?' }))
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('7 minutes left.'))
+})
+
+test('counts on from what the server says when the page is fetched again, not taking the time off twice (#190)', () => {
+  vi.useFakeTimers()
+  const { rerender, result } = renderHook(({ msLeft }) => useCountdown(msLeft), { initialProps: { msLeft: 60 * 60_000 } })
+  act(() => void vi.advanceTimersByTime(20 * 60_000))
+  expect(result.current).toBe(40 * 60_000)
+  rerender({ msLeft: 40 * 60_000 })
+  expect(result.current).toBe(40 * 60_000)
+  act(() => void vi.advanceTimersByTime(60_000))
+  expect(result.current).toBe(39 * 60_000)
+  vi.useRealTimers()
 })

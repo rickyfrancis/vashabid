@@ -12,6 +12,9 @@ import { writingServiceFor } from '@/features/exam-area/writing/service'
 import { WritingScreen } from '@/features/exam-area/writing/writing-screen'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type WritingPageProps = { params: Promise<{ locale: Locale; task: string }> }
 
 export async function generateMetadata({ params }: WritingPageProps): Promise<Metadata> {

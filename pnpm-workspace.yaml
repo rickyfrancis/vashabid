@@ -10,3 +10,6 @@ ignoredBuiltDependencies:
 overrides:
   # monaco-editor pins a version with known holes. Remove this once it asks for 3.5 or later itself.
   monaco-editor>dompurify: ^3.5.0
+# The client cache (#190): see docs/implementation-log/issue-190.md before changing the version of Next.js.
+patchedDependencies:
+  next@16.5.1: patches/next@16.5.1.patch

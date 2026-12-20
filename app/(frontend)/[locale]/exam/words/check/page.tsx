@@ -11,6 +11,9 @@ import { QuickCheck } from '@/features/exam-area/words/quick-check'
 import { examWordsFor, isTopicKey } from '@/features/exam-area/words/service.server'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type CheckPageProps = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ from?: string | string[] }> }
 
 export const generateMetadata = ({ params }: CheckPageProps): Promise<Metadata> => examPageMetadata(params, 'words')

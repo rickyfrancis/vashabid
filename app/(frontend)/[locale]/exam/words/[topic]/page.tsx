@@ -8,6 +8,9 @@ import { isTopicKey } from '@/features/exam-area/words/service.server'
 import { TopicPageContent } from '@/features/exam-area/words/topic-page-content'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type TopicPageProps = { params: Promise<{ locale: Locale; topic: string }> }
 
 export const generateMetadata = ({ params }: TopicPageProps): Promise<Metadata> => examPageMetadata(params, 'words')

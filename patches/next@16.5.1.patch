@@ -1,0 +1,533 @@
+diff --git a/dist/client/components/app-router-instance.js b/dist/client/components/app-router-instance.js
+index 95ac95c18f8d77daa9d391233cdd7ea5be6d8453..b44c72a050beb5e86813952948c97889be5ddc1b 100644
+--- a/dist/client/components/app-router-instance.js
++++ b/dist/client/components/app-router-instance.js
+@@ -240,6 +240,10 @@ const publicAppRouterInstance = {
+     replace: _navigator.replace,
+     push: _navigator.push,
+     refresh: _navigator.refresh,
++    forget: ()=>{
++        (0, require("./segment-cache/bfcache").invalidateBfCache)();
++        (0, require("./segment-cache/cache").forgetSegmentCacheEntries)();
++    },
+     hmrRefresh: _navigator.hmrRefresh,
+     // Default value. Each route segment provides its own value at runtime. Refer
+     // to `useRouter()`.
+diff --git a/dist/client/components/layout-router.js b/dist/client/components/layout-router.js
+index 316197c6b1e4f8fc97c410fce920c653a70ba2cb..5f94e4f5bf567ad07f022b61dea7578bbbc80ff8 100644
+--- a/dist/client/components/layout-router.js
++++ b/dist/client/components/layout-router.js
+@@ -321,7 +321,9 @@ function LoadingBoundaryProvider({ loading, children }) {
+     // provided. In other words, inline this conditional wrapping logic into
+     // the parent component. More efficient and keeps unnecessary junk out of
+     // the component stack.
+-    if (loading !== null) {
++    // Decided once per boundary: changing it later would remount what stands in it.
++    const [keepsScreen] = _react.useState(()=>typeof window !== 'undefined' && window.__NEXT_KEEP_SCREEN === true);
++    if (loading !== null && !keepsScreen) {
+         const loadingRsc = loading[0];
+         const loadingStyles = loading[1];
+         const loadingScripts = loading[2];
+diff --git a/dist/client/components/navigation.js b/dist/client/components/navigation.js
+index 1140ca592857f4f4aa4b02437d4b82e70623c5ca..de1b233d79c59bcaa6199ee5ddf5fc971946d8f2 100644
+--- a/dist/client/components/navigation.js
++++ b/dist/client/components/navigation.js
+@@ -160,6 +160,7 @@ function useRouter() {
+             back: router.back,
+             forward: router.forward,
+             refresh: router.refresh,
++            forget: router.forget,
+             hmrRefresh: router.hmrRefresh,
+             push: router.push,
+             replace: router.replace,
+diff --git a/dist/client/components/render-tree.js b/dist/client/components/render-tree.js
+index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..f8e12eabbd1fbef8fdadf46d42649479706c6570 100644
+--- a/dist/client/components/render-tree.js
++++ b/dist/client/components/render-tree.js
+@@ -105,6 +105,8 @@ function createInitialRenderTreeForHydration(navigatedAt, initialRoot, seedDynam
+     const head = createRenderTreeOnNavigation(navigatedAt, initialRoot.head, 1, seedDynamicStaleAt, parentNeedsDynamicRequest, accumulation, map, restrictToShell, preparedAt);
+     return createRootNavigationTask(tree, head);
+ }
++/** Whether the step under way brought data of its own, as a redirect after a server action does. */
++let broughtData = false;
+ function startPPRNavigation(navigatedAt, oldUrl, oldRenderedSearch, oldRoot, newRoot, freshness, seedDynamicStaleAt, isSamePageNavigation, accumulation, // The segment cache map this navigation is bound to: a locked navigation's
+ // driving-task map, or the shared map. See `segmentCacheMap` in cache.ts.
+ map, // Instant Navigation Testing API only — restricts segment reads to shell
+@@ -112,6 +114,7 @@ map, // Instant Navigation Testing API only — restricts segment reads to shell
+ restrictToShell, // When freshness is CommitPrepared, the time the prepare phase started.
+ // Null for all other navigations.
+ preparedAt) {
++    broughtData = false;
+     const parentNeedsDynamicRequest = false;
+     const parentRefreshState = null;
+     const oldRootRefreshState = {
+@@ -701,7 +704,7 @@ preparedAt) {
+     let cachedRsc = null;
+     let isCachedRscPartial = true;
+     let cachedVaryParams = null;
+-    const segmentEntry = (0, _cache.readSegmentCacheEntryForNavigation)(now, map, tree.varyPath, restrictToShell);
++    const segmentEntry = freshness === 3 || freshness === 8 ? null : (0, _cache.readSegmentCacheEntryForNavigation)(now, map, tree.varyPath, restrictToShell);
+     if (segmentEntry !== null) {
+         switch(segmentEntry.status){
+             case _cache.EntryStatus.Fulfilled:
+@@ -780,6 +783,7 @@ preparedAt) {
+     let varyParams;
+     let doesSegmentNeedDynamicRequest;
+     if (seedRsc !== null) {
++        broughtData = true;
+         // We already have a dynamic server response for this segment.
+         if (isCachedRscPartial) {
+             // The seed data may still be streaming in, so it's worth showing the
+@@ -823,7 +827,10 @@ preparedAt) {
+     // Skip BFCache writes for optimistic navigations since they are transient
+     // and will be replaced by the canonical navigation.
+     const cacheNode = createCacheNode(rsc, prefetchRsc, varyParams, bfcacheId);
+-    if (freshness !== 5) {
++    if (freshness === 8) {
++        // Written once the answer is here: see `updateBFCacheEntryFromDynamicResponse`.
++        cacheNode.fetchedFor = (0, _bfcache.getBFCacheVersion)();
++    } else if (freshness !== 5) {
+         (0, _bfcache.writeToBFCache)(now, tree.varyPath, cacheNode, dynamicStaleAt);
+     }
+     return {
+@@ -879,6 +886,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
+ // in cache.ts.
+ map, signal) {
+     let dynamicRequestTree = navigation.tree.dynamicRequestTree;
++    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && !broughtData && typeof window !== 'undefined') {
++        window.dispatchEvent(new Event('next:shown-from-cache'));
++    }
+     if (dynamicRequestTree === null) {
+         if (navigation.head.status === 0) {
+             // Every segment is cached, but the head is not. Ask the server for the
+diff --git a/dist/client/components/router-reducer/reducers/refresh-reducer.js b/dist/client/components/router-reducer/reducers/refresh-reducer.js
+index 70f700e7f8914c4d378f823c23106087257a52f2..93e174f9188f96ba35666d1ebcba936e7541e078 100644
+--- a/dist/client/components/router-reducer/reducers/refresh-reducer.js
++++ b/dist/client/components/router-reducer/reducers/refresh-reducer.js
+@@ -37,17 +37,17 @@ function refreshReducer(state, action) {
+     // preserve prefetched data when refreshing after an MPA navigation. This is
+     // only used for testing and is not exposed in production builds by default.
+     const bypassCacheInvalidation = process.env.__NEXT_EXPOSE_TESTING_API && action.bypassCacheInvalidation;
+-    if (!bypassCacheInvalidation) {
++    if (!bypassCacheInvalidation && !action.keepCache) {
+         const currentNextUrl = state.nextUrl;
+         const currentRoot = state.root;
+         (0, _cache.invalidateSegmentCacheEntries)(currentNextUrl, currentRoot);
+     }
+     // A full refresh has no HMR generation to cancel.
+-    return refreshDynamicData(state, _rendertree.FreshnessPolicy.RefreshAll, undefined);
++    return refreshDynamicData(state, action.keepCache ? 8 : _rendertree.FreshnessPolicy.RefreshAll, undefined, action.keepCache);
+ }
+-function refreshDynamicData(state, freshnessPolicy, signal) {
++function refreshDynamicData(state, freshnessPolicy, signal, keepCache) {
+     // During a refresh, invalidate the BFCache, which may contain dynamic data.
+-    (0, _bfcache.invalidateBfCache)();
++    if (!keepCache) (0, _bfcache.invalidateBfCache)();
+     const currentNextUrl = state.nextUrl;
+     // We always send the last next-url, not the current when performing a dynamic
+     // request. This is because we update the next-url after a navigation, but we
+diff --git a/dist/client/components/router-reducer/reducers/server-action-reducer.js b/dist/client/components/router-reducer/reducers/server-action-reducer.js
+index 3d3dde2c5c3163fd82c503a6308bd14d73e3e5a1..cb581051e26b429b10d05749cb3af7939287d674 100644
+--- a/dist/client/components/router-reducer/reducers/server-action-reducer.js
++++ b/dist/client/components/router-reducer/reducers/server-action-reducer.js
+@@ -146,6 +146,8 @@ async function fetchServerAction(state, nextUrl, action) {
+     let actionFlightData;
+     let actionFlightDataRenderedSearch;
+     let couldBeIntercepted = false;
++    // The page's own `unstable_dynamicStaleTime`, which the answer brings with the page.
++    let actionDynamicStaleTime;
+     if (isRscResponse) {
+         const flightOptions = {
+             callServer: _appcallserver.callServer,
+@@ -169,6 +171,7 @@ async function fetchServerAction(state, nextUrl, action) {
+         // An internal redirect can send an RSC response, but does not have a useful `actionResult`.
+         actionResult = redirectLocation ? undefined : response.a;
+         couldBeIntercepted = response.i;
++        actionDynamicStaleTime = response.d;
+         // Check if the response build ID matches the client build ID.
+         // In a multi-zone setup, when a server action triggers a redirect,
+         // the server pre-fetches the redirect target as RSC. If the redirect
+@@ -205,7 +208,8 @@ async function fetchServerAction(state, nextUrl, action) {
+         redirectType,
+         revalidationKind,
+         isPrerender,
+-        couldBeIntercepted
++        couldBeIntercepted,
++        actionDynamicStaleTime
+     };
+ }
+ function serverActionReducer(state, action) {
+@@ -220,7 +224,7 @@ function serverActionReducer(state, action) {
+     // interception route to be matched that used the last
+     // next-url.
+     (state.previousNextUrl || state.nextUrl) && (0, _hasinterceptionrouteincurrenttree.hasInterceptionRouteInCurrentTree)(state.tree) ? state.previousNextUrl || state.nextUrl : null;
+-    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted })=>{
++    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted, actionDynamicStaleTime })=>{
+         if (revalidationKind !== _actionrevalidationkind.ActionDidNotRevalidate) {
+             // There was either a revalidation or a refresh, or maybe both.
+             // Evict the BFCache, which may contain dynamic data.
+@@ -327,7 +331,7 @@ function serverActionReducer(state, action) {
+             // the conservative value.
+             true, // Navigation responses always include the param values in the
+             // tree, so there's no pathname to parse them from (nor a need to).
+-            null, flightDataRenderedSearch, null, _bfcache.UnknownDynamicStaleTime);
++            null, flightDataRenderedSearch, null, actionDynamicStaleTime ?? _bfcache.UnknownDynamicStaleTime);
+             // Learn the route pattern so we can predict it for future navigations.
+             (0, _optimisticroutes.discoverKnownRoute)(now, redirectUrl.pathname, redirectUrl.search, nextUrl, null, redirectSeed.root, couldBeIntercepted, redirectCanonicalUrl, redirectSeed.renderedSearch, isPrerender, false // hasDynamicRewrite
+             );
+diff --git a/dist/client/components/segment-cache/bfcache.js b/dist/client/components/segment-cache/bfcache.js
+index aeb21e33ae82d5a0a21d93c3f43e2f3c0d136589..9c81be39e0c12be336f80d2c29dcb0e30f72236c 100644
+--- a/dist/client/components/segment-cache/bfcache.js
++++ b/dist/client/components/segment-cache/bfcache.js
+@@ -86,7 +86,7 @@ function writeToBFCache(now, varyPath, cacheNode, dynamicStaleAt) {
+         // only relevant when staleTimes.dynamic is enabled or unstable_dynamicStaleTime
+         // is exported by a page.
+         staleAt: dynamicStaleAt,
+-        version: currentBfCacheVersion,
++        version: dynamicStaleAt <= Date.now() ? -1 : currentBfCacheVersion,
+         status: _cachemap.EntryStatus.Fulfilled
+     };
+     const isRevalidation = false;
+@@ -96,11 +96,17 @@ function updateBFCacheEntryFromDynamicResponse(varyPath, cacheNode, newStaleAt)
+     if (typeof window === 'undefined') {
+         return;
+     }
++    if (cacheNode.fetchedFor !== undefined) {
++        // Nothing that was fetched before the last write to the server comes back.
++        if (cacheNode.fetchedFor === currentBfCacheVersion) writeToBFCache(Date.now(), varyPath, cacheNode, newStaleAt);
++        return;
++    }
+     const isRevalidation = false;
+     // Read with staleness bypass (-1) so we can update even stale entries
+     const entry = (0, _cachemap.getFromCacheMap)(-1, currentBfCacheVersion, bfcacheMap, varyPath, isRevalidation, false);
+     if (entry !== null && entry.rsc === cacheNode.rsc) {
+         entry.staleAt = newStaleAt;
++        if (newStaleAt <= Date.now()) entry.version = -1;
+         entry.varyParams = cacheNode.varyParams;
+     }
+ }
+diff --git a/dist/client/components/segment-cache/cache.js b/dist/client/components/segment-cache/cache.js
+index e2d236daa03d4cd92dfbe63f6dc0b94b4d2b67bf..d6abe9a3b65486d1200398330668f326cbaaaf7b 100644
+--- a/dist/client/components/segment-cache/cache.js
++++ b/dist/client/components/segment-cache/cache.js
+@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", {
+     value: true
+ });
+ 0 && (module.exports = {
++    forgetSegmentCacheEntries: null,
+     EntryStatus: null,
+     MetadataOnlyRequestTree: null,
+     attemptToFulfillDynamicSegmentFromBFCache: null,
+@@ -51,6 +52,9 @@ function _export(target, all) {
+     });
+ }
+ _export(exports, {
++    forgetSegmentCacheEntries: function() {
++        return forgetSegmentCacheEntries;
++    },
+     EntryStatus: function() {
+         return _cachemap.EntryStatus;
+     },
+@@ -259,6 +263,10 @@ function getCurrentRouteCacheVersion() {
+ function getCurrentSegmentCacheVersion() {
+     return currentSegmentCacheVersion;
+ }
++/** The data held is stale; nothing is fetched ahead again. */
++function forgetSegmentCacheEntries() {
++    currentSegmentCacheVersion++;
++}
+ function invalidateEntirePrefetchCache(nextUrl, root) {
+     currentRouteCacheVersion++;
+     currentSegmentCacheVersion++;
+diff --git a/dist/client/components/sequential-router-queue.js b/dist/client/components/sequential-router-queue.js
+index 06250f4ba70479e21eb56bf19c930b5fcc557ddb..78d320e7a06998257fc7327f50e97a6f06467a80 100644
+--- a/dist/client/components/sequential-router-queue.js
++++ b/dist/client/components/sequential-router-queue.js
+@@ -189,10 +189,11 @@ function restore(url, historyState) {
+         });
+     });
+ }
+-function refresh() {
++function refresh(options) {
+     (0, _react.startTransition)(()=>{
+         (0, _useactionqueue.dispatchAppRouterAction)({
+-            type: _routerreducertypes.ACTION_REFRESH
++            type: _routerreducertypes.ACTION_REFRESH,
++            keepCache: options?.keepCache === true
+         });
+     });
+ }
+diff --git a/dist/esm/client/components/app-router-instance.js b/dist/esm/client/components/app-router-instance.js
+index a321bdfc65532794dfdea2f75beb126b642853ba..987c897bb1e9a6ba5ad0d87af620bc9b2d5c525d 100644
+--- a/dist/esm/client/components/app-router-instance.js
++++ b/dist/esm/client/components/app-router-instance.js
+@@ -1,3 +1,5 @@
++import { invalidateBfCache as forgetSeenPages } from './segment-cache/bfcache';
++import { forgetSegmentCacheEntries as forgetPrefetched } from './segment-cache/cache';
+ import { ACTION_REFRESH, ACTION_SERVER_ACTION, ACTION_NAVIGATE, ACTION_RESTORE, ScrollBehavior } from './router-reducer/router-reducer-types';
+ import { reducer } from './router-reducer/router-reducer';
+ import { startTransition } from 'react';
+@@ -218,6 +220,10 @@ export function getCurrentAppRouterState() {
+     replace: replace,
+     push: push,
+     refresh: refresh,
++    forget: ()=>{
++        forgetSeenPages();
++        forgetPrefetched();
++    },
+     hmrRefresh: hmrRefresh,
+     // Default value. Each route segment provides its own value at runtime. Refer
+     // to `useRouter()`.
+diff --git a/dist/esm/client/components/layout-router.js b/dist/esm/client/components/layout-router.js
+index 8fa63330cb8c8910a1323693fdabea0a9073377c..2d24ed648ab7e0584dabcc4fd6c531e69af4a235 100644
+--- a/dist/esm/client/components/layout-router.js
++++ b/dist/esm/client/components/layout-router.js
+@@ -295,7 +295,9 @@ export function LoadingBoundaryProvider({ loading, children }) {
+     // provided. In other words, inline this conditional wrapping logic into
+     // the parent component. More efficient and keeps unnecessary junk out of
+     // the component stack.
+-    if (loading !== null) {
++    // Decided once per boundary: changing it later would remount what stands in it.
++    const [keepsScreen] = React.useState(()=>typeof window !== 'undefined' && window.__NEXT_KEEP_SCREEN === true);
++    if (loading !== null && !keepsScreen) {
+         const loadingRsc = loading[0];
+         const loadingStyles = loading[1];
+         const loadingScripts = loading[2];
+diff --git a/dist/esm/client/components/navigation.js b/dist/esm/client/components/navigation.js
+index 9da476198d5fbbf06de31e5c1a614bdafee6f2ff..9ba7f335109c79512499e75a292a984cade70a6b 100644
+--- a/dist/esm/client/components/navigation.js
++++ b/dist/esm/client/components/navigation.js
+@@ -129,6 +129,7 @@ export function useRouter() {
+             back: router.back,
+             forward: router.forward,
+             refresh: router.refresh,
++            forget: router.forget,
+             hmrRefresh: router.hmrRefresh,
+             push: router.push,
+             replace: router.replace,
+diff --git a/dist/esm/client/components/render-tree.js b/dist/esm/client/components/render-tree.js
+index a29612cbfadfd0183fbd42d5f113684136418942..43e7435cf3ed9aea0060c8b8ebfae674c94b9eb9 100644
+--- a/dist/esm/client/components/render-tree.js
++++ b/dist/esm/client/components/render-tree.js
+@@ -12,7 +12,7 @@ import { segmentCacheMap, rebaseInactiveRouteTree, doesRouteStructureMatch, read
+ import { discoverKnownRoute } from './segment-cache/optimistic-routes';
+ import { Completeness } from './segment-cache/types';
+ import { getRenderedSearchFromVaryPath, compareParams, ParamsChange, didReadChangedParam } from './segment-cache/vary-path';
+-import { readFromBFCache, readFromBFCacheDuringRegularNavigation, readFromBFCacheSincePreparedAt, writeToBFCache, updateBFCacheEntryFromDynamicResponse, computeDynamicStaleAt } from './segment-cache/bfcache';
++import { readFromBFCache, readFromBFCacheDuringRegularNavigation, readFromBFCacheSincePreparedAt, writeToBFCache, updateBFCacheEntryFromDynamicResponse, computeDynamicStaleAt, getBFCacheVersion } from './segment-cache/bfcache';
+ export function createRootNavigationTask(tree, head) {
+     return {
+         tree,
+@@ -84,6 +84,8 @@ export function createInitialRenderTreeForHydration(navigatedAt, initialRoot, se
+ // resolved by the navigation response.
+ //
+ // A return value of `null` means a full-page (MPA) navigation is required.
++/** Whether the step under way brought data of its own, as a redirect after a server action does. */
++let broughtData = false;
+ export function startPPRNavigation(navigatedAt, oldUrl, oldRenderedSearch, oldRoot, newRoot, freshness, seedDynamicStaleAt, isSamePageNavigation, accumulation, // The segment cache map this navigation is bound to: a locked navigation's
+ // driving-task map, or the shared map. See `segmentCacheMap` in cache.ts.
+ map, // Instant Navigation Testing API only — restricts segment reads to shell
+@@ -91,6 +93,7 @@ map, // Instant Navigation Testing API only — restricts segment reads to shell
+ restrictToShell, // When freshness is CommitPrepared, the time the prepare phase started.
+ // Null for all other navigations.
+ preparedAt) {
++    broughtData = false;
+     const parentNeedsDynamicRequest = false;
+     const parentRefreshState = null;
+     const oldRootRefreshState = {
+@@ -680,7 +683,7 @@ preparedAt) {
+     let cachedRsc = null;
+     let isCachedRscPartial = true;
+     let cachedVaryParams = null;
+-    const segmentEntry = readSegmentCacheEntryForNavigation(now, map, tree.varyPath, restrictToShell);
++    const segmentEntry = freshness === 3 || freshness === 8 ? null : readSegmentCacheEntryForNavigation(now, map, tree.varyPath, restrictToShell);
+     if (segmentEntry !== null) {
+         switch(segmentEntry.status){
+             case EntryStatus.Fulfilled:
+@@ -759,6 +762,7 @@ preparedAt) {
+     let varyParams;
+     let doesSegmentNeedDynamicRequest;
+     if (seedRsc !== null) {
++        broughtData = true;
+         // We already have a dynamic server response for this segment.
+         if (isCachedRscPartial) {
+             // The seed data may still be streaming in, so it's worth showing the
+@@ -802,7 +806,10 @@ preparedAt) {
+     // Skip BFCache writes for optimistic navigations since they are transient
+     // and will be replaced by the canonical navigation.
+     const cacheNode = createCacheNode(rsc, prefetchRsc, varyParams, bfcacheId);
+-    if (freshness !== 5) {
++    if (freshness === 8) {
++        // Written once the answer is here: see `updateBFCacheEntryFromDynamicResponse`.
++        cacheNode.fetchedFor = getBFCacheVersion();
++    } else if (freshness !== 5) {
+         writeToBFCache(now, tree.varyPath, cacheNode, dynamicStaleAt);
+     }
+     return {
+@@ -873,6 +880,9 @@ navigateType, navigationLock, // The segment cache map this navigation is bound
+ // in cache.ts.
+ map, signal) {
+     let dynamicRequestTree = navigation.tree.dynamicRequestTree;
++    if (dynamicRequestTree === null && (freshnessPolicy === 0 || freshnessPolicy === 2) && !broughtData && typeof window !== 'undefined') {
++        window.dispatchEvent(new Event('next:shown-from-cache'));
++    }
+     if (dynamicRequestTree === null) {
+         if (navigation.head.status === 0) {
+             // Every segment is cached, but the head is not. Ask the server for the
+diff --git a/dist/esm/client/components/router-reducer/reducers/refresh-reducer.js b/dist/esm/client/components/router-reducer/reducers/refresh-reducer.js
+index 19265bb35aeaa789b639d8416023f44b2bfd05b6..a080b1ec51e6650acdfa14701eeeaa697c9b0301 100644
+--- a/dist/esm/client/components/router-reducer/reducers/refresh-reducer.js
++++ b/dist/esm/client/components/router-reducer/reducers/refresh-reducer.js
+@@ -15,17 +15,17 @@ export function refreshReducer(state, action) {
+     // preserve prefetched data when refreshing after an MPA navigation. This is
+     // only used for testing and is not exposed in production builds by default.
+     const bypassCacheInvalidation = process.env.__NEXT_EXPOSE_TESTING_API && action.bypassCacheInvalidation;
+-    if (!bypassCacheInvalidation) {
++    if (!bypassCacheInvalidation && !action.keepCache) {
+         const currentNextUrl = state.nextUrl;
+         const currentRoot = state.root;
+         invalidateSegmentCacheEntries(currentNextUrl, currentRoot);
+     }
+     // A full refresh has no HMR generation to cancel.
+-    return refreshDynamicData(state, FreshnessPolicy.RefreshAll, undefined);
++    return refreshDynamicData(state, action.keepCache ? 8 : FreshnessPolicy.RefreshAll, undefined, action.keepCache);
+ }
+-export function refreshDynamicData(state, freshnessPolicy, signal) {
++export function refreshDynamicData(state, freshnessPolicy, signal, keepCache) {
+     // During a refresh, invalidate the BFCache, which may contain dynamic data.
+-    invalidateBfCache();
++    if (!keepCache) invalidateBfCache();
+     const currentNextUrl = state.nextUrl;
+     // We always send the last next-url, not the current when performing a dynamic
+     // request. This is because we update the next-url after a navigation, but we
+diff --git a/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js b/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
+index cf3c6b99502fd7754c0e52783142abfde09389d2..199f7fb1bb1cff1877635e2e6e095dc27c159f1a 100644
+--- a/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
++++ b/dist/esm/client/components/router-reducer/reducers/server-action-reducer.js
+@@ -138,6 +138,8 @@ async function fetchServerAction(state, nextUrl, action) {
+     let actionFlightData;
+     let actionFlightDataRenderedSearch;
+     let couldBeIntercepted = false;
++    // The page's own `unstable_dynamicStaleTime`, which the answer brings with the page.
++    let actionDynamicStaleTime;
+     if (isRscResponse) {
+         const flightOptions = {
+             callServer,
+@@ -161,6 +163,7 @@ async function fetchServerAction(state, nextUrl, action) {
+         // An internal redirect can send an RSC response, but does not have a useful `actionResult`.
+         actionResult = redirectLocation ? undefined : response.a;
+         couldBeIntercepted = response.i;
++        actionDynamicStaleTime = response.d;
+         // Check if the response build ID matches the client build ID.
+         // In a multi-zone setup, when a server action triggers a redirect,
+         // the server pre-fetches the redirect target as RSC. If the redirect
+@@ -197,7 +200,8 @@ async function fetchServerAction(state, nextUrl, action) {
+         redirectType,
+         revalidationKind,
+         isPrerender,
+-        couldBeIntercepted
++        couldBeIntercepted,
++        actionDynamicStaleTime
+     };
+ }
+ /*
+@@ -215,7 +219,7 @@ async function fetchServerAction(state, nextUrl, action) {
+     // interception route to be matched that used the last
+     // next-url.
+     (state.previousNextUrl || state.nextUrl) && hasInterceptionRouteInCurrentTree(state.tree) ? state.previousNextUrl || state.nextUrl : null;
+-    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted })=>{
++    return fetchServerAction(state, nextUrl, action).then(async ({ revalidationKind, actionResult, actionFlightData: flightData, actionFlightDataRenderedSearch: flightDataRenderedSearch, redirectLocation, redirectType, isPrerender, couldBeIntercepted, actionDynamicStaleTime })=>{
+         if (revalidationKind !== ActionDidNotRevalidate) {
+             // There was either a revalidation or a refresh, or maybe both.
+             // Evict the BFCache, which may contain dynamic data.
+@@ -322,7 +326,7 @@ async function fetchServerAction(state, nextUrl, action) {
+             // the conservative value.
+             true, // Navigation responses always include the param values in the
+             // tree, so there's no pathname to parse them from (nor a need to).
+-            null, flightDataRenderedSearch, null, UnknownDynamicStaleTime);
++            null, flightDataRenderedSearch, null, actionDynamicStaleTime ?? UnknownDynamicStaleTime);
+             // Learn the route pattern so we can predict it for future navigations.
+             discoverKnownRoute(now, redirectUrl.pathname, redirectUrl.search, nextUrl, null, redirectSeed.root, couldBeIntercepted, redirectCanonicalUrl, redirectSeed.renderedSearch, isPrerender, false // hasDynamicRewrite
+             );
+diff --git a/dist/esm/client/components/segment-cache/bfcache.js b/dist/esm/client/components/segment-cache/bfcache.js
+index 302fb81eed81dbd141282ed651b8a84142e33d61..fcac3d1dc3a1506aa5ff1d644978947674cd5b4e 100644
+--- a/dist/esm/client/components/segment-cache/bfcache.js
++++ b/dist/esm/client/components/segment-cache/bfcache.js
+@@ -43,7 +43,7 @@ export function writeToBFCache(now, varyPath, cacheNode, dynamicStaleAt) {
+         // only relevant when staleTimes.dynamic is enabled or unstable_dynamicStaleTime
+         // is exported by a page.
+         staleAt: dynamicStaleAt,
+-        version: currentBfCacheVersion,
++        version: dynamicStaleAt <= Date.now() ? -1 : currentBfCacheVersion,
+         status: EntryStatus.Fulfilled
+     };
+     const isRevalidation = false;
+@@ -70,11 +70,17 @@ export function writeToBFCache(now, varyPath, cacheNode, dynamicStaleAt) {
+     if (typeof window === 'undefined') {
+         return;
+     }
++    if (cacheNode.fetchedFor !== undefined) {
++        // Nothing that was fetched before the last write to the server comes back.
++        if (cacheNode.fetchedFor === currentBfCacheVersion) writeToBFCache(Date.now(), varyPath, cacheNode, newStaleAt);
++        return;
++    }
+     const isRevalidation = false;
+     // Read with staleness bypass (-1) so we can update even stale entries
+     const entry = getFromCacheMap(-1, currentBfCacheVersion, bfcacheMap, varyPath, isRevalidation, false);
+     if (entry !== null && entry.rsc === cacheNode.rsc) {
+         entry.staleAt = newStaleAt;
++        if (newStaleAt <= Date.now()) entry.version = -1;
+         entry.varyParams = cacheNode.varyParams;
+     }
+ }
+diff --git a/dist/esm/client/components/segment-cache/cache.js b/dist/esm/client/components/segment-cache/cache.js
+index 4884d8518bc4c8c38cd9ced325b4922f3d6fb52b..27e221039da07ab797f74cf38fe41b1681d68c44 100644
+--- a/dist/esm/client/components/segment-cache/cache.js
++++ b/dist/esm/client/components/segment-cache/cache.js
+@@ -116,7 +116,11 @@ export function getCurrentSegmentCacheVersion() {
+  *
+  * After invalidation, triggers re-prefetching of visible links and notifies
+  * invalidation listeners.
+- */ export function invalidateEntirePrefetchCache(nextUrl, root) {
++ */ /** The data held is stale; nothing is fetched ahead again. */
++export function forgetSegmentCacheEntries() {
++    currentSegmentCacheVersion++;
++}
++export function invalidateEntirePrefetchCache(nextUrl, root) {
+     currentRouteCacheVersion++;
+     currentSegmentCacheVersion++;
+     pingVisibleLinks(nextUrl, root);
+diff --git a/dist/esm/client/components/sequential-router-queue.js b/dist/esm/client/components/sequential-router-queue.js
+index da5f12a37bcf7ad7239acf3a3296884c17db8a14..42a505645cdfaf357aa59ac743a71cfe9d7d314b 100644
+--- a/dist/esm/client/components/sequential-router-queue.js
++++ b/dist/esm/client/components/sequential-router-queue.js
+@@ -160,10 +160,11 @@ function warnPreparedNavigationAlreadyCommitted(href) {
+         });
+     });
+ }
+-export function refresh() {
++export function refresh(options) {
+     startTransition(()=>{
+         dispatchAppRouterAction({
+-            type: ACTION_REFRESH
++            type: ACTION_REFRESH,
++            keepCache: options?.keepCache === true
+         });
+     });
+ }
+diff --git a/dist/shared/lib/app-router-context.shared-runtime.d.ts b/dist/shared/lib/app-router-context.shared-runtime.d.ts
+index 9b4d2a1736841b1eb61cb1c8bf10b1adfb6c3a8b..ca21aeee02e6480262353f3a37d319d71ba8960c 100644
+--- a/dist/shared/lib/app-router-context.shared-runtime.d.ts
++++ b/dist/shared/lib/app-router-context.shared-runtime.d.ts
+@@ -46,7 +46,10 @@ export interface AppRouterInstance {
+     /**
+      * Refresh the current page.
+      */
+-    refresh(): void;
++    /** `keepCache`: every other page seen stays in the client cache. */
++    refresh(options?: { keepCache?: boolean }): void;
++    /** Every page seen is stale now; nothing is fetched. */
++    forget(): void;
+     /**
+      * Navigate to the provided href.
+      * Pushes a new history entry.

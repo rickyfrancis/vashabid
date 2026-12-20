@@ -12,6 +12,9 @@ import { lidQuizTopic } from '@/features/exam-area/page-lookups.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type LidQuizPageProps = { params: Promise<{ locale: Locale; topic: string }> }
 
 export const generateMetadata = ({ params }: LidQuizPageProps): Promise<Metadata> => examPageMetadata(params, 'lid')

@@ -9,6 +9,9 @@ import { getReadingPage } from '@/features/reading/detail'
 import { getReader } from '@/features/reading/read-marks.server'
 import { ReadingPageContent } from '@/features/reading/reading-page-content'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type ReadingPageProps = {
   params: Promise<{ batch: string; locale: Locale }>
 }

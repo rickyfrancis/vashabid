@@ -17,7 +17,11 @@ const nextConfig: NextConfig = {
   env: { APP_BUILD_ID: process.env.APP_BUILD_ID },
   // The project keeps its own AGENTS.md; `next dev` must not write to it.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // A page seen in the last five minutes is shown at once and then brought up to date (#190, `native-navigation`).
+    staleTimes: { dynamic: 300, static: 300 },
+  },
   // Pages get their own content security policy in `proxy.ts`, which replaces the one from here.
   headers: async () => [{ headers: commonHeaders, source: '/:path*' }],
   images: {
@@ -42,6 +46,12 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(withNextIntl(nextConfig), {
+const config = withPayload(withNextIntl(nextConfig), {
   devBundleServerPackages: false,
 })
+
+// For any dynamic stale time Payload has its admin refresh itself on every step, which empties a form being filled in.
+// The admin's pages are never kept (their `unstable_dynamicStaleTime` is 0), so it has nothing to refresh away (#190).
+config.env = { ...config.env, NEXT_PUBLIC_ENABLE_ROUTER_CACHE_REFRESH: 'false' }
+
+export default config
