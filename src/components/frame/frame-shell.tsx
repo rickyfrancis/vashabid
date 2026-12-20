@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Logo } from '@/components/ds'
 import type { DesignPreferences } from '@/features/design/preferences'
 import { Link } from '@/features/i18n/navigation'
+import { FrameNavigation } from '@/features/native-navigation/frame-navigation'
 import { AccountButton, AccountSheetProvider } from './account-sheet'
 import { FrameFooter } from './frame-footer'
 import { frameNavigation } from './navigation'
@@ -69,6 +70,7 @@ export function FrameShell({
           <FrameFooter />
         </div>
         {user ? <TabBar items={tabs} /> : null}
+        <FrameNavigation tabs={tabs.map(({ href }) => href)} />
       </AccountSheetProvider>
     </FrameBody>
   )

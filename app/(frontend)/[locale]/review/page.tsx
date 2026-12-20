@@ -13,6 +13,9 @@ import { retiredWordsForSession } from '@/features/learning/retired-words.server
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReviewPageContent } from '@/features/learning/review-screen'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type ReviewPageProps = {
   params: Promise<{ locale: Locale }>
 }

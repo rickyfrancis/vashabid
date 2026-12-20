@@ -11,6 +11,9 @@ import { ListeningPlayer } from '@/features/exam-area/listening/listening-player
 import { examParts } from '@/features/exam/parts'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type ListeningAttemptPageProps = { params: Promise<{ attempt: string; locale: Locale }> }
 
 export const generateMetadata = ({ params }: ListeningAttemptPageProps): Promise<Metadata> => listeningPageMetadata(params)

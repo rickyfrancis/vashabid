@@ -210,3 +210,10 @@
   .ds-sidenav .ds-account-text { display: grid; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
   .ds-sidenav .ds-account-text small { font-size: var(--text-meta); font-weight: 400; color: var(--color-fg-muted); }
 }
+
+/* A page on its way (#190): the tapped link says so and takes no room for it. */
+.ds-tabbar-item, .ds-nav-item { position: relative; }
+.ds-link-busy { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ds-primary); pointer-events: none; animation: ds-link-pulse 1.2s ease-in-out infinite; }
+a[data-busy]:not([data-busy-own]) { opacity: 0.6; cursor: progress; }
+@keyframes ds-link-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .ds-link-busy { animation: none; } }

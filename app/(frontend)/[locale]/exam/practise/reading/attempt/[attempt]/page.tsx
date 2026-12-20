@@ -11,6 +11,9 @@ import { ReadingPlayer } from '@/features/exam-area/reading/reading-player'
 import { examParts } from '@/features/exam/parts'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type ReadingAttemptPageProps = { params: Promise<{ attempt: string; locale: Locale }> }
 
 export const generateMetadata = ({ params }: ReadingAttemptPageProps): Promise<Metadata> => readingPageMetadata(params)

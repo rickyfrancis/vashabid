@@ -12,6 +12,7 @@ RUN corepack enable && corepack install
 
 FROM base AS build
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches ./patches
 RUN --mount=type=cache,id=pnpm,target=/var/cache/pnpm \
     pnpm install --frozen-lockfile --store-dir /var/cache/pnpm
 COPY . .

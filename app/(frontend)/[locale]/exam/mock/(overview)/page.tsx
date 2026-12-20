@@ -6,6 +6,9 @@ import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type MockListPageProps = { params: Promise<{ locale: Locale }> }
 
 export const generateMetadata = ({ params }: MockListPageProps): Promise<Metadata> => mockPageMetadata(params)

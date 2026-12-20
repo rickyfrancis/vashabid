@@ -8,6 +8,9 @@ import { readingToBegin } from '@/features/exam-area/page-lookups.server'
 import { redirect } from '@/features/i18n/navigation'
 import type { Locale } from '@/features/i18n/types'
 
+/** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
+export const unstable_dynamicStaleTime = 0
+
 type BeginReadingPageProps = { params: Promise<{ locale: Locale; task: string }> }
 
 export const generateMetadata = ({ params }: BeginReadingPageProps): Promise<Metadata> => readingPageMetadata(params)
