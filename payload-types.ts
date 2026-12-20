@@ -4281,7 +4281,7 @@ export interface ExamDictation {
   createdAt: string;
 }
 /**
- * Example letters for the writing part, read before writing, from the exam bundle. Learners cannot list them.
+ * Example letters for the writing part, read before writing, from the exam bundle. Learners cannot list them. Letters written here are not shown to learners; study letters come from the bundle.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-study-letters".

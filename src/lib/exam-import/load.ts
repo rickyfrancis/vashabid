@@ -110,8 +110,19 @@ export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): P
 /** One exam import at a time. The lock's transaction only holds the lock: every write keeps its own, so what is written stays. */
 const withImportLock = <T>(payload: Payload, work: () => Promise<T>) => withDocumentLock(payload, 'exam-import', work)
 
+/**
+ * A short name for the bundle's content, kept with what the import writes. Study letters and strategy pages are in it
+ * only where there are some, so a bundle without them keeps the version it had before they existed.
+ */
+export function bundleVersion(bundle: ExamBundle): string {
+  const content: unknown[] = [bundle.tasks, bundle.forms, bundle.phrases]
+  if (bundle.studyLetters.length > 0) content.push({ studyLetters: bundle.studyLetters })
+  if (bundle.strategyPages.length > 0) content.push({ strategyPages: bundle.strategyPages })
+  return createHash('sha256').update(canonicalJson(content)).digest('hex').slice(0, 12)
+}
+
 async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
-  const version = createHash('sha256').update(canonicalJson([bundle.tasks, bundle.forms, bundle.phrases, bundle.studyLetters, bundle.strategyPages])).digest('hex').slice(0, 12)
+  const version = bundleVersion(bundle)
 
   const taskRows: ExamTaskRow[] = []
   for (const task of bundle.tasks) taskRows.push(await taskRow(payload, bundle.directory, task))

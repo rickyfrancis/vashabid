@@ -36,7 +36,8 @@ export const ExamStudyLetters: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['title', 'topic', 'register', 'order', 'lifecycleStatus', '_status'],
-    description: 'Example letters for the writing part, read before writing, from the exam bundle. Learners cannot list them.',
+    description:
+      'Example letters for the writing part, read before writing, from the exam bundle. Learners cannot list them. Letters written here are not shown to learners; study letters come from the bundle.',
     group: 'Exam practice',
     listSearchableFields: ['title', 'importKey'],
     useAsTitle: 'title',

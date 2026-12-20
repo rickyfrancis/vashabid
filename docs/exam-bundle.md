@@ -1129,8 +1129,8 @@ letters are private (ADR 0008); only the invented example below is in the reposi
 
 A **sentence** has `id` (lower-case letters, digits and hyphens, unique in the letter), `german`, `english` and `bangla`, and optionally:
 
-- `phrases`: `text` (a piece of the German sentence) and `phrase` (the key of an exam phrase in `phrases/`), which marks the phrase in the letter;
-- `variants`: `text` (a piece of the German sentence) and `options` (2 to 3 other ways of saying it), for the mode that swaps phrases;
+- `phrases`: `text` (a piece of the German sentence that stands there once, and does not overlap another phrase or variant text of the sentence) and `phrase` (the key of an exam phrase in `phrases/`), which marks the phrase in the letter;
+- `variants`: `text` (the same rules as a phrase's) and `options` (2 to 3 other ways of saying it), for the mode that swaps phrases;
 - `audio`: a file name.
 
 The B1 letter (greeting, opening, the sections' sentences, closing, sign-off and signature) has 90 to 150 words. The Bangla is
@@ -1374,7 +1374,7 @@ plain and short; the learner sees it marked as an AI translation.
 ## Strategy pages
 
 `strategy/` holds the **strategy pages**: one Markdown file per exam part and language, what the part asks, the traps, the time to
-spend and a worked example. File names are free. Each file starts with front matter between `---` lines:
+spend and a worked example. A file is named `<part>.<language>.md` (`schreiben.en.md`): the checker compares it with the front matter. Each file starts with front matter between `---` lines, each key once:
 
 | Field | What it holds |
 | --- | --- |
@@ -1382,8 +1382,9 @@ spend and a worked example. File names are free. Each file starts with front mat
 | `language` | `en` or `de`; a learner whose language has no page gets the English one |
 | `title` | The page's heading |
 
-The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**` and `*italic*`, and nothing else: no HTML, links,
-images, code, quotes or tables. A part and language have one page.
+The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**` and `*italic*`, and nothing else: no `<` or `>`
+(so no HTML or quotes), links (also reference links), images, code, indented lines, `1)` lists, `__bold__` or `_italic_`,
+underlined headings, horizontal rules or tables. A part and language have one page.
 
 ````markdown
 ---
@@ -1446,7 +1447,7 @@ Aufgabe: Die Heizung ist kaputt, Sie schreiben an die Hausverwaltung. Punkt 3 he
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
 an answer that is not among the options, the same option twice in one item, a speaker without a turn, Hören 4 items out of the order the people speak in, a key used twice, a
-form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts, phrase keys or phrase table do not fit, a strategy page with a part or language that is not allowed, with Markdown beyond the allowed, or a second page for a part and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
+form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts (missing, twice in the sentence or overlapping), phrase keys (in any sentence, A2 too) or phrase table do not fit, a strategy page with a part or language that is not allowed, a file name that is not its part and language, a repeated front matter key, with Markdown beyond the allowed, or a second page for a part and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
 whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
 
@@ -1457,7 +1458,9 @@ don't stop it, but look at them:
   in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
   all its parts together, and over the parts that have too few items to be judged alone.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
-- **Study letters**: a B1 letter of 90 to 99 or 141 to 150 words (outside 90 to 150 is an error); a situation that is the same as
+- **Study letters**: orders that do not run 1 to n without gaps; a phrase of another register than the letter (formal and semi-formal
+  letters take formal phrases, informal letters informal ones, `both` fits all); files in `study/` that are not `.json` and in
+  `strategy/` that are not `.md`, which are not read; a B1 letter of 90 to 99 or 141 to 150 words (outside 90 to 150 is an error); a situation that is the same as
   the one of a Schreiben task or another study letter; with `--list`, words that are not on the exam word list (by their lower-case
   form, so an inflected form shows too).
 - **Audio** that failed its check (it is not imported), or that belongs to a task the folder does not have.

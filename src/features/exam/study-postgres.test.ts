@@ -60,6 +60,22 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
     ])
   })
 
+  test('letters with the same order come in the order of their keys', async () => {
+    const { key: _key, ...fields } = copy.read('study/beispiel-heizung.json')
+    // Stored after the others, but first by key.
+    await payload.create({
+      collection: 'exam-study-letters',
+      data: { ...fields, _status: 'published', importKey: 'a-erster', lifecycleStatus: 'active', order: 2, points: fields.points.map((text: string) => ({ text })), title: 'Brief a' } as never,
+      overrideAccess: true,
+    })
+    expect((await studyLetters(payload)).map(({ key, order }) => [order, key])).toEqual([
+      [1, 'beispiel-heizung'],
+      [2, 'a-erster'],
+      [2, 'frueher'],
+      [3, 'spaeter'],
+    ])
+  })
+
   test('leaves out a retired letter and one that was never published', async () => {
     await payload.update({ collection: 'exam-study-letters', data: { lifecycleStatus: 'archived' } as never, id: await idOf('exam-study-letters', 'frueher'), overrideAccess: true })
     const letter = copy.read('study/beispiel-heizung.json')

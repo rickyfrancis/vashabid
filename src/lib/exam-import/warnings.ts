@@ -1,6 +1,7 @@
 import { examPartKeys, partRules, practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ExamTaskFile, Problem } from './schema'
-import { letterTexts, studyLetterWords, studyWords, type StudyLetterFile } from './study-schema'
+import type { ExamPhraseFile } from './schema'
+import { everySentence, letterTexts, studyLetterWords, studyWords, type StudyLetterFile } from './study-schema'
 
 /**
  * What the checker warns of in tasks that are right in form: texts of an
@@ -191,8 +192,11 @@ type StudyWarning = Warning & { key: string }
 export function studyWarnings(
   letters: readonly StudyLetterFile[],
   tasks: readonly ExamTaskFile[],
+  phrases: readonly ExamPhraseFile[],
   wordList?: ReadonlySet<string>,
 ): StudyWarning[] {
+  const registerOf = new Map(phrases.map(({ key, register }) => [key, register]))
+  const ranked = [...letters].sort((a, b) => a.order - b.order)
   const seen = new Map<string, string>()
   for (const task of tasks) if (task.part === 'schreiben') seen.set(normalised(task.situation), task.key)
   return letters.flatMap((letter) => {
@@ -201,6 +205,29 @@ export function studyWarnings(
     if (count < studyWords.warnBelow || count > studyWords.warnAbove) {
       warnings.push({ key: letter.key, message: `has ${count} words, usually ${studyWords.warnBelow} to ${studyWords.warnAbove}` })
     }
+    const rank = ranked.indexOf(letter) + 1
+    if (letter.order !== rank) {
+      warnings.push({
+        field: 'order',
+        key: letter.key,
+        message: `is ${letter.order}, but the orders of the study letters must run 1 to ${letters.length} without gaps: this one would be ${rank}`,
+      })
+    }
+
+    // Formal and semi-formal letters take formal phrases, informal ones informal phrases; `both` fits every letter.
+    const wanted = letter.register === 'informal' ? 'informal' : 'formal'
+    for (const { field, sentence } of everySentence(letter)) {
+      sentence.phrases?.forEach(({ phrase }, index) => {
+        const register = registerOf.get(phrase)
+        if (register === undefined || register === 'both' || register === wanted) return
+        warnings.push({
+          field: `${field}.phrases[${index}].phrase`,
+          key: letter.key,
+          message: `links "${phrase}", a phrase for ${register} letters, in ${letter.register === 'informal' ? 'an' : 'a'} ${letter.register} letter`,
+        })
+      })
+    }
+
     const same = normalised(letter.situation)
     const first = seen.get(same)
     if (first === undefined) seen.set(same, letter.key)

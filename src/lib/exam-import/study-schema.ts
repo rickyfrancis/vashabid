@@ -67,6 +67,12 @@ function letterSentences(letter: StudyLetterFile) {
   ]
 }
 
+/** Every sentence of the letter, B1 and A2, in reading order, each with its field. */
+export const everySentence = (letter: StudyLetterFile) => [
+  ...letterSentences(letter),
+  ...letter.sections.flatMap((section, at) => section.a2.map((sentence, index) => ({ field: `sections[${at}].a2[${index}]`, sentence }))),
+]
+
 /** The German texts of the B1 letter, in reading order. */
 export const letterTexts = (letter: StudyLetterFile): string[] => [
   ...letterSentences(letter).map(({ sentence }) => sentence.german),
@@ -86,30 +92,35 @@ function contradictions(letter: StudyLetterFile): Problem[] {
     if (point !== index + 1) problem(`sections[${index}].point`, `must be ${index + 1}: the sections follow the order of the points`)
   })
 
-  const everySentence = [
-    ...letterSentences(letter),
-    ...letter.sections.flatMap((section, at) =>
-      section.a2.map((sentence, index) => ({ field: `sections[${at}].a2[${index}]`, sentence })),
-    ),
-  ]
   const ids = new Set<string>()
-  for (const { field, sentence } of everySentence) {
+  for (const { field, sentence } of everySentence(letter)) {
     if (ids.has(sentence.id)) problem(`${field}.id`, `repeats the sentence id "${sentence.id}"`)
     ids.add(sentence.id)
   }
 
-  for (const { field, sentence } of everySentence) {
-    sentence.phrases?.forEach(({ text: shown }, index) => {
-      if (!sentence.german.includes(shown)) problem(`${field}.phrases[${index}].text`, `is not in the sentence: "${shown}"`)
-    })
+  for (const { field, sentence } of everySentence(letter)) {
+    // Every phrase and variant text, with where it stands: the page marks the one place, so it must be one.
+    const spans: { end: number; field: string; start: number; text: string }[] = []
+    const place = (at: string, shown: string) => {
+      const start = sentence.german.indexOf(shown)
+      if (start < 0) return problem(at, `is not in the sentence: "${shown}"`)
+      const times = sentence.german.split(shown).length - 1
+      if (times > 1) return problem(at, `stands ${times} times in the sentence: "${shown}"`)
+      spans.push({ end: start + shown.length, field: at, start, text: shown })
+    }
+    sentence.phrases?.forEach(({ text: shown }, index) => place(`${field}.phrases[${index}].text`, shown))
     sentence.variants?.forEach((variant, index) => {
-      if (!sentence.german.includes(variant.text)) problem(`${field}.variants[${index}].text`, `is not in the sentence: "${variant.text}"`)
-      variant.options.forEach((option, place) => {
-        if (option === variant.text) problem(`${field}.variants[${index}].options[${place}]`, 'is the text itself')
-        else if (variant.options.indexOf(option) < place) {
-          problem(`${field}.variants[${index}].options[${place}]`, `repeats the option "${option}"`)
+      place(`${field}.variants[${index}].text`, variant.text)
+      variant.options.forEach((option, at) => {
+        if (option === variant.text) problem(`${field}.variants[${index}].options[${at}]`, 'is the text itself')
+        else if (variant.options.indexOf(option) < at) {
+          problem(`${field}.variants[${index}].options[${at}]`, `repeats the option "${option}"`)
         }
       })
+    })
+    spans.forEach((span, index) => {
+      const before = spans.slice(0, index).find((other) => span.start < other.end && other.start < span.end)
+      if (before) problem(span.field, `overlaps "${before.text}" in the same sentence`)
     })
   }
 
@@ -139,22 +150,30 @@ export const strategyLanguages = ['en', 'de'] as const
 /** The Markdown a strategy page may use: `##` headings, paragraphs, `-` and `1.` lists, `**bold**` and `*italic*`. */
 export function markdownProblems(body: string): string[] {
   const problems: string[] = []
+  const lines = body.split('\n')
   let fenced = false
-  body.split('\n').forEach((line, index) => {
+  lines.forEach((line, index) => {
     const at = `line ${index + 1}: `
+    const before = lines[index - 1] ?? ''
     if (/^\s*(```|~~~)/.test(line)) {
       if (!fenced) problems.push(`${at}code is not allowed`)
       fenced = !fenced
       return
     }
     if (fenced) return
-    if (/!\[/.test(line)) problems.push(`${at}images are not allowed`)
-    else if (/\[[^\]]*\]\([^)]*\)|\bhttps?:\/\/|\bwww\./i.test(line)) problems.push(`${at}links are not allowed`)
-    else if (/<\/?[a-zA-Z!][^>]*>/.test(line)) problems.push(`${at}HTML is not allowed`)
-    else if (/^#/.test(line) && !/^## \S/.test(line)) problems.push(`${at}only ## headings are allowed`)
-    else if (/^\s*[*+] /.test(line)) problems.push(`${at}write lists with "-"`)
-    else if (/^\s*>/.test(line)) problems.push(`${at}quotes are not allowed`)
-    else if (/^\s*\|/.test(line)) problems.push(`${at}tables are not allowed`)
+    const found = (message: string) => problems.push(`${at}${message}`)
+    if (/!\[/.test(line)) found('images are not allowed')
+    else if (/\[[^\]]*\]\s*[(\[]|^\s*\[[^\]]*\]:|\bhttps?:\/\/|\bwww\./i.test(line)) found('links are not allowed')
+    else if (/<\/?[a-zA-Z!][^>]*>/.test(line)) found('HTML is not allowed')
+    else if (/[<>]/.test(line)) found('< and > are not allowed')
+    else if (/^#/.test(line) && !/^## \S/.test(line)) found('only ## headings are allowed')
+    else if (/^\s*=+\s*$/.test(line) || (/^\s*-+\s*$/.test(line) && before.trim() !== '')) found('setext headings are not allowed')
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) found('horizontal rules are not allowed')
+    else if (/^( {4,}|\t)/.test(line)) found('indented code is not allowed')
+    else if (/^\s*[*+] /.test(line)) found('write lists with "-"')
+    else if (/^\s*\d+\)\s/.test(line)) found('write numbered lists with "1."')
+    else if (/(^|[^\p{L}\p{N}_])_{1,2}[^_\s][^_]*_{1,2}(?![\p{L}\p{N}_])/u.test(line)) found('write bold with ** and italic with *')
+    else if (/^\s*\|/.test(line)) found('tables are not allowed')
   })
   return problems
 }

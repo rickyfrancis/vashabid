@@ -5,7 +5,7 @@ import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
 import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
-import { checkStrategyPage, checkStudyLetter, type StrategyPageFile, type StudyLetterFile } from './study-schema'
+import { checkStrategyPage, checkStudyLetter, everySentence, type StrategyPageFile, type StudyLetterFile } from './study-schema'
 import { contentWarnings, studyWarnings } from './warnings'
 
 /** What the checker found: an error stops the import, a warning does not. */
@@ -58,6 +58,15 @@ function jsonFiles(directory: string, folder: string, report: (file: string, mes
     if (!entry.isFile() && !entry.isDirectory()) report(file, 'is a link or no regular file: put the file itself here')
   }
   return entries.filter(({ entry }) => entry.isFile() && entry.name.toLowerCase().endsWith(extension)).map(({ file }) => file)
+}
+
+/** The files of a folder that are not of its kind, subfolders included: they are not read, and the author should know. */
+function otherFiles(directory: string, folder: string, extension: string): string[] {
+  const root = path.join(directory, folder)
+  if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) return []
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.') && !entry.name.toLowerCase().endsWith(extension))
+    .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)))
 }
 
 /** Reads the folder and checks every file on its own and all of them together. Needs no database. */
@@ -153,24 +162,19 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
     const first = orders.get(letter.order)
     if (first) error(file, `is already the order of ${first}`, { field: 'order', task: key })
     else orders.set(letter.order, file)
-    for (const [at, section] of letter.sections.entries()) {
-      for (const [index, sentence] of section.sentences.entries()) {
-        for (const [place, { phrase }] of (sentence.phrases ?? []).entries()) {
-          if (phraseKeys.has(phrase)) continue
-          error(file, `is not an exam phrase of the bundle: "${phrase}"`, { field: `sections[${at}].sentences[${index}].phrases[${place}].phrase`, task: key })
-        }
-      }
-    }
-    for (const [at, field] of [['opening', letter.opening], ['closing', letter.closing]] as const) {
-      for (const [index, sentence] of field.entries()) {
-        for (const [place, { phrase }] of (sentence.phrases ?? []).entries()) {
-          if (phraseKeys.has(phrase)) continue
-          error(file, `is not an exam phrase of the bundle: "${phrase}"`, { field: `${at}[${index}].phrases[${place}].phrase`, task: key })
-        }
+    for (const { field, sentence } of everySentence(letter)) {
+      for (const [place, { phrase }] of (sentence.phrases ?? []).entries()) {
+        if (phraseKeys.has(phrase)) continue
+        error(file, `is not an exam phrase of the bundle: "${phrase}"`, { field: `${field}.phrases[${place}].phrase`, task: key })
       }
     }
   }
   const strategyPages = readStrategyPages(directory, error)
+  const unread = [...otherFiles(directory, 'study', '.json'), ...otherFiles(directory, 'strategy', '.md')].sort()
+  for (const file of unread) {
+    const [folder] = file.split(path.sep)
+    findings.push({ file, message: `is not read: only ${folder === 'study' ? '.json' : '.md'} files count in ${folder}/`, severity: 'warning' })
+  }
 
   const readable = [...tasks.values.values()]
   findings.push(...audioFindings(directory, readable))
@@ -179,7 +183,7 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
     findings.push({ file: file ?? 'tasks', ...warning, ...(file ? { task: key } : {}), severity: 'warning' })
   }
   const studyLetters = [...study.values.values()]
-  for (const { key, ...warning } of studyWarnings(studyLetters, readable, wordList)) {
+  for (const { key, ...warning } of studyWarnings(studyLetters, readable, phrases, wordList)) {
     findings.push({ file: study.files.get(key)!, ...warning, severity: 'warning', task: key })
   }
   return { directory, findings, forms: [...forms.values.values()], phrases, strategyPages, studyLetters, tasks: readable }
@@ -231,6 +235,7 @@ function frontMatter(source: string): { body: string; fields: Record<string, str
     if (line.trim() === '') continue
     const pair = /^([A-Za-z][\w-]*):\s*(.*?)\s*$/.exec(line)
     if (!pair) return `has a front matter line that is no "name: value": ${line}`
+    if (Object.hasOwn(fields, pair[1])) return `repeats the front matter key "${pair[1]}"`
     fields[pair[1]] = pair[2].replace(/^(["'])(.*)\1$/, '$2')
   }
   return { body: (match[2] ?? '').replace(/\r\n/g, '\n'), fields }
@@ -249,6 +254,11 @@ function readStrategyPages(directory: string, error: (file: string, message: str
     const result = checkStrategyPage({ ...read.fields, body: read.body })
     if ('problems' in result) {
       for (const { field, message } of result.problems) error(file, message, { field })
+      continue
+    }
+    const expected = `${result.value.part}.${result.value.language}.md`
+    if (path.basename(file) !== expected) {
+      error(file, `must be named ${expected}, after its part and language`)
       continue
     }
     const id = `${result.value.part} ${result.value.language}`

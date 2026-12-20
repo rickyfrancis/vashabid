@@ -37,6 +37,118 @@ describe('the folder format of study letters', () => {
     expect(problems(sections).map(({ field }) => field)).toEqual(expect.arrayContaining(['sections[0].point', 'sections[3].point']))
 
     const short = letter()
+    short.sections.pop()
+    expect(problems(short)).toEqual([{ field: 'sections', message: 'must hold 4 sections, holds 3' }])
+  })
+
+  const clone = (change: (letter: any) => void) => {
+    const value = letter()
+    change(value)
+    return value
+  }
+  const sentence = (letterValue: any) => structuredClone(letterValue.opening[0])
+  const withIds = (sentences: any[]) => sentences.map((one, index) => ({ ...one, id: `${one.id}-extra-${index}` }))
+
+  test.each([
+    ['opening', 'below', (v: any) => (v.opening = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['opening', 'above', (v: any) => v.opening.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+    ['closing', 'below', (v: any) => (v.closing = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['closing', 'above', (v: any) => v.closing.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+    ['sections[2].sentences', 'below', (v: any) => (v.sections[2].sentences = v.sections[2].sentences.slice(0, 1)), 'must hold 2 to 3 sentences, holds 1'],
+    ['sections[2].sentences', 'above', (v: any) => v.sections[2].sentences.push(...withIds([sentence(v), sentence(v)])), 'must hold 2 to 3 sentences, holds 4'],
+    ['sections[3].a2', 'below', (v: any) => (v.sections[3].a2 = []), 'must hold 1 to 2 sentences, holds 0'],
+    ['sections[3].a2', 'above', (v: any) => v.sections[3].a2.push(...withIds([sentence(v), sentence(v)])), 'must hold 1 to 2 sentences, holds 3'],
+  ])('the sentences of %s, %s the bounds, are an error', (field, _side, change, message) => {
+    expect(problems(clone(change))).toContainEqual({ field, message })
+  })
+
+  test('a sentence id used twice is an error in every part of the letter', () => {
+    const a2 = clone((v) => (v.sections[1].a2[0].id = v.greeting.id))
+    expect(problems(a2)).toEqual([{ field: 'sections[1].a2[0].id', message: 'repeats the sentence id "greeting"' }])
+    const signOff = clone((v) => (v.signOff.id = v.closing[0].id))
+    expect(problems(signOff)).toEqual([{ field: 'signOff.id', message: 'repeats the sentence id "closing-1"' }])
+  })
+
+  test('a phrase text that is not in the German is an error, in the greeting too', () => {
+    const value = clone((v) => (v.greeting.phrases = [{ phrase: 'beispiel-zustimmen', text: 'Hallo' }]))
+    expect(problems(value)).toEqual([{ field: 'greeting.phrases[0].text', message: 'is not in the sentence: "Hallo"' }])
+  })
+
+  test('a variant text that is not in the German is an error', () => {
+    const value = clone((v) => (v.sections[0].a2[0].variants = [{ options: ['x', 'y'], text: 'Nicht da' }]))
+    expect(problems(value)).toEqual([{ field: 'sections[0].a2[0].variants[0].text', message: 'is not in the sentence: "Nicht da"' }])
+  })
+
+  test('a variant option equal to its text is an error', () => {
+    const value = clone((v) => (v.sections[2].sentences[0].variants[0].options = ['Deshalb bitte ich Sie', 'Darum bitte ich Sie']))
+    expect(problems(value)).toEqual([{ field: 'sections[2].sentences[0].variants[0].options[0]', message: 'is the text itself' }])
+  })
+
+  test('a repeated variant option is an error', () => {
+    const value = clone((v) => (v.sections[2].sentences[0].variants[0].options = ['Darum bitte ich Sie', 'Darum bitte ich Sie']))
+    expect(problems(value)).toEqual([{ field: 'sections[2].sentences[0].variants[0].options[1]', message: 'repeats the option "Darum bitte ich Sie"' }])
+  })
+
+  test.each([
+    [1, 'must hold 2 to 3 options, holds 1'],
+    [4, 'must hold 2 to 3 options, holds 4'],
+  ])('a variant with %i options is an error', (count, message) => {
+    const value = clone((v) => (v.sections[2].sentences[0].variants[0].options = Array.from({ length: count }, (_, index) => `Weg ${index}`)))
+    expect(problems(value)).toEqual([{ field: 'sections[2].sentences[0].variants[0].options', message }])
+  })
+
+  test('a phrase table entry that names no sentence is an error', () => {
+    const value = clone((v) => v.phraseTable.push({ purpose: 'agree', sentence: 'p9-9' }))
+    expect(problems(value)).toEqual([{ field: 'phraseTable[4].sentence', message: 'is not a sentence id of the letter: "p9-9"' }])
+  })
+
+  test('a phrase or variant text that stands twice in its sentence is an error: the page could not tell which to mark', () => {
+    const once = clone((v) => {
+      v.sections[1].sentences[1].german = 'Leider ging es nicht, leider.'
+      v.sections[1].sentences[1].phrases = [{ phrase: 'beispiel-beschweren', text: 'Leider' }]
+    })
+    // "Leider" and "leider" differ in case: one match.
+    expect(problems(once)).toEqual([])
+    const twice = clone((v) => {
+      v.sections[1].sentences[1].german = 'Es ging nicht, es ging wirklich nicht.'
+      v.sections[1].sentences[1].phrases = [{ phrase: 'beispiel-beschweren', text: 'ging' }]
+    })
+    expect(problems(twice)).toContainEqual({ field: 'sections[1].sentences[1].phrases[0].text', message: 'stands 2 times in the sentence: "ging"' })
+    const variantTwice = clone((v) => {
+      v.sections[1].sentences[0].german = 'Ich warte, ich warte.'
+      v.sections[1].sentences[0].variants = [{ options: ['bleibe', 'harre'], text: 'warte' }]
+    })
+    expect(problems(variantTwice)).toContainEqual({ field: 'sections[1].sentences[0].variants[0].text', message: 'stands 2 times in the sentence: "warte"' })
+  })
+
+  test('spans that overlap in one sentence are an error: phrase with phrase, variant with variant, phrase with variant', () => {
+    const value = clone((v) => {
+      const [first, second] = v.sections[0].sentences
+      first.german = 'Seit einer Woche bleibt die Heizung kalt.'
+      first.phrases = [
+        { phrase: 'beispiel-beschweren', text: 'Seit einer Woche' },
+        { phrase: 'beispiel-zustimmen', text: 'einer Woche bleibt' },
+      ]
+      first.variants = [{ options: ['Schon lange', 'Lange'], text: 'Woche bleibt die' }]
+      second.german = 'Leider muss ich mich darüber beschweren.'
+      second.phrases = undefined
+      second.variants = [
+        { options: ['a', 'b'], text: 'muss ich mich' },
+        { options: ['c', 'd'], text: 'ich mich darüber' },
+      ]
+    })
+    expect(problems(value)).toEqual([
+      { field: 'sections[0].sentences[0].phrases[1].text', message: 'overlaps "Seit einer Woche" in the same sentence' },
+      { field: 'sections[0].sentences[0].variants[0].text', message: 'overlaps "Seit einer Woche" in the same sentence' },
+      { field: 'sections[0].sentences[1].variants[1].text', message: 'overlaps "muss ich mich" in the same sentence' },
+    ])
+  })
+
+  test('the B1 letter has 90 to 150 words', () => {
+    const long = letter()
+    long.signature = 'Maria Beispiel ' + 'Wort '.repeat(30).trim()
+    expect(problems(long)).toEqual([{ field: '', message: 'the letter has 154 words, must be 90 to 150' }])
+    const short = letter()
     for (const section of short.sections) section.sentences.forEach((sentence: object) => Object.assign(sentence, { german: 'Kalt.', phrases: undefined, variants: undefined }))
     expect(problems(short)).toEqual([{ field: '', message: expect.stringMatching(/^the letter has \d+ words, must be 90 to 150$/) }])
   })
@@ -73,6 +185,19 @@ describe('the folder format of strategy pages', () => {
     ['a deeper heading', '### Deep\n', 'line 1: only ## headings are allowed'],
     ['a code block', '```\ncode\n```\n', 'line 1: code is not allowed'],
     ['a bare web address', 'Go to https://example.com now\n', 'line 1: links are not allowed'],
+    ['an angle bracket', 'a < b\n', 'line 1: < and > are not allowed'],
+    ['a quote', '> quoted\n', 'line 1: < and > are not allowed'],
+    ['an underlined heading', 'Heading\n=======\n', 'line 2: setext headings are not allowed'],
+    ['a dashed heading', 'Heading\n---\n', 'line 2: setext headings are not allowed'],
+    ['a horizontal rule', 'Text\n\n***\n', 'line 3: horizontal rules are not allowed'],
+    ['a rule of dashes', 'Text\n\n- - -\n', 'line 3: horizontal rules are not allowed'],
+    ['an indented line', 'Text\n\n    indented\n', 'line 3: indented code is not allowed'],
+    ['a 1) list', '1) one\n', 'line 1: write numbered lists with "1."'],
+    ['underscore bold', 'a __bold__ word\n', 'line 1: write bold with ** and italic with *'],
+    ['underscore italic', 'an _italic_ word\n', 'line 1: write bold with ** and italic with *'],
+    ['a reference link', 'See [the page][1]\n', 'line 1: links are not allowed'],
+    ['a reference definition', '[1]: https://example.com\n', 'line 1: links are not allowed'],
+    ['a link with a space', 'See [here] (a)\n', 'line 1: links are not allowed'],
   ])('%s in the body is an error', (_name, body, message) => {
     expect(pageProblems({ ...page(), body })).toEqual([{ field: 'body', message }])
   })

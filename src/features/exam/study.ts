@@ -38,7 +38,7 @@ export async function studyLetters(payload: Payload): Promise<StudyLetterSummary
     overrideAccess: true,
     pagination: false,
     select: { importKey: true, order: true, register: true, title: true, topic: true },
-    sort: 'order',
+    sort: ['order', 'importKey'],
     where: given,
   })
   return (docs as Stored[]).map(summaryOf)

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { symlinkSync } from 'node:fs'
+import { mkdirSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -405,14 +405,73 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
 
   test('strategy pages: front matter and Markdown are checked, and each part has one page per language', () => {
     copy.write('strategy/schreiben.fr.md', '---\npart: schreiben\nlanguage: fr\ntitle: x\n---\n\nText\n')
-    copy.write('strategy/zzz-noch-eins.md', '---\npart: schreiben\nlanguage: en\ntitle: Again\n---\n\nText\n')
+    mkdirSync(path.join(copy.directory, 'strategy/zweite'))
+    copy.write('strategy/zweite/schreiben.en.md', '---\npart: schreiben\nlanguage: en\ntitle: Again\n---\n\nText\n')
     copy.write('strategy/ohne.md', 'No front matter\n')
-    copy.write('strategy/html.md', '---\npart: lesen-1\nlanguage: en\ntitle: T\n---\n\n<b>no</b>\n')
+    copy.write('strategy/lesen-1.en.md', '---\npart: lesen-1\nlanguage: en\ntitle: T\n---\n\n<b>no</b>\n')
     expect(errors().map(({ field, file, message }) => [file, field, message])).toEqual([
-      ['strategy/html.md', 'body', 'line 1: HTML is not allowed'],
+      ['strategy/lesen-1.en.md', 'body', 'line 1: HTML is not allowed'],
       ['strategy/ohne.md', undefined, 'must start with front matter between --- lines'],
       ['strategy/schreiben.fr.md', 'language', expect.stringContaining('de')],
-      ['strategy/zzz-noch-eins.md', 'language', 'is already the language of the schreiben page in strategy/schreiben.en.md'],
+      ['strategy/zweite/schreiben.en.md', 'language', 'is already the language of the schreiben page in strategy/schreiben.en.md'],
     ])
+  })
+
+  test('a strategy file is named after its part and language, and a front matter key is not repeated', () => {
+    copy.write('strategy/anders.md', '---\npart: lesen-2\nlanguage: en\ntitle: T\n---\n\nText\n')
+    copy.write('strategy/lesen-3.en.md', '---\npart: lesen-3\nlanguage: en\ntitle: A\ntitle: B\n---\n\nText\n')
+    expect(errors().map(({ field, file, message }) => [file, field, message])).toEqual([
+      ['strategy/anders.md', undefined, 'must be named lesen-2.en.md, after its part and language'],
+      ['strategy/lesen-3.en.md', undefined, 'repeats the front matter key "title"'],
+    ])
+  })
+
+  test('files of another kind in the two folders are a warning that names them', () => {
+    copy.write('study/notizen.txt', 'x')
+    copy.write('strategy/schreiben.en.md.bak', 'x')
+    copy.write('strategy/brief.json', '{}')
+    expect(studyFindings().map(({ file, message, severity }) => [severity, file, message])).toEqual([
+      ['warning', 'strategy/brief.json', 'is not read: only .md files count in strategy/'],
+      ['warning', 'strategy/schreiben.en.md.bak', 'is not read: only .md files count in strategy/'],
+      ['warning', 'study/notizen.txt', 'is not read: only .json files count in study/'],
+    ])
+  })
+
+  test.each([
+    ['the greeting', 'greeting.phrases[0].phrase', (letter: any) => letter.greeting],
+    ['the opening', 'opening[0].phrases[0].phrase', (letter: any) => letter.opening[0]],
+    ['a B1 sentence', 'sections[1].sentences[0].phrases[0].phrase', (letter: any) => letter.sections[1].sentences[0]],
+    ['an A2 sentence', 'sections[2].a2[0].phrases[0].phrase', (letter: any) => letter.sections[2].a2[0]],
+    ['the closing', 'closing[0].phrases[0].phrase', (letter: any) => letter.closing[0]],
+    ['the sign-off', 'signOff.phrases[0].phrase', (letter: any) => letter.signOff],
+  ])('a phrase link in %s must name an exam phrase of the bundle', (_where, field, pick) => {
+    copy.change('study/beispiel-heizung.json', (letter) => {
+      const sentence = pick(letter)
+      sentence.phrases = [{ phrase: 'gibt-es-nicht', text: sentence.german.split(' ')[0] }]
+    })
+    expect(errors().map((finding) => [finding.field, finding.message])).toEqual([[field, 'is not an exam phrase of the bundle: "gibt-es-nicht"']])
+  })
+
+  test('a phrase for another register than the letter is a warning; both fits every letter', () => {
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.register = 'informal'))
+    expect(studyFindings().map(({ field, message, severity }) => [severity, field, message])).toEqual([
+      ['warning', 'sections[0].sentences[1].phrases[0].phrase', 'links "beispiel-beschweren", a phrase for formal letters, in an informal letter'],
+    ])
+    copy.change('study/beispiel-heizung.json', (letter) => {
+      letter.register = 'semi-formal'
+      letter.sections[3].sentences[0].phrases = [{ phrase: 'beispiel-zustimmen', text: 'Ich bin' }]
+    })
+    expect(studyFindings().map(({ field, message }) => [field, message])).toEqual([
+      ['sections[3].sentences[0].phrases[0].phrase', 'links "beispiel-zustimmen", a phrase for informal letters, in a semi-formal letter'],
+    ])
+  })
+
+  test('the orders of the study letters must run 1 to n without gaps, or each letter off its place is a warning', () => {
+    secondLetter((letter) => (letter.order = 3))
+    expect(studyFindings().map(({ field, file, message, severity }) => [severity, file, field, message])).toEqual([
+      ['warning', 'study/zweiter-brief.json', 'order', 'is 3, but the orders of the study letters must run 1 to 2 without gaps: this one would be 2'],
+    ])
+    copy.change('study/zweiter-brief.json', (letter) => (letter.order = 2))
+    expect(studyFindings()).toEqual([])
   })
 })
