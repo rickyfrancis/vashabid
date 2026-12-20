@@ -1,0 +1,232 @@
+{
+  "key": "beispiel-heizung",
+  "order": 1,
+  "title": "Die Heizung ist kalt",
+  "topic": "wohnen",
+  "register": "formal",
+  "situation": "Seit einer Woche funktioniert die Heizung in Ihrer Wohnung nicht. Schreiben Sie an die Hausverwaltung.",
+  "points": [
+    "Was das Problem ist",
+    "Was Sie schon versucht haben",
+    "Bitte um eine Reparatur bis zu einem Termin",
+    "Wann Sie zu Hause sind"
+  ],
+  "greeting": {
+    "id": "greeting",
+    "german": "Sehr geehrte Damen und Herren,",
+    "english": "Dear Sir or Madam,",
+    "bangla": "সম্মানিত মহোদয়/মহোদয়াগণ,"
+  },
+  "opening": [
+    {
+      "id": "opening-1",
+      "german": "ich wohne in der Gartenstraße 12 in der Wohnung 5 und schreibe Ihnen wegen eines Problems.",
+      "english": "I live at Gartenstraße 12, flat 5, and I am writing to you about a problem.",
+      "bangla": "আমি গার্টেনস্ট্রাসে ১২ নম্বরে, ৫ নম্বর ফ্ল্যাটে থাকি এবং একটি সমস্যার কারণে আপনাকে লিখছি।"
+    }
+  ],
+  "sections": [
+    {
+      "point": 1,
+      "sentences": [
+        {
+          "id": "p1-1",
+          "german": "Seit einer Woche bleibt die Heizung in meiner Wohnung kalt.",
+          "english": "For a week now the heating in my flat has stayed cold.",
+          "bangla": "এক সপ্তাহ ধরে আমার ফ্ল্যাটের হিটার ঠান্ডা থাকছে।"
+        },
+        {
+          "id": "p1-2",
+          "german": "Leider muss ich mich darüber beschweren, weil mein kleiner Sohn abends im Wohnzimmer friert.",
+          "english": "Unfortunately I have to complain about it, because my little son is cold in the living room in the evening.",
+          "bangla": "দুঃখের বিষয়, এ নিয়ে আমাকে অভিযোগ করতে হচ্ছে, কারণ সন্ধ্যায় বসার ঘরে আমার ছোট ছেলের শীত করে।",
+          "phrases": [
+            {
+              "text": "Leider muss ich mich darüber beschweren",
+              "phrase": "beispiel-beschweren"
+            }
+          ]
+        }
+      ],
+      "a2": [
+        {
+          "id": "p1-a2-1",
+          "german": "Die Heizung ist kaputt. Es ist kalt.",
+          "english": "The heating is broken. It is cold.",
+          "bangla": "হিটার নষ্ট। ঠান্ডা লাগছে।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 gives a reason with \"weil\" and says since when the problem exists.",
+        "german": "B1 nennt einen Grund mit „weil“ und sagt, seit wann das Problem besteht.",
+        "bangla": "B1-এ \"weil\" দিয়ে কারণ বলা হয় এবং সমস্যাটি কবে থেকে, তাও জানানো হয়।"
+      }
+    },
+    {
+      "point": 2,
+      "sentences": [
+        {
+          "id": "p2-1",
+          "german": "Ich habe zuerst den Thermostat kontrolliert und danach den Heizkörper entlüftet.",
+          "english": "First I checked the thermostat and then I bled the radiator.",
+          "bangla": "আমি প্রথমে থার্মোস্ট্যাট দেখেছি, তারপর হিটারের বাতাস বের করেছি।"
+        },
+        {
+          "id": "p2-2",
+          "german": "Leider wurde es danach nicht besser.",
+          "english": "Unfortunately it did not get better after that.",
+          "bangla": "দুঃখের বিষয়, এরপরও অবস্থা ভালো হয়নি।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p2-a2-1",
+          "german": "Ich habe die Heizung angemacht. Sie geht nicht.",
+          "english": "I turned the heating on. It does not work.",
+          "bangla": "আমি হিটার চালিয়েছি। এটা চলছে না।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 says what was done in the right order (\"zuerst … danach\") and in the perfect tense.",
+        "german": "B1 nennt die Schritte in der richtigen Reihenfolge („zuerst … danach“) und im Perfekt.",
+        "bangla": "B1-এ কাজগুলো সঠিক ক্রমে (\"zuerst … danach\") এবং Perfekt কালে বলা হয়।"
+      }
+    },
+    {
+      "point": 3,
+      "sentences": [
+        {
+          "id": "p3-1",
+          "german": "Deshalb bitte ich Sie, die Heizung bis nächsten Freitag reparieren zu lassen.",
+          "english": "That is why I ask you to have the heating repaired by next Friday.",
+          "bangla": "তাই আমি আপনাকে অনুরোধ করছি, আগামী শুক্রবারের মধ্যে হিটারটি মেরামত করাতে।",
+          "variants": [
+            {
+              "text": "Deshalb bitte ich Sie",
+              "options": [
+                "Aus diesem Grund bitte ich Sie",
+                "Darum bitte ich Sie"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p3-2",
+          "german": "Wenn das nicht möglich ist, rufen Sie mich bitte an.",
+          "english": "If that is not possible, please call me.",
+          "bangla": "যদি তা সম্ভব না হয়, অনুগ্রহ করে আমাকে ফোন করুন।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p3-a2-1",
+          "german": "Bitte reparieren Sie die Heizung.",
+          "english": "Please repair the heating.",
+          "bangla": "দয়া করে হিটার মেরামত করুন।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 asks politely with \"bitte ich Sie … zu lassen\", names a date and offers another way.",
+        "german": "B1 bittet höflich („bitte ich Sie … zu lassen“), nennt einen Termin und bietet eine Alternative an.",
+        "bangla": "B1-এ ভদ্রভাবে অনুরোধ করা হয় (\"bitte ich Sie … zu lassen\"), একটি তারিখ বলা হয় এবং বিকল্পও দেওয়া হয়।"
+      }
+    },
+    {
+      "point": 4,
+      "sentences": [
+        {
+          "id": "p4-1",
+          "german": "Ich bin von Montag bis Mittwoch ab 16 Uhr zu Hause.",
+          "english": "I am at home from Monday to Wednesday from 4 pm.",
+          "bangla": "আমি সোমবার থেকে বুধবার বিকেল ৪টা থেকে বাড়িতে থাকি।"
+        },
+        {
+          "id": "p4-2",
+          "german": "Wie wäre es, wenn der Techniker am Dienstag kommt?",
+          "english": "How about the technician coming on Tuesday?",
+          "bangla": "প্রযুক্তিবিদ মঙ্গলবার এলে কেমন হয়?",
+          "phrases": [
+            {
+              "text": "Wie wäre es, wenn",
+              "phrase": "beispiel-vorschlagen"
+            }
+          ]
+        },
+        {
+          "id": "p4-3",
+          "german": "Am Donnerstag können Sie mich auch vormittags erreichen.",
+          "english": "On Thursday you can also reach me in the morning.",
+          "bangla": "বৃহস্পতিবার আপনি সকালেও আমাকে পাবেন।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p4-a2-1",
+          "german": "Ich bin am Montag zu Hause.",
+          "english": "I am at home on Monday.",
+          "bangla": "আমি সোমবার বাড়িতে আছি।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 gives times exactly and makes a suggestion instead of only naming one day.",
+        "german": "B1 nennt die Zeiten genau und macht einen Vorschlag, statt nur einen Tag zu nennen.",
+        "bangla": "B1-এ সময় সুনির্দিষ্টভাবে বলা হয় এবং শুধু একটি দিন না বলে একটি প্রস্তাব দেওয়া হয়।"
+      }
+    }
+  ],
+  "closing": [
+    {
+      "id": "closing-1",
+      "german": "Vielen Dank im Voraus für Ihre Hilfe.",
+      "english": "Many thanks in advance for your help.",
+      "bangla": "আপনার সাহায্যের জন্য আগাম ধন্যবাদ।"
+    }
+  ],
+  "signOff": {
+    "id": "sign-off",
+    "german": "Mit freundlichen Grüßen",
+    "english": "Yours faithfully",
+    "bangla": "বিনীত শুভেচ্ছান্তে"
+  },
+  "signature": "Maria Beispiel",
+  "criteria": {
+    "task": {
+      "english": "All four points are answered, each with at least two sentences.",
+      "german": "Alle vier Punkte werden beantwortet, jeder mit mindestens zwei Sätzen.",
+      "bangla": "চারটি পয়েন্টেরই উত্তর আছে, প্রতিটিতে অন্তত দুটি বাক্য।"
+    },
+    "communication": {
+      "english": "Greeting, closing and \"Sie\" fit a letter to a property management; the order is clear.",
+      "german": "Anrede, Schluss und „Sie“ passen zu einem Brief an die Hausverwaltung; die Reihenfolge ist klar.",
+      "bangla": "সম্বোধন, সমাপ্তি ও \"Sie\" বাড়ির ব্যবস্থাপনা অফিসে লেখা চিঠির সঙ্গে মানানসই; ক্রম স্পষ্ট।"
+    },
+    "correctness": {
+      "english": "Verb position is right in main and subordinate clauses; the perfect tense is formed correctly.",
+      "german": "Die Verbstellung stimmt in Haupt- und Nebensätzen; das Perfekt ist richtig gebildet.",
+      "bangla": "মূল ও অধীন বাক্যে ক্রিয়ার অবস্থান ঠিক; Perfekt সঠিকভাবে গঠিত।"
+    },
+    "vocabulary": {
+      "english": "Words fit the topic (Heizkörper, entlüften, reparieren) and linking words vary (weil, deshalb, danach).",
+      "german": "Die Wörter passen zum Thema (Heizkörper, entlüften, reparieren), und die Verbindungswörter wechseln (weil, deshalb, danach).",
+      "bangla": "শব্দগুলো বিষয়ের সঙ্গে মানানসই (Heizkörper, entlüften, reparieren) এবং সংযোজক শব্দ বদলে বদলে এসেছে (weil, deshalb, danach)।"
+    }
+  },
+  "phraseTable": [
+    {
+      "purpose": "open-letter",
+      "sentence": "opening-1"
+    },
+    {
+      "purpose": "complain",
+      "sentence": "p1-2"
+    },
+    {
+      "purpose": "suggest",
+      "sentence": "p4-2"
+    },
+    {
+      "purpose": "close-letter",
+      "sentence": "closing-1"
+    }
+  ]
+}

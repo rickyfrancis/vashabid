@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { exampleListFile } from '../exam-word-list/list-file'
 import { runExamCommand } from './commands'
 import { bundleCopy } from './test-support/bundle-copy'
 
@@ -23,7 +24,7 @@ test('check lists what it finds per file and passes a folder with warnings only'
   expect(output).toBe(
     'forms/form-99.json\n' +
       '  warning: tasks has no tasks of hoeren-1, hoeren-2, hoeren-3, lesen-3, schreiben, sprechen-2\n' +
-      '15 exam tasks, 1 exam forms and 4 exam phrases read: 0 errors, 1 warnings.',
+      '15 exam tasks, 1 exam forms, 4 exam phrases, 1 study letters and 2 strategy pages read: 0 errors, 1 warnings.',
   )
   expect({ asked, code }).toEqual({ asked: 0, code: 0 })
 })
@@ -38,4 +39,11 @@ test.each(['check', 'import'])('%s fails on a broken folder, names the file and 
 test('a folder must be named', async () => {
   await expect(run('check')).rejects.toThrow('pnpm exam:check <folder>')
   await expect(run('import', 'a', 'b')).rejects.toThrow('pnpm import:exam <folder>')
+})
+
+test('check takes the exam word list with --list, and warns of the words of a study letter that are not on it (#193)', async () => {
+  const { code, output } = await run('check', copy.directory, '--list', exampleListFile)
+  expect(output).toContain('study/beispiel-heizung.json\n  warning: german has words that are not on the exam word list:')
+  expect(code).toBe(0)
+  await expect(run('check', copy.directory, '--list')).rejects.toThrow('pnpm exam:check <folder>')
 })

@@ -5,7 +5,8 @@ import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
 import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
-import { contentWarnings } from './warnings'
+import { checkStrategyPage, checkStudyLetter, type StrategyPageFile, type StudyLetterFile } from './study-schema'
+import { contentWarnings, studyWarnings } from './warnings'
 
 /** What the checker found: an error stops the import, a warning does not. */
 export interface Finding extends Partial<Problem> {
@@ -24,7 +25,17 @@ export interface ExamBundle {
   forms: ExamFormFile[]
   /** The exam phrases (#147), in the order of their files. */
   phrases: ExamPhraseFile[]
+  /** The strategy pages (#193), in the order of their files. */
+  strategyPages: StrategyPageFile[]
+  /** The study letters (#193), in the order of their files. */
+  studyLetters: StudyLetterFile[]
   tasks: ExamTaskFile[]
+}
+
+/** What the checker may know besides the folder. */
+export interface ReadOptions {
+  /** The lower-case words of the exam word list: study letters warn of words that are not in it. */
+  wordList?: ReadonlySet<string>
 }
 
 /**
@@ -32,7 +43,7 @@ export interface ExamBundle {
  * What can't be followed is reported and never just skipped: the import
  * would take its tasks for gone and retire them.
  */
-function jsonFiles(directory: string, folder: string, report: (file: string, message: string) => void): string[] {
+function jsonFiles(directory: string, folder: string, report: (file: string, message: string) => void, extension = '.json'): string[] {
   const root = path.join(directory, folder)
   // `existsSync` follows a link, and one that leads nowhere would look like no folder at all.
   if (!lstatSync(root, { throwIfNoEntry: false })) return []
@@ -46,11 +57,11 @@ function jsonFiles(directory: string, folder: string, report: (file: string, mes
   for (const { entry, file } of entries) {
     if (!entry.isFile() && !entry.isDirectory()) report(file, 'is a link or no regular file: put the file itself here')
   }
-  return entries.filter(({ entry }) => entry.isFile() && entry.name.toLowerCase().endsWith('.json')).map(({ file }) => file)
+  return entries.filter(({ entry }) => entry.isFile() && entry.name.toLowerCase().endsWith(extension)).map(({ file }) => file)
 }
 
 /** Reads the folder and checks every file on its own and all of them together. Needs no database. */
-export function readExamBundle(directory: string): ExamBundle {
+export function readExamBundle(directory: string, { wordList }: ReadOptions = {}): ExamBundle {
   if (!existsSync(directory) || !statSync(directory).isDirectory()) {
     throw new Error(`There is no folder ${directory}`)
   }
@@ -134,13 +145,44 @@ export function readExamBundle(directory: string): ExamBundle {
 
   const phrases = readPhrases(directory, error)
 
+  const study = read('study', checkStudyLetter)
+  const phraseKeys = new Set(phrases.map(({ key }) => key))
+  const orders = new Map<number, string>()
+  for (const [key, letter] of study.values) {
+    const file = study.files.get(key)!
+    const first = orders.get(letter.order)
+    if (first) error(file, `is already the order of ${first}`, { field: 'order', task: key })
+    else orders.set(letter.order, file)
+    for (const [at, section] of letter.sections.entries()) {
+      for (const [index, sentence] of section.sentences.entries()) {
+        for (const [place, { phrase }] of (sentence.phrases ?? []).entries()) {
+          if (phraseKeys.has(phrase)) continue
+          error(file, `is not an exam phrase of the bundle: "${phrase}"`, { field: `sections[${at}].sentences[${index}].phrases[${place}].phrase`, task: key })
+        }
+      }
+    }
+    for (const [at, field] of [['opening', letter.opening], ['closing', letter.closing]] as const) {
+      for (const [index, sentence] of field.entries()) {
+        for (const [place, { phrase }] of (sentence.phrases ?? []).entries()) {
+          if (phraseKeys.has(phrase)) continue
+          error(file, `is not an exam phrase of the bundle: "${phrase}"`, { field: `${at}[${index}].phrases[${place}].phrase`, task: key })
+        }
+      }
+    }
+  }
+  const strategyPages = readStrategyPages(directory, error)
+
   const readable = [...tasks.values.values()]
   findings.push(...audioFindings(directory, readable))
   for (const { key, ...warning } of contentWarnings(readable)) {
     const file = key ? (tasks.files.get(key) ?? forms.files.get(key)) : undefined
     findings.push({ file: file ?? 'tasks', ...warning, ...(file ? { task: key } : {}), severity: 'warning' })
   }
-  return { directory, findings, forms: [...forms.values.values()], phrases, tasks: readable }
+  const studyLetters = [...study.values.values()]
+  for (const { key, ...warning } of studyWarnings(studyLetters, readable, wordList)) {
+    findings.push({ file: study.files.get(key)!, ...warning, severity: 'warning', task: key })
+  }
+  return { directory, findings, forms: [...forms.values.values()], phrases, strategyPages, studyLetters, tasks: readable }
 }
 
 /**
@@ -180,6 +222,47 @@ function readPhrases(directory: string, error: (file: string, message: string, r
   return phrases
 }
 
+/** The front matter of a strategy page, `name: value` per line, and what follows it. */
+function frontMatter(source: string): { body: string; fields: Record<string, string> } | string {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n([\s\S]*))?$/.exec(source.replace(/^\uFEFF/, ''))
+  if (!match) return 'must start with front matter between --- lines'
+  const fields: Record<string, string> = {}
+  for (const line of match[1].split(/\r?\n/)) {
+    if (line.trim() === '') continue
+    const pair = /^([A-Za-z][\w-]*):\s*(.*?)\s*$/.exec(line)
+    if (!pair) return `has a front matter line that is no "name: value": ${line}`
+    fields[pair[1]] = pair[2].replace(/^(["'])(.*)\1$/, '$2')
+  }
+  return { body: (match[2] ?? '').replace(/\r\n/g, '\n'), fields }
+}
+
+/** The strategy pages of the `strategy/` folder (#193): a Markdown file each, one page per part and language. */
+function readStrategyPages(directory: string, error: (file: string, message: string, rest?: Partial<Finding>) => void): StrategyPageFile[] {
+  const fileOf = new Map<string, string>()
+  const pages: StrategyPageFile[] = []
+  for (const file of jsonFiles(directory, 'strategy', error, '.md')) {
+    const read = frontMatter(readFileSync(path.join(directory, file), 'utf8'))
+    if (typeof read === 'string') {
+      error(file, read)
+      continue
+    }
+    const result = checkStrategyPage({ ...read.fields, body: read.body })
+    if ('problems' in result) {
+      for (const { field, message } of result.problems) error(file, message, { field })
+      continue
+    }
+    const id = `${result.value.part} ${result.value.language}`
+    const first = fileOf.get(id)
+    if (first) {
+      error(file, `is already the language of the ${result.value.part} page in ${first}`, { field: 'language' })
+      continue
+    }
+    fileOf.set(id, file)
+    pages.push(result.value)
+  }
+  return pages
+}
+
 function photoProblem(directory: string, file: string): null | string {
   const picture = path.join(directory, file)
   if (!existsSync(picture)) return 'does not exist'
@@ -189,7 +272,7 @@ function photoProblem(directory: string, file: string): null | string {
 }
 
 /** The findings as the commands print them: per file, errors before warnings, then how many. */
-export function formatFindings({ findings, forms, phrases, tasks }: ExamBundle): string {
+export function formatFindings({ findings, forms, phrases, strategyPages, studyLetters, tasks }: ExamBundle): string {
   const lines: string[] = []
   const bySeverity = [...findings].sort((a, b) => a.severity.localeCompare(b.severity))
   for (const file of [...new Set(findings.map((finding) => finding.file))].sort()) {
@@ -200,7 +283,7 @@ export function formatFindings({ findings, forms, phrases, tasks }: ExamBundle):
   }
   const count = (severity: Finding['severity']) => findings.filter((finding) => finding.severity === severity).length
   lines.push(
-    `${tasks.length} exam tasks, ${forms.length} exam forms and ${phrases.length} exam phrases read: ${count('error')} errors, ${count('warning')} warnings.`,
+    `${tasks.length} exam tasks, ${forms.length} exam forms, ${phrases.length} exam phrases, ${studyLetters.length} study letters and ${strategyPages.length} strategy pages read: ${count('error')} errors, ${count('warning')} warnings.`,
   )
   return lines.join('\n')
 }
