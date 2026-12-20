@@ -211,6 +211,9 @@ test('a Leben in Deutschland test without a connection, and with its time up', a
   await page.goto('/en/exam/lid')
   await page.getByRole('button', { name: en.ExamLid.beginTest }).click()
   await expect(page).toHaveURL(/\/lid\/test\/\d+$/)
+  // All of the page has arrived, its title with it, before the connection goes.
+  await expect(page.locator('[data-player]')).toBeVisible()
+  await expect(page).toHaveTitle(/\S/)
   await page.context().setOffline(true)
   await page.getByRole('radiogroup').first().getByRole('radio').first().check()
   await expect(page.locator('.ds-pl-save[data-state="unsent"]')).toBeVisible()
