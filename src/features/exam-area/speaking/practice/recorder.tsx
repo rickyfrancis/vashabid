@@ -111,7 +111,7 @@ export function SpokenRecorder({ answer, createRecorder, index, kind, onSent, st
 
   return (
     <div className="space-y-3">
-      <UnsavedGuard active={phase === 'recording' || isWaiting} />
+      <UnsavedGuard active={phase === 'recording' || isWaiting} what="recording" />
       <p className="font-semibold text-foreground" role="status">{status}</p>
       {phase === 'recording' ? (
         <>

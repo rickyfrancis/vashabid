@@ -230,7 +230,7 @@ function Conversation({ account, canTranscribe, conversation, createRecorder, on
 
   return (
     <div className="space-y-5">
-      <UnsavedGuard active={draft.trim() !== '' && !conversation.ending} />
+      <UnsavedGuard active={draft.trim() !== '' && !conversation.ending} what="message" />
       {left !== null && !conversation.ending ? (
         <p className="text-lg font-semibold tabular-nums text-foreground">{left > 0 ? t('timeLeft', { time: clockTime(left) }) : t('timeUp')}</p>
       ) : null}

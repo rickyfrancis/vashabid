@@ -164,3 +164,20 @@ test('AnswerBar: where the bar above tells of a failed save, its own line is see
   expect(screen.getByText(/^Not saved yet/)).toBeVisible()
   expect(screen.getByText(/^Not saved yet/).closest('[role=status]')).toBeNull()
 })
+
+test('AnswerBar: the test of "Leben in Deutschland" is asked about as a test, not as a part', () => {
+  show(<AnswerBar answered={33} ending="no" isTimeUp={false} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={33} what="test" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  expect(screen.getByText("Hand in the test? Answers can't be changed afterwards.")).toBeInTheDocument()
+})
+
+test('AnswerBar: when time runs out with the question open, it closes and the focus goes to what says so', () => {
+  const bar = (isTimeUp: boolean) => <AnswerBar answered={1} ending="no" isTimeUp={isTimeUp} mayBeLate={null} mode="exam" onEnd={vi.fn()} sending="saved" total={2} />
+  const { rerender } = show(bar(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Hand in' }))
+  expect(document.activeElement).toHaveTextContent('Hand in this part?')
+  rerender(bar(true))
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(document.activeElement).not.toBe(document.body)
+  expect(document.activeElement).toHaveTextContent('Time is up.')
+})
