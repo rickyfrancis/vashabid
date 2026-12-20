@@ -38,6 +38,8 @@ export const typeItself = (account: number, task: number, letter: number) => ask
 /** How a page keeps its letter: practice, or the letter of a mock exam (#151). */
 export interface LetterConnection {
   handIn: (sent: SentLetter) => Promise<HandInResult & { view: View }>
+  /** The mock exam whose letter this is; none for practice. */
+  mock?: number
   load: () => Promise<View>
   save: (sent: SentLetter) => Promise<SaveResult>
 }
@@ -48,6 +50,7 @@ export const mockConnection = (account: number, mock: number, task: number): Let
   return {
     handIn: (sent) => ask({ account, sent, task, what: 'hand-in' }, route, 'exam/mock'),
     load: () => ask({ account, task, what: 'read' }, route, 'exam/mock'),
+    mock,
     save: (sent) => ask({ account, sent, what: 'save' }, route, 'exam/mock'),
   }
 }

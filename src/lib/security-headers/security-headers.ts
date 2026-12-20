@@ -72,6 +72,9 @@ export function contentSecurityPolicy(
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'"],
     'font-src': ["'self'"],
+    // The installable app (#169): the manifest, and the service worker, which is a file of this site.
+    'manifest-src': ["'self'"],
+    'worker-src': ["'self'"],
     'media-src': (area === 'site' && (recordingPage(pathname)?.media ?? (playsOwnAudioOn(pathname) ? [...recordingHosts, "'self'", 'blob:'] : null))) || recordingHosts,
     'connect-src': ["'self'"],
     'form-action': ["'self'"],

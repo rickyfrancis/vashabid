@@ -107,6 +107,11 @@ export const letterBackup = {
       .sort((a, b) => b.at - a.at)
   },
 
+  /** Removes every text of an account: it signs out, and has been told (#169). */
+  dropAccount(account: number): void {
+    for (const name of names()) if (Number(NAME.exec(name)![1]) === account) remove(name)
+  },
+
   /** Removes what is too old, or no letter. Every page of the site does this. */
   forgetOld(now = Date.now()): void {
     for (const name of names()) if (now - (read(name)?.at ?? -Infinity) > KEPT_DAYS * 24 * 60 * 60_000) remove(name)

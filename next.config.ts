@@ -10,7 +10,11 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 const withNextIntl = createNextIntlPlugin('./src/features/i18n/request.ts')
 
+// One name for this build (#169), set once: the processes of a build inherit it.
+process.env.APP_BUILD_ID ||= Date.now().toString(36)
+
 const nextConfig: NextConfig = {
+  env: { APP_BUILD_ID: process.env.APP_BUILD_ID },
   // The project keeps its own AGENTS.md; `next dev` must not write to it.
   agentRules: false,
   experimental: { agentUpgrade: false },

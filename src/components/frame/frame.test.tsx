@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,7 +17,7 @@ vi.mock('@/features/i18n/navigation', () => ({
   usePathname: () => pathname.current,
   useRouter: () => ({ replace: vi.fn() }),
 }))
-vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
+vi.mock('@/features/auth/actions', () => ({ endSession: vi.fn(), logout: vi.fn() }))
 // Like the real picker, this one remembers its own choice for as long as it stays mounted.
 vi.mock('@/features/design/theme-picker', async () => {
   const { useState } = await import('react')
@@ -37,6 +37,8 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams()
 import { SignupProvider } from '@/features/auth/signup-link'
 import { SiteLoading } from '@/components/layout/site-loading'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
+import { emptyPlan } from '@/features/exam-area/writing/letter'
+import { letterBackup } from '@/features/exam-area/writing/letter-backup'
 import { AppFrame } from './app-frame'
 import { FrameSwitch } from './frame-switch'
 import { FrameShell } from './frame-shell'
@@ -76,6 +78,17 @@ const openSheet = () => {
   fireEvent.click(screen.getAllByRole('button', { name: /Account and settings/ })[0]!)
   return within(screen.getByRole('dialog', { hidden: true }))
 }
+
+describe('signing out from the account sheet with a letter that waits (#169)', () => {
+  it('warns first, as every sign-out does', async () => {
+    letterBackup.keep({ account: 5, id: 7, window: 'aaaaaaaaaaaaaaaa' }, { base: 'r0', builtOn: {}, letter: { plan: emptyPlan(), text: 'Hallo' }, revision: 'aaaaaaaaaaaaaaaa-1', task: 9 })
+    show({ ...exam, id: 5 } as typeof exam)
+    await act(async () => void fireEvent.click(openSheet().getByTestId('logout')))
+
+    expect(screen.getByText('1 letter has not been sent yet and will be deleted.')).toBeTruthy()
+    localStorage.clear()
+  })
+})
 
 describe('FrameShell', () => {
   it('has a skip link first, one main landmark and a footer with the legal links', () => {

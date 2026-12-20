@@ -88,7 +88,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
 
   return (
     <>
-      <div className="sticky top-0 z-20 flex justify-end bg-background py-2">
+      <div className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex justify-end bg-background py-2">
         <MockClock left={left ?? view.msLeft} section={view.section} />
       </div>
       {view.section === 'hoeren' ? <Recordings view={view} /> : null}
@@ -353,7 +353,7 @@ function SchreibenSection({ offer, view }: { offer: GradingOffer; view: Schreibe
   }
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-20 flex justify-end bg-background py-2">
+      <div className="sticky top-[env(safe-area-inset-top,0px)] z-20 flex justify-end bg-background py-2">
         <MockClock left={left} section="schreiben" />
       </div>
       <p className="font-semibold text-foreground">{t('chooseHint')}</p>

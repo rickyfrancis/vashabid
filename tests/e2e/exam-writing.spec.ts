@@ -7,7 +7,9 @@ import { hasBuild, startApp } from './support/app-server'
 
 /** Writing practice (#140) on a narrow phone: the whole way with a stand-in for the AI's provider, and without AI. */
 const viewport = { height: 740, width: 360 }
-test.use({ viewport })
+// Without the service worker of the installable app (#169): Playwright's `page.route` doesn't see the requests of a page
+// that one controls, and these tests hang and drop requests with it.
+test.use({ serviceWorkers: 'block', viewport })
 
 const password = 'a-long-enough-password'
 const written = 'Sehr geehrte Frau Lorenz,\n\nleider ich kann nächste Woche nicht kommen, weil ich bin krank. Ich fehle eine Woche. Was kann ich zu Hause üben? Welches Material brauche ich?\n\nMit freundlichen Grüßen\nAda'

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#284a8a">
+<title>You are offline · Vashabid</title>
+<style>
+  :root { color-scheme: light dark; --ink: #284a8a; --paper: #fffefb; --text: #1b1f2a; --muted: #4d5568; --mark: #f2d27a; }
+  @media (prefers-color-scheme: dark) { :root { --paper: #12151d; --text: #f1f1ec; --muted: #b6bac6; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--paper); color: var(--text); font: 18px/1.6 system-ui, "Noto Sans Bengali", sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: var(--ink); color: #fff; }
+  header img { width: 36px; height: 36px; border-radius: 8px; }
+  header strong { font: 600 22px/1 Georgia, serif; }
+  main { flex: 1; width: 100%; max-width: 36rem; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 12px; }
+  p { margin: 0 0 16px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  a.button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+  a.button.secondary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 2px var(--ink); }
+  a:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><img src="/icons/icon.svg" alt="" width="36" height="36"><strong>Vashabid</strong></header>
+<main>
+  <h1>You are offline</h1>
+  <p>This page has not been opened on this device before, so it cannot be shown without a connection.</p>
+  <p>Pages you have already visited can still be read. What you type stays on this device and is sent when you are back online.</p>
+  <div class="actions">
+    <a class="button" href="">Try again</a>
+    <a class="button secondary" href="/en">Go to the start page</a>
+  </div>
+</main>
+</body>
+</html>

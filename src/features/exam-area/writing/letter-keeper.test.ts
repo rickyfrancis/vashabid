@@ -266,6 +266,29 @@ describe('opening a letter', () => {
     expect(keeper.state).toMatchObject({ isRead: true, status: 'saved' })
   })
 
+  test('a letter typed without a connection is there again after the page is loaded again, still without one, and is sent when the connection is back (#169)', async () => {
+    const before = await open()
+    server.isOffline = true
+    write(before, 'typed offline')
+    await pass(2_000)
+    before.stop()
+    expect(server.letter.text).toBe('')
+
+    // The installed app shows the page from its cache: the letter can't be read, but what was typed is on this device.
+    const after = keeperFor()
+    after.start()
+    await pass()
+    expect(after.state).toMatchObject({ isKept: true, isRead: true, letter: { text: 'typed offline' }, origin: 'kept', status: 'offline' })
+    write(after, 'typed offline, and more')
+    expect(after.state.letter.text).toBe('typed offline, and more')
+
+    server.isOffline = false
+    window.dispatchEvent(new Event('online'))
+    await pass(2_000)
+    expect(server.letter.text).toBe('typed offline, and more')
+    expect(after.state.status).toBe('saved')
+  })
+
   test('an old page whose reading fails shows its old text only to read, and then the one that is saved', async () => {
     // An earlier page of this browser saved the newest text, so nothing of it is kept here.
     server.letter = { ...first, revision: `${'a'.repeat(16)}-9`, text: 'newest' }

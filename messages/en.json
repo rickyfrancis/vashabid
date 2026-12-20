@@ -2050,7 +2050,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once, and which recording of a mock exam was playing when you left its page, until you open that mock exam again. The letter is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also after you sign out or delete your account, until you open this site more than 30 days after you last changed it. The admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and of the pages you opened, a recording that could not be sent yet, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once, and which recording of a mock exam was playing when you left its page, until you open that mock exam again. The letter is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also when your session ends or you delete your account, until you open this site more than 30 days after you last changed it. Signing out yourself deletes what has not been saved; you are asked first. The cache of pages is for your account only, and is emptied when you sign out or another account signs in. A recording or a letter that could not be sent waits on this device, for your account only, until the site has it, until you sign out (you are asked first) or until you open this site more than 30 days after it was made; it is sent when you are online again. The admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -3506,5 +3506,36 @@
       "stay": "Stay",
       "leave": "Leave"
     }
+  },
+  "InstallableApp": {
+    "signOut": {
+      "warningLetters": "{letters, plural, one {# letter has not been sent yet and will be deleted.} other {# letters have not been sent yet and will be deleted.}}",
+      "warningBoth": "{recordings, plural, one {# recording} other {# recordings}} and {letters, plural, one {# letter} other {# letters}} have not been sent yet and will be deleted.",
+      "warning": "{recordings, plural, one {# recording has not been sent yet and will be deleted.} other {# recordings have not been sent yet and will be deleted.}}",
+      "cancel": "Cancel",
+      "anyway": "Sign out anyway"
+    },
+    "offline": {
+      "banner": "You are offline. Pages you have visited can still be read. What you type or record is saved on this device and sent when you are back online."
+    },
+    "update": {
+      "ready": "New version ready",
+      "apply": "Update",
+      "hint": "What you have typed stays."
+    },
+    "outbox": {
+      "refused": "A recording saved on this device could not be sent. Please record it again.",
+      "saved": "Saved on this device, sends when you're online",
+      "sent": "Sent"
+    },
+    "install": {
+      "title": "Install the app",
+      "intro": "Open Vashabid from your home screen, in a window of its own.",
+      "button": "Install app",
+      "installed": "The app is installed on this device.",
+      "ios": "On iPhone or iPad: open this site in Safari, tap the Share button, then choose “Add to Home Screen”.",
+      "other": "Your browser can install this site as an app from its menu."
+    },
+    "needsConnection": "This needs an internet connection."
   }
 }

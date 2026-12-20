@@ -75,10 +75,10 @@ export async function LinkPage({ done, kind, locale, token }: { done: boolean; k
 }
 
 export async function SignOutPage({ locale }: { locale: Locale }) {
-  const t = await getTranslations({ locale, namespace: 'AccountFlow' })
+  const [t, session] = await Promise.all([getTranslations({ locale, namespace: 'AccountFlow' }), getSession()])
   return (
     <FlowCard description={t('signOutText')} footer={false} title={t('signOutTitle')}>
-      <SignOutConfirm />
+      <SignOutConfirm account={session ? Number(session.user.id) : null} />
     </FlowCard>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useRef, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { Button, Logo, Notice, buttonClass } from '@/components/ds'
@@ -127,10 +127,10 @@ export function ErrorSummary({ answer, items }: { answer: unknown; items: Summar
 }
 
 /** The submit button of a form: a spinner and the working label while the answer is awaited. */
-export function FlowSubmit({ label, pendingLabel, testId }: { label: string; pendingLabel: string; testId: string }) {
+export function FlowSubmit({ label, onClick, pendingLabel, testId }: { label: string; onClick?: MouseEventHandler<HTMLButtonElement>; pendingLabel: string; testId: string }) {
   const { pending } = useFormStatus()
   return (
-    <Button block data-testid={testId} loading={pending} loadingLabel={pending ? pendingLabel : undefined} size="lg" type="submit">
+    <Button block data-testid={testId} loading={pending} loadingLabel={pending ? pendingLabel : undefined} onClick={onClick} size="lg" type="submit">
       {label}
     </Button>
   )

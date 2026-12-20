@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { describe, afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { FakeRecorder } from '@/features/shadowing/test-support'
 import { describeBothDesigns, inDesign } from '@/test/designs'
@@ -23,6 +23,8 @@ const sending = vi.hoisted(() => ({ sendSpokenRecording: vi.fn() }))
 vi.mock('./send', () => sending)
 
 const { SpeakingPractice } = await import('./practice-screen')
+const { Outbox, memoryStore } = await import('@/features/installable-app/outbox/outbox')
+const { OutboxContext } = await import('@/features/installable-app/outbox-context')
 
 const task: PracticeView['task'] = {
   id: 9,
@@ -209,6 +211,60 @@ describeBothDesigns('recording', () => {
     const [[first], [second]] = sending.sendSpokenRecording.mock.calls
     expect(second.take).toBe(first.take)
     expect(second.recording).toBe(first.recording)
+  })
+})
+
+describe('a recording without a connection, in the installable app (#169)', () => {
+  test('waits on this device and is sent from the outbox when the connection is back, and the page goes on then', async () => {
+    sending.sendSpokenRecording.mockResolvedValueOnce('lost-connection')
+    const sentFromOutbox = vi.fn(async () => 'sent' as const)
+    const outbox = new Outbox(memoryStore(), { recording: sentFromOutbox })
+    requests.readPractice.mockResolvedValue(view({ answer: answer({ steps: [{ ...answer().steps[0], recording: recording() }] }) }))
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <OutboxContext.Provider value={{ account: 'k1', outbox }}>
+          <SpeakingPractice account={7} createRecorder={() => recorder} offer={{ kind: 'unavailable' }} view={view()} />
+        </OutboxContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await speak(4)
+
+    await waitFor(() => expect(screen.getByText("Saved on this device, sends when you're online")).toBeInTheDocument())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull()
+    expect((await outbox.state('k1')).waiting).toBe(1)
+
+    expect(requests.readPractice).not.toHaveBeenCalled()
+    await act(async () => outbox.flush('k1'))
+
+    expect(sentFromOutbox).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(requests.readPractice).toHaveBeenCalled())
+    expect(screen.queryByText("Saved on this device, sends when you're online")).toBeNull()
+  })
+})
+
+describe('a recording that the outbox sends at once', () => {
+  test('keeps saying "Sent", not "Saved on this device"', async () => {
+    sending.sendSpokenRecording.mockResolvedValueOnce('lost-connection')
+    const outbox = new Outbox(memoryStore(), { recording: async () => 'sent' })
+    const add = outbox.add.bind(outbox)
+    outbox.add = async (item) => {
+      const id = await add(item)
+      await outbox.flush(item.account)
+      return id
+    }
+    requests.readPractice.mockResolvedValue(view())
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <OutboxContext.Provider value={{ account: 'k1', outbox }}>
+          <SpeakingPractice account={7} createRecorder={() => recorder} offer={{ kind: 'unavailable' }} view={view()} />
+        </OutboxContext.Provider>
+      </NextIntlClientProvider>,
+    )
+    await speak(4)
+
+    await waitFor(() => expect(screen.getByText('Sent')).toBeInTheDocument())
+    expect(screen.queryByText("Saved on this device, sends when you're online")).toBeNull()
   })
 })
 

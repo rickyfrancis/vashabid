@@ -125,6 +125,12 @@ describe('on a site for members only', () => {
 
   test.each([
     '/favicon.ico',
+    // The installable app (#169): the browser asks for these without a session, also to look for a new version.
+    '/sw.js',
+    '/manifest.webmanifest',
+    '/icons/icon-192.png',
+    '/offline/en.html',
+    '/offline/bn.html',
     '/_next/static/chunks/main.js',
     '/_next/image?url=%2Fapi%2Fmedia%2Ffile%2Fa.png&w=64&q=75',
     ...readdirSync('public/gender-images').map((file) => `/gender-images/${file}`),

@@ -11,7 +11,7 @@ import { SideNav } from './side-nav'
 import { SignedOutHeader } from './signed-out-header'
 import { TabBar } from './tab-bar'
 
-type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string }
+type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string; id?: number | string }
 
 /**
  * The app frame (#172): skip link, a top bar and tabs on a phone, a rail from 600 px, a sidebar from 1024 px, the
@@ -39,7 +39,7 @@ export function FrameShell({
 
   return (
     <FrameBody signedOut={!user}>
-      <AccountSheetProvider design={design} more={more} name={user ? (user.displayName ?? '') : null}>
+      <AccountSheetProvider account={user?.id === undefined ? null : Number(user.id)} design={design} more={more} name={user ? (user.displayName ?? '') : null}>
         <a className="ds-skip-link" href="#main-content">
           {t('skipToContent')}
         </a>

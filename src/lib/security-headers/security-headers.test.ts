@@ -24,9 +24,12 @@ describe("the site's content security policy", () => {
       'form-action': ["'self'"],
       'frame-ancestors': ["'none'"],
       'img-src': ["'self'"],
+      // The installable app (#169): its manifest, and the service worker, which is a file of this site.
+      'manifest-src': ["'self'"],
       'media-src': ['https://upload.wikimedia.org', 'https://tatoeba.org'],
       'script-src': ["'self'", "'nonce-abc'"],
       'style-src': ["'self'", "'unsafe-inline'"],
+      'worker-src': ["'self'"],
     })
   })
 
