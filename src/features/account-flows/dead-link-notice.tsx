@@ -20,8 +20,8 @@ export function DeadLinkNotice({ arrived, kind }: {
     if (arrived) node?.focus()
   }, [arrived])
   return (
-    <div className="flow-form" data-testid="dead-link" ref={focus} tabIndex={-1}>
-      <Notice title={t('deadTitle')} tone="danger">
+    <div aria-label={arrived ? t('deadTitle') : undefined} className="flow-form" data-testid="dead-link" ref={focus} role={arrived ? 'group' : undefined} tabIndex={-1}>
+      <Notice live={!arrived} title={t('deadTitle')} tone="danger">
         <p>{t(why)}</p>
         {help ? <p>{t(help)}</p> : null}
       </Notice>

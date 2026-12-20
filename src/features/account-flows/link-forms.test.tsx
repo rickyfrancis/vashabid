@@ -44,8 +44,7 @@ describe('SignUpForm', () => {
   test('hints stay tied to the field, and errors are summed up', () => {
     show(<SignUpForm />, { fieldErrors: { password: 'errorPasswordTooShort', email: 'errorEmailTaken' }, status: 'invalid', values: { displayName: 'A', email: 'a@example.com' } })
     expect(screen.getByLabelText('Password').getAttribute('aria-describedby')).toContain('error')
-    expect(screen.getByRole('alert').textContent).toContain('Use at least 10 characters.')
-    expect(screen.getByRole('alert').textContent).toContain('Fix these 2 things to go on')
+    expect(screen.getByRole('group', { name: 'Fix these 2 things to go on' }).textContent).toContain('Use at least 10 characters.')
     expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('a@example.com')
   })
 
@@ -80,7 +79,7 @@ describe('ForgotPasswordFlowForm', () => {
   test('an invalid address is an error of its field', () => {
     show(<ForgotPasswordFlowForm />, { email: 'x', status: 'invalid' })
     expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByRole('alert').textContent).toContain('Enter a valid email address.')
+    expect(screen.getByRole('group', { name: 'Fix this to go on' }).textContent).toContain('Enter a valid email address.')
   })
 })
 
@@ -126,6 +125,12 @@ describe('ConfirmAddressFlowForm and DeadLinkNotice', () => {
   test('a confirmation that finds its link dead moves the focus to the notice', () => {
     show(<ConfirmAddressFlowForm token="t" />, { status: 'dead-link' })
     expect(document.activeElement).toBe(screen.getByTestId('dead-link'))
+  })
+
+  test('a dead link that takes a form’s place is said once: it takes the focus and is no alert besides (#184)', () => {
+    show(<DeadLinkNotice arrived kind="invitation" />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('group', { name: en.AccountLinks.deadTitle })).toBe(document.activeElement)
   })
 
   test('a link that was dead when the page opened takes no focus', () => {

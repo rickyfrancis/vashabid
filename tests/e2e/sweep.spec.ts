@@ -189,6 +189,15 @@ test.describe('an accessibility sweep (#184)', () => {
     }
   })
 
+  test('the error summary shows a focus ring after a submit with the mouse too', async ({ page }) => {
+    await page.goto('/en/login')
+    await page.getByTestId('login-submit').click()
+    const summary = page.getByRole('group', { name: 'Fix these 2 things to go on' })
+    await expect(summary).toBeFocused()
+    await expect(summary).toHaveCSS('outline-style', 'solid')
+    await expect(summary).toHaveCSS('outline-width', '2px')
+  })
+
   const who = [
     { email: () => null, name: 'a visitor', paths: visitorPages },
     { email: () => learnerEmail, name: 'a signed-in learner', paths: signedInPages },
