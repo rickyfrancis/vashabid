@@ -32,13 +32,13 @@ export function keyOf(title: string, taken: readonly string[]): string {
 }
 
 /** What the command decides on: the task of the letter, as the situations step chose it. */
-export interface Candidate extends Pick<StudyLetter, 'points' | 'register' | 'situation' | 'title' | 'topic'> {}
+export interface Task extends Pick<StudyLetter, 'points' | 'register' | 'situation' | 'title' | 'topic'> {}
 
 /**
  * The study letter of the answer of the letter step: the task is the candidate's (the answer repeats it, but the choice of
  * the situations step stands), ids go by place (`g`, `o1`, `p1s1`, `p1a1`, `c1`, `so`), the key comes from the title.
  */
-export function finishLetter(draft: Draft, candidate: Candidate, { existingKeys, order }: { existingKeys: readonly string[]; order: number }): StudyLetter {
+export function finishLetter(draft: Draft, candidate: Task, { existingKeys, order }: { existingKeys: readonly string[]; order: number }): StudyLetter {
   const numbered = (prefix: string, sentences: DraftSentence[]) => sentences.map((sentence, index) => ({ ...sentence, id: `${prefix}${index + 1}` }))
   return {
     ...draft,

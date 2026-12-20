@@ -32,22 +32,26 @@ export const labels: Record<LetterKind, string> = {
 
 const isGrade = (run: Run): run is Grade => !('failure' in run)
 
+/** What one run breaks, in the order of the rules. */
+export function runProblems(kind: LetterKind, run: Run): string[] {
+  if (!isGrade(run)) return [`no grade (${run.failure})`]
+  // Before the level: a letter about another task has 0 points, and that is the thing to say.
+  if (run.zero === 'other-topic') return ['the grader finds the letter is not about the task']
+  const wanted = kind === 'a2' ? 'A2' : 'B1'
+  if (run.level !== wanted) return [`level ${run.level}, it must be ${wanted}`]
+  if (kind !== 'b1') return []
+  const problems: string[] = []
+  if (run.points < B1_POINTS) problems.push(`${run.points} of ${run.max} points, at least ${B1_POINTS} are needed`)
+  const task = run.criteria.find(({ criterion }) => criterion === 'task')
+  if (task && task.level !== 'B1-good') problems.push(`the task is ${task.level}, it must be B1-good`)
+  return problems
+}
+
 /** Whether the runs of one assembled letter pass. */
 export function decideRuns(kind: LetterKind, runs: Run[]): Decision {
   const problems: string[] = []
   if (runs.length < runsOf[kind]) problems.push(`${runsOf[kind]} runs are needed, there ${runs.length === 1 ? 'is' : 'are'} ${runs.length}`)
-  runs.forEach((run, index) => {
-    const problem = (text: string) => problems.push(`run ${index + 1}: ${text}`)
-    if (!isGrade(run)) return problem(`no grade (${run.failure})`)
-    // Before the level: a letter about another task has 0 points, and that is the thing to say.
-    if (run.zero === 'other-topic') return problem('the grader finds the letter is not about the task')
-    const wanted = kind === 'a2' ? 'A2' : 'B1'
-    if (run.level !== wanted) return problem(`level ${run.level}, it must be ${wanted}`)
-    if (kind !== 'b1') return
-    if (run.points < B1_POINTS) problem(`${run.points} of ${run.max} points, at least ${B1_POINTS} are needed`)
-    const task = run.criteria.find(({ criterion }) => criterion === 'task')
-    if (task && task.level !== 'B1-good') problem(`the task is ${task.level}, it must be B1-good`)
-  })
+  runs.forEach((run, index) => problems.push(...runProblems(kind, run).map((problem) => `run ${index + 1}: ${problem}`)))
   return { passed: problems.length === 0, problems }
 }
 

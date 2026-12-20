@@ -33,15 +33,14 @@ const sentence = z.object({
     .describe('None, one or two.'),
 })
 
-const section = z.object({
+const sectionOf = <S extends z.ZodType>(sentence: S) => z.object({
   point: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   sentences: z.array(sentence).min(2).max(3).describe('Two or three sentences that answer the point at B1.'),
   a2: z.array(sentence).min(1).max(3).describe('The same point at A2: correct German, but thin.'),
   whyB1: trilingual('Why the B1 version earns more than the A2 version for this point, in one or two sentences'),
 })
 
-/** The form of the answer of the letter step: a study letter without `id`, `order`, `audio` and `key`; the command fills those. */
-export const letterSchema = z.object({
+const letterOf = <S extends z.ZodType>(sentence: S) => z.object({
   title: text('A short German title that tells letters apart.'),
   topic: z.enum(examTopicKeys as [ExamTopic, ...ExamTopic[]]),
   register: z.enum(studyRegisters),
@@ -49,7 +48,7 @@ export const letterSchema = z.object({
   points: z.array(text()).length(4).describe('The four points of the task, as the candidate has them.'),
   greeting: sentence,
   opening: z.array(sentence).min(1).max(2).describe('The sentences between the greeting and the first point.'),
-  sections: z.array(section).length(4).describe('One for each point, in order.'),
+  sections: z.array(sectionOf(sentence)).length(4).describe('One for each point, in order.'),
   closing: z.array(sentence).min(1).max(2),
   signOff: sentence,
   signature: text('An invented name.'),
@@ -60,9 +59,13 @@ export const letterSchema = z.object({
     vocabulary: trilingual('Why this letter is B1 for vocabulary'),
   }),
   phraseTable: z.array(z.object({ purpose: z.enum(examPhrasePurposes), sentence: text('A whole sentence of the B1 letter, copied exactly, that uses a phrase for this purpose.') })),
-}) satisfies z.ZodType<Draft, unknown>
+})
 
-export type LetterAnswer = z.infer<typeof letterSchema>
+/** The form of the answer of the letter step: a study letter without `id`, `order`, `audio` and `key`; the command fills those. */
+export const letterSchema: z.ZodType<Draft> = letterOf(sentence)
+
+/** A study letter as it is stored in the bundle (`study/<key>.json`). */
+export const storedLetterSchema = letterOf(sentence.extend({ audio: text().optional(), id: text() })).extend({ key: text(), order: z.number().int().positive() })
 
 /** What was wrong with an answer, or with a letter, as data for the next request: never as part of the instructions. */
 export const rewriteNote = (problems: readonly string[]): AiData => ({ name: 'problems', text: problems.map((problem) => `- ${problem}`).join('\n') })
