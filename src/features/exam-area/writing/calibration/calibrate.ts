@@ -1,7 +1,8 @@
 import { parseArgs } from 'node:util'
 
 import { schreibenPoints } from '@/features/exam/scoring'
-import { noTokens, type AiProvider, type PreparedRequest, type Tokens } from '@/lib/ai/provider'
+import { newSpent, askStructured, type Spent } from '@/lib/ai/offline'
+import type { AiProvider, PreparedRequest } from '@/lib/ai/provider'
 import { toProviderRequest } from '@/lib/ai/request'
 import { criteria, gradeOf, tooShortVerdict, type Grade } from '../grade'
 import { gradingRequest } from '../grader'
@@ -13,21 +14,13 @@ const USAGE = 'Usage: pnpm exam:calibrate <folder> [--model <model>]… [--repea
 
 /** How far the points of one text may be apart, of 20, for the grades to count as steady. */
 const ALLOWED_SPREAD = 2
-/** As on the site: an answer that doesn't fit the letter is asked for once more. */
+/** As on the site, an answer that doesn't fit the letter is asked for once more: at most so many requests per grade. */
 const ANSWERS = 2
-/** How often a request goes out that the provider did nothing with, and so charged nothing for. */
-const SENDINGS = 3
-const PATIENCE = 330_000
 
 interface Surroundings {
   print: (text: string) => void
   /** The provider with this model for grading, or with its usual one. */
   provider: (model?: string) => AiProvider
-}
-
-interface Spent {
-  costUsd: number
-  tokens: Tokens
 }
 
 type Graded = Grade | string
@@ -84,7 +77,7 @@ function parse(args: readonly string[]) {
 
 /** Grades every text with one model, one after the other, and prints each as soon as it is there. */
 async function calibrate(texts: RatedText[], prepare: (text: RatedText) => PreparedRequest, repeat: number, print: (text: string) => void) {
-  const spent: Spent = { costUsd: 0, tokens: noTokens }
+  const spent = newSpent()
   const all: { grades: Graded[]; known: RatedText['known'] }[] = []
   const { model } = prepare(texts[0])
   print(`\n${model}`)
@@ -115,26 +108,8 @@ async function gradeOften(text: RatedText, prepare: () => PreparedRequest, repea
 /** A grade, or why there is none. */
 async function ask({ text }: RatedText, prepare: () => PreparedRequest, spent: Spent): Promise<Graded> {
   const { schema } = gradingRequest({ points: [], situation: '' }, text)
-  let problem = ''
-  for (let answer = 1; answer <= ANSWERS; answer += 1) {
-    const { outcome, text: json } = await send(prepare(), spent)
-    if (outcome === 'wrong-key' || outcome === 'spent') throw new Error(`The AI provider answers nothing any more (${outcome}).`)
-    if (outcome !== 'answered') return outcome
-    const verdict = schema.safeParse(parsed(json))
-    if (verdict.success) return gradeOf(verdict.data)
-    problem = 'invalid-answer'
-  }
-  return problem
-}
-
-async function send(request: PreparedRequest, spent: Spent) {
-  for (let sending = 1; ; sending += 1) {
-    const answer = await request.send(AbortSignal.timeout(PATIENCE))
-    spent.costUsd += answer.costUsd
-    spent.tokens = add(spent.tokens, answer.tokens)
-    if (!answer.again || sending === SENDINGS) return answer
-    await new Promise((resolve) => setTimeout(resolve, answer.again?.afterMs ?? 1_000 * 2 ** sending))
-  }
+  const asked = await askStructured(prepare, schema, spent)
+  return asked.kind === 'answered' ? gradeOf(asked.value) : asked.kind
 }
 
 function summarize(model: string, all: { grades: Graded[]; known: RatedText['known'] }[], print: (text: string) => void) {
@@ -159,14 +134,6 @@ function summarize(model: string, all: { grades: Graded[]; known: RatedText['kno
   print(problems.length > 0 ? `not passed: ${problems.join(', ')}` : `passed: every level is right, and no text's points are more than ${ALLOWED_SPREAD} apart`)
 }
 
-function parsed(json: string): unknown {
-  try {
-    return JSON.parse(json)
-  } catch {
-    return undefined
-  }
-}
-
 const isGrade = (grade: Graded): grade is Grade => typeof grade !== 'string'
 
 function spreadOf(grades: Graded[]): number {
@@ -174,12 +141,6 @@ function spreadOf(grades: Graded[]): number {
   return points.length > 0 ? Math.max(...points) - Math.min(...points) : 0
 }
 
-const add = (a: Tokens, b: Tokens): Tokens => ({
-  cacheRead: a.cacheRead + b.cacheRead,
-  cacheWrite: a.cacheWrite + b.cacheWrite,
-  input: a.input + b.input,
-  output: a.output + b.output,
-})
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 const mean = (values: number[]) => sum(values) / values.length
 const pointsOf = (each: number[], total: number) => `${String(total).padStart(2)} points (${each.join(' ')})`
