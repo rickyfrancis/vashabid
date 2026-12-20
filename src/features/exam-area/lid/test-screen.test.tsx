@@ -80,7 +80,8 @@ describeBothDesigns('the test "Leben in Deutschland" as the real one (#152)', ()
     await act(async () => fireEvent.click(within(screen.getAllByRole('radiogroup')[0]).getByRole('radio', { name: /A1/ })))
     expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toContainEqual({ answers: { 0: { answer: 'a', at: expect.any(Number) } }, end: false })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Hand in' })))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Yes, hand in' })))
+    // The player asks once, with the same word on the button; today's page asks about the missing answers.
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^(Yes, hand in|Hand in)$/ })))
     expect(await screen.findByRole('heading', { name: '1 of 3 right' })).toBeInTheDocument()
   })
 

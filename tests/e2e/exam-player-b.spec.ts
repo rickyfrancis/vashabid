@@ -266,7 +266,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)
   await page.getByRole('button', { name: 'Hand in' }).press('Enter')
-  await page.getByRole('button', { name: 'Yes, hand in' }).press('Enter')
+  await page.getByRole('button', { name: 'Hand in' }).press('Enter')
   await expect(page.getByRole('heading', { name: /of \d+ right$/ })).toBeFocused()
   await inPlayer(page)
   await accessibleEverywhere(page)
