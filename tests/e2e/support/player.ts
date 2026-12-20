@@ -29,7 +29,7 @@ export async function copyOf(request: APIRequestContext, key: string, pool = 'pr
 export const accounts: number[] = []
 
 /** An account of its own, signed in: a theme it chooses changes nobody else's. */
-export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner'): Promise<Page> {
+export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', options: { serviceWorkers?: 'block' } = {}): Promise<Page> {
   const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, base, async (request) => {
     const user = await request.post('/api/users', {
@@ -38,7 +38,7 @@ export async function signedIn(browser: Browser, base: () => string, role: 'admi
     expect(user.status(), await user.text()).toBe(201)
     accounts.push((await user.json()).doc.id)
   })
-  const context = await browser.newContext({ baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 } })
+  const context = await browser.newContext({ ...options, baseURL: base(), reducedMotion: 'reduce', viewport: { height: 956, width: 440 } })
   expect((await context.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
   const page = await context.newPage()
   await page.addInitScript(() => {

@@ -38,6 +38,8 @@ today's pages.
 
 ## What can be learned
 
+- Once the app has a service worker (#169), `page.route` no longer sees a page's requests: a test that cuts the server
+  off blocks service workers.
 - Two users of a hook that changes the history are one more than a browser can take: the review found that a draft and a
   recording each pushed an entry.
 - A test that asks the page whether it is in a player, and checks only then, passes without a player. Ask the test.

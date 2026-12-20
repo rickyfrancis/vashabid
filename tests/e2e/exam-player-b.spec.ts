@@ -162,7 +162,8 @@ test('with the players area off a learner sees today’s pages', async ({ browse
 
 test('writing: a text the browser can not keep is asked about, also on the way Back', async ({ browser }) => {
   test.setTimeout(300_000)
-  const page = await signedIn(browser, base, 'admin')
+  // The app's service worker would carry the requests past `page.route`.
+  const page = await signedIn(browser, base, 'admin', { serviceWorkers: 'block' })
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('full', 'QuotaExceededError')
@@ -193,8 +194,15 @@ test('writing: a text the browser can not keep is asked about, also on the way B
   await expect.poll(() => page.evaluate(() => 'vashabidRecordingGuard' in (history.state ?? {}))).toBe(true)
   await page.goBack()
   await expect(dialog).toBeVisible()
+  // The browser then asks its own question too, as on today's page: what it can't keep would be gone with the page.
+  const asked: string[] = []
+  page.on('dialog', (question) => {
+    asked.push(question.type())
+    void question.accept()
+  })
   await dialog.getByRole('button', { name: 'Leave' }).press('Enter')
   await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  expect(asked).toEqual(['beforeunload'])
   await page.context().close()
 })
 
