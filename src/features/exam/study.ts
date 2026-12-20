@@ -1,0 +1,118 @@
+import 'server-only'
+
+import type { Payload, Where } from 'payload'
+
+import type { ExamPhrase } from './phrases'
+import type { StrategyPage, StudyLetter, StudyLetterSummary, StudyLetterView } from './study-types'
+
+export * from './study-types'
+
+/**
+ * The reader of study letters and strategy pages (#193), for the site. The API refuses learners
+ * (`collections/ExamStudyLetters.ts`), so these reads go past access control. Only published, active documents
+ * are given.
+ *
+ * Seam for the studied marks: the list answers the same for everybody. A page that shows what a learner has studied
+ * asks for the marks apart and joins them to these summaries by `key`.
+ */
+
+const given: Where = {
+  and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { importKey: { exists: true } }],
+}
+
+type Stored = Record<string, unknown> & { importKey?: null | string }
+
+const summaryOf = (doc: Stored): StudyLetterSummary => ({
+  key: String(doc.importKey),
+  order: doc.order as number,
+  register: doc.register as StudyLetter['register'],
+  title: doc.title as string,
+  topic: doc.topic as StudyLetter['topic'],
+})
+
+/** The published, active study letters, in `order`. */
+export async function studyLetters(payload: Payload): Promise<StudyLetterSummary[]> {
+  const { docs } = await payload.find({
+    collection: 'exam-study-letters',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { importKey: true, order: true, register: true, title: true, topic: true },
+    sort: 'order',
+    where: given,
+  })
+  return (docs as Stored[]).map(summaryOf)
+}
+
+/** The sentences' phrase keys of a letter. */
+function phraseKeysOf(letter: StudyLetter): string[] {
+  const sentences = [
+    letter.greeting,
+    ...letter.opening,
+    ...letter.sections.flatMap((section) => [...section.sentences, ...section.a2]),
+    ...letter.closing,
+    letter.signOff,
+  ]
+  return [...new Set(sentences.flatMap((sentence) => (sentence.phrases ?? []).map(({ phrase }) => phrase)))]
+}
+
+/** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
+export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
+  const { docs } = await payload.find({
+    collection: 'exam-study-letters',
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+    where: { and: [given, { importKey: { equals: key } }] },
+  })
+  const doc = docs[0] as unknown as Stored | undefined
+  if (!doc) return null
+  const letter = {
+    closing: doc.closing,
+    criteria: doc.criteria,
+    greeting: doc.greeting,
+    key,
+    opening: doc.opening,
+    order: doc.order,
+    phraseTable: doc.phraseTable,
+    points: (doc.points as { text: string }[]).map(({ text }) => text),
+    register: doc.register,
+    sections: doc.sections,
+    signature: doc.signature,
+    signOff: doc.signOff,
+    situation: doc.situation,
+    title: doc.title,
+    topic: doc.topic,
+  } as StudyLetter
+
+  const keys = phraseKeysOf(letter)
+  const phrases: Record<string, ExamPhrase> = {}
+  if (keys.length > 0) {
+    const found = await payload.find({
+      collection: 'exam-phrases',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      where: { and: [given, { importKey: { in: keys } }] },
+    })
+    for (const phrase of found.docs) {
+      const { english, example, german, importKey, purpose, register } = phrase
+      phrases[String(importKey)] = { english, example, german, purpose, register }
+    }
+  }
+  return { letter, phrases }
+}
+
+/** The strategy page of an exam part in a language; the English one where the language has none; null where the part has no page. */
+export async function strategyPage(payload: Payload, part: string, language: string): Promise<null | StrategyPage> {
+  const { docs } = await payload.find({
+    collection: 'exam-strategy-pages',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    where: { and: [given, { part: { equals: part as never } }] },
+  })
+  const pages = docs as unknown as StrategyPage[]
+  const page = pages.find((candidate) => candidate.language === language) ?? pages.find((candidate) => candidate.language === 'en')
+  return page ? { body: page.body, language: page.language, part: page.part, title: page.title } : null
+}

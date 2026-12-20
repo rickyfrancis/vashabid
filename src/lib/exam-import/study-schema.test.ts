@@ -77,3 +77,18 @@ describe('the folder format of strategy pages', () => {
     expect(pageProblems({ ...page(), body })).toEqual([{ field: 'body', message }])
   })
 })
+
+describe('the document of the format', () => {
+  const document = readFileSync(path.resolve('docs/exam-bundle.md'), 'utf8')
+
+  test('shows the example study letter as it is in the folder', () => {
+    const shown = [...document.matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => JSON.parse(json))
+    expect(shown).toContainEqual(letter())
+  })
+
+  test('shows both example strategy pages as they are in the folder', () => {
+    for (const file of ['schreiben.en.md', 'schreiben.de.md']) {
+      expect(document).toContain('````markdown\n' + readFileSync(path.join(example, 'strategy', file), 'utf8') + '````')
+    }
+  })
+})

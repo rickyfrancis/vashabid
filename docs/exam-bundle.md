@@ -5,7 +5,7 @@ brought in with a command. This document is for whoever writes them, a person or
 [`GLOSSARY.md`](../GLOSSARY.md), "Exam practice".
 
 ```bash
-pnpm exam:check <folder>    # finds mistakes; needs no database
+pnpm exam:check <folder>    # finds mistakes; needs no database. With --list <file>, also words that are not on the exam word list
 pnpm exam:audio <folder>    # makes the audio of the listening tasks, once (docs/exam-audio.md)
 pnpm import:exam <folder>   # checks, then imports into the database of DATABASE_URL
 ```
@@ -22,10 +22,12 @@ my-bundle/
 ├── forms/     one JSON file per exam form (a numbered practice exam)
 ├── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
 ├── phrases/   JSON files, each a list of exam phrases (optional)
+├── study/     one JSON file per study letter (optional)
+├── strategy/  one Markdown file per strategy page: exam part and language (optional)
 └── audio/     made by pnpm exam:audio, never by hand: the recordings, the dictation clips, manifest.json, samples
 ```
 
-File names are free in `tasks/`, `forms/` and `phrases/`; the key inside counts. Put the files themselves there: a link is an error. The
+File names are free in `tasks/`, `forms/`, `phrases/`, `study/` and `strategy/`; the key inside counts. Put the files themselves there: a link is an error. The
 folder is always the **whole** content: a task that is no longer in it is retired (archived, never deleted) at the next
 import, and comes back when its file does.
 
@@ -1103,12 +1105,348 @@ as written. A phrase that left the folder is retired like a task: its cards stay
 ]
 ```
 
+## Study letters
+
+`study/` holds the **study letters** (the glossary has the term): example letters that a learner reads on purpose before writing,
+point by point, with the same point at A2 beside the B1 version. One JSON file per letter; the key inside counts. A study letter is
+not an exam task: it never counts for readiness, attempts or the plan for the day. Like the rest of the exam content, real study
+letters are private (ADR 0008); only the invented example below is in the repository.
+
+| Field | What it holds |
+| --- | --- |
+| `key` | Lower-case letters, digits and hyphens, unique in the folder. Never change it. |
+| `order` | 1, 2, 3 …: the place in the list, unique in the folder |
+| `title`, `topic` | The title in German; one of the 14 topics of a task |
+| `register` | `formal`, `semi-formal` or `informal` |
+| `situation` | The task as a task states it, in German |
+| `points` | Exactly 4 texts: the points to answer |
+| `greeting`, `signOff` | One sentence each |
+| `opening`, `closing` | 1 to 2 sentences each |
+| `sections` | Exactly 4, in point order. Each: `point` (1 to 4), `sentences` (2 to 3, the B1 sentences that answer the point), `a2` (1 to 2 sentences: the same point at A2) and `whyB1` (`english`, `german`, `bangla`: why the B1 version earns more) |
+| `signature` | The name under the letter |
+| `criteria` | `task`, `communication`, `correctness` and `vocabulary`, each with `english`, `german` and `bangla`: why the letter is B1 |
+| `phraseTable` | A list of `purpose` (an exam phrase purpose) and `sentence` (the id of a sentence of the letter) |
+
+A **sentence** has `id` (lower-case letters, digits and hyphens, unique in the letter), `german`, `english` and `bangla`, and optionally:
+
+- `phrases`: `text` (a piece of the German sentence) and `phrase` (the key of an exam phrase in `phrases/`), which marks the phrase in the letter;
+- `variants`: `text` (a piece of the German sentence) and `options` (2 to 3 other ways of saying it), for the mode that swaps phrases;
+- `audio`: a file name.
+
+The B1 letter (greeting, opening, the sections' sentences, closing, sign-off and signature) has 90 to 150 words. The Bangla is
+plain and short; the learner sees it marked as an AI translation.
+
+```json
+{
+  "key": "beispiel-heizung",
+  "order": 1,
+  "title": "Die Heizung ist kalt",
+  "topic": "wohnen",
+  "register": "formal",
+  "situation": "Seit einer Woche funktioniert die Heizung in Ihrer Wohnung nicht. Schreiben Sie an die Hausverwaltung.",
+  "points": [
+    "Was das Problem ist",
+    "Was Sie schon versucht haben",
+    "Bitte um eine Reparatur bis zu einem Termin",
+    "Wann Sie zu Hause sind"
+  ],
+  "greeting": {
+    "id": "greeting",
+    "german": "Sehr geehrte Damen und Herren,",
+    "english": "Dear Sir or Madam,",
+    "bangla": "সম্মানিত মহোদয়/মহোদয়াগণ,"
+  },
+  "opening": [
+    {
+      "id": "opening-1",
+      "german": "ich wohne in der Gartenstraße 12 in der Wohnung 5 und schreibe Ihnen wegen eines Problems.",
+      "english": "I live at Gartenstraße 12, flat 5, and I am writing to you about a problem.",
+      "bangla": "আমি গার্টেনস্ট্রাসে ১২ নম্বরে, ৫ নম্বর ফ্ল্যাটে থাকি এবং একটি সমস্যার কারণে আপনাকে লিখছি।"
+    }
+  ],
+  "sections": [
+    {
+      "point": 1,
+      "sentences": [
+        {
+          "id": "p1-1",
+          "german": "Seit einer Woche bleibt die Heizung in meiner Wohnung kalt.",
+          "english": "For a week now the heating in my flat has stayed cold.",
+          "bangla": "এক সপ্তাহ ধরে আমার ফ্ল্যাটের হিটার ঠান্ডা থাকছে।"
+        },
+        {
+          "id": "p1-2",
+          "german": "Leider muss ich mich darüber beschweren, weil mein kleiner Sohn abends im Wohnzimmer friert.",
+          "english": "Unfortunately I have to complain about it, because my little son is cold in the living room in the evening.",
+          "bangla": "দুঃখের বিষয়, এ নিয়ে আমাকে অভিযোগ করতে হচ্ছে, কারণ সন্ধ্যায় বসার ঘরে আমার ছোট ছেলের শীত করে।",
+          "phrases": [
+            {
+              "text": "Leider muss ich mich darüber beschweren",
+              "phrase": "beispiel-beschweren"
+            }
+          ]
+        }
+      ],
+      "a2": [
+        {
+          "id": "p1-a2-1",
+          "german": "Die Heizung ist kaputt. Es ist kalt.",
+          "english": "The heating is broken. It is cold.",
+          "bangla": "হিটার নষ্ট। ঠান্ডা লাগছে।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 gives a reason with \"weil\" and says since when the problem exists.",
+        "german": "B1 nennt einen Grund mit „weil“ und sagt, seit wann das Problem besteht.",
+        "bangla": "B1-এ \"weil\" দিয়ে কারণ বলা হয় এবং সমস্যাটি কবে থেকে, তাও জানানো হয়।"
+      }
+    },
+    {
+      "point": 2,
+      "sentences": [
+        {
+          "id": "p2-1",
+          "german": "Ich habe zuerst den Thermostat kontrolliert und danach den Heizkörper entlüftet.",
+          "english": "First I checked the thermostat and then I bled the radiator.",
+          "bangla": "আমি প্রথমে থার্মোস্ট্যাট দেখেছি, তারপর হিটারের বাতাস বের করেছি।"
+        },
+        {
+          "id": "p2-2",
+          "german": "Leider wurde es danach nicht besser.",
+          "english": "Unfortunately it did not get better after that.",
+          "bangla": "দুঃখের বিষয়, এরপরও অবস্থা ভালো হয়নি।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p2-a2-1",
+          "german": "Ich habe die Heizung angemacht. Sie geht nicht.",
+          "english": "I turned the heating on. It does not work.",
+          "bangla": "আমি হিটার চালিয়েছি। এটা চলছে না।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 says what was done in the right order (\"zuerst … danach\") and in the perfect tense.",
+        "german": "B1 nennt die Schritte in der richtigen Reihenfolge („zuerst … danach“) und im Perfekt.",
+        "bangla": "B1-এ কাজগুলো সঠিক ক্রমে (\"zuerst … danach\") এবং Perfekt কালে বলা হয়।"
+      }
+    },
+    {
+      "point": 3,
+      "sentences": [
+        {
+          "id": "p3-1",
+          "german": "Deshalb bitte ich Sie, die Heizung bis nächsten Freitag reparieren zu lassen.",
+          "english": "That is why I ask you to have the heating repaired by next Friday.",
+          "bangla": "তাই আমি আপনাকে অনুরোধ করছি, আগামী শুক্রবারের মধ্যে হিটারটি মেরামত করাতে।",
+          "variants": [
+            {
+              "text": "Deshalb bitte ich Sie",
+              "options": [
+                "Aus diesem Grund bitte ich Sie",
+                "Darum bitte ich Sie"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p3-2",
+          "german": "Wenn das nicht möglich ist, rufen Sie mich bitte an.",
+          "english": "If that is not possible, please call me.",
+          "bangla": "যদি তা সম্ভব না হয়, অনুগ্রহ করে আমাকে ফোন করুন।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p3-a2-1",
+          "german": "Bitte reparieren Sie die Heizung.",
+          "english": "Please repair the heating.",
+          "bangla": "দয়া করে হিটার মেরামত করুন।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 asks politely with \"bitte ich Sie … zu lassen\", names a date and offers another way.",
+        "german": "B1 bittet höflich („bitte ich Sie … zu lassen“), nennt einen Termin und bietet eine Alternative an.",
+        "bangla": "B1-এ ভদ্রভাবে অনুরোধ করা হয় (\"bitte ich Sie … zu lassen\"), একটি তারিখ বলা হয় এবং বিকল্পও দেওয়া হয়।"
+      }
+    },
+    {
+      "point": 4,
+      "sentences": [
+        {
+          "id": "p4-1",
+          "german": "Ich bin von Montag bis Mittwoch ab 16 Uhr zu Hause.",
+          "english": "I am at home from Monday to Wednesday from 4 pm.",
+          "bangla": "আমি সোমবার থেকে বুধবার বিকেল ৪টা থেকে বাড়িতে থাকি।"
+        },
+        {
+          "id": "p4-2",
+          "german": "Wie wäre es, wenn der Techniker am Dienstag kommt?",
+          "english": "How about the technician coming on Tuesday?",
+          "bangla": "প্রযুক্তিবিদ মঙ্গলবার এলে কেমন হয়?",
+          "phrases": [
+            {
+              "text": "Wie wäre es, wenn",
+              "phrase": "beispiel-vorschlagen"
+            }
+          ]
+        },
+        {
+          "id": "p4-3",
+          "german": "Am Donnerstag können Sie mich auch vormittags erreichen.",
+          "english": "On Thursday you can also reach me in the morning.",
+          "bangla": "বৃহস্পতিবার আপনি সকালেও আমাকে পাবেন।"
+        }
+      ],
+      "a2": [
+        {
+          "id": "p4-a2-1",
+          "german": "Ich bin am Montag zu Hause.",
+          "english": "I am at home on Monday.",
+          "bangla": "আমি সোমবার বাড়িতে আছি।"
+        }
+      ],
+      "whyB1": {
+        "english": "B1 gives times exactly and makes a suggestion instead of only naming one day.",
+        "german": "B1 nennt die Zeiten genau und macht einen Vorschlag, statt nur einen Tag zu nennen.",
+        "bangla": "B1-এ সময় সুনির্দিষ্টভাবে বলা হয় এবং শুধু একটি দিন না বলে একটি প্রস্তাব দেওয়া হয়।"
+      }
+    }
+  ],
+  "closing": [
+    {
+      "id": "closing-1",
+      "german": "Vielen Dank im Voraus für Ihre Hilfe.",
+      "english": "Many thanks in advance for your help.",
+      "bangla": "আপনার সাহায্যের জন্য আগাম ধন্যবাদ।"
+    }
+  ],
+  "signOff": {
+    "id": "sign-off",
+    "german": "Mit freundlichen Grüßen",
+    "english": "Yours faithfully",
+    "bangla": "বিনীত শুভেচ্ছান্তে"
+  },
+  "signature": "Maria Beispiel",
+  "criteria": {
+    "task": {
+      "english": "All four points are answered, each with at least two sentences.",
+      "german": "Alle vier Punkte werden beantwortet, jeder mit mindestens zwei Sätzen.",
+      "bangla": "চারটি পয়েন্টেরই উত্তর আছে, প্রতিটিতে অন্তত দুটি বাক্য।"
+    },
+    "communication": {
+      "english": "Greeting, closing and \"Sie\" fit a letter to a property management; the order is clear.",
+      "german": "Anrede, Schluss und „Sie“ passen zu einem Brief an die Hausverwaltung; die Reihenfolge ist klar.",
+      "bangla": "সম্বোধন, সমাপ্তি ও \"Sie\" বাড়ির ব্যবস্থাপনা অফিসে লেখা চিঠির সঙ্গে মানানসই; ক্রম স্পষ্ট।"
+    },
+    "correctness": {
+      "english": "Verb position is right in main and subordinate clauses; the perfect tense is formed correctly.",
+      "german": "Die Verbstellung stimmt in Haupt- und Nebensätzen; das Perfekt ist richtig gebildet.",
+      "bangla": "মূল ও অধীন বাক্যে ক্রিয়ার অবস্থান ঠিক; Perfekt সঠিকভাবে গঠিত।"
+    },
+    "vocabulary": {
+      "english": "Words fit the topic (Heizkörper, entlüften, reparieren) and linking words vary (weil, deshalb, danach).",
+      "german": "Die Wörter passen zum Thema (Heizkörper, entlüften, reparieren), und die Verbindungswörter wechseln (weil, deshalb, danach).",
+      "bangla": "শব্দগুলো বিষয়ের সঙ্গে মানানসই (Heizkörper, entlüften, reparieren) এবং সংযোজক শব্দ বদলে বদলে এসেছে (weil, deshalb, danach)।"
+    }
+  },
+  "phraseTable": [
+    {
+      "purpose": "open-letter",
+      "sentence": "opening-1"
+    },
+    {
+      "purpose": "complain",
+      "sentence": "p1-2"
+    },
+    {
+      "purpose": "suggest",
+      "sentence": "p4-2"
+    },
+    {
+      "purpose": "close-letter",
+      "sentence": "closing-1"
+    }
+  ]
+}
+```
+
+## Strategy pages
+
+`strategy/` holds the **strategy pages**: one Markdown file per exam part and language, what the part asks, the traps, the time to
+spend and a worked example. File names are free. Each file starts with front matter between `---` lines:
+
+| Field | What it holds |
+| --- | --- |
+| `part` | An exam part: `hoeren-1` … `sprechen-3`, `schreiben` |
+| `language` | `en` or `de`; a learner whose language has no page gets the English one |
+| `title` | The page's heading |
+
+The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**` and `*italic*`, and nothing else: no HTML, links,
+images, code, quotes or tables. A part and language have one page.
+
+````markdown
+---
+part: schreiben
+language: en
+title: How the writing part works
+---
+
+## What is asked
+
+You write one letter or email of about 80 words. The task names a situation and **four points**. Each point needs at least one sentence of its own.
+
+## The traps
+
+- A missing point costs more than a weak sentence. Tick the four points off as you write.
+- Use *Sie* with strangers and offices, *du* with friends.
+- Start with a greeting and end with a close and your name.
+
+## Time
+
+1. 3 minutes: read the task and note a sentence for each point.
+2. 15 minutes: write.
+3. 2 minutes: check verbs, endings and the four points.
+
+## A worked example
+
+Task: the heating is broken, write to the property management. Point 3 is "ask for a repair by a date". A good sentence: "Deshalb bitte ich Sie, die Heizung bis nächsten Freitag reparieren zu lassen."
+````
+
+````markdown
+---
+part: schreiben
+language: de
+title: So funktioniert der Teil Schreiben
+---
+
+## Was verlangt wird
+
+Sie schreiben einen Brief oder eine E-Mail mit etwa 80 Wörtern. Die Aufgabe nennt eine Situation und **vier Punkte**. Zu jedem Punkt schreiben Sie mindestens einen eigenen Satz.
+
+## Die Fallen
+
+- Ein fehlender Punkt kostet mehr als ein schwacher Satz. Haken Sie die vier Punkte beim Schreiben ab.
+- Schreiben Sie *Sie* an Fremde und Ämter, *du* an Freunde.
+- Beginnen Sie mit einer Anrede und enden Sie mit Gruß und Namen.
+
+## Die Zeit
+
+1. 3 Minuten: Aufgabe lesen und zu jedem Punkt einen Satz notieren.
+2. 15 Minuten: schreiben.
+3. 2 Minuten: Verben, Endungen und die vier Punkte prüfen.
+
+## Ein Beispiel
+
+Aufgabe: Die Heizung ist kaputt, Sie schreiben an die Hausverwaltung. Punkt 3 heißt „Bitte um Reparatur bis zu einem Termin“. Ein guter Satz: „Deshalb bitte ich Sie, die Heizung bis nächsten Freitag reparieren zu lassen.“
+````
+
 ## What the checker says
 
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
 an answer that is not among the options, the same option twice in one item, a speaker without a turn, Hören 4 items out of the order the people speak in, a key used twice, a
-form that doesn't fit its tasks, a missing photo, a link instead of a file, audio that was made from an older transcript or
+form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts, phrase keys or phrase table do not fit, a strategy page with a part or language that is not allowed, with Markdown beyond the allowed, or a second page for a part and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
 whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
 
@@ -1119,13 +1457,16 @@ don't stop it, but look at them:
   in one pool from 6 on. From 10 on, also an answer that is never right. Each exam form is judged by the same numbers over
   all its parts together, and over the parts that have too few items to be judged alone.
 - **Duplicates**: two tasks with the same text, or two items with the same question and the same options.
+- **Study letters**: a B1 letter of 90 to 99 or 141 to 150 words (outside 90 to 150 is an error); a situation that is the same as
+  the one of a Schreiben task or another study letter; with `--list`, words that are not on the exam word list (by their lower-case
+  form, so an inflected form shows too).
 - **Audio** that failed its check (it is not imported), or that belongs to a task the folder does not have.
 
 ## Importing again
 
 The rules are those of the Wörter import (ADR 0001): an unchanged task is not touched, a changed one is updated, and a task
 somebody has edited in Vashabid is kept and reported. If the folder brings something new for an edited task, that is an import
-conflict, which an editor settles in the admin area.
+conflict, which an editor settles in the admin area. Study letters and strategy pages follow the same rules: a typo an editor fixes in a study letter in the admin area stays at the next import, and a letter or page that left the folder is retired.
 
 A task that left the folder while somebody has an unpublished draft of it stays published: the import never publishes a draft,
 so it retires only the draft. Every import lists such tasks under a heading of their own. To retire one, publish the draft, or

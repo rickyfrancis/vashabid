@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { REST_GET, REST_PATCH, REST_POST } from '@payloadcms/next/routes'
 import type { CollectionSlug, FlattenedField, Payload, SanitizedCollectionConfig } from 'payload'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
@@ -155,6 +158,17 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
       question: 'Wie heißt die Frage?',
       topic: 'staat',
     }),
+    'exam-strategy-pages': () => ({
+      body: '## Zeit\n\nEine Seite.',
+      language: 'de',
+      part: 'schreiben',
+      title: `Seite ${(made += 1)}`,
+    }),
+    // A study letter that reads back as its file (#193): the example's.
+    'exam-study-letters': () => {
+      const { key: _key, ...letter } = JSON.parse(readFileSync(path.resolve('src/lib/exam-import/example/study/beispiel-heizung.json'), 'utf8'))
+      return { ...letter, order: (made += 1), points: letter.points.map((text: string) => ({ text })) }
+    },
     'exam-tasks': () => ({
       items: [
         {
@@ -256,7 +270,7 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
   }
 
   /** Exam content, the exam word list and the question catalogue are read by editors and admins only (ADR 0008): for them, what the site gives out, the published document. */
-  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-list-entries', 'exam-phrases', 'exam-tasks', 'lid-questions'])
+  const unseenByVisitors = new Set<CollectionSlug>(['exam-forms', 'exam-list-entries', 'exam-phrases', 'exam-strategy-pages', 'exam-study-letters', 'exam-tasks', 'lid-questions'])
 
   async function seenByVisitors(slug: CollectionSlug, id: number) {
     if (!unseenByVisitors.has(slug)) return call('GET', `${slug}/${id}?depth=0`, 'visitor')

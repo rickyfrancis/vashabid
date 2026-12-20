@@ -277,8 +277,6 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(counts(await load())).toEqual({
         'exam-forms': { ...none, created: 1 },
         'exam-phrases': { ...none, created: 4 },
-        'exam-strategy-pages': { ...none, created: 2 },
-        'exam-study-letters': { ...none, created: 1 },
         'exam-strategy-pages': none,
         'exam-study-letters': none,
         'exam-tasks': { ...none, created: 15 },
