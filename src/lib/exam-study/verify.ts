@@ -13,8 +13,6 @@ import { letterRequest, RETRIES, writeStudyLetter } from './writing'
 import { readReport, runReport, summaryOf, writeReport, type LetterReport } from './report'
 import { readFolder, topicWords, writeLetter } from './study-folder'
 import type { Surroundings } from './generate'
-import { brief } from './format'
-import { b1LetterText as b1Text } from './assemble'
 
 const ANSWERS = 2
 /** A letter that fails is written again at most so often, with the corrections of the grader. */
@@ -85,7 +83,7 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
         const written = await writeStudyLetter(provider, plans, spent, {
           candidate: task,
           finish: (draft) => ({ ...finishLetter(draft, task, { existingKeys: others, order: letter.order }), key: letter.key }),
-          notes: { previous: b1Text(letter), problems: notes },
+          notes: { previous: b1LetterText(letter), problems: notes },
           phrases: folder.phrases,
           words: topicWords(options.words, letter.topic),
         })

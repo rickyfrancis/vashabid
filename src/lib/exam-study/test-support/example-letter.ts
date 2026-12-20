@@ -77,8 +77,8 @@ export const examplePhrases: ExamPhraseFile[] = [
 
 /** What the letter step answers for the example: the letter without its ids, order, audio and key. */
 export function exampleDraft() {
-  const bare = ({ audio: _audio, id: _id, ...sentence }: StudySentence) => sentence
-  const { closing, greeting, key: _key, opening, order: _order, sections, signOff, ...rest } = exampleLetter
+  const bare = (sentence: StudySentence) => omit(sentence, ['audio', 'id'])
+  const { closing, greeting, opening, sections, signOff, ...rest } = omit(exampleLetter, ['key', 'order'])
   return {
     ...rest,
     closing: closing.map(bare),
@@ -88,3 +88,6 @@ export function exampleDraft() {
     signOff: bare(signOff),
   }
 }
+
+const omit = <T extends object, K extends keyof T>(value: T, keys: K[]): Omit<T, K> =>
+  Object.fromEntries(Object.entries(value).filter(([name]) => !keys.includes(name as K))) as Omit<T, K>

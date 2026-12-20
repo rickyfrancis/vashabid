@@ -32,7 +32,7 @@ export function keyOf(title: string, taken: readonly string[]): string {
 }
 
 /** What the command decides on: the task of the letter, as the situations step chose it. */
-export interface Task extends Pick<StudyLetter, 'points' | 'register' | 'situation' | 'title' | 'topic'> {}
+export type Task = Pick<StudyLetter, 'points' | 'register' | 'situation' | 'title' | 'topic'>
 
 /**
  * The study letter of the answer of the letter step: the task is the candidate's (the answer repeats it, but the choice of
