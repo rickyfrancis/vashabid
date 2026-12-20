@@ -10,7 +10,9 @@ vi.mock('next/navigation', () => ({ usePathname: () => path.current, useRouter: 
 
 const { SeenPages } = await import('./seen-pages')
 
-const response = (status: number) => ({ status, ok: status >= 200 && status < 300 }) as Response
+import { fetchedAhead } from './fetched-ahead'
+
+const response = (status: number, build = 'dev') => ({ status, ok: status >= 200 && status < 300, text: async () => build }) as Response
 
 const flush = async () => {
   await act(async () => {
@@ -40,6 +42,8 @@ const shown = async () => {
 }
 
 beforeEach(() => {
+  path.current = '/en'
+  fetchedAhead.clear()
   refresh.mockReset()
   forget.mockReset()
   setVisibilityState('visible')
@@ -115,17 +119,20 @@ describe('SeenPages', () => {
     expect(refresh).toHaveBeenCalledWith({ keepCache: true })
   })
 
-  it('pings the manifest before refreshing', async () => {
+  it('asks which build answers before refreshing', async () => {
     const { fetchMock } = await ping(async () => response(200))
     await shown()
-    expect(fetchMock).toHaveBeenCalledWith('/manifest.webmanifest', {
-      method: 'HEAD',
-      cache: 'no-store',
-    })
+    expect(fetchMock).toHaveBeenCalledWith('/build-id.txt', { cache: 'no-store' })
     expect(refresh).toHaveBeenCalledWith({ keepCache: true })
   })
 
-  it('does not refresh when the manifest ping rejects', async () => {
+  it('does not refresh once a newer build answers: that would load the page anew, and lose unsent work', async () => {
+    await ping(async () => response(200, 'newer1\n'))
+    await shown()
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('does not refresh when the question gets no answer', async () => {
     await ping(async () => {
       throw new Error('offline')
     })
@@ -152,23 +159,47 @@ describe('SeenPages', () => {
     expect(forget).not.toHaveBeenCalled()
   })
 
-  it('does not forget after a failed POST', async () => {
-    await ping(async (init) => response(init?.method === 'HEAD' ? 200 : 500))
+  it('forgets after a POST answered with an error: it may have written all the same', async () => {
+    await ping(async (init) => response(init?.method === 'POST' ? 500 : 200))
     await act(async () => {
       await window.fetch('/api/answers', { method: 'POST' })
     })
-    expect(forget).not.toHaveBeenCalled()
+    expect(forget).toHaveBeenCalledTimes(1)
   })
 
-  it('does not forget after a rejected POST', async () => {
+  it('forgets after a POST whose reply is lost', async () => {
     await ping(async (init) => {
-      if (init?.method === 'HEAD') return response(200)
-      throw new Error('offline')
+      if (init?.method === 'POST') throw new Error('offline')
+      return response(200)
     })
     await act(async () => {
       await expect(window.fetch('/api/answers', { method: 'POST' })).rejects.toThrow('offline')
     })
-    expect(forget).not.toHaveBeenCalled()
+    expect(forget).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the tabs be fetched ahead again after a write, and after signing in or out', async () => {
+    fetchedAhead.set('en /exam', Date.now())
+    const { rerender } = await ping(async () => response(200))
+    expect(fetchedAhead.size).toBe(1)
+    await act(async () => {
+      await window.fetch('/api/users/logout', { method: 'POST' })
+    })
+    expect(fetchedAhead.size).toBe(0)
+    fetchedAhead.set('en /exam', Date.now())
+    rerender(<SeenPages account="none" />)
+    expect(fetchedAhead.size).toBe(0)
+  })
+
+  it.each(['/en/exam/lid/cards', '/bn/exam/lid/quiz/staat', '/en/exam/mock/7'])('never refreshes %s: its screen holds its own place', async (address) => {
+    path.current = address
+    await ping(async () => response(200))
+    await shown()
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await flush()
+    expect(refresh).not.toHaveBeenCalled()
   })
 
   it('does not forget after a POST to another origin', async () => {

@@ -3,6 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef } from 'react'
 
+import { isAlwaysFresh } from './always-fresh'
+import { fetchedAhead } from './fetched-ahead'
 import { mayRefresh } from './may-refresh'
 
 /** Where the tabs of this browser tell each other whose pages they show. Nothing is kept in the browser for it. */
@@ -19,8 +21,9 @@ const writes = (input: RequestInfo | URL, init?: RequestInit) => {
 
 /**
  * What keeps the pages Next.js holds in the client (#190) true. A page shown from there, and the page on screen when the
- * app comes back, is fetched again and replaced in place. Whatever is written to the server makes every page held stale,
- * also through a route that no server action revalidates. Once another tab has signed out or in as somebody else, the
+ * app comes back, is fetched again and replaced in place; never an exercise, a clock or a hand-in, nor once a newer
+ * build answers. Whatever is written to the server makes every page held stale, also when the reply is an error or lost,
+ * and through a route that no server action revalidates. Once another tab has signed out or in as somebody else, the
  * screen here is left as it is (a letter being written says so itself), and the next step away is a page load: the frame
  * around the pages still names the earlier account.
  */
@@ -28,6 +31,16 @@ export function SeenPages({ account, load = loadAnew }: { account: string; load?
   const router = useRouter()
   const pathname = usePathname()
   const isOthers = useRef(false)
+  const onScreen = useRef(pathname)
+  useEffect(() => {
+    onScreen.current = pathname
+  }, [pathname])
+
+  const whose = useRef(account)
+  useEffect(() => {
+    if (whose.current !== account) fetchedAhead.clear()
+    whose.current = account
+  }, [account])
 
   useEffect(() => {
     let isWanted = false
@@ -36,12 +49,17 @@ export function SeenPages({ account, load = loadAnew }: { account: string; load?
     const attempt = async () => {
       if (!isWanted || isAsking || isOthers.current || !mayRefresh(document)) return
       isAsking = true
-      // A refresh that gets no answer would load the page anew, and lose what is on it.
-      const answers = await fetch('/manifest.webmanifest', { cache: 'no-store', method: 'HEAD' }).then((response) => response.ok, () => false)
+      // A refresh that gets no answer, or one from a newer build, would load the page anew and lose what is on it. A
+      // newer build is told of by the update notice (`AppRuntime`).
+      const mine = process.env.APP_BUILD_ID ?? 'dev'
+      const isSame = await fetch('/build-id.txt', { cache: 'no-store' })
+        .then(async (response) => response.ok && (await response.text()).trim() === mine)
+        .catch(() => false)
       isAsking = false
-      if (!answers) isWanted = false
+      if (!isSame) isWanted = false
       if (!isWanted || isOthers.current || !mayRefresh(document)) return
       isWanted = false
+      if (isAlwaysFresh(onScreen.current)) return
       startTransition(() => router.refresh({ keepCache: true }))
     }
     // After the event that asked: by then the focus has moved, or the dialog is gone.
@@ -77,9 +95,16 @@ export function SeenPages({ account, load = loadAnew }: { account: string; load?
   useEffect(() => {
     const original = window.fetch
     const watched: typeof window.fetch = async (input, init) => {
-      const response = await original.call(window, input, init)
-      if (writes(input, init) && response.status < 400) router.forget()
-      return response
+      const isWrite = writes(input, init)
+      try {
+        return await original.call(window, input, init)
+      } finally {
+        // Also on an error or a lost reply: the server may have written all the same.
+        if (isWrite) {
+          router.forget()
+          fetchedAhead.clear()
+        }
+      }
     }
     window.fetch = watched
     return () => {
@@ -92,7 +117,10 @@ export function SeenPages({ account, load = loadAnew }: { account: string; load?
     channel.onmessage = ({ data }) => {
       // A visitor's tab has nothing of anybody to hide.
       isOthers.current = data !== account && account !== 'none'
-      if (data !== account) router.forget()
+      if (data !== account) {
+        router.forget()
+        fetchedAhead.clear()
+      }
     }
     channel.postMessage(account)
     // Before Next.js's link hears of it, which then leaves the step to us.

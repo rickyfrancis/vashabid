@@ -176,6 +176,38 @@ test('coming back to the app refreshes the page in place, keeping the scroll pos
   expect(await skeletonSeen(page)).toBe(false)
 })
 
+test('coming back to the app leaves a round of question cards where it is', async ({ browser, page }, info) => {
+  await learner(browser, page, 'round', info.project.use.baseURL)
+  await page.goto('/en/exam/lid/cards')
+  await expect(page.getByRole('heading', { name: /^Card 1 of \d+$/ })).toBeVisible()
+
+  for (let n = 2; n <= 3; n++) {
+    await page.getByRole('radiogroup').getByRole('radio').first().check()
+    await page.getByRole('button', { name: 'Check' }).click()
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(page.getByRole('heading', { name: new RegExp(`^Card ${n} of`) })).toBeVisible()
+  }
+
+  // "Card 3 of 9", not only "Card 3": the cards still due would be fewer.
+  const card = page.getByRole('heading', { name: /^Card 3 of/ })
+  const where = await card.textContent()
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(3000)
+  expect(await card.textContent()).toBe(where)
+})
+
+test('coming back to the app leaves a quiz question and the chosen answer together', async ({ browser, page }, info) => {
+  await learner(browser, page, 'round', info.project.use.baseURL)
+  await page.goto('/en/exam/lid/quiz/gesellschaft')
+  await page.getByRole('radiogroup').getByRole('radio').first().check()
+  const before = await page.getByRole('radiogroup').textContent()
+
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(3000)
+  expect(await page.getByRole('radiogroup').textContent()).toBe(before)
+  await expect(page.getByRole('radiogroup').getByRole('radio').first()).toBeChecked()
+})
+
 test('a slow step keeps the current screen and marks the tapped tab busy, without a layout shift', async ({ browser, page }, info) => {
   // Nothing is fetched ahead: every answer is slow from the start.
   await delayRsc(page)

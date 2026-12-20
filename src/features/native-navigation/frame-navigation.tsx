@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
 import { usePathname, useRouter } from '@/features/i18n/navigation'
+import { fetchedAhead as fetched } from './fetched-ahead'
 
 /** As long as Next.js keeps what was fetched ahead (`staleTimes`): fetching a page again within it is a waste. */
 const WINDOW_MS = 5 * 60_000
@@ -17,8 +18,8 @@ declare global {
   }
 }
 
-/** When each tab was last fetched ahead. Opening Today builds the day's plan, so this is for the whole tab's life. */
-const fetched = new Map<string, number>()
+/** After this long without arriving, a tapped link stops saying it is busy: the step was called off. */
+const BUSY_MS = 10_000
 
 /** Calls `work` once the page has loaded and the browser has nothing better to do; returns what gives it up. */
 function whenIdle(work: () => void): () => void {
@@ -50,8 +51,11 @@ export function FrameNavigation({ tabs }: { tabs: string[] }) {
   const search = useSearchParams()?.toString()
   const list = tabs.join(' ')
   const shown = useRef(pathname)
+  const again = useRef<() => void>(undefined)
   useEffect(() => {
     shown.current = pathname
+    // After a write the record is empty: the next step brings the tabs up to date.
+    again.current?.()
   }, [pathname])
 
   useEffect(() => {
@@ -73,9 +77,11 @@ export function FrameNavigation({ tabs }: { tabs: string[] }) {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') fetchAhead()
     }
+    again.current = fetchAhead
     fetchAhead()
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
+      again.current = undefined
       giveUp?.()
       document.removeEventListener('visibilitychange', onVisibility)
       window.__NEXT_KEEP_SCREEN = false
@@ -83,15 +89,30 @@ export function FrameNavigation({ tabs }: { tabs: string[] }) {
   }, [list, router])
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const unmark = () => {
+      clearTimeout(timer)
+      for (const link of document.querySelectorAll('a[data-busy]')) link.removeAttribute('data-busy')
+    }
     // Next.js's link has prevented the browser's own step when this is heard: the app goes there.
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+      // Whatever is tapped now, the step tapped before is not the one under way.
+      unmark()
       if (!event.defaultPrevented || !(link instanceof HTMLAnchorElement) || link.hasAttribute('data-busy-own')) return
       if (link.origin !== window.location.origin || (link.pathname === window.location.pathname && link.search === window.location.search)) return
       link.setAttribute('data-busy', '')
+      timer = setTimeout(unmark, BUSY_MS)
     }
     document.addEventListener('click', onClick)
-    return () => document.removeEventListener('click', onClick)
+    window.addEventListener('popstate', unmark)
+    window.addEventListener('offline', unmark)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('click', onClick)
+      window.removeEventListener('popstate', unmark)
+      window.removeEventListener('offline', unmark)
+    }
   }, [])
 
   useEffect(() => {

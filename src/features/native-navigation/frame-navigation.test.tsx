@@ -205,4 +205,58 @@ describe('FrameNavigation', () => {
 
     expect(link.hasAttribute('data-busy')).toBe(false)
   })
+
+  it('takes the busy mark off a step that never arrives, on popstate', async () => {
+    const FrameNavigation = await loadFrameNavigation()
+    render(<FrameNavigation tabs={TABS} />)
+    const link = makeLink('/exam/practise', { preventDefault: true })
+    fireEvent.click(link)
+    expect(link.hasAttribute('data-busy')).toBe(true)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    expect(link.hasAttribute('data-busy')).toBe(false)
+  })
+
+  it('takes the busy mark off a step that never arrives, once the browser is offline', async () => {
+    const FrameNavigation = await loadFrameNavigation()
+    render(<FrameNavigation tabs={TABS} />)
+    const link = makeLink('/exam/practise', { preventDefault: true })
+    fireEvent.click(link)
+    expect(link.hasAttribute('data-busy')).toBe(true)
+    window.dispatchEvent(new Event('offline'))
+    expect(link.hasAttribute('data-busy')).toBe(false)
+  })
+
+  it('takes the busy mark off a step that never arrives, after 10 s without arriving', async () => {
+    const FrameNavigation = await loadFrameNavigation()
+    render(<FrameNavigation tabs={TABS} />)
+    const link = makeLink('/exam/practise', { preventDefault: true })
+    fireEvent.click(link)
+    expect(link.hasAttribute('data-busy')).toBe(true)
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(link.hasAttribute('data-busy')).toBe(false)
+  })
+
+  it('marks only the link tapped last', async () => {
+    const FrameNavigation = await loadFrameNavigation()
+    render(<FrameNavigation tabs={TABS} />)
+    const first = makeLink('/exam/practise', { preventDefault: true })
+    const second = makeLink('/exam/results', { preventDefault: true })
+    fireEvent.click(first)
+    fireEvent.click(second)
+    expect(first.hasAttribute('data-busy')).toBe(false)
+    expect(second.hasAttribute('data-busy')).toBe(true)
+  })
+
+  it('fetches the tabs ahead again on the next step once the record is emptied', async () => {
+    const FrameNavigation = await loadFrameNavigation()
+    const { fetchedAhead } = await import('./fetched-ahead')
+    const view = render(<FrameNavigation tabs={TABS} />)
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(h.prefetch).toHaveBeenCalledTimes(1)
+    fetchedAhead.clear()
+    h.path.current = '/exam/results'
+    view.rerender(<FrameNavigation tabs={TABS} />)
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(h.prefetch.mock.calls.map(([href]) => href).slice(1)).toEqual(['/exam', '/exam/practise'])
+  })
 })

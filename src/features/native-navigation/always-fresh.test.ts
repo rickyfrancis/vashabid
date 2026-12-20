@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { isAlwaysFresh } from './always-fresh'
+
 const FRONTEND_BASE = 'app/(frontend)/[locale]'
 const PAYLOAD_PAGE = 'app/(payload)/admin/[[...segments]]/page.tsx'
 const FRESH_EXPORT = 'export const unstable_dynamicStaleTime = 0'
@@ -49,5 +51,16 @@ describe('always-fresh', () => {
       .map((file) => `exam/${file.replace('/page.tsx', '')}`)
 
     expect(routes).toEqual(expect.arrayContaining(exam))
+  })
+
+  /** The address a page's folder stands for, with a locale and something in place of each parameter. */
+  const address = (route: string) => `/en/${route.replace(/\/\([^)]*\)/g, '').replace(/\[[^\]]*\]/g, '7')}`
+  const pages = readdirSync(FRONTEND_BASE, { recursive: true })
+    .map(String)
+    .filter((file) => file.endsWith('page.tsx'))
+
+  it.each(pages)('%s is refreshed in place only if it may be kept', (file) => {
+    const isFresh = readFileSync(join(FRONTEND_BASE, file), 'utf-8').includes(FRESH_EXPORT)
+    expect(isAlwaysFresh(address(file.replace(/\/?page\.tsx$/, '')))).toBe(isFresh)
   })
 })

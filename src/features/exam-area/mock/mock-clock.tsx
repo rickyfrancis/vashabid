@@ -63,12 +63,14 @@ export function MockClock({ left, section, shown = true }: {
 
 /** The time left of a section, counted down here from what the server said when the page was made. */
 export function useCountdown(msLeft: number): number {
-  const [startedAt] = useState(() => Date.now())
-  const [now, setNow] = useState(startedAt)
+  const [now, setNow] = useState(() => Date.now())
+  // Counted from when this figure came: a page fetched again brings a newer one, with the time gone already off it.
+  const [from, setFrom] = useState(() => ({ at: now, msLeft }))
+  if (from.msLeft !== msLeft) setFrom({ at: now, msLeft })
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  return Math.max(0, msLeft - (now - startedAt))
+  return Math.max(0, msLeft - Math.max(0, now - from.at))
 }
 
