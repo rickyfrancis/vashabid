@@ -48,6 +48,35 @@ async function inPlayer(page: Page) {
   await page.setViewportSize({ height: 956, width: 440 })
 }
 
+/** The top of the page in every theme: light on a phone, dark on a desktop. */
+async function snapshots(page: Page, name: string) {
+  await page.evaluate(() => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    for (const element of [document.scrollingElement, ...document.querySelectorAll('[data-player] *')]) if (element) element.scrollTop = 0
+  })
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-440.png`, { maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 864, width: 1536 })
+    await look(page, theme, 'dark')
+    await expect(page).toHaveScreenshot(`${name}-${theme}-1536.png`, { maxDiffPixelRatio: 0.01 })
+    await page.setViewportSize({ height: 956, width: 440 })
+  }
+  await look(page, 'coded', 'light')
+}
+
+/** Which questions and words are asked is drawn by lot: a snapshot is of the look, so their words give way to one. */
+async function sameWords(page: Page, selector: string) {
+  await page.locator(selector).evaluateAll((elements) => {
+    for (const element of elements) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.textContent?.trim() && !node.parentElement?.closest('.ds-pl-key')) node.textContent = 'Beispiel'
+      }
+    }
+  })
+}
+
 /** The same page as today's, and back. */
 async function asToday(page: Page, check: () => Promise<void>) {
   await page.context().addCookies([{ name: 'vb-design', url: base(), value: 'old' }])
@@ -95,15 +124,7 @@ test('writing: the letter with its save state, a reload, today’s page, and the
   await expectStillOnLoad(page)
   await expect(letter).toBeEditable()
   await accessibleEverywhere(page)
-  for (const theme of themes) {
-    await look(page, theme, 'light')
-    await expect(page).toHaveScreenshot(`writing-${theme}-440.png`, { maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 864, width: 1536 })
-    await look(page, theme, 'dark')
-    await expect(page).toHaveScreenshot(`writing-${theme}-1536.png`, { maxDiffPixelRatio: 0.01 })
-    await page.setViewportSize({ height: 956, width: 440 })
-  }
-  await look(page, 'coded', 'light')
+  await snapshots(page, 'writing')
 
   await page.getByRole('button', { name: 'Hand in' }).press('Enter')
   await page.getByRole('button', { name: 'Yes, have it graded by AI' }).press('Enter')
@@ -121,6 +142,7 @@ test('speaking for two and alone: the steps, recording and playback with the key
   await page.getByRole('button', { name: 'Begin' }).press('Enter')
   await expect(page.getByRole('progressbar', { name: /^Step 1 of/ })).toBeAttached()
   await accessibleEverywhere(page)
+  await snapshots(page, 'speaking')
   const steps = Number((await page.getByRole('progressbar').getAttribute('aria-valuemax')) ?? 0)
   expect(steps).toBeGreaterThan(0)
   for (let step = 1; step <= steps; step += 1) {
@@ -210,6 +232,9 @@ test('dictation: the clip and the check with the keyboard, the result with its c
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)
   await asToday(page, async () => expect(field).toHaveValue(sentence.toLowerCase()))
+  await expect(first.getByText('Not quite')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await snapshots(page, 'dictation')
   await page.context().close()
 })
 
@@ -231,6 +256,8 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   await inPlayer(page)
   await expect(page.getByRole('timer')).toHaveCount(0)
   await accessibleEverywhere(page)
+  await sameWords(page, '[data-player] fieldset')
+  await snapshots(page, 'lid')
   await choose()
   await page.getByRole('button', { name: 'Check' }).press('Enter')
   await expect(page.getByRole('status').filter({ hasText: /right/i })).toBeVisible()
@@ -280,6 +307,10 @@ test('words: the quick check and the review cards', async ({ browser }) => {
   await inPlayer(page)
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)
+  await sameWords(page, '[data-player] label')
+  await snapshots(page, 'words')
+  // The page as it was, with its own words.
+  await page.reload()
   const ticks = page.getByRole('checkbox')
   await ticks.first().focus()
   await page.keyboard.press('Space')

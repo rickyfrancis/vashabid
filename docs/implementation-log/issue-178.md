@@ -30,10 +30,12 @@ today's pages.
   the player shows.
 - `tests/e2e/exam-player-b.spec.ts`: players off; each exercise in the new design with keyboard, reload, today's page on
   the same data, the AI-graded letter and AI partner by the provider stand-in, axe in 4 themes x light/dark at three
-  widths, layout shift, 360 px and snapshots per theme of the letter task.
+  widths, layout shift, 360 px and snapshots per theme of each exercise (where the words are drawn by lot, fixed
+  words stand in for them).
 
 ## What can be learned
 
+- Under exam conditions the player of slice 7 asks once before a hand-in, so the test "Leben in Deutschland" does too.
 - Wrapping a screen whose behaviour is right is cheaper and safer than a second view of it: only what belongs to the
   frame has to be named.
 - Only a fresh load in a browser showed that the dictation clips grew as their audio arrived; the player uses the
