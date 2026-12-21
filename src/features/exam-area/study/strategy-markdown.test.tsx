@@ -19,4 +19,17 @@ describe('the strategy page text (#195)', () => {
     expect(screen.getByText('Sie').tagName).toBe('EM')
     expect(screen.getAllByRole('heading', { name: 'How it works' })).toHaveLength(1)
   })
+
+  test('a heading is its own block, also straight before or after a line of text', () => {
+    render(<StrategyMarkdown body={'## First\nText under it.\nMore text.\n## Second\nLast.'} />)
+    expect(screen.getAllByRole('heading', { level: 2 }).map((each) => each.textContent)).toEqual(['First', 'Second'])
+    expect(screen.getByText('Text under it. More text.')).toBeVisible()
+  })
+
+  test('a list marker starts a list, also straight after a line of text, and an indented line continues the item', () => {
+    render(<StrategyMarkdown body={'Rules:\n- one\n  goes on\n- two\nThen:\n1. a\n2. b'} />)
+    expect(screen.getByText('Rules:').tagName).toBe('P')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['one goes on', 'two', 'a', 'b'])
+    expect(screen.getByText('Then:').tagName).toBe('P')
+  })
 })

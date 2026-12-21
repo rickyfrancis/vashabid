@@ -113,3 +113,6 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 
 /* One close button on the phrase sheet: the icon, also in the theme that would show a "Done" text instead. */
 .study-sheet .ds-sheet-x { display: inline-grid; }
+
+/* The design system's segment styles every span inside it: the label's own language span stays a line of text. */
+.study-language span span { display: inline; flex: none; min-height: 0; padding: 0; background: none; box-shadow: none; font: inherit; color: inherit; }

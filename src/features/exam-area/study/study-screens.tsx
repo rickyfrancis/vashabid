@@ -7,10 +7,10 @@ import { examTopics } from '@/features/exam/parts'
 import type { StrategyPage, StudyLetterSummary, StudyLetterView } from '@/features/exam/study-types'
 import { LetterReader } from './letter-reader'
 import { studyHref } from './progress'
-import { StrategyReader } from './strategy-reader'
+import { StrategyReader, StrategyTitle } from './strategy-reader'
 
 /** The pages of the study section sit in the frame like the rest of the exam area, in the exam's tokens. */
-function Frame({ back, children, title }: { back: { href: string; label: string }; children: ReactNode; title: string }) {
+function Frame({ back, children, title }: { back: { href: string; label: string }; children: ReactNode; title: ReactNode }) {
   return (
     <div className="ed-old-tokens">
       <AppFrame back={back} title={title}>{children}</AppFrame>
@@ -53,8 +53,8 @@ export function StudyListScreen({ letters, strategy, studied }: { letters: Study
 export function StrategyScreen({ pages }: { pages: StrategyPage[] }) {
   const t = useTranslations('ExamStudy')
   return (
-    <Frame back={{ href: studyHref, label: t('backToList') }} title={pages[0].title}>
-      <StrategyReader heading={pages[0].title} pages={pages} />
+    <Frame back={{ href: studyHref, label: t('backToList') }} title={<StrategyTitle pages={pages} />}>
+      <StrategyReader pages={pages} />
     </Frame>
   )
 }

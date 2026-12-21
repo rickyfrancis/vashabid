@@ -126,6 +126,9 @@ test('the letter fits and has no violation at 360 px in every state', async ({ b
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('radio', { name: 'Point by point' }).check()
   await page.goto(`/bn${letter.slice(3)}`)
+  await page.getByRole('radio', { name: 'পুরো চিঠি' }).check()
+  await fine(page, 'Bangla full letter')
+  await page.getByRole('radio', { name: 'পয়েন্ট ধরে ধরে' }).check()
   await expect(page.getByRole('switch').first()).toHaveAccessibleName('বাংলা')
   await expect(page.getByRole('heading', { level: 3, name: /পয়েন্ট 1/ })).toBeAttached()
   await fine(page, 'Bangla interface')
@@ -146,9 +149,19 @@ test('a wide screen has no violation either', async ({ browser }) => {
 test('the list and the strategy page fit and have no violation at 360 px', async ({ browser }) => {
   test.slow()
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
-  for (const address of [study, `${study}/how`, `/bn${study.slice(3)}`]) {
+  for (const address of [study, `${study}/how`, `/bn${study.slice(3)}`, `/bn${study.slice(3)}/how`]) {
     await page.goto(address)
     await fine(page, address)
+  }
+  // With German chosen, in both interfaces; the h1 is the German page's own, in German.
+  for (const prefix of ['/en', '/bn']) {
+    await page.goto(`${prefix}${study.slice(3)}/how`)
+    await page.getByRole('radio', { name: 'Deutsch' }).check()
+    await expect(page.locator('h1 [lang="de"]')).toBeVisible()
+    await expect(page.locator('h1 [lang="de"]')).toHaveText('So funktioniert der Teil Schreiben')
+    await expect(page.locator('h1 [lang="en"]')).toBeHidden()
+    await fine(page, `${prefix} Deutsch`)
+    await page.getByRole('radio', { name: 'English' }).check()
   }
   await page.context().close()
 })

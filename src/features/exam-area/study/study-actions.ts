@@ -2,16 +2,24 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { featureSession, requireFeature } from '@/features/account-features/require-feature.server'
 import { actingUser } from '@/features/learning/learner-state.server'
 import { kindOf } from '@/lib/error-kind'
 import type { SetStudiedOutcome } from './marks'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { practisePhraseService, studyMarkService } from './study.server'
 
+/** Asked first by both actions: a request after the session ended gets an answer to show, anybody else the not-found page. */
+async function sessionOf() {
+  const { refused, session } = await featureSession('exam')
+  if (refused === 'signed-out') return null
+  return session ?? (await requireFeature('exam'))
+}
+
 /** Marks a study letter studied or not, for the signed-in learner with the exam feature, from the session. */
-export async function setStudied(key: string, studied: boolean): Promise<SetStudiedOutcome> {
-  const session = await requireFeature('exam')
+export async function setStudied(key: string, studied: boolean): Promise<'signedOut' | SetStudiedOutcome> {
+  const session = await sessionOf()
+  if (!session) return 'signedOut'
   if (typeof key !== 'string' || key.length > 100) return 'error'
   try {
     const outcome = await studyMarkService().setStudied({ key, studied: studied === true }, actingUser(session))
@@ -27,8 +35,9 @@ export async function setStudied(key: string, studied: boolean): Promise<SetStud
 }
 
 /** "Practise this phrase": the card of a phrase the letter links is due in today's review. */
-export async function practisePhrase(letterKey: string, phraseKey: string): Promise<PractisePhraseOutcome> {
-  const session = await requireFeature('exam')
+export async function practisePhrase(letterKey: string, phraseKey: string): Promise<'signedOut' | PractisePhraseOutcome> {
+  const session = await sessionOf()
+  if (!session) return 'signedOut'
   if ([letterKey, phraseKey].some((key) => typeof key !== 'string' || key.length > 100)) return 'error'
   try {
     const off = session.profile?.reviewCards?.exam?.purposesOff

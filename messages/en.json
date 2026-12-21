@@ -3606,6 +3606,8 @@
     "phraseOff": "This kind of phrase is switched off in your review settings.",
     "phraseSettings": "Review settings",
     "pagerLabel": "Letters, {n} of {m}",
-    "strategyLanguage": "Language of this page"
+    "strategyLanguage": "Language of this page",
+    "signedOut": "Your session ended.",
+    "signIn": "Sign in again"
   }
 }

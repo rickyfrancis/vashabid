@@ -20,7 +20,7 @@ export function AppFrame({
   statusColumn?: React.ReactNode
   /** The status column's name: the side navigation is a complementary region too. */
   statusLabel?: string
-  title: string
+  title: React.ReactNode
 }) {
   return (
     // Its own root: the frame around pages may be off while the area of the page is on. Twice over does no harm.

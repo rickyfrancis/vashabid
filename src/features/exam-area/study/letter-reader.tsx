@@ -108,10 +108,22 @@ function Why({ locale, text }: { locale: string; text: Trilingual }) {
   )
 }
 
-function PhraseSheet({ letterKey, onClose, open }: { letterKey: string; onClose: () => void; open: null | { key: string; phrase: ExamPhrase } }) {
+/** The notice for a session that ended, with the way back to this letter after signing in. */
+function SignInAgain({ back }: { back: string }) {
+  const t = useTranslations('ExamStudy')
+  return (
+    <Notice live={false} tone="warning">
+      <p>{t('signedOut')}</p>
+      {/* Not a `Link`: the address already has its locale. */}
+      <a href={`${back.slice(0, back.indexOf("/", 1))}/login?next=${encodeURIComponent(back)}`}>{t('signIn')}</a>
+    </Notice>
+  )
+}
+
+function PhraseSheet({ letterKey, back, onClose, open }: { back: string; letterKey: string; onClose: () => void; open: null | { key: string; phrase: ExamPhrase } }) {
   const t = useTranslations('ExamStudy')
   const p = useTranslations('ExamPhrases')
-  const [state, setState] = useState<{ key: string; status: PractisePhraseOutcome } | null>(null)
+  const [state, setState] = useState<{ key: string; status: 'signedOut' | PractisePhraseOutcome } | null>(null)
   const [pending, start] = useTransition()
   const phrase = open?.phrase
   const status = open && state?.key === open.key ? state.status : null
@@ -135,6 +147,7 @@ function PhraseSheet({ letterKey, onClose, open }: { letterKey: string; onClose:
           <div aria-live="polite">
             {status === 'due' ? <Notice live={false} tone="success">{t('phraseDue')}</Notice> : null}
             {status === 'error' ? <Notice live={false} tone="danger">{t('phraseFailed')}</Notice> : null}
+            {status === 'signedOut' ? <SignInAgain back={back} /> : null}
             {status === 'off' ? (
               <Notice live={false} tone="warning">
                 <p>{t('phraseOff')}</p>
@@ -173,7 +186,8 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'error' | 'signedOut' | null>(null)
+  const back = `/${locale}/exam/practise/writing/study/${letter.key}`
   const [saving, startSaving] = useTransition()
 
   const ctx: Context = {
@@ -295,8 +309,8 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
           onClick={() =>
             startSaving(async () => {
               const outcome = await setStudied(letter.key, !done).catch(() => 'error' as const)
-              setFailed(outcome === 'error')
-              if (outcome !== 'error') setDone(outcome === 'studied')
+              setFailed(outcome === 'error' || outcome === 'signedOut' ? outcome : null)
+              if (outcome === 'studied' || outcome === 'unstudied') setDone(outcome === 'studied')
             })
           }
           variant={done ? 'secondary' : 'primary'}
@@ -304,7 +318,10 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
           {done ? <Check aria-hidden="true" className="ds-icon" /> : null}
           {done ? t('studiedUndo') : t('markStudied')}
         </Button>
-        {failed ? <Notice live={false} tone="danger">{t('saveFailed')}</Notice> : null}
+        <div aria-live="polite">
+          {failed === 'error' ? <Notice live={false} tone="danger">{t('saveFailed')}</Notice> : null}
+          {failed === 'signedOut' ? <SignInAgain back={back} /> : null}
+        </div>
         <nav aria-label={t('pagerLabel', { m: String(letters.length), n: String(index + 1) })} className="study-pager">
           {previous ? <Link className="ds-btn ds-btn-secondary" href={href(previous.key)}><ChevronLeft aria-hidden="true" className="ds-icon" />{t('previous')}</Link> : <span />}
           <span className="study-position">{t('position', { m: String(letters.length), n: String(index + 1) })}</span>
@@ -312,7 +329,7 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         </nav>
       </div>
 
-      <PhraseSheet letterKey={letter.key} onClose={() => setPhraseKey(null)} open={openPhrase} />
+      <PhraseSheet back={back} letterKey={letter.key} onClose={() => setPhraseKey(null)} open={openPhrase} />
     </div>
   )
 }

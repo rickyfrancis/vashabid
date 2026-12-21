@@ -236,3 +236,30 @@ describe('round 1 of the review (#195)', () => {
     expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })).toHaveLength(1)
   })
 })
+
+describe('round 2 of the review (#195)', () => {
+  test('asks to sign in again, with a way back to this letter, when the session has ended', async () => {
+    vi.mocked(setStudied).mockResolvedValueOnce('signedOut')
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Mark as studied' }))
+    expect(await screen.findByText('Your session ended.')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/en/login?next=%2Fen%2Fexam%2Fpractise%2Fwriting%2Fstudy%2Fheizung')
+    expect(screen.getByRole('button', { name: 'Mark as studied' })).toBeVisible()
+  })
+
+  test('asks the same in the phrase sheet', async () => {
+    vi.mocked(practisePhrase).mockResolvedValueOnce('signedOut')
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Könnten Sie mir bitte' }))
+    await user.click(screen.getByRole('button', { name: 'Practise this phrase' }))
+    expect(await screen.findByRole('link', { name: 'Sign in again' })).toBeVisible()
+  })
+
+  test('announces a mark that did not save in a polite live region', async () => {
+    vi.mocked(setStudied).mockResolvedValueOnce('error')
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Mark as studied' }))
+    const notice = await screen.findByText('That did not save. Try again.')
+    expect(notice.closest('[aria-live="polite"]')).not.toBeNull()
+  })
+})
