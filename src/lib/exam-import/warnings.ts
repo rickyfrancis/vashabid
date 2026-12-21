@@ -1,5 +1,7 @@
 import { examPartKeys, partRules, practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ExamTaskFile, Problem } from './schema'
+import type { ExamPhraseFile } from './schema'
+import { everySentence, letterTexts, studyLetterWords, studyWords, type StudyLetterFile } from './study-schema'
 
 /**
  * What the checker warns of in tasks that are right in form: texts of an
@@ -57,10 +59,10 @@ function questionsOf(task: ExamTaskFile): { field: string; text: string }[] {
   )
 }
 
-const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length
+export const words = (text: string) => text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length
 
 /** A text without what hides a duplicate: capitals, punctuation, spacing. */
-const normalised = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim()
+export const normalised = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim()
 
 function lengthWarnings(task: ExamTaskFile): Warning[] {
   const limits = partRules(task.part).words
@@ -178,4 +180,71 @@ function duplicateWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
 
 export function contentWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
   return [...tasks.flatMap(lengthWarnings), ...balanceWarnings(tasks), ...duplicateWarnings(tasks)]
+}
+
+type StudyWarning = Warning & { key: string }
+
+/**
+ * What the checker warns of in study letters that are right in form (#193): a length outside 100 to 140 words, a
+ * situation that a letter task or another study letter has, and words that are not on the exam word list, where a list
+ * is given (by their lower-case form: a list holds lemmas, so an inflected form shows too).
+ */
+export function studyWarnings(
+  letters: readonly StudyLetterFile[],
+  tasks: readonly ExamTaskFile[],
+  phrases: readonly ExamPhraseFile[],
+  wordList?: ReadonlySet<string>,
+): StudyWarning[] {
+  const registerOf = new Map(phrases.map(({ key, register }) => [key, register]))
+  const ranked = [...letters].sort((a, b) => a.order - b.order)
+  const seen = new Map<string, string>()
+  for (const task of tasks) if (task.part === 'schreiben') seen.set(normalised(task.situation), task.key)
+  return letters.flatMap((letter) => {
+    const warnings: StudyWarning[] = []
+    const count = studyLetterWords(letter)
+    if (count < studyWords.warnBelow || count > studyWords.warnAbove) {
+      warnings.push({ key: letter.key, message: `has ${count} words, usually ${studyWords.warnBelow} to ${studyWords.warnAbove}` })
+    }
+    const rank = ranked.indexOf(letter) + 1
+    if (letter.order !== rank) {
+      warnings.push({
+        field: 'order',
+        key: letter.key,
+        message: `is ${letter.order}, but the orders of the study letters must run 1 to ${letters.length} without gaps: this one would be ${rank}`,
+      })
+    }
+
+    // Formal and semi-formal letters take formal phrases, informal ones informal phrases; `both` fits every letter.
+    const wanted = letter.register === 'informal' ? 'informal' : 'formal'
+    for (const { field, sentence } of everySentence(letter)) {
+      sentence.phrases?.forEach(({ phrase }, index) => {
+        const register = registerOf.get(phrase)
+        if (register === undefined || register === 'both' || register === wanted) return
+        warnings.push({
+          field: `${field}.phrases[${index}].phrase`,
+          key: letter.key,
+          message: `links "${phrase}", a phrase for ${register} letters, in ${letter.register === 'informal' ? 'an' : 'a'} ${letter.register} letter`,
+        })
+      })
+    }
+
+    const same = normalised(letter.situation)
+    const first = seen.get(same)
+    if (first === undefined) seen.set(same, letter.key)
+    else warnings.push({ field: 'situation', key: letter.key, message: `is the same as in ${first}` })
+
+    if (wordList) {
+      const off = new Map<string, string>()
+      for (const word of letterTexts(letter).join(' ').split(/[^\p{L}\p{N}ß-]+/u)) {
+        const lower = word.toLowerCase()
+        if (/\p{L}/u.test(word) && !wordList.has(lower) && !off.has(lower)) off.set(lower, word)
+      }
+      if (off.size > 0) {
+        const shown = [...off.values()].slice(0, 12).join(', ')
+        const more = off.size > 12 ? ` and ${off.size - 12} more` : ''
+        warnings.push({ field: 'german', key: letter.key, message: `has words that are not on the exam word list: ${shown}${more}` })
+      }
+    }
+    return warnings
+  })
 }

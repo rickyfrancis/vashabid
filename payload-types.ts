@@ -109,6 +109,8 @@ export interface Config {
     'exam-audio': ExamAudio;
     'exam-dictations': ExamDictation;
     'exam-phrases': ExamPhrase;
+    'exam-study-letters': ExamStudyLetter;
+    'exam-strategy-pages': ExamStrategyPage;
     'exam-list-entries': ExamListEntry;
     'lid-questions': LidQuestion;
     feedback: Feedback;
@@ -168,6 +170,8 @@ export interface Config {
     'exam-audio': ExamAudioSelect<false> | ExamAudioSelect<true>;
     'exam-dictations': ExamDictationsSelect<false> | ExamDictationsSelect<true>;
     'exam-phrases': ExamPhrasesSelect<false> | ExamPhrasesSelect<true>;
+    'exam-study-letters': ExamStudyLettersSelect<false> | ExamStudyLettersSelect<true>;
+    'exam-strategy-pages': ExamStrategyPagesSelect<false> | ExamStrategyPagesSelect<true>;
     'exam-list-entries': ExamListEntriesSelect<false> | ExamListEntriesSelect<true>;
     'lid-questions': LidQuestionsSelect<false> | LidQuestionsSelect<true>;
     feedback: FeedbackSelect<false> | FeedbackSelect<true>;
@@ -4277,6 +4281,211 @@ export interface ExamDictation {
   createdAt: string;
 }
 /**
+ * Example letters for the writing part, read before writing, from the exam bundle. Learners cannot list them. Letters written here are not shown to learners; study letters come from the bundle.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-letters".
+ */
+export interface ExamStudyLetter {
+  id: number;
+  title: string;
+  topic:
+    | 'aemter'
+    | 'arbeit'
+    | 'arbeitssuche'
+    | 'ausbildung'
+    | 'banken'
+    | 'einkaufen'
+    | 'freizeit'
+    | 'gesundheit'
+    | 'kinder'
+    | 'medien'
+    | 'mobilitaet'
+    | 'person'
+    | 'unterricht'
+    | 'wohnen';
+  register: 'formal' | 'semi-formal' | 'informal';
+  order: number;
+  situation: string;
+  /**
+   * The four points of the task.
+   */
+  points: {
+    text: string;
+    id?: string | null;
+  }[];
+  /**
+   * A sentence: id, german, english, bangla, and where it has them phrases, variants and audio.
+   */
+  greeting:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * A list of 1 to 2 sentences.
+   */
+  opening:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Four sections, one per point: point, sentences (2 to 3), a2 (1 to 2) and whyB1.
+   */
+  sections:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * A list of 1 to 2 sentences.
+   */
+  closing:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * A sentence.
+   */
+  signOff:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  signature: string;
+  /**
+   * For each of task, communication, correctness and vocabulary: english, german and bangla.
+   */
+  criteria:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * A list of purpose and sentence id.
+   */
+  phraseTable:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Archive instead of deleting: archived study letters are no longer shown.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The letter’s key in the exam bundle: how the exam import recognises it. Empty for letters written here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * What an exam part asks, the traps and the time, from the exam bundle. Learners cannot list them.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-strategy-pages".
+ */
+export interface ExamStrategyPage {
+  id: number;
+  title: string;
+  part:
+    | 'hoeren-1'
+    | 'hoeren-2'
+    | 'hoeren-3'
+    | 'hoeren-4'
+    | 'lesen-1'
+    | 'lesen-2'
+    | 'lesen-3'
+    | 'lesen-4'
+    | 'lesen-5'
+    | 'schreiben'
+    | 'sprechen-1'
+    | 'sprechen-2'
+    | 'sprechen-3';
+  language: 'en' | 'de';
+  /**
+   * Markdown: ## headings, paragraphs, lists with - or 1., **bold** and *italic*. No HTML, links or images.
+   */
+  body: string;
+  /**
+   * Archive instead of deleting: archived strategy pages are no longer shown.
+   */
+  lifecycleStatus: 'active' | 'archived';
+  /**
+   * The page’s key in the exam bundle (part and language): how the exam import recognises it. Empty for pages written here.
+   */
+  importKey?: string | null;
+  /**
+   * A hash of the values the last exam import wrote.
+   */
+  importFingerprint?: string | null;
+  importFingerprintFields?: string[];
+  /**
+   * Changed in Vashabid since the last exam import (or an unpublished draft is waiting). The next import leaves it as it is.
+   */
+  edited?: boolean | null;
+  /**
+   * A newer exam import brings other values for this edited document: see the conflict above the fields.
+   */
+  openImportConflict?: boolean | null;
+  /**
+   * Archived because the exam bundle no longer has it; restored if a later version brings it back.
+   */
+  archivedByImport?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * The exam word list (DTZ), one entry per word, with its exam topics. Learners cannot list it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4548,6 +4757,8 @@ export interface ImportRun {
       | 'exam-tasks'
       | 'exam-forms'
       | 'exam-phrases'
+      | 'exam-study-letters'
+      | 'exam-strategy-pages'
       | 'exam-list-entries'
       | 'lid-questions';
     document: {
@@ -4569,6 +4780,8 @@ export interface ImportRun {
         | 'exam-tasks'
         | 'exam-forms'
         | 'exam-phrases'
+        | 'exam-study-letters'
+        | 'exam-strategy-pages'
         | 'exam-list-entries'
         | 'lid-questions';
       value: number;
@@ -4596,6 +4809,8 @@ export interface ImportRun {
       | 'exam-tasks'
       | 'exam-forms'
       | 'exam-phrases'
+      | 'exam-study-letters'
+      | 'exam-strategy-pages'
       | 'exam-list-entries'
       | 'lid-questions';
     document: {
@@ -4617,6 +4832,8 @@ export interface ImportRun {
         | 'exam-tasks'
         | 'exam-forms'
         | 'exam-phrases'
+        | 'exam-study-letters'
+        | 'exam-strategy-pages'
         | 'exam-list-entries'
         | 'lid-questions';
       value: number;
@@ -4671,6 +4888,8 @@ export interface ImportConflict {
     | 'exam-tasks'
     | 'exam-forms'
     | 'exam-phrases'
+    | 'exam-study-letters'
+    | 'exam-strategy-pages'
     | 'exam-list-entries'
     | 'lid-questions'
     | 'cefr-milestones';
@@ -4746,6 +4965,14 @@ export interface ImportConflict {
     | ({
         relationTo: 'exam-phrases';
         value: number | ExamPhrase;
+      } | null)
+    | ({
+        relationTo: 'exam-study-letters';
+        value: number | ExamStudyLetter;
+      } | null)
+    | ({
+        relationTo: 'exam-strategy-pages';
+        value: number | ExamStrategyPage;
       } | null)
     | ({
         relationTo: 'exam-list-entries';
@@ -5074,6 +5301,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'exam-phrases';
         value: number | ExamPhrase;
+      } | null)
+    | ({
+        relationTo: 'exam-study-letters';
+        value: number | ExamStudyLetter;
+      } | null)
+    | ({
+        relationTo: 'exam-strategy-pages';
+        value: number | ExamStrategyPage;
       } | null)
     | ({
         relationTo: 'exam-list-entries';
@@ -6822,6 +7057,61 @@ export interface ExamPhrasesSelect<T extends boolean = true> {
   german?: T;
   english?: T;
   example?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-letters_select".
+ */
+export interface ExamStudyLettersSelect<T extends boolean = true> {
+  title?: T;
+  topic?: T;
+  register?: T;
+  order?: T;
+  situation?: T;
+  points?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  greeting?: T;
+  opening?: T;
+  sections?: T;
+  closing?: T;
+  signOff?: T;
+  signature?: T;
+  criteria?: T;
+  phraseTable?: T;
+  lifecycleStatus?: T;
+  importKey?: T;
+  importFingerprint?: T;
+  importFingerprintFields?: T;
+  edited?: T;
+  openImportConflict?: T;
+  archivedByImport?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-strategy-pages_select".
+ */
+export interface ExamStrategyPagesSelect<T extends boolean = true> {
+  title?: T;
+  part?: T;
+  language?: T;
+  body?: T;
   lifecycleStatus?: T;
   importKey?: T;
   importFingerprint?: T;

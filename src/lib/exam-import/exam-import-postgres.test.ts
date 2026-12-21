@@ -43,7 +43,7 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   beforeEach(async () => {
     copy = bundleCopy()
-    for (const collection of ['exam-forms', 'exam-tasks', 'exam-phrases', 'import-conflicts', 'media'] as const) {
+    for (const collection of ['exam-forms', 'exam-tasks', 'exam-phrases', 'exam-study-letters', 'exam-strategy-pages', 'import-conflicts', 'media'] as const) {
       await payload.delete({ collection, overrideAccess: true, where: { id: { exists: true } } })
     }
   })
@@ -95,6 +95,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(counts(result)).toEqual({
       'exam-forms': { ...none, created: 1 },
       'exam-phrases': { ...none, created: 4 },
+      'exam-strategy-pages': { ...none, created: 2 },
+      'exam-study-letters': { ...none, created: 1 },
       'exam-tasks': { ...none, created: 15 },
     })
 
@@ -144,6 +146,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(counts(await load())).toEqual({
       'exam-forms': { ...none, untouched: 1 },
       'exam-phrases': { ...none, untouched: 4 },
+      'exam-strategy-pages': { ...none, untouched: 2 },
+      'exam-study-letters': { ...none, untouched: 1 },
       'exam-tasks': { ...none, untouched: 15 },
     })
     for (const write of writes) expect(write).not.toHaveBeenCalled()
@@ -211,7 +215,9 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(await phrase('beispiel-beschweren')).toMatchObject({ english: 'Sadly I must complain about …' })
       expect(await phrase('beispiel-ablehnen')).toMatchObject({ archivedByImport: true, id, lifecycleStatus: 'archived' })
 
+      // The study letter links to phrases, so it goes with them.
       copy.remove('phrases')
+      copy.remove('study')
       expect(counts(await load())['exam-phrases']).toMatchObject({ archived: 3 })
     })
 
@@ -222,6 +228,119 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       const result = await load()
       expect(counts(result)['exam-phrases']).toEqual({ ...none, untouched: 4 })
       expect(formatExamImport(result)).toContain('beispiel-zustimmen (Ich bin ganz deiner Meinung.)')
+    })
+  })
+
+  describe('study letters and strategy pages (#193)', () => {
+    const letter = async (key = 'beispiel-heizung') =>
+      (await payload.find({ collection: 'exam-study-letters', depth: 0, draft: true, overrideAccess: true, where: { importKey: { equals: key } } })).docs[0] as unknown as Data & { id: number }
+    const page = async (key: string) =>
+      (await payload.find({ collection: 'exam-strategy-pages', depth: 0, draft: true, overrideAccess: true, where: { importKey: { equals: key } } })).docs[0] as unknown as Data & { id: number }
+    const of = (result: Awaited<ReturnType<typeof load>>, collection: string) => counts(result)[collection as 'exam-forms']
+
+    test('are brought in published and active, and read back as their files hold them', async () => {
+      await load()
+      const file = copy.read('study/beispiel-heizung.json')
+      expect(await letter()).toMatchObject({
+        _status: 'published',
+        lifecycleStatus: 'active',
+        order: 1,
+        register: 'formal',
+        signature: 'Maria Beispiel',
+        title: 'Die Heizung ist kalt',
+        topic: 'wohnen',
+      })
+      const { greeting, opening, sections, closing, signOff, criteria, phraseTable } = (await letter()) as Data
+      expect({ greeting, opening, sections, closing, signOff, criteria, phraseTable }).toEqual({
+        closing: file.closing,
+        criteria: file.criteria,
+        greeting: file.greeting,
+        opening: file.opening,
+        phraseTable: file.phraseTable,
+        sections: file.sections,
+        signOff: file.signOff,
+      })
+      expect((await letter()).points).toMatchObject(file.points.map((text: string) => ({ text })))
+      expect(await page('schreiben.en')).toMatchObject({
+        _status: 'published',
+        language: 'en',
+        lifecycleStatus: 'active',
+        part: 'schreiben',
+        title: 'How the writing part works',
+      })
+      expect(((await page('schreiben.de')) as Data).body).toMatch(/^## Was verlangt wird/)
+    })
+
+    test('a bundle without the two folders still imports', async () => {
+      copy.remove('study')
+      copy.remove('strategy')
+      expect(counts(await load())).toEqual({
+        'exam-forms': { ...none, created: 1 },
+        'exam-phrases': { ...none, created: 4 },
+        'exam-strategy-pages': none,
+        'exam-study-letters': none,
+        'exam-tasks': { ...none, created: 15 },
+      })
+    })
+
+    test('a changed letter or page is updated, and the next import leaves it alone', async () => {
+      await load()
+      copy.change('study/beispiel-heizung.json', (value) => {
+        value.sections[1].a2[0].german = 'Ich habe geschaut. Es geht nicht.'
+        value.title = 'Kalte Heizung'
+      })
+      copy.write('strategy/schreiben.en.md', '---\npart: schreiben\nlanguage: en\ntitle: Writing\n---\n\n## Time\n\nAbout 20 minutes.\n')
+      const result = await load()
+      expect(of(result, 'exam-study-letters')).toEqual({ ...none, updated: 1 })
+      expect(of(result, 'exam-strategy-pages')).toEqual({ ...none, untouched: 1, updated: 1 })
+      expect(await letter()).toMatchObject({ title: 'Kalte Heizung', sections: expect.arrayContaining([expect.objectContaining({ a2: [expect.objectContaining({ german: 'Ich habe geschaut. Es geht nicht.' })] })]) })
+      expect(await page('schreiben.en')).toMatchObject({ body: '## Time\n\nAbout 20 minutes.', title: 'Writing' })
+      expect(of(await load(), 'exam-study-letters')).toEqual({ ...none, untouched: 1 })
+    })
+
+    test('a letter that left the folder is retired, not deleted, and comes back with its file', async () => {
+      await load()
+      const { id } = await letter()
+      const file = copy.read('study/beispiel-heizung.json')
+      copy.remove('study/beispiel-heizung.json')
+      copy.remove('strategy/schreiben.de.md')
+      const result = await load()
+      expect(of(result, 'exam-study-letters')).toEqual({ ...none, archived: 1 })
+      expect(of(result, 'exam-strategy-pages')).toEqual({ ...none, archived: 1, untouched: 1 })
+      expect(await letter()).toMatchObject({ archivedByImport: true, id, lifecycleStatus: 'archived' })
+      expect(formatExamImport(result)).toContain('beispiel-heizung (Die Heizung ist kalt)')
+
+      copy.write('study/beispiel-heizung.json', file)
+      expect(of(await load(), 'exam-study-letters')).toEqual({ ...none, updated: 1 })
+      expect(await letter()).toMatchObject({ id, lifecycleStatus: 'active' })
+    })
+
+    test('a letter an editor has corrected is kept and reported; what the folder brings new is an import conflict', async () => {
+      await load()
+      const { id, sections } = (await letter()) as Data & { id: number; sections: { sentences: { german: string }[] }[] }
+      const fixed = structuredClone(sections)
+      fixed[0].sentences[0].german = 'Seit einer Woche bleibt die Heizung in meiner Wohnung leider kalt.'
+      await payload.update({ collection: 'exam-study-letters', data: { sections: fixed } as never, id, overrideAccess: true })
+      const kept = await load()
+      expect(of(kept, 'exam-study-letters')).toEqual({ ...none, untouched: 1 })
+      expect(formatExamImport(kept)).toContain('beispiel-heizung (Die Heizung ist kalt)')
+      expect(((await letter()) as Data).sections).toEqual(fixed)
+
+      copy.change('study/beispiel-heizung.json', (value) => (value.title = 'Neuer Titel'))
+      expect(of(await load(), 'exam-study-letters')).toEqual({ ...none, conflicts: 1 })
+      expect(await letter()).toMatchObject({ title: 'Die Heizung ist kalt' })
+    })
+
+    test('only admins and editors read either collection through the API', async () => {
+      await load()
+      const as = (role?: string) => ({ overrideAccess: false as const, ...(role ? { user: { accountStatus: 'active', collection: 'users', id: 1, role } as never } : {}) })
+      for (const collection of ['exam-study-letters', 'exam-strategy-pages'] as const) {
+        for (const role of [undefined, 'learner']) {
+          await expect(payload.find({ collection, ...as(role) })).rejects.toThrow()
+          await expect(payload.find({ collection, draft: true, ...as(role) })).rejects.toThrow()
+        }
+        for (const role of ['editor', 'admin']) expect((await payload.find({ collection, ...as(role) })).docs.length).toBeGreaterThan(0)
+      }
     })
   })
 
@@ -372,6 +491,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(counts(await load())).toEqual({
         'exam-forms': { ...none, updated: 1 },
         'exam-phrases': { ...none, untouched: 4 },
+        'exam-strategy-pages': { ...none, untouched: 2 },
+        'exam-study-letters': { ...none, untouched: 1 },
         'exam-tasks': { ...none, archived: 1, created: 1, untouched: 14 },
       })
       expect(await stored('exam-forms', 'form-99')).toMatchObject({
@@ -392,6 +513,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(counts(result)).toEqual({
         'exam-forms': { ...none, conflicts: 1 },
         'exam-phrases': { ...none, untouched: 4 },
+        'exam-strategy-pages': { ...none, untouched: 2 },
+        'exam-study-letters': { ...none, untouched: 1 },
         'exam-tasks': { ...none, archived: 1, created: 1, untouched: 14 },
       })
       expect(formatExamImport(result)).toContain('form-99 (Von einer Redakteurin geändert)')
@@ -428,8 +551,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
 
   test('two imports at once run one after the other', async () => {
     const [first, second] = (await Promise.all([load(), load()])).map(counts)
-    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-phrases': { ...none, created: 4 }, 'exam-tasks': { ...none, created: 15 } }
-    const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-phrases': { ...none, untouched: 4 }, 'exam-tasks': { ...none, untouched: 15 } }
+    const done = { 'exam-forms': { ...none, created: 1 }, 'exam-phrases': { ...none, created: 4 }, 'exam-strategy-pages': { ...none, created: 2 }, 'exam-study-letters': { ...none, created: 1 }, 'exam-tasks': { ...none, created: 15 } }
+    const idle = { 'exam-forms': { ...none, untouched: 1 }, 'exam-phrases': { ...none, untouched: 4 }, 'exam-strategy-pages': { ...none, untouched: 2 }, 'exam-study-letters': { ...none, untouched: 1 }, 'exam-tasks': { ...none, untouched: 15 } }
     expect([first, second]).toEqual(expect.arrayContaining([done, idle]))
     expect((await payload.count({ collection: 'media', overrideAccess: true })).totalDocs).toBe(1)
   })
@@ -466,14 +589,16 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     expect(counts(await load())).toEqual({
       'exam-forms': { ...none, created: 1 },
       'exam-phrases': { ...none, created: 4 },
+      'exam-strategy-pages': { ...none, created: 2 },
+      'exam-study-letters': { ...none, created: 1 },
       'exam-tasks': { ...none, created: 10, untouched: 5 },
     })
   })
 
   describe('the seed', () => {
     test('loads the example, and leaves it alone the next time', async () => {
-      expect(await seedExamTasks(payload)).toMatchObject({ created: 20, skipped: false, untouched: 0 })
-      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 20 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 23, skipped: false, untouched: 0 })
+      expect(await seedExamTasks(payload)).toMatchObject({ created: 0, skipped: false, untouched: 23 })
     })
 
     test('stays away during the first import of a real exam bundle, too', async () => {

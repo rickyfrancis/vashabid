@@ -21,17 +21,17 @@ import { examPhrasePurposes, examPhraseRegisters } from '@/features/exam/phrases
  */
 
 /** German text; line breaks are kept, spaces around it are not. */
-const text = z.string().trim().min(1, 'is empty')
+export const text = z.string().trim().min(1, 'is empty')
 
 /** Lower case, digits and hyphens: a task's key, a speaker. */
-const name = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'must be lower-case letters, digits and hyphens')
+export const name = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'must be lower-case letters, digits and hyphens')
 
-const exactly = <Item extends z.ZodType>(item: Item, count: number, what: string) =>
+export const exactly = <Item extends z.ZodType>(item: Item, count: number, what: string) =>
   z.array(item).length(count, {
     error: ({ input }) => `must hold ${count} ${what}, holds ${(input as unknown[]).length}`,
   })
 
-const between = <Item extends z.ZodType>(item: Item, min: number, max: number, what: string) => {
+export const between = <Item extends z.ZodType>(item: Item, min: number, max: number, what: string) => {
   const error = ({ input }: { input?: unknown }) =>
     `must hold ${min} to ${max} ${what}, holds ${(input as unknown[]).length}`
   return z.array(item).min(min, { error }).max(max, { error })

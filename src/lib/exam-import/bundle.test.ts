@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { symlinkSync } from 'node:fs'
+import { mkdirSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -285,7 +285,7 @@ describe('exam phrases in the bundle (#147)', () => {
     })
     copy.write('phrases/zweite.json', JSON.stringify([{ ...copy.read('phrases/beispiel.json')[0], purpose: 'complain' }]))
     copy.write('phrases/not-a-list.json', '{ "key": "single" }')
-    expect(errors().map(({ field, file, message, task }) => [file, task, field, message])).toEqual([
+    expect(errors().filter(({ file }) => file.startsWith('phrases')).map(({ field, file, message, task }) => [file, task, field, message])).toEqual([
       ['phrases/beispiel.json', 'beispiel-beschweren', 'purpose', expect.stringContaining('complain')],
       ['phrases/beispiel.json', 'beispiel-vorschlagen', 'example', 'is missing'],
       ['phrases/beispiel.json', 'beispiel-ablehnen', 'register', expect.stringContaining('formal')],
@@ -297,6 +297,7 @@ describe('exam phrases in the bundle (#147)', () => {
 
   test('a bundle without phrases has none, and no error for it', () => {
     copy.remove('phrases')
+    copy.remove('study')
     const { phrases } = readExamBundle(copy.directory)
     expect(phrases).toEqual([])
     expect(errors()).toEqual([])
@@ -316,5 +317,178 @@ describe("exam items' grammar topics (#147)", () => {
     ])
     copy.change('tasks/beispiel-lesen-5.json', (task) => (task.items[0].grammarTopic = 'Adjective Endings'))
     expect(errors()).toEqual([expect.objectContaining({ field: 'items[0].grammarTopic', task: 'beispiel-lesen-5' })])
+  })
+})
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests reach into JSON they just read
+type Sentences = any
+
+describe('study letters and strategy pages in the bundle (#193)', () => {
+  const studyFindings = () => findings().filter(({ file }) => file.startsWith('study') || file.startsWith('strategy'))
+  const secondLetter = (change: (letter: Record<string, unknown>) => void = () => {}) => {
+    const letter = copy.read('study/beispiel-heizung.json')
+    letter.key = 'zweiter-brief'
+    letter.order = 2
+    letter.situation = 'Eine andere Lage, die es nur hier gibt.'
+    change(letter)
+    copy.write('study/zweiter-brief.json', letter)
+  }
+
+  test('the example holds one study letter and the Schreiben strategy page in both languages, and no finding', () => {
+    const { studyLetters, strategyPages } = readExamBundle(copy.directory)
+    expect(studyLetters.map(({ key, order }) => [key, order])).toEqual([['beispiel-heizung', 1]])
+    expect(strategyPages.map(({ part, language, title }) => [part, language, title])).toEqual([
+      ['schreiben', 'de', 'So funktioniert der Teil Schreiben'],
+      ['schreiben', 'en', 'How the writing part works'],
+    ])
+    expect(strategyPages[1].body).toMatch(/^## What is asked\n/)
+    expect(studyFindings()).toEqual([])
+  })
+
+  test('a bundle without the two folders has none, and no error for it', () => {
+    copy.remove('study')
+    copy.remove('strategy')
+    const { studyLetters, strategyPages } = readExamBundle(copy.directory)
+    expect([studyLetters, strategyPages]).toEqual([[], []])
+    expect(errors()).toEqual([])
+  })
+
+  test('a broken study letter is named with its key and field; a key or an order used twice is an error', () => {
+    copy.write('study/dritter.json', { ...copy.read('study/beispiel-heizung.json'), order: 5 })
+    copy.write('study/kaputt.json', '{ "key": ')
+    const broken = copy.read('study/beispiel-heizung.json')
+    delete broken.situation
+    copy.write('study/vierter.json', { ...broken, key: 'vierter', order: 3 })
+    secondLetter((letter) => (letter.order = 1))
+    expect(errors().map(({ field, file, message, task }) => [file, task, field, message])).toEqual([
+      ['study/dritter.json', 'beispiel-heizung', 'key', 'is already the key of study/beispiel-heizung.json'],
+      ['study/kaputt.json', undefined, undefined, expect.stringContaining('not valid JSON')],
+      ['study/vierter.json', 'vierter', 'situation', 'is missing'],
+      ['study/zweiter-brief.json', 'zweiter-brief', 'order', 'is already the order of study/beispiel-heizung.json'],
+    ])
+  })
+
+  test('a phrase link must name an exam phrase of the bundle', () => {
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.sections[0].sentences[1].phrases[0].phrase = 'gibt-es-nicht'))
+    expect(errors()).toEqual([
+      expect.objectContaining({
+        field: 'sections[0].sentences[1].phrases[0].phrase',
+        file: 'study/beispiel-heizung.json',
+        message: 'is not an exam phrase of the bundle: "gibt-es-nicht"',
+      }),
+    ])
+  })
+
+  test('a letter of 90 to 99 or 141 to 150 words is a warning, one outside 90 to 150 an error', () => {
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.signature = `Maria ${'Beispiel '.repeat(20).trim()}`))
+    expect(studyFindings().map(({ message, severity }) => [severity, message])).toEqual([
+      ['warning', 'has 143 words, usually 100 to 140'],
+    ])
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.signature = `Maria ${'Beispiel '.repeat(40).trim()}`))
+    expect(errors().map(({ message }) => message)).toEqual(['the letter has 163 words, must be 90 to 150'])
+  })
+
+  test('a situation that repeats the one of a letter task is a warning', () => {
+    const task = copy.read('tasks/beispiel-schreiben.json')
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.situation = task.situation.toUpperCase()))
+    expect(studyFindings().map(({ field, message, severity, task: key }) => [key, field, severity, message])).toEqual([
+      ['beispiel-heizung', 'situation', 'warning', 'is the same as in beispiel-schreiben'],
+    ])
+  })
+
+  test('words that are not on the exam word list are a warning, where a list is given', () => {
+    const list = new Set(['heizung', 'wohnung', 'ich', 'wohne', 'die', 'der', 'und'])
+    const { findings: all } = readExamBundle(copy.directory, { wordList: list })
+    const [warning] = all.filter(({ file }) => file.startsWith('study'))
+    expect(warning).toMatchObject({ field: 'german', file: 'study/beispiel-heizung.json', severity: 'warning', task: 'beispiel-heizung' })
+    expect(warning.message).toMatch(/^has words that are not on the exam word list: .*Gartenstraße/)
+    expect(warning.message).not.toMatch(/Heizung/)
+    expect(studyFindings()).toEqual([])
+  })
+
+  test('strategy pages: front matter and Markdown are checked, and each part has one page per language', () => {
+    copy.write('strategy/schreiben.fr.md', '---\npart: schreiben\nlanguage: fr\ntitle: x\n---\n\nText\n')
+    mkdirSync(path.join(copy.directory, 'strategy/zweite'))
+    copy.write('strategy/zweite/schreiben.en.md', '---\npart: schreiben\nlanguage: en\ntitle: Again\n---\n\nText\n')
+    copy.write('strategy/ohne.md', 'No front matter\n')
+    copy.write('strategy/lesen-1.en.md', '---\npart: lesen-1\nlanguage: en\ntitle: T\n---\n\n<b>no</b>\n')
+    expect(errors().map(({ field, file, message }) => [file, field, message])).toEqual([
+      ['strategy/lesen-1.en.md', 'body', 'line 1: HTML is not allowed'],
+      ['strategy/ohne.md', undefined, 'must start with front matter between --- lines'],
+      ['strategy/schreiben.fr.md', 'language', expect.stringContaining('de')],
+      ['strategy/zweite/schreiben.en.md', 'language', 'is already the language of the schreiben page in strategy/schreiben.en.md'],
+    ])
+  })
+
+  test('a strategy file is named after its part and language, and a front matter key is not repeated', () => {
+    copy.write('strategy/anders.md', '---\npart: lesen-2\nlanguage: en\ntitle: T\n---\n\nText\n')
+    copy.write('strategy/lesen-3.en.md', '---\npart: lesen-3\nlanguage: en\ntitle: A\ntitle: B\n---\n\nText\n')
+    expect(errors().map(({ field, file, message }) => [file, field, message])).toEqual([
+      ['strategy/anders.md', undefined, 'must be named lesen-2.en.md, after its part and language'],
+      ['strategy/lesen-3.en.md', undefined, 'repeats the front matter key "title"'],
+    ])
+  })
+
+  test('dot folders and dotfiles in the two folders are neither read nor warned about, whatever they hold', () => {
+    for (const folder of ['study/.rewrites', 'study/.git', 'strategy/.rewrites']) mkdirSync(path.join(copy.directory, folder))
+    copy.write('study/.rewrites/heizung.json', '{ not json')
+    copy.write('study/.rewrites/notiz.txt', 'x')
+    copy.write('study/.git/config', 'x')
+    copy.write('study/.DS_Store', 'x')
+    copy.write('strategy/.rewrites/schreiben.en.md', 'no front matter')
+    copy.write('strategy/.rewrites/x.bak', 'x')
+    const { studyLetters, strategyPages } = readExamBundle(copy.directory)
+    expect([studyLetters.length, strategyPages.length]).toEqual([1, 2])
+    expect(studyFindings()).toEqual([])
+    expect(errors()).toEqual([])
+  })
+
+  test('files of another kind in the two folders are a warning that names them', () => {
+    copy.write('study/notizen.txt', 'x')
+    copy.write('strategy/schreiben.en.md.bak', 'x')
+    copy.write('strategy/brief.json', '{}')
+    expect(studyFindings().map(({ file, message, severity }) => [severity, file, message])).toEqual([
+      ['warning', 'strategy/brief.json', 'is not read: only .md files count in strategy/'],
+      ['warning', 'strategy/schreiben.en.md.bak', 'is not read: only .md files count in strategy/'],
+      ['warning', 'study/notizen.txt', 'is not read: only .json files count in study/'],
+    ])
+  })
+
+  test.each([
+    ['the greeting', 'greeting.phrases[0].phrase', (letter: Sentences) => letter.greeting],
+    ['the opening', 'opening[0].phrases[0].phrase', (letter: Sentences) => letter.opening[0]],
+    ['a B1 sentence', 'sections[1].sentences[0].phrases[0].phrase', (letter: Sentences) => letter.sections[1].sentences[0]],
+    ['an A2 sentence', 'sections[2].a2[0].phrases[0].phrase', (letter: Sentences) => letter.sections[2].a2[0]],
+    ['the closing', 'closing[0].phrases[0].phrase', (letter: Sentences) => letter.closing[0]],
+    ['the sign-off', 'signOff.phrases[0].phrase', (letter: Sentences) => letter.signOff],
+  ])('a phrase link in %s must name an exam phrase of the bundle', (_where, field, pick) => {
+    copy.change('study/beispiel-heizung.json', (letter) => {
+      const sentence = pick(letter)
+      sentence.phrases = [{ phrase: 'gibt-es-nicht', text: sentence.german.split(' ')[0] }]
+    })
+    expect(errors().map((finding) => [finding.field, finding.message])).toEqual([[field, 'is not an exam phrase of the bundle: "gibt-es-nicht"']])
+  })
+
+  test('a phrase for another register than the letter is a warning; both fits every letter', () => {
+    copy.change('study/beispiel-heizung.json', (letter) => (letter.register = 'informal'))
+    expect(studyFindings().map(({ field, message, severity }) => [severity, field, message])).toEqual([
+      ['warning', 'sections[0].sentences[1].phrases[0].phrase', 'links "beispiel-beschweren", a phrase for formal letters, in an informal letter'],
+    ])
+    copy.change('study/beispiel-heizung.json', (letter) => {
+      letter.register = 'semi-formal'
+      letter.sections[3].sentences[0].phrases = [{ phrase: 'beispiel-zustimmen', text: 'Ich bin' }]
+    })
+    expect(studyFindings().map(({ field, message }) => [field, message])).toEqual([
+      ['sections[3].sentences[0].phrases[0].phrase', 'links "beispiel-zustimmen", a phrase for informal letters, in a semi-formal letter'],
+    ])
+  })
+
+  test('the orders of the study letters must run 1 to n without gaps, or each letter off its place is a warning', () => {
+    secondLetter((letter) => (letter.order = 3))
+    expect(studyFindings().map(({ field, file, message, severity }) => [severity, file, field, message])).toEqual([
+      ['warning', 'study/zweiter-brief.json', 'order', 'is 3, but the orders of the study letters must run 1 to 2 without gaps: this one would be 2'],
+    ])
+    copy.change('study/zweiter-brief.json', (letter) => (letter.order = 2))
+    expect(studyFindings()).toEqual([])
   })
 })

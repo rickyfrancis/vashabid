@@ -533,7 +533,7 @@ Where an exam task is used: for practice, or in one exam form, so that nobody ha
 _Avoid_: category, reading pool (sentences to read after a batch)
 
 **Exam bundle**:
-The private folder the exam tasks, exam forms and exam phrases come from. It is not in the repository, except for a small invented
+The private folder the exam tasks, exam forms, exam phrases, study letters and strategy pages come from. It is not in the repository, except for a small invented
 example (ADR 0008).
 _Avoid_: prepared bundle (Wörter's), seed fixture
 
@@ -606,8 +606,20 @@ in a separate request; one it names that Vashabid does not have counts as none.
 _Avoid_: mistake (a grammar mistake is Wörter's), error, fix
 
 **Model letter**:
-The example answer of a letter task. A learner sees it once they have written themselves.
-_Avoid_: solution, sample
+The example answer of a letter task, shown to a learner only once they have written themselves. A **study letter** is
+read before writing, and is not a model letter.
+_Avoid_: solution, sample, study letter
+
+**Study letter**:
+An example letter for a letter task, read on purpose before writing: split into the task's four points, with an A2
+version of each point beside the B1 one and why the B1 version earns more. It comes from the exam bundle. It is not an
+exam task, and is never graded or counted for readiness, attempts or the plan for the day.
+_Avoid_: sample letter, model letter, example answer
+
+**Strategy page**:
+One page per exam part, in English or German: what the part asks, the traps, the time to spend and a worked example. It
+comes from the exam bundle; a language without a page gets the English one.
+_Avoid_: tips page, guide, tutorial
 
 **Handwritten letter**:
 A letter's first version written on paper. Up to three **photos** of its pages stay private on our server until it is handed

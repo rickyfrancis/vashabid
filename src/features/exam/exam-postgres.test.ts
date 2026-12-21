@@ -23,7 +23,7 @@ import type { ExamService } from './service'
 const url = process.env.DATABASE_URL
 const example = path.resolve('src/lib/exam-import/example')
 const handlers = { GET: REST_GET, PATCH: REST_PATCH, POST: REST_POST }
-const collections = ['exam-tasks', 'exam-forms'] as const
+const collections = ['exam-tasks', 'exam-forms', 'exam-study-letters', 'exam-strategy-pages'] as const
 type Role = 'admin' | 'editor' | 'learner' | 'visitor'
 
 describe.skipIf(!url)('reading exam tasks (real Postgres)', () => {
