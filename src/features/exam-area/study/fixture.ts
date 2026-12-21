@@ -40,7 +40,9 @@ const heating: StudyLetter = {
       point: 1,
       sentences: [
         s('p1a', 'Die Heizung bleibt kalt, obwohl ich sie ganz aufgedreht habe.', 'The radiator stays cold although I turned it all the way up.', 'আমি পুরো চালু করার পরও হিটিং ঠান্ডা থাকছে।'),
-        s('p1b', 'Deshalb ist es in der Wohnung sehr kalt.', 'That is why it is very cold in the flat.', 'তাই ফ্ল্যাটে খুব ঠান্ডা।'),
+        s('p1b', 'Deshalb ist es in der Wohnung sehr kalt.', 'That is why it is very cold in the flat.', 'তাই ফ্ল্যাটে খুব ঠান্ডা।', {
+          variants: [{ options: ['Darum ist es', 'Aus diesem Grund ist es'], text: 'Deshalb ist es' }],
+        }),
       ],
       whyB1: { bangla: 'কারণ ও ফল বোঝাতে "obwohl" ও "deshalb" ব্যবহার হয়েছে।', english: 'It links reason and result with "obwohl" and "deshalb".', german: 'Es verbindet Grund und Folge mit „obwohl“ und „deshalb“.' },
     },
@@ -64,7 +66,9 @@ const heating: StudyLetter = {
     {
       a2: [s('a4', 'Bitte schreiben Sie bald.', 'Please write soon.', 'দয়া করে তাড়াতাড়ি লিখুন।')],
       point: 4,
-      sentences: [s('p4a', 'Ich brauche Ihre Antwort bis Freitag, weil ich sonst einen Handwerker rufen muss.', 'I need your answer by Friday because otherwise I have to call a tradesman.', 'আমার শুক্রবারের মধ্যে আপনার উত্তর দরকার, নইলে আমাকে মিস্ত্রি ডাকতে হবে।')],
+      sentences: [s('p4a', 'Ich brauche Ihre Antwort bis Freitag, weil ich sonst einen Handwerker rufen muss.', 'I need your answer by Friday because otherwise I have to call a tradesman.', 'আমার শুক্রবারের মধ্যে আপনার উত্তর দরকার, নইলে আমাকে মিস্ত্রি ডাকতে হবে।', {
+        variants: [{ options: ['bis spätestens Freitag'], text: 'bis Freitag' }],
+      })],
       whyB1: { bangla: 'একটি নির্দিষ্ট দিন ও কারণ দেওয়া হয়েছে।', english: 'It gives a day and a reason.', german: 'Es nennt einen Tag und einen Grund.' },
     },
   ],

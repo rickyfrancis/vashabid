@@ -22,7 +22,7 @@ const show = async (locale: 'bn' | 'en' = 'en', studied = false, key = 'heizung'
   const letters = await source.letters()
   return { user, ...render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LetterReader letters={letters} studied={studied} view={view} />
+      <LetterReader account={7} letters={letters} studied={studied} view={view} />
     </NextIntlClientProvider>,
   ) }
 }
@@ -271,7 +271,7 @@ describe('round 2 of the review (#195)', () => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
         <StudyAudio letter={view.letter}>
-          <LetterReader letters={await source.letters()} studied={false} view={view} />
+          <LetterReader account={7} letters={await source.letters()} studied={false} view={view} />
         </StudyAudio>
       </NextIntlClientProvider>,
     )

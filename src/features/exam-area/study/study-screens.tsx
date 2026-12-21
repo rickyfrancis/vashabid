@@ -61,12 +61,12 @@ export function StrategyScreen({ pages }: { pages: StrategyPage[] }) {
 }
 
 /** One study letter. */
-export function StudyLetterScreen({ letters, studied, view }: { letters: StudyLetterSummary[]; studied: boolean; view: StudyLetterView }) {
+export function StudyLetterScreen({ account, letters, studied, view }: { account: number | string; letters: StudyLetterSummary[]; studied: boolean; view: StudyLetterView }) {
   const t = useTranslations('ExamStudy')
   return (
     <Frame back={{ href: studyHref, label: t('backToList') }} title={view.letter.title}>
       <StudyAudio letter={view.letter}>
-        <LetterReader letters={letters} studied={studied} tools={<ReadLetterButton />} view={view} />
+        <LetterReader account={account} letters={letters} studied={studied} tools={<ReadLetterButton />} view={view} />
       </StudyAudio>
     </Frame>
   )

@@ -223,3 +223,12 @@ export function useReadingMark(id: string): { 'aria-current'?: 'true'; 'data-rea
   }, [reading])
   return { 'aria-current': reading ? 'true' : undefined, 'data-reading': reading || undefined, ref }
 }
+
+/** Stops what plays while `when` holds: for a part of the page that hides the letter's buttons (the study modes of #196). */
+export function useStopPlayback(when: boolean) {
+  const player = use(PlayerContext)
+  const stop = player?.stop
+  useEffect(() => {
+    if (when) stop?.()
+  }, [stop, when])
+}
