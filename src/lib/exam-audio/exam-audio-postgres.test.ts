@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -10,7 +10,9 @@ import { readExamBundle } from '../exam-import/bundle'
 import { formatExamImport, loadExamBundle } from '../exam-import/load'
 import { bundleCopy } from '../exam-import/test-support/bundle-copy'
 import { realPayload } from '../worter-import/test-support/real-payload'
+import { studyLetterView } from '@/features/exam/study'
 import { restApi } from '@/test/rest-api'
+import { makeExamAudio, type SpeechTool } from './make-audio'
 
 vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
 
@@ -35,7 +37,7 @@ describe.skipIf(!process.env.DATABASE_URL)('importing the audio of an exam bundl
   })
   beforeEach(async () => {
     copy = bundleCopy()
-    for (const collection of ['exam-audio', 'exam-forms', 'exam-tasks', 'media'] as const) {
+    for (const collection of ['exam-audio', 'exam-study-letters', 'exam-phrases', 'exam-forms', 'exam-tasks', 'media'] as const) {
       await payload.delete({ collection, overrideAccess: true, where: { id: { exists: true } } })
     }
   })
@@ -119,4 +121,62 @@ describe.skipIf(!process.env.DATABASE_URL)('importing the audio of an exam bundl
     expect(await read(editor)).toHaveLength(4)
     expect((await api.call('POST', 'exam-audio', editor, { transcript: 'x' })).status).toBe(403)
   }, 30_000)
+
+  describe('of study letters (#197)', () => {
+    const speech: SpeechTool = {
+      about: async () => ({ model: 'piper-tts 1.9.2', transcriber: 'faster-whisper large-v3-turbo' }),
+      close: async () => {},
+      speak: async ({ output, turns }) => {
+        const text = turns.map(({ text: said }) => said).join(' ')
+        writeFileSync(output, `${output.split('/').at(-1)}: ${text}`)
+        return { channels: 1, heard: text, loudness: -18, peak: -2, seconds: 2 }
+      },
+    }
+    const makeAudio = () => makeExamAudio(copy.directory, { limit: 0.05, speech })
+    const view = async () => (await studyLetterView(payload, 'beispiel-heizung'))!.letter
+    const storedName = /^[0-9a-f]{16}-[0-9a-f]{64}\.mp3$/
+
+    test('brings the recordings into the private folder and names them in the letter; one that failed is left out', async () => {
+      await makeAudio()
+      copy.change('audio/manifest.json', (manifest) => {
+        manifest.study['beispiel-heizung'].sentences['p2-1'].check.passed = false
+      })
+      const made = copy.read('audio/manifest.json').study['beispiel-heizung'].sentences
+      const result = await load()
+
+      const letter = await view()
+      expect(letter.greeting.audio).toMatch(storedName)
+      expect(letter.greeting.audio).toContain(made.greeting.sha256)
+      expect(audioFiles()).toContain(letter.greeting.audio)
+      expect(letter.sections[0].a2[0].audio).toMatch(storedName)
+      expect(letter.sections[1].sentences[0].audio).toBeUndefined()
+      expect(formatExamImport(result)).toContain(`Study letter audio: ${Object.keys(made).length - 1} sentences.`)
+
+      const again = await load()
+      expect(formatExamImport(again)).toContain('Study letters: 1 in the folder, 0 created, 0 updated, 1 untouched')
+      expect((await view()).greeting.audio).toBe(letter.greeting.audio)
+    })
+
+    test('keeps a letter without recordings as it is', async () => {
+      await load()
+      expect((await view()).greeting.audio).toBeUndefined()
+    })
+
+    test('gives no recording for a sentence whose text was changed since it was made', async () => {
+      await makeAudio()
+      await load()
+      const { docs: [doc] } = await payload.find({ collection: 'exam-study-letters', depth: 0, overrideAccess: true, where: { importKey: { equals: 'beispiel-heizung' } } })
+      await payload.update({
+        collection: 'exam-study-letters',
+        data: { greeting: { ...(doc.greeting as Record<string, unknown>), german: 'Guten Tag zusammen,' } },
+        id: doc.id,
+        overrideAccess: true,
+      })
+
+      const letter = await view()
+      expect(letter.greeting).toMatchObject({ german: 'Guten Tag zusammen,' })
+      expect(letter.greeting.audio).toBeUndefined()
+      expect(letter.signOff.audio).toMatch(storedName)
+    })
+  })
 })
