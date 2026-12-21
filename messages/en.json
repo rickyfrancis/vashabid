@@ -2788,6 +2788,12 @@
     "practiseLink": "Dictation (Hören Teil 1 and 2)",
     "progress": "{done} of {total} sentences checked"
   },
+  "ExamStudyAudio": {
+    "listen": "Listen to this sentence",
+    "read": "Read the letter",
+    "stop": "Stop",
+    "failed": "The audio could not be played. Try again."
+  },
   "ExamPhrases": {
     "purposes": {
       "open-letter": "Begin a letter",
