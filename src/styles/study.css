@@ -124,3 +124,16 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 
 /* The design system's segment styles every span inside it: the label's own language span stays a line of text. */
 .study-language span span { display: inline; flex: none; min-height: 0; padding: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
+
+/* Study modes (#196): the panel replaces the letter's body; what the reader hides stays hidden whatever its display. */
+.study-letter [hidden] { display: none; }
+.study-mode-control { justify-self: start; max-width: 100%; }
+.study-mode { display: grid; gap: 12px; min-width: 0; }
+.study-mode-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-mode-body { display: grid; gap: 12px; }
+.study-mode-block { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); display: grid; gap: 8px; min-width: 0; }
+.study-mode-block p { line-height: 1.7; overflow-wrap: anywhere; }
+.study-mode-said { min-height: 0; color: var(--color-fg-muted); }
+.study-variant { min-height: 44px; min-width: 44px; margin-block: 2px; padding: 0 4px; border: 0; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); color: inherit; font: inherit; font-weight: 650; text-align: start; }
+.study-letter .study-variant:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .study-variant { transition: background-color 0.15s; } }

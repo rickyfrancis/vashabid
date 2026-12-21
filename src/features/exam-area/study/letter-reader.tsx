@@ -11,6 +11,8 @@ import { Link } from '@/features/i18n/navigation'
 import { practisePhrase, setStudied } from './study-actions'
 import { SentenceAudioButton, useReadingMark } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
+import { ModeSwitch, type StudyMode } from './modes/mode-switch'
+import { VariantsMode } from './modes/variants-mode'
 import { studyView, type StudyView } from './view'
 
 type Context = {
@@ -179,10 +181,10 @@ function PhraseSheet({ letterKey, back, onClose, open }: { back: string; letterK
  * how the style sheet lays them out (`data-study-view` on the page), so the choice needs no second render and no jump.
  * The place above the letter is for the modes of #196 (`modes`), the one beside the letter's title for the audio of #197.
  */
-export function LetterReader({ letters, modes, studied, tools, view }: {
+export function LetterReader({ letters, random, studied, tools, view }: {
   letters: StudyLetterSummary[]
-  /** The mode switch of #196, above the letter. */
-  modes?: ReactNode
+  /** The shuffle of the Assemble mode (#196); tests give a fixed one. */
+  random?: () => number
   studied: boolean
   /** The audio of #197: "Read the letter", beside the translation switches. */
   tools?: ReactNode
@@ -197,6 +199,8 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
   const [english, setEnglish] = useState(false)
   const [bangla, setBangla] = useState(false)
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [mode, setMode] = useState<StudyMode>('read')
+  const reading = mode === 'read'
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
   const [failed, setFailed] = useState<'error' | 'signedOut' | null>(null)
@@ -232,10 +236,10 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         <ol lang="de">{letter.points.map((point) => <li key={point}>{point}</li>)}</ol>
       </Card>
 
-      {/* The modes of #196 (variants, assemble, write) go here. */}
-      {modes}
+      <ModeSwitch mode={mode} onChange={setMode} />
+      {mode === 'variants' ? <VariantsMode letter={letter} /> : null}
 
-      <div className="study-controls">
+      <div className="study-controls" hidden={!reading}>
         <SegmentedControl
           label={t('viewLabel')}
           name={`${group}-view`}
@@ -250,7 +254,7 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         {tools}
       </div>
 
-      <article aria-label={t('letterLabel')} className="study-body">
+      <article aria-label={t('letterLabel')} className="study-body" hidden={!reading}>
         <section className="study-block" data-block="opening">
           <h3 className="study-block-head">{t('greetingBlock')}</h3>
           <p className="study-para"><Sentence ctx={ctx} sentence={letter.greeting} /></p>
@@ -292,7 +296,7 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         </section>
       </article>
 
-      <section aria-labelledby={`${group}-table`} className="study-section">
+      <section aria-labelledby={`${group}-table`} className="study-section" hidden={!reading}>
         <h2 className="ds-t-section" id={`${group}-table`}>{t('phraseTableTitle')}</h2>
         <div className="study-table-wrap">
           <table aria-labelledby={`${group}-table`}>
@@ -306,7 +310,7 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         </div>
       </section>
 
-      <section aria-labelledby={`${group}-why`} className="study-section">
+      <section aria-labelledby={`${group}-why`} className="study-section" hidden={!reading}>
         <h2 className="ds-t-section" id={`${group}-why`}>{t('whyLetterTitle')}</h2>
         <dl className="study-criteria">
           {(Object.keys(letter.criteria) as (keyof typeof letter.criteria)[]).map((criterion) => (
