@@ -283,3 +283,39 @@ describe('round 2 of the review (#195)', () => {
     expect(new Set(buttons.map((button) => button.getAttribute('aria-describedby'))).size).toBe(a2.length)
   })
 })
+
+describe('a colour for each section (#205)', () => {
+  /** The section an element takes its colour from: 1 greeting and opening, 2 to 5 the points, 6 closing and sign-off. */
+  const section = (element: Element) => element.closest('[data-section]')?.getAttribute('data-section')
+
+  test("each of the task's points carries its point's colour, with the number on the mark", async () => {
+    await show()
+    const points = screen.getAllByRole('listitem')
+    expect(points.map(section)).toEqual(['2', '3', '4', '5'])
+    expect(points.map((point) => point.querySelector('.study-mark')?.textContent)).toEqual(['1', '2', '3', '4'])
+    // The number is said once, by the list itself.
+    expect(points[0].querySelector('.study-mark')).toHaveAttribute('aria-hidden', 'true')
+    expect(points[0]).toHaveTextContent('Beschreiben Sie das Problem.')
+  })
+
+  test('each block of the letter has its colour, and so has every sentence in it, for the full letter', async () => {
+    const { container } = await show()
+    const blocks = [...container.querySelectorAll('.study-block')]
+    expect(blocks.map(section)).toEqual(['1', '2', '3', '4', '5', '6'])
+    for (const block of blocks) {
+      const sentences = [...block.querySelectorAll('.study-sentence, .study-signature')]
+      expect(sentences.length).toBeGreaterThan(0)
+      for (const sentence of sentences) expect(section(sentence)).toBe(section(block))
+    }
+  })
+
+  test("a point's badge, its number buttons and its A2/B1 contrast take the point's colour", async () => {
+    await show()
+    const heading = screen.getByRole('heading', { level: 3, name: /^Point 2/ })
+    const chip = within(heading).getByText('Point 2')
+    expect(chip).toHaveClass('study-point-chip')
+    expect(section(chip)).toBe('3')
+    for (const badge of screen.getAllByRole('button', { name: 'Highlight point 2' })) expect(section(badge)).toBe('3')
+    expect(section(screen.getByRole('group', { name: 'A2 against B1 for point 2' }))).toBe('3')
+  })
+})

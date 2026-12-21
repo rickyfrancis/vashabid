@@ -45,6 +45,9 @@ describe('the six section colours of a study letter (#205)', () => {
           atLeast('ds-focus', `study-${n}-soft`, 3)
         })
 
+        // A highlighted point lies on the highlighter, over its tint.
+        it('keeps the bar and the icons of a highlighted point visible', () => atLeast('primary', 'highlight', 3))
+
         it('has six colours that are told apart', () => {
           for (const a of sections) for (const b of sections.slice(a)) expect(distance(palette.color(`study-${a}`), palette.color(`study-${b}`)), `${a} and ${b}`).toBeGreaterThanOrEqual(18)
         })

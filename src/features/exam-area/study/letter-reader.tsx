@@ -17,6 +17,7 @@ import { AssembleMode } from './modes/assemble-mode'
 import { useDraft } from './modes/use-draft'
 import { WriteMode } from './modes/write-mode'
 import { VariantsMode } from './modes/variants-mode'
+import { closingSection, openingSection, pointSection } from './sections'
 import { studyView, type StudyView } from './view'
 
 type Context = {
@@ -241,7 +242,14 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
         <h2 className="ds-t-section">{t('taskHeading')}</h2>
         <p lang="de">{letter.situation}</p>
         <p className="study-points-label">{t('taskPoints')}</p>
-        <ol lang="de">{letter.points.map((point) => <li key={point}>{point}</li>)}</ol>
+        <ol lang="de">
+          {letter.points.map((point, index) => (
+            <li data-section={pointSection((index + 1) as 1 | 2 | 3 | 4)} key={point}>
+              <span aria-hidden="true" className="study-mark">{index + 1}</span>
+              <span>{point}</span>
+            </li>
+          ))}
+        </ol>
       </Card>
 
       <ModeSwitch mode={mode} onChange={(next) => { if (next === 'write') drafts.reload(); setMode(next) }} />
@@ -265,16 +273,16 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
       </div>
 
       <article aria-label={t('letterLabel')} className="study-body" hidden={!reading}>
-        <section className="study-block" data-block="opening">
+        <section className="study-block" data-block="opening" data-section={openingSection}>
           <h3 className="study-block-head">{t('greetingBlock')}</h3>
           <p className="study-para"><Sentence ctx={ctx} sentence={letter.greeting} /></p>
           <p className="study-para"><Sentences ctx={ctx} sentences={letter.opening} /></p>
         </section>
 
         {letter.sections.map((section) => (
-          <section className="study-block" data-block="point" data-point={section.point} key={section.point}>
+          <section className="study-block" data-block="point" data-point={section.point} data-section={pointSection(section.point)} key={section.point}>
             <h3 className="study-block-head">
-              {t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span>
+              <span className="study-point-chip">{t('pointLabel', { n: String(section.point) })}</span> · <span lang="de">{letter.points[section.point - 1]}</span>
             </h3>
             <p className="study-para"><Sentences ctx={ctx} point={section.point} sentences={section.sentences} /></p>
             <div aria-label={t('compareLabel', { n: String(section.point) })} className="study-compare" role="group">
@@ -298,7 +306,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
           </section>
         ))}
 
-        <section className="study-block" data-block="closing">
+        <section className="study-block" data-block="closing" data-section={closingSection}>
           <h3 className="study-block-head">{t('closingBlock')}</h3>
           <p className="study-para"><Sentences ctx={ctx} sentences={letter.closing} /></p>
           <p className="study-para"><Sentence ctx={ctx} sentence={letter.signOff} /></p>
