@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, fine, look, overflow, shift, signedIn, themes, tokenColour } from './support/player'
+import { accounts, asAdmin, fine, look, shift, signedIn, themes, tokenColour } from './support/player'
 
 /** The study section for Schreiben (#195) on a narrow phone: list, strategy page and a study letter, with its aids. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
