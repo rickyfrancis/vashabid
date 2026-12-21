@@ -5,7 +5,7 @@ import path from 'node:path'
 import type { Payload } from 'payload'
 
 import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
-import { loadBundleAudio, type AudioImport } from '../exam-audio/load-audio'
+import { loadBundleAudio, withStoredStudyAudio, type AudioImport } from '../exam-audio/load-audio'
 import { withDocumentLock } from '../worter-import/conflict-lock'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { examCollections, type ExamCollection } from '../worter-import/imported-slugs'
@@ -33,6 +33,8 @@ interface Named {
 export interface ExamImportResult {
   /** The audio of the listening tasks (#146). */
   audio: AudioImport
+  /** Study letter sentences that have a recording now (#197); null for a bundle without study letters. */
+  studyAudio: null | number
   collections: LoadedCollection[]
   /** Documents an editor has changed and the folder brings nothing new for: kept as they are. */
   edited: Named[]
@@ -145,10 +147,11 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
     worterVersion: version,
   })
 
+  const recorded = withStoredStudyAudio(bundle.directory, bundle.studyLetters)
   const studyLetters = await loadImportedCollection(
     payload,
     importedExamStudyLetters,
-    bundle.studyLetters.map((letter) => ({ importKey: letter.key, letter })),
+    recorded.letters.map((letter) => ({ importKey: letter.key, letter })),
     { archiveMissing, importKeyIDs: {}, worterVersion: version },
   )
   const strategyPages = await loadImportedCollection(
@@ -161,6 +164,7 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
   const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys(), ...studyLetters.ids.keys(), ...strategyPages.ids.keys()])
   return {
     audio: await loadBundleAudio(payload, bundle.directory, tasks.ids),
+    studyAudio: bundle.studyLetters.length > 0 ? recorded.sentences : null,
     collections: [
       { collection: 'exam-tasks', ...tasks },
       { collection: 'exam-forms', ...forms },
@@ -254,7 +258,7 @@ const labels: Record<ExamCollection, string> = {
 }
 
 /** What the import did, as the command prints it. */
-export function formatExamImport({ audio, collections, edited, stillPublished, unknownGrammarTopics: unknown }: ExamImportResult): string {
+export function formatExamImport({ audio, collections, edited, stillPublished, studyAudio, unknownGrammarTopics: unknown }: ExamImportResult): string {
   const published = new Set(stillPublished.map(({ importKey }) => importKey))
   const retired = ({ archived }: LoadedCollection) => archived.filter(({ importKey }) => !published.has(importKey))
   const list = (heading: string, documents: Named[]) =>
@@ -268,6 +272,7 @@ export function formatExamImport({ audio, collections, edited, stillPublished, u
       )
     }),
     `Audio: ${audio.withAudio} listening tasks with audio, ${audio.stored} stored, ${audio.unchanged} unchanged, ${audio.removed} removed.`,
+    ...(studyAudio === null ? [] : [`Study letter audio: ${studyAudio} sentences.`]),
     ...list(
       'Edited in Vashabid, and the folder brings other values: kept as they are. Settle each import conflict in the admin area:',
       collections.flatMap(({ conflicts }) => conflicts),

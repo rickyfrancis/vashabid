@@ -26,6 +26,7 @@ function formatReport(report: AudioReport, limit: number): string {
   const lines = [
     `Speech: ${report.model}. Checked with: ${report.transcriber}, at most ${percent(limit)} of the words different.`,
     `${report.made.length} listening tasks made, ${report.unchanged} unchanged, ${report.failed.length} files failed their check.`,
+    ...(report.studyMade.length + report.studyUnchanged > 0 ? [`${report.studyMade.length} study letters read aloud, ${report.studyUnchanged} unchanged.`] : []),
   ]
   for (const { again, differences, file, missing, task } of report.failed) {
     const onceMore = again ? `. Once more with ${again.voices}: ${again.differences.join('; ')}` : ''

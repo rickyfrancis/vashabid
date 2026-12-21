@@ -7,7 +7,9 @@ import { EXAM_AUDIO_FOLDER } from '../../../collections/media/exam-audio-folder'
 import { mediaDirectory } from '../../../collections/media/directory'
 import { canonicalJson } from '../worter-import/fingerprint'
 import { importWrite } from '../worter-import/update-rules'
-import { checkAudioManifest, transcriptHash, type AudioClip } from './manifest'
+import { everySentence, type StudyLetterFile } from '../exam-import/study-schema'
+import { checkAudioManifest, sha256, transcriptHash, type AudioClip } from './manifest'
+import { studyAudioName } from './study-audio-name'
 
 /** What the import did with the audio. */
 export interface AudioImport {
@@ -22,8 +24,7 @@ export interface AudioImport {
 export const examAudioFolder = (): string => path.resolve(mediaDirectory(), EXAM_AUDIO_FOLDER)
 
 /** A file of the bundle in the private folder, named by its hash: the same file is never written twice. */
-function keep(directory: string, { file, sha256 }: AudioClip): string {
-  const name = `${sha256}.mp3`
+function keep(directory: string, { file, sha256 }: Pick<AudioClip, 'file' | 'sha256'>, name = `${sha256}.mp3`): string {
   const target = path.join(examAudioFolder(), name)
   if (!existsSync(target)) {
     mkdirSync(examAudioFolder(), { mode: 0o700, recursive: true })
@@ -95,4 +96,26 @@ export async function loadBundleAudio(payload: Payload, directory: string, taskI
     counts.stored++
   }
   return counts
+}
+
+/**
+ * The study letters as they are stored (#197): each sentence's `audio` names the stored recording, brought into the
+ * private folder. A sentence whose recording is missing, failed its check or was made from another text has none.
+ */
+export function withStoredStudyAudio(directory: string, letters: readonly StudyLetterFile[]): { letters: StudyLetterFile[]; sentences: number } {
+  const result = checkAudioManifest(directory)
+  const manifest = result && 'manifest' in result ? result.manifest : null
+  let sentences = 0
+  const stored = letters.map((letter) => {
+    const copy = structuredClone(letter)
+    for (const { sentence } of everySentence(copy)) {
+      const clip = sentence.audio ? manifest?.study?.[letter.key]?.sentences[sentence.id] : undefined
+      delete sentence.audio
+      if (!clip?.check.passed || clip.text !== sha256(sentence.german)) continue
+      sentence.audio = keep(directory, clip, studyAudioName(sentence.german, clip.sha256))
+      sentences++
+    }
+    return copy
+  })
+  return { letters: stored, sentences }
 }

@@ -181,7 +181,7 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
   }
 
   const readable = [...tasks.values.values()]
-  findings.push(...audioFindings(directory, readable))
+  findings.push(...audioFindings(directory, readable, [...study.values].map(([key, letter]) => ({ file: study.files.get(key)!, letter }))))
   for (const { key, ...warning } of contentWarnings(readable)) {
     const file = key ? (tasks.files.get(key) ?? forms.files.get(key)) : undefined
     findings.push({ file: file ?? 'tasks', ...warning, ...(file ? { task: key } : {}), severity: 'warning' })

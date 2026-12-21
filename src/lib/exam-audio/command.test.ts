@@ -11,7 +11,7 @@ import type { SpeechTool } from './make-audio'
 let copy: ReturnType<typeof bundleCopy>
 beforeEach(() => {
   copy = bundleCopy()
-  if (existsSync(path.join(copy.directory, 'audio'))) copy.remove('audio')
+  if (existsSync(path.join(copy.directory, 'audio'))) copy.removeAudio()
 })
 afterEach(() => copy.drop())
 
@@ -63,4 +63,9 @@ test('records the samples a person has heard', async () => {
 
 test('a folder must be named', async () => {
   await expect(run([])).rejects.toThrow('pnpm exam:audio <folder> [--tasks <key>,<key>] | pnpm exam:audio <folder> --heard <file> …')
+})
+
+test('says how many study letters it read aloud', async () => {
+  expect((await run([copy.directory])).output).toContain('1 study letters read aloud, 0 unchanged.')
+  expect((await run([copy.directory])).output).toContain('0 study letters read aloud, 1 unchanged.')
 })

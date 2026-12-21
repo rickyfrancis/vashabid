@@ -234,7 +234,9 @@ describe('the document of the format', () => {
 
   test('shows the example study letter as it is in the folder', () => {
     const shown = [...document.matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => JSON.parse(json))
-    expect(shown).toContainEqual(letter())
+    // The document leaves out the names of recordings: `pnpm exam:audio` writes them.
+    const withoutAudio = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (key, each) => (key === 'audio' ? undefined : each)))
+    expect(shown).toContainEqual(withoutAudio(letter()))
   })
 
   test('shows both example strategy pages as they are in the folder', () => {

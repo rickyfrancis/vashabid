@@ -2,6 +2,8 @@ import 'server-only'
 
 import type { Payload, Where } from 'payload'
 
+import { isStudyAudioOf } from '@/lib/exam-audio/study-audio-name'
+
 import type { ExamPhrase } from './phrases'
 import type { StrategyPage, StudyLetter, StudyLetterSummary, StudyLetterView } from './study-types'
 
@@ -44,20 +46,23 @@ export async function studyLetters(payload: Payload): Promise<StudyLetterSummary
   return (docs as Stored[]).map(summaryOf)
 }
 
+/** Every sentence of a letter, B1 and A2. */
+const sentencesOf = (letter: StudyLetter) => [
+  letter.greeting,
+  ...letter.opening,
+  ...letter.sections.flatMap((section) => [...section.sentences, ...section.a2]),
+  ...letter.closing,
+  letter.signOff,
+]
+
 /** The sentences' phrase keys of a letter. */
 function phraseKeysOf(letter: StudyLetter): string[] {
-  const sentences = [
-    letter.greeting,
-    ...letter.opening,
-    ...letter.sections.flatMap((section) => [...section.sentences, ...section.a2]),
-    ...letter.closing,
-    letter.signOff,
-  ]
+  const sentences = sentencesOf(letter)
   return [...new Set(sentences.flatMap((sentence) => (sentence.phrases ?? []).map(({ phrase }) => phrase)))]
 }
 
-/** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
-export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
+/** One study letter by key, without the exam phrases; null where there is none to give. The sound of a sentence needs no more. */
+export async function studyLetter(payload: Payload, key: string): Promise<null | StudyLetter> {
   const { docs } = await payload.find({
     collection: 'exam-study-letters',
     depth: 0,
@@ -84,6 +89,17 @@ export async function studyLetterView(payload: Payload, key: string): Promise<St
     title: doc.title,
     topic: doc.topic,
   } as StudyLetter
+  // A recording belongs to the text it was made from: a sentence changed since has none (#197).
+  for (const sentence of sentencesOf(letter)) {
+    if (sentence.audio && !isStudyAudioOf(sentence.audio, sentence.german)) delete sentence.audio
+  }
+  return letter
+}
+
+/** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
+export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
+  const letter = await studyLetter(payload, key)
+  if (!letter) return null
 
   const keys = phraseKeysOf(letter)
   const phrases: Record<string, ExamPhrase> = {}

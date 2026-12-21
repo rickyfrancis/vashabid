@@ -37,6 +37,8 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
 
   beforeEach(async () => {
     copy = bundleCopy()
+    // The letters copied below would name recordings that only the example letter has.
+    copy.removeAudio()
     for (const collection of ['exam-study-letters', 'exam-strategy-pages', 'exam-phrases', 'exam-forms', 'exam-tasks', 'media'] as const) {
       await payload.delete({ collection, overrideAccess: true, where: { id: { exists: true } } })
     }

@@ -288,5 +288,82 @@
       "semitones": -2.5,
       "tempo": 0.95
     }
+  },
+  "study": {
+    "beispiel-heizung": {
+      "model": "piper-tts 1.9.2",
+      "sentences": {
+        "greeting": {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Sehr geehrte Damen und Herren!",
+            "loudness": -18.1,
+            "peak": -2.7
+          },
+          "file": "audio/study/beispiel-heizung_greeting.mp3",
+          "seconds": 2.71,
+          "sha256": "b2ddf21f20b6b52747777b6d9f5c05b29d390f05f5916b3c4731b4abeb868827",
+          "made": "e03348b9eab90be58f926111f625bd69ed3880b9c085ac48460814fbafa23cc8",
+          "text": "b9fe329d8aa50ede5f0c1cf25011ea86826f7869c6ae0c3a76a14da2fc5eb91f"
+        },
+        "p1-1": {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Seit einer Woche bleibt die Heizung in meiner Wohnung kalt.",
+            "loudness": -18.2,
+            "peak": -2.5
+          },
+          "file": "audio/study/beispiel-heizung_p1-1.mp3",
+          "seconds": 3.82,
+          "sha256": "28f63f1bf4f09246b44edadca7df4ac17b46c4b6874a3519e07856b9c8f1ad53",
+          "made": "10b81dfaf30f64d03c6cc8059690aca87faf2dd30694ca8cffa943aebeb08832",
+          "text": "e9bf1d96284a86e004e8f1db9c8fc5bd4ead6c59ff161d38669d7ce8fd6c82de"
+        },
+        "p1-2": {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Leider muss ich mich darüber beschweren, weil mein kleiner Sohn abends im Wohnzimmer friert.",
+            "loudness": -18.2,
+            "peak": -2.5
+          },
+          "file": "audio/study/beispiel-heizung_p1-2.mp3",
+          "seconds": 5.43,
+          "sha256": "c358a32a1d0201fc08987fc9660293ebe8ac5a69226dfad1245330d22c4adeb2",
+          "made": "8045bd4eab3857fc768eca2f108e2d6c935aa6fe1fbe7e673b07c238d5bf5129",
+          "text": "ffc8225c34f6e378fff3d58c611164696e31f153b6304b89dbf3cf65357d48ae"
+        },
+        "p1-a2-1": {
+          "check": {
+            "difference": 0,
+            "differences": [],
+            "missing": [],
+            "passed": true,
+            "channels": 1,
+            "heard": "Die Heizung ist kaputt. Es ist kalt.",
+            "loudness": -18.2,
+            "peak": -2.5
+          },
+          "file": "audio/study/beispiel-heizung_p1-a2-1.mp3",
+          "seconds": 3.51,
+          "sha256": "ae0471fdccc230017b12b0d852c7696ad6e3b8fb2c740ef647e2d0a52aeaedad",
+          "made": "7a45f32fa5a53450070e703b1cd6fd5f04b785af911f28b4c83f6a3b6be9af18",
+          "text": "ec256e84376f544b54f529eb9d209d4f0137e028e569553312e2285481472fa4"
+        }
+      },
+      "transcriber": "faster-whisper 1.2.1 large-v3-turbo",
+      "voice": "kerstin"
+    }
   }
 }

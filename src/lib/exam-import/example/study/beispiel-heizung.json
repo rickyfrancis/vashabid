@@ -13,6 +13,7 @@
   ],
   "greeting": {
     "id": "greeting",
+    "audio": "beispiel-heizung_greeting.mp3",
     "german": "Sehr geehrte Damen und Herren,",
     "english": "Dear Sir or Madam,",
     "bangla": "সম্মানিত মহোদয়/মহোদয়াগণ,"
@@ -31,12 +32,14 @@
       "sentences": [
         {
           "id": "p1-1",
+          "audio": "beispiel-heizung_p1-1.mp3",
           "german": "Seit einer Woche bleibt die Heizung in meiner Wohnung kalt.",
           "english": "For a week now the heating in my flat has stayed cold.",
           "bangla": "এক সপ্তাহ ধরে আমার ফ্ল্যাটের হিটার ঠান্ডা থাকছে।"
         },
         {
           "id": "p1-2",
+          "audio": "beispiel-heizung_p1-2.mp3",
           "german": "Leider muss ich mich darüber beschweren, weil mein kleiner Sohn abends im Wohnzimmer friert.",
           "english": "Unfortunately I have to complain about it, because my little son is cold in the living room in the evening.",
           "bangla": "দুঃখের বিষয়, এ নিয়ে আমাকে অভিযোগ করতে হচ্ছে, কারণ সন্ধ্যায় বসার ঘরে আমার ছোট ছেলের শীত করে।",
@@ -51,6 +54,7 @@
       "a2": [
         {
           "id": "p1-a2-1",
+          "audio": "beispiel-heizung_p1-a2-1.mp3",
           "german": "Die Heizung ist kaputt. Es ist kalt.",
           "english": "The heating is broken. It is cold.",
           "bangla": "হিটার নষ্ট। ঠান্ডা লাগছে।"

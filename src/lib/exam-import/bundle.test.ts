@@ -354,6 +354,8 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
   })
 
   test('a broken study letter is named with its key and field; a key or an order used twice is an error', () => {
+    // The copies below share the example's recordings, which only the example letter has.
+    copy.removeAudio()
     copy.write('study/dritter.json', { ...copy.read('study/beispiel-heizung.json'), order: 5 })
     copy.write('study/kaputt.json', '{ "key": ')
     const broken = copy.read('study/beispiel-heizung.json')
