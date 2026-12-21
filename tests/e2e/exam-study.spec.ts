@@ -177,6 +177,26 @@ test('Practise, Learning, the list and the strategy page fit and have no violati
   await page.context().close()
 })
 
+test('Practise and Learning in the redesigned look fit and have no violation at 360 px', async ({ browser }) => {
+  test.slow()
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  const preview = (exam: boolean) => asAdmin(browser, base, async (request) => expect((await request.post('/api/globals/design-preview', { data: { exam } })).ok()).toBe(true))
+  await preview(true)
+  try {
+    for (const prefix of ['/en', '/bn']) {
+      for (const address of [`${prefix}/exam/practise`, `${prefix}/exam/practise/learning`]) {
+        await page.goto(address)
+        await expect(page.locator('.ds-seg-links a[aria-current="page"]')).toBeVisible()
+        expect((await page.locator('.ds-seg-links a').first().boundingBox())!.height, address).toBeGreaterThanOrEqual(44)
+        await fine(page, `redesigned ${address}`)
+      }
+    }
+  } finally {
+    await preview(false)
+    await page.context().close()
+  }
+})
+
 test('an account without the exam feature finds no page', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { features: [], viewport: phone })
   for (const address of [learning, study, `${study}/how`, letter]) expect((await page.goto(address))?.status(), address).toBe(404)
