@@ -7,7 +7,7 @@ import { examTopics } from '@/features/exam/parts'
 import type { StrategyPage, StudyLetterSummary, StudyLetterView } from '@/features/exam/study-types'
 import { LetterReader } from './letter-reader'
 import { studyHref } from './progress'
-import { StrategyMarkdown } from './strategy-markdown'
+import { StrategyReader } from './strategy-reader'
 
 /** The pages of the study section sit in the frame like the rest of the exam area, in the exam's tokens. */
 function Frame({ back, children, title }: { back: { href: string; label: string }; children: ReactNode; title: string }) {
@@ -49,12 +49,12 @@ export function StudyListScreen({ letters, strategy, studied }: { letters: Study
   )
 }
 
-/** The strategy page of Schreiben, from its limited Markdown. */
-export function StrategyScreen({ page }: { page: StrategyPage }) {
+/** The strategy page of Schreiben: the English text and, where there is one, the German beside it to choose. */
+export function StrategyScreen({ pages }: { pages: StrategyPage[] }) {
   const t = useTranslations('ExamStudy')
   return (
-    <Frame back={{ href: studyHref, label: t('backToList') }} title={page.title}>
-      <div lang={page.language}><StrategyMarkdown body={page.body} /></div>
+    <Frame back={{ href: studyHref, label: t('backToList') }} title={pages[0].title}>
+      <StrategyReader heading={pages[0].title} pages={pages} />
     </Frame>
   )
 }

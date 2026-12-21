@@ -1,25 +1,31 @@
+import type { ExamPhrasePurpose } from '@/features/exam/phrases'
 import type { ReviewCardRepositoryPort } from '@/features/learning/review-types'
 import type { SchedulerProvider } from '@/features/learning/scheduler'
 import type { Reader } from './marks'
+import type { StudySource } from './source'
 
-export type PractisePhraseOutcome = 'due' | 'error' | 'visitor'
+/** `off`: the learner has switched this kind of phrase off in the review settings. */
+export type PractisePhraseOutcome = 'due' | 'error' | 'off'
 
 /**
- * "Practise this phrase" on a study letter (#195): puts the learner's one phrase card (#147) into today's review. A new
- * card is made due now; one they have is brought forward. An explicit tap is not held to the daily limit of new cards:
- * the card is made here, outside the engine's slots, so the tap may exceed it by that one card.
+ * "Practise this phrase" on a study letter (#195): puts the learner's one card (#147) of a phrase the letter links into
+ * today's review. A new card is made due now; one they have is brought forward. A new card is made here, not by the
+ * engine's choice, so the daily limit does not stop an explicit tap; it counts as one of the day's phrase cards.
  */
 export class PracticePhraseService {
   constructor(
     private readonly cardsFor: (reader: Reader) => ReviewCardRepositoryPort,
-    /** The id of the published, active exam phrase with this German text, or null. */
-    private readonly findPhraseId: (german: string) => Promise<null | number>,
+    /** The id of the published, active exam phrase with this key of the bundle, or null. */
+    private readonly findPhraseId: (key: string) => Promise<null | number>,
     private readonly scheduler: SchedulerProvider,
+    private readonly source: StudySource,
   ) {}
 
-  async practise(german: string, reader: null | Reader, now: Date): Promise<PractisePhraseOutcome> {
-    if (!reader) return 'visitor'
-    const phraseId = await this.findPhraseId(german)
+  async practise(tap: { letterKey: string; phraseKey: string }, reader: Reader, now: Date, purposesOff: readonly ExamPhrasePurpose[] = []): Promise<PractisePhraseOutcome> {
+    const view = await this.source.letterView(tap.letterKey)
+    if (!view || !Object.hasOwn(view.phrases, tap.phraseKey)) return 'error'
+    if (purposesOff.includes(view.phrases[tap.phraseKey].purpose)) return 'off'
+    const phraseId = await this.findPhraseId(tap.phraseKey)
     if (phraseId === null) return 'error'
     const cards = this.cardsFor(reader)
     await cards.addMany(reader.id, [{ cardType: 'phrase', createdAt: now, scheduling: this.scheduler.initialState(now), wordId: phraseId }])

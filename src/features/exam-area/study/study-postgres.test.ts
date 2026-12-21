@@ -64,10 +64,10 @@ describe.skipIf(!url)('study letters in the database (real Postgres)', () => {
   test('Practise this phrase makes one phrase card that is due now, and brings an existing one forward', async () => {
     const learner = await newLearner()
     const cards = new PayloadReviewCards(learner, async () => payload)
-    const service = new PracticePhraseService(() => cards, async () => phrase, new FakeScheduler())
+    const service = new PracticePhraseService(() => cards, async () => phrase, new FakeScheduler(), fixtureStudySource())
     const now = new Date('2026-12-21T10:00:00Z')
 
-    expect(await service.practise('Könnten Sie mir bitte …', learner, now)).toBe('due')
+    expect(await service.practise({ letterKey: 'heizung', phraseKey: 'koennten-sie' }, learner, now)).toBe('due')
     expect((await cards.findDue(learner.id, now)).map((card) => card.wordId)).toEqual([phrase])
 
     // Later answered: due far away. Practising again brings it back, and it stays one card.
@@ -76,7 +76,7 @@ describe.skipIf(!url)('study letters in the database (real Postgres)', () => {
     await cards.recordAnswer(learner.id, { after: { ...card.scheduling, due: later }, before: card.scheduling, cardId: card.id, rating: 'good', reviewedAt: now, subject: 'phrase', wordId: card.wordId })
     expect(await cards.findDue(learner.id, now)).toEqual([])
 
-    await service.practise('Könnten Sie mir bitte …', learner, now)
+    await service.practise({ letterKey: 'heizung', phraseKey: 'koennten-sie' }, learner, now)
     expect(await cards.findPhraseCards(learner.id)).toHaveLength(1)
     expect((await cards.findDue(learner.id, now)).map((due) => due.wordId)).toEqual([phrase])
   })

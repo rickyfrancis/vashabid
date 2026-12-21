@@ -2,15 +2,15 @@
 
 import { ChevronLeft, ChevronRight, Check, Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
-import { Fragment, useId, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
+import { Fragment, useId, useState, useTransition, type ReactNode } from 'react'
 
 import { Badge, Button, Card, Notice, SegmentedControl, Sheet, Switch } from '@/components/ds'
 import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { practisePhrase, setStudied } from './study-actions'
-import { readStudyView, setStudyView, subscribeStudyView, type StudyView } from './view'
+import type { PractisePhraseOutcome } from './practise-phrase'
+import { studyView, type StudyView } from './view'
 
 type Context = {
   english: boolean
@@ -108,16 +108,16 @@ function Why({ locale, text }: { locale: string; text: Trilingual }) {
   )
 }
 
-function PhraseSheet({ locale, onClose, phrase }: { locale: string; onClose: () => void; phrase: ExamPhrase | null }) {
+function PhraseSheet({ letterKey, onClose, open }: { letterKey: string; onClose: () => void; open: null | { key: string; phrase: ExamPhrase } }) {
   const t = useTranslations('ExamStudy')
   const p = useTranslations('ExamPhrases')
-  const [state, setState] = useState<{ german: string; status: 'due' | 'error' | 'visitor' } | null>(null)
+  const [state, setState] = useState<{ key: string; status: PractisePhraseOutcome } | null>(null)
   const [pending, start] = useTransition()
-  const status = state && phrase && state.german === phrase.german ? state.status : null
-  void locale
+  const phrase = open?.phrase
+  const status = open && state?.key === open.key ? state.status : null
   return (
-    <Sheet closeLabel={t('phraseClose')} doneLabel={t('phraseClose')} onClose={onClose} open={phrase !== null} title={phrase?.german ?? ''}>
-      {phrase ? (
+    <Sheet className="study-sheet" closeLabel={t('phraseClose')} onClose={onClose} open={open !== null} title={phrase?.german ?? ''}>
+      {open && phrase ? (
         <div className="study-phrase-sheet">
           <dl>
             <div><dt>{t('phrasePurpose')}</dt><dd>{p(`purposes.${phrase.purpose}`)}</dd></div>
@@ -128,14 +128,19 @@ function PhraseSheet({ locale, onClose, phrase }: { locale: string; onClose: () 
           <Button
             block
             loading={pending}
-            onClick={() => start(async () => setState({ german: phrase.german, status: await practisePhrase(phrase.german) }))}
+            onClick={() => start(async () => setState({ key: open.key, status: await practisePhrase(letterKey, open.key).catch(() => 'error' as const) }))}
           >
             {t('practisePhrase')}
           </Button>
           <div aria-live="polite">
-            {status === 'due' ? <Notice tone="success">{t('phraseDue')}</Notice> : null}
+            {status === 'due' ? <Notice live={false} tone="success">{t('phraseDue')}</Notice> : null}
             {status === 'error' ? <Notice live={false} tone="danger">{t('phraseFailed')}</Notice> : null}
-            {status === 'visitor' ? <Notice live={false} tone="warning">{t('phraseSignIn')}</Notice> : null}
+            {status === 'off' ? (
+              <Notice live={false} tone="warning">
+                <p>{t('phraseOff')}</p>
+                <Link href="/settings#phrase-cards">{t('phraseSettings')}</Link>
+              </Notice>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -159,10 +164,9 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
 }) {
   const t = useTranslations('ExamStudy')
   const locale = useLocale()
-  const router = useRouter()
   const group = useId()
   const { letter, phrases } = view
-  const shown = useSyncExternalStore<StudyView>(subscribeStudyView, readStudyView, () => 'points')
+  const shown = studyView.useChoice()
   const [highlight, setHighlight] = useState<null | number>(null)
   const [english, setEnglish] = useState(false)
   const [bangla, setBangla] = useState(false)
@@ -170,7 +174,6 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
   const [failed, setFailed] = useState(false)
-  const [signedOut, setSignedOut] = useState(false)
   const [saving, startSaving] = useTransition()
 
   const ctx: Context = {
@@ -187,7 +190,11 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
     <Switch checked={english} key="en" label={t('showEnglish')} onCheckedChange={setEnglish} />,
     <Switch checked={bangla} key="bn" label={t('showBangla')} onCheckedChange={setBangla} />,
   ]
-  const phrase = phraseKey ? phrases[phraseKey] ?? null : null
+  const openPhrase = phraseKey && phrases[phraseKey] ? { key: phraseKey, phrase: phrases[phraseKey] } : null
+  // A phrase table row names its sentence by id (#193).
+  const sentenceText = new Map(
+    [letter.greeting, ...letter.opening, ...letter.sections.flatMap((section) => section.sentences), ...letter.closing, letter.signOff].map(({ german, id }) => [id, german]),
+  )
 
   return (
     <div className="study-letter" data-highlight={highlight ?? undefined}>
@@ -205,7 +212,8 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
         <SegmentedControl
           label={t('viewLabel')}
           name={`${group}-view`}
-          onValueChange={(value) => setStudyView(value as StudyView)}
+          className="study-view-control"
+          onValueChange={(value) => studyView.choose(value as StudyView)}
           options={[{ label: t('viewPoints'), value: 'points' }, { label: t('viewFull'), value: 'full' }]}
           value={shown}
         />
@@ -260,7 +268,7 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
             <thead><tr><th scope="col">{t('phrasePurpose')}</th><th scope="col">{t('phraseTableSentence')}</th></tr></thead>
             <tbody>
               {letter.phraseTable.map(({ purpose, sentence }) => (
-                <tr key={`${purpose}-${sentence}`}><td><PurposeName purpose={purpose} /></td><td lang="de">{sentence}</td></tr>
+                <tr key={`${purpose}-${sentence}`}><td><PurposeName purpose={purpose} /></td><td lang="de">{sentenceText.get(sentence)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -286,13 +294,9 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
           loading={saving}
           onClick={() =>
             startSaving(async () => {
-              const outcome = await setStudied(letter.key, !done)
+              const outcome = await setStudied(letter.key, !done).catch(() => 'error' as const)
               setFailed(outcome === 'error')
-              setSignedOut(outcome === 'visitor')
-              if (outcome === 'studied' || outcome === 'unstudied') {
-                setDone(outcome === 'studied')
-                router.refresh()
-              }
+              if (outcome !== 'error') setDone(outcome === 'studied')
             })
           }
           variant={done ? 'secondary' : 'primary'}
@@ -301,15 +305,14 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
           {done ? t('studiedUndo') : t('markStudied')}
         </Button>
         {failed ? <Notice live={false} tone="danger">{t('saveFailed')}</Notice> : null}
-        {signedOut ? <Notice live={false} tone="warning">{t('signedOut')}</Notice> : null}
-        <nav aria-label={t('pager')} className="study-pager">
+        <nav aria-label={t('pagerLabel', { m: String(letters.length), n: String(index + 1) })} className="study-pager">
           {previous ? <Link className="ds-btn ds-btn-secondary" href={href(previous.key)}><ChevronLeft aria-hidden="true" className="ds-icon" />{t('previous')}</Link> : <span />}
           <span className="study-position">{t('position', { m: String(letters.length), n: String(index + 1) })}</span>
           {next ? <Link className="ds-btn ds-btn-secondary" href={href(next.key)}>{t('next')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link> : <span />}
         </nav>
       </div>
 
-      <PhraseSheet locale={locale} onClose={() => setPhraseKey(null)} phrase={phrase} />
+      <PhraseSheet letterKey={letter.key} onClose={() => setPhraseKey(null)} open={openPhrase} />
     </div>
   )
 }

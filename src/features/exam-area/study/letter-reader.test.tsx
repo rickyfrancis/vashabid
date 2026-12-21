@@ -12,7 +12,6 @@ vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
 vi.mock('./study-actions', () => ({ practisePhrase: vi.fn(async () => 'due'), setStudied: vi.fn(async (_key: string, studied: boolean) => (studied ? 'studied' : 'unstudied')) }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 const source = fixtureStudySource()
 const click = (element: HTMLElement) => act(async () => { fireEvent.click(element) })
@@ -139,7 +138,7 @@ describe('a study letter (#195)', () => {
     expect(within(sheet).getByText('Könnten Sie mir bitte die Adresse sagen?')).toBeVisible()
 
     await user.click(within(sheet).getByRole('button', { name: 'Practise this phrase' }))
-    expect(practisePhrase).toHaveBeenCalledWith('Könnten Sie mir bitte …')
+    expect(practisePhrase).toHaveBeenCalledWith('heizung', 'koennten-sie')
     expect(await within(sheet).findByText('Done. This phrase is in today\'s review.')).toBeVisible()
   })
 
@@ -185,7 +184,7 @@ describe('a study letter (#195)', () => {
 
   test('has previous and next with the place in the set', async () => {
     await show('en', false, 'kurs')
-    const pager = screen.getByRole('navigation', { name: 'Study letters' })
+    const pager = screen.getByRole('navigation', { name: 'Letters, 2 of 3' })
     expect(within(pager).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/exam/practise/writing/study/heizung')
     expect(within(pager).getByRole('link', { name: /Next/ })).toHaveAttribute('href', '/exam/practise/writing/study/einladung')
     expect(within(pager).getByText('2 / 3')).toBeVisible()
@@ -195,5 +194,45 @@ describe('a study letter (#195)', () => {
     await show('en', false, 'heizung')
     expect(screen.queryByRole('link', { name: /Previous/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Next/ })).toBeVisible()
+  })
+})
+
+describe('round 1 of the review (#195)', () => {
+  test('shows the remembered view after an in-app navigation, where no script in the page has run', async () => {
+    localStorage.setItem('study-view', 'full')
+    await show()
+    expect(document.documentElement.dataset.studyView).toBe('full')
+    expect(screen.getByRole('radio', { name: 'Full letter' })).toBeChecked()
+  })
+
+  test('says the mark did not save when the request fails, as offline', async () => {
+    vi.mocked(setStudied).mockRejectedValueOnce(new TypeError('offline'))
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Mark as studied' }))
+    expect(await screen.findByText('That did not save. Try again.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Mark as studied' })).toBeVisible()
+  })
+
+  test('says the phrase did not work when the request fails', async () => {
+    vi.mocked(practisePhrase).mockRejectedValueOnce(new TypeError('offline'))
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Könnten Sie mir bitte' }))
+    await user.click(screen.getByRole('button', { name: 'Practise this phrase' }))
+    expect(await screen.findByText('That did not work. Try again.')).toBeVisible()
+  })
+
+  test('says that the kind of phrase is switched off, with the way to the settings', async () => {
+    vi.mocked(practisePhrase).mockResolvedValueOnce('off')
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Könnten Sie mir bitte' }))
+    await user.click(screen.getByRole('button', { name: 'Practise this phrase' }))
+    expect(await screen.findByText('This kind of phrase is switched off in your review settings.')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Review settings' })).toHaveAttribute('href', '/settings#phrase-cards')
+  })
+
+  test('has one close button on the phrase sheet', async () => {
+    const { user } = await show()
+    await user.click(screen.getByRole('button', { name: 'Könnten Sie mir bitte' }))
+    expect(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Close' })).toHaveLength(1)
   })
 })

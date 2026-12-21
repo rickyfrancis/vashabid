@@ -17,7 +17,7 @@ export interface StudyMarksPort {
   unmark(learnerId: LearnerId, key: string): Promise<void>
 }
 
-export type SetStudiedOutcome = 'error' | 'studied' | 'unstudied' | 'visitor'
+export type SetStudiedOutcome = 'error' | 'studied' | 'unstudied'
 
 /** Keeps a learner's studied marks. The learner comes from the session; only a letter that exists can be marked. */
 export class StudyMarkService {
@@ -26,8 +26,7 @@ export class StudyMarkService {
     private readonly source: StudySource,
   ) {}
 
-  async setStudied(input: { key: string; studied: boolean }, reader: null | Reader): Promise<SetStudiedOutcome> {
-    if (!reader) return 'visitor'
+  async setStudied(input: { key: string; studied: boolean }, reader: Reader): Promise<SetStudiedOutcome> {
     if (!(await this.source.letters()).some(({ key }) => key === input.key)) return 'error'
     const marks = this.marksFor(reader)
     if (input.studied) await marks.mark(reader.id, input.key)

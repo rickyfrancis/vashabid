@@ -19,7 +19,7 @@ const EXAMPLES: Record<string, string> = {
   'exam/practise/speaking/[task]': 'exam/practise/speaking/1',
   'exam/practise/speaking/[task]/record': 'exam/practise/speaking/1/record',
   'exam/practise/writing/[task]': 'exam/practise/writing/1',
-  'exam/practise/writing/study/[key]': 'exam/practise/writing/study/heizung',
+  'exam/practise/writing/study/[key]': 'exam/practise/writing/study/beispiel-heizung',
   'exam/words/[topic]': 'exam/words/wohnen',
   'grammar/[slug]': 'grammar/articles',
   'phrases/[slug]': 'phrases/es-tut-mir-leid',

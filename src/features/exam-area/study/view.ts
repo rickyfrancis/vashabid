@@ -1,28 +1,55 @@
-export type StudyView = 'full' | 'points'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 
-const KEY = 'study-view'
-const listeners = new Set<() => void>()
+import { languageChoice, viewChoice, type DeviceChoice } from './boot'
 
 /**
- * Runs in the head of a study letter page, before its first paint: the view the learner chose on this device goes on
- * the page as `data-study-view`, which the style sheet reads, so nothing jumps when the page is drawn or hydrated.
+ * A choice of the study pages that is kept on the device (#195): the view of a letter and the language of the strategy
+ * page. It stands on `<html>` as a data attribute, which the style sheet reads. The boot script sets it before the
+ * first paint; after a navigation inside the app, where no script of the new page runs, `useChoice` does.
  */
-export const studyViewBootScript = `try{if(localStorage.getItem('${KEY}')==='full')document.documentElement.dataset.studyView='full'}catch(e){}`
-
-export const readStudyView = (): StudyView => (document.documentElement.dataset.studyView === 'full' ? 'full' : 'points')
-
-export function subscribeStudyView(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
-}
-
-/** Shows a view and keeps the choice on this device. */
-export function setStudyView(view: StudyView) {
-  document.documentElement.dataset.studyView = view
-  try {
-    localStorage.setItem(KEY, view)
-  } catch {
-    // Storage may be off: the choice then holds until the page is left.
+function deviceChoice<Value extends string>({ attribute, storageKey, values }: DeviceChoice<Value>) {
+  const [fallback, ...others] = values
+  const listeners = new Set<() => void>()
+  const read = (): Value => others.find((value) => value === document.documentElement.dataset[attribute]) ?? fallback
+  const notify = () => listeners.forEach((listener) => listener())
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => void listeners.delete(listener)
   }
-  for (const listener of listeners) listener()
+
+  const restore = () => {
+    if (document.documentElement.dataset[attribute]) return
+    try {
+      const kept = others.find((value) => value === localStorage.getItem(storageKey))
+      if (!kept) return
+      document.documentElement.dataset[attribute] = kept
+      notify()
+    } catch {
+      // Storage may be off: the default stays.
+    }
+  }
+
+  return {
+    read,
+    /** Shows a value and keeps it on this device. */
+    choose(value: Value) {
+      document.documentElement.dataset[attribute] = value
+      try {
+        localStorage.setItem(storageKey, value)
+      } catch {
+        // Storage may be off: the choice then holds until the page is left.
+      }
+      notify()
+    },
+    useChoice(): Value {
+      const value = useSyncExternalStore(subscribe, read, () => fallback)
+      useLayoutEffect(restore, [])
+      return value
+    },
+  }
 }
+
+export const studyView = deviceChoice(viewChoice)
+export const studyLanguage = deviceChoice(languageChoice)
+export type StudyView = ReturnType<typeof studyView.read>
+export type StudyLanguage = ReturnType<typeof studyLanguage.read>

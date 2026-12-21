@@ -2,7 +2,7 @@ import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StrategyPage, StudyLetter, StudyLetterView, StudySentence } from '@/features/exam/study-types'
 import type { StudySource } from './source'
 
-/** An invented sentence for tests and pages until the bundle's reader exists; invented German, B1. */
+/** An invented sentence for tests; invented German, B1. */
 const s = (id: string, german: string, english: string, bangla: string, extra: Partial<StudySentence> = {}): StudySentence => ({ bangla, english, german, id, ...extra })
 
 const heating: StudyLetter = {
@@ -24,8 +24,8 @@ const heating: StudyLetter = {
   ],
   order: 1,
   phraseTable: [
-    { purpose: 'open-letter', sentence: 'ich schreibe Ihnen, weil die Heizung in meiner Wohnung nicht funktioniert.' },
-    { purpose: 'ask-information', sentence: 'Könnten Sie mir bitte einen Termin für die Reparatur nennen?' },
+    { purpose: 'open-letter', sentence: 'o1' },
+    { purpose: 'ask-information', sentence: 'p3a' },
   ],
   points: [
     'Beschreiben Sie das Problem.',
@@ -108,7 +108,7 @@ const strategy: StrategyPage = {
   title: 'How the writing part works',
 }
 
-/** Letters made up for tests and for the pages before the bundle's reader is in (#193). */
+/** Letters made up for tests. */
 export const fixtureLetters: StudyLetter[] = [heating, second, third]
 
 export function fixtureStudySource(letters: StudyLetter[] = fixtureLetters): StudySource {

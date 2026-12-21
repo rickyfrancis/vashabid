@@ -24,10 +24,9 @@ describe('studied marks (#195)', () => {
     expect(await marks.studied(8)).toEqual([])
   })
 
-  test('refuses a visitor and a letter that does not exist, and writes nothing', async () => {
+  test('refuses a letter that does not exist, and writes nothing', async () => {
     const { marks, service: studied } = service()
 
-    expect(await studied.setStudied({ key: 'heizung', studied: true }, null)).toBe('visitor')
     expect(await studied.setStudied({ key: 'nope', studied: true }, reader)).toBe('error')
     expect(await marks.studied(7)).toEqual([])
   })

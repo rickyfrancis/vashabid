@@ -63,6 +63,7 @@ describe('the cookies in the privacy policy', () => {
     // No cookie: the same in a mock exam's Hören (#151), and which recording played when the page went (#166).
     'src/features/exam-area/mock/mock-screen.tsx': [],
     // No cookie: whether a study letter is read point by point or in full, on this device (#195).
+    'src/features/exam-area/study/boot.ts': [],
     'src/features/exam-area/study/view.ts': [],
     // Theme, mode and text size (#168): the server action writes them, the script in the head copies the account's choice.
     'src/features/design/actions.ts': ['vb-theme', 'vb-mode', 'vb-text', 'vb-design'],

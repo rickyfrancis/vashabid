@@ -16,18 +16,25 @@
 .study-signature { font-weight: 600; }
 
 .study-sentence { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px 4px 0; border-radius: 6px; min-width: 0; }
-.study-line { display: block; min-width: 0; flex: 1; }
+.study-line { min-width: 0; flex: 1; }
 .study-text { line-height: 1.7; overflow-wrap: anywhere; cursor: pointer; }
 .study-tr { display: grid; gap: 4px; margin-top: 4px; color: var(--color-fg-muted); font-size: 0.95em; }
 .study-tr-line { display: block; }
 .study-ai { margin-inline-start: 4px; }
 
-.study-badge, .study-tr-btn, .study-phrase { position: relative; }
-/* A small mark with a hand-sized target: the 44 px is the invisible part. */
-.study-badge::after, .study-tr-btn::after, .study-phrase::after { content: ''; position: absolute; inset: -8px; min-width: 44px; min-height: 44px; }
-.study-badge { flex: none; width: 28px; height: 28px; margin-top: 4px; border-radius: 999px; border: 1.5px solid var(--color-primary); background: none; color: var(--color-primary); font: 700 14px / 1 var(--font-ui); display: inline-grid; place-items: center; }
-.study-badge[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
-.study-tr-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-inline-start: 4px; vertical-align: middle; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
+/*
+  Point by point, the badge and the translation button are 44 px boxes of their own (never an invisible overlap): the
+  badge's circle is drawn inside its box. In the full letter they stand in a line of text and are smaller (24 px);
+  there a tap on the sentence shows its translation too.
+*/
+.study-badge { position: relative; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--color-primary); font: 700 14px / 1 var(--font-ui); isolation: isolate; }
+.study-badge::before { content: ''; position: absolute; z-index: -1; width: 28px; height: 28px; box-sizing: border-box; border-radius: 999px; border: 1.5px solid var(--color-primary); }
+.study-badge[aria-pressed="true"] { color: var(--color-on-primary); }
+.study-badge[aria-pressed="true"]::before { background: var(--color-primary); }
+.study-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.study-line .study-text { flex: 1 1 0; min-width: 0; padding-top: 9px; }
+.study-line .study-tr { flex-basis: 100%; }
+.study-tr-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
 .study-tr-btn[aria-expanded="true"] { color: var(--color-primary); }
 .study-phrase { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: inherit; text-decoration: underline dotted 2px; text-underline-offset: 4px; text-align: inherit; }
 .study-letter button:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
@@ -77,8 +84,14 @@
 
 /* The full letter: the same sentences as normal paragraphs, without the blocks, headings, badges and comparisons. */
 html[data-study-view="full"] .study-block-head,
-html[data-study-view="full"] .study-badge,
-html[data-study-view="full"] .study-compare { display: none; }
+html[data-study-view="full"] .study-compare,
+/* Only the first badge of a point's paragraph stays: a highlight can be set and cleared in the full letter too. */
+html[data-study-view="full"] .study-sentence ~ .study-sentence .study-badge,
+html[data-study-view="full"] .study-block:not([data-block="point"]) .study-badge { display: none; }
+html[data-study-view="full"] .study-badge { width: 24px; height: 24px; margin: 0 6px 0 0; vertical-align: middle; font-size: 12px; }
+html[data-study-view="full"] .study-badge::before { width: 22px; height: 22px; }
+html[data-study-view="full"] .study-tr-btn { width: 24px; height: 24px; margin: 0 2px; vertical-align: middle; }
+html[data-study-view="full"] .study-text { padding-top: 0; line-height: 2.1; }
 html[data-study-view="full"] .study-body { gap: 16px; padding: var(--card-pad); background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 html[data-study-view="full"] .study-block { display: contents; }
 html[data-study-view="full"] .study-para { display: block; }
@@ -87,3 +100,16 @@ html[data-study-view="full"] .study-line { display: inline; padding: 0; }
 html[data-study-view="full"] .study-tr { display: block; }
 html[data-study-view="full"] .study-body > .study-block > .study-para,
 html[data-study-view="full"] .study-body > .study-block > .study-signature { margin-bottom: 12px; }
+
+/* The strategy page in the language chosen on this device; English until then. */
+html:not([data-study-language="de"]) [data-study-text="de"],
+html[data-study-language="de"] [data-study-text="en"] { display: none; }
+
+/* The checked look follows the page's attribute, which stands before the control is hydrated. */
+html[data-study-view="full"] .study-view-control input[value="points"] + span,
+html[data-study-language="de"] .study-language input[value="en"] + span { background: none; color: var(--seg-fg); font-weight: var(--seg-weight); box-shadow: none; }
+html[data-study-view="full"] .study-view-control input[value="full"] + span,
+html[data-study-language="de"] .study-language input[value="de"] + span { background: var(--seg-thumb-bg); color: var(--seg-thumb-fg); font-weight: var(--seg-thumb-weight); box-shadow: var(--seg-thumb-shadow); }
+
+/* One close button on the phrase sheet: the icon, also in the theme that would show a "Done" text instead. */
+.study-sheet .ds-sheet-x { display: inline-grid; }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 
-import { studyViewBootScript } from './view'
+import { studyViewBootScript } from './boot'
 
 beforeEach(() => {
   delete document.documentElement.dataset.studyView

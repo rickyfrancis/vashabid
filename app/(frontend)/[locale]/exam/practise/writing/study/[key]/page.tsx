@@ -5,7 +5,8 @@ import { getTranslations } from 'next-intl/server'
 import { requireFeature } from '@/features/account-features/require-feature.server'
 import { StudyLetterScreen } from '@/features/exam-area/study/study-screens'
 import { studiedKeys, studySource } from '@/features/exam-area/study/study.server'
-import { StudyViewScript } from '@/features/exam-area/study/view-script'
+import { studyViewBootScript } from '@/features/exam-area/study/boot'
+import { DeviceChoiceScript } from '@/features/exam-area/study/view-script'
 import type { Locale } from '@/features/i18n/types'
 
 type StudyLetterPageProps = { params: Promise<{ key: string; locale: Locale }> }
@@ -27,7 +28,7 @@ export default async function StudyLetterPage({ params }: StudyLetterPageProps) 
   if (!view) notFound()
   return (
     <>
-      <StudyViewScript />
+      <DeviceChoiceScript script={studyViewBootScript} />
       <StudyLetterScreen letters={letters} studied={studied.includes(key)} view={view} />
     </>
   )
