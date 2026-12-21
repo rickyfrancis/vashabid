@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { AppFrame } from '@/components/frame/app-frame'
+import { PractiseSwitch } from '../learning/practise-switch'
 import type { ItemTaskOverview } from '../item-tasks/service'
 import type { Practised, PractisedSpeakingTask } from '../speaking/order'
 import type { ListedWritingTask } from '../writing/types'
@@ -25,6 +26,7 @@ export function PractiseScreen({ letters, listening, mock = null, reading, setti
   return (
     <div className="ed-old-tokens">
       <AppFrame actions={settings} title={t('title')}>
+        <PractiseSwitch current="practise" />
         <PractiseList letters={letters} listening={listening} mock={mock} reading={reading} study={study} tasks={tasks} />
       </AppFrame>
     </div>

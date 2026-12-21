@@ -14,7 +14,7 @@ type HowPageProps = { params: Promise<{ locale: Locale }> }
 export async function generateMetadata({ params }: HowPageProps): Promise<Metadata> {
   await requireFeature('exam')
   const t = await getTranslations({ locale: (await params).locale, namespace: 'ExamStudy' })
-  return { title: t('strategyLink') }
+  return { title: `${t('strategyLink')} | Schreiben` }
 }
 
 /** How the writing part works (#195): the strategy page of Schreiben in English, or in German where chosen. */

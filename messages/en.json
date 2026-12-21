@@ -3549,12 +3549,20 @@
     },
     "needsConnection": "This needs an internet connection."
   },
+  "ExamLearning": {
+    "switchLabel": "Practise or Learning",
+    "title": "Learning",
+    "metadataDescription": "Learning material for the parts of the exam.",
+    "lettersProgress": "Letters · {studied} of {total} studied",
+    "letters": "Letters",
+    "writingLink": "Learning: Schreiben",
+    "writingDescription": "Model letters and how the writing part works.",
+    "none": "There is no learning material yet."
+  },
   "ExamStudy": {
-    "metadataTitle": "Study letters",
+    "metadataTitle": "Letters",
     "metadataDescription": "Read model letters for the writing part point by point.",
-    "title": "Study letters",
     "intro": "Read a B1 letter before you write your own. Each one answers the four points of its task.",
-    "entryTitle": "Study letters",
     "entryProgress": "{studied} of {total} studied",
     "strategyLink": "How the writing part works",
     "strategyHint": "Read this first",
@@ -3566,7 +3574,6 @@
       "semi-formal": "Semi-formal",
       "informal": "Informal"
     },
-    "backToList": "Study letters",
     "taskHeading": "The task",
     "taskPoints": "Your four points",
     "viewLabel": "Show the letter",

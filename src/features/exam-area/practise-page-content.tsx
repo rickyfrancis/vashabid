@@ -10,7 +10,8 @@ import type { ItemTaskOverview } from './item-tasks/service'
 import { listeningParts, type ListeningPart } from './listening/types'
 import { readingParts, type ReadingPart } from './reading/types'
 import type { Practised, PractisedSpeakingTask } from './speaking/order'
-import { studyHref, type StudyProgress } from './study/progress'
+import { PractiseSwitch } from './learning/practise-switch'
+import { writingHref, type StudyProgress } from './study/progress'
 import { speakingParts, type SpeakingPart } from './speaking/run'
 import type { ListedWritingTask } from './writing/types'
 
@@ -24,7 +25,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
   /** The mock exam that is open (#151), to go on with. */
   mock?: null | number
   reading: ItemTaskOverview
-  /** The study letters (#195): a row under Schreiben, where there are any. */
+  /** The study letters (#195): a link to Learning under Schreiben, where there are any. */
   study?: null | StudyProgress
   tasks: PractisedSpeakingTask[]
 }) {
@@ -33,6 +34,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
 
   return (
     <ExamPageFrame title={t('title')}>
+      <PractiseSwitch current="practise" older />
       <section aria-labelledby="mock-title" className="space-y-3">
         <div>
           <h2 className="font-display text-2xl font-semibold text-foreground" id="mock-title">{t('mockTitle')}</h2>
@@ -232,13 +234,14 @@ function PartCard({ area, part, tasks }: { area: 'listening' | 'reading' | 'spea
   )
 }
 
-/** The study letters (#195): one row with what has been studied. */
+/** A short link to Learning → Schreiben (#206), with what has been studied. */
 function StudyCard({ progress }: { progress: StudyProgress }) {
   const t = useTranslations('ExamStudy')
+  const l = useTranslations('ExamLearning')
   return (
     <Card className="p-4">
-      <Link className="flex min-h-12 items-center justify-between gap-3" href={studyHref}>
-        <span className="text-lg font-semibold text-foreground underline underline-offset-4">{t('entryTitle')}</span>
+      <Link className="flex min-h-12 items-center justify-between gap-3" href={writingHref}>
+        <span className="text-lg font-semibold text-foreground underline underline-offset-4">{l('writingLink')}</span>
         <span className="text-sm text-muted">{t('entryProgress', { studied: String(progress.studied), total: String(progress.total) })}</span>
       </Link>
     </Card>

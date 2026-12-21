@@ -146,6 +146,12 @@
 .ds-seg input:checked + span { background: var(--seg-thumb-bg); color: var(--seg-thumb-fg); font-weight: var(--seg-thumb-weight); box-shadow: var(--seg-thumb-shadow); }
 .ds-seg input:focus-visible + span { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 .ds-seg input:disabled + span { opacity: .5; }
+/* The same look as two links, for a switch between two pages (#206). */
+.ds-root .ds-seg-links { display: grid; }
+.ds-seg-links a { display: flex; text-decoration: none; }
+.ds-seg-links a span { min-height: max(var(--seg-h), 44px); }
+.ds-seg-links a[aria-current] span { background: var(--seg-thumb-bg); color: var(--seg-thumb-fg); font-weight: var(--seg-thumb-weight); box-shadow: var(--seg-thumb-shadow); }
+.ds-root .ds-seg-links a:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; border-radius: calc(var(--seg-radius) - 2px); }
 
 /* ---- tabs ---- */
 .ds-tablist { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border-subtle); overflow-x: auto; }

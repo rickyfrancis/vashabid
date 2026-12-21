@@ -3549,12 +3549,20 @@
     },
     "needsConnection": "এর জন্য ইন্টারনেট সংযোগ লাগবে।"
   },
+  "ExamLearning": {
+    "switchLabel": "অনুশীলন নাকি শেখা",
+    "title": "শেখা",
+    "metadataDescription": "পরীক্ষার অংশগুলোর শেখার উপকরণ।",
+    "lettersProgress": "চিঠি · {total}টির মধ্যে {studied}টি পড়া হয়েছে",
+    "letters": "চিঠি",
+    "writingLink": "শেখা: Schreiben",
+    "writingDescription": "আদর্শ চিঠি এবং লেখার অংশ কীভাবে কাজ করে।",
+    "none": "এখনও শেখার কোনো উপকরণ নেই।"
+  },
   "ExamStudy": {
-    "metadataTitle": "স্টাডি লেটার",
+    "metadataTitle": "চিঠি",
     "metadataDescription": "লেখার অংশের আদর্শ চিঠি পয়েন্ট ধরে ধরে পড়ুন।",
-    "title": "স্টাডি লেটার",
     "intro": "নিজে লেখার আগে একটি B1 চিঠি পড়ুন। প্রতিটি চিঠি তার টাস্কের চারটি পয়েন্টের উত্তর দেয়।",
-    "entryTitle": "স্টাডি লেটার",
     "entryProgress": "{total}টির মধ্যে {studied}টি পড়া হয়েছে",
     "strategyLink": "লেখার অংশ কীভাবে কাজ করে",
     "strategyHint": "আগে এটি পড়ুন",
@@ -3566,7 +3574,6 @@
       "semi-formal": "আধা-আনুষ্ঠানিক",
       "informal": "অনানুষ্ঠানিক"
     },
-    "backToList": "স্টাডি লেটার",
     "taskHeading": "টাস্ক",
     "taskPoints": "আপনার চারটি পয়েন্ট",
     "viewLabel": "চিঠি দেখান",
