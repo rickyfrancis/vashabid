@@ -18,7 +18,7 @@
 ## How it was implemented
 
 - `src/features/exam-area/study/`: `source.ts` (the `StudySource` seam: `letters()`, `letterView(key)`,
-  `strategyPage(part, language)`), `fixture.ts` (invented letters, until the reader of #193 is merged),
+  `strategyPage(part, language)`), `fixture.ts` (invented letters for unit tests),
   `marks.ts` (port, service, in-memory), `marks-repository.ts` (Payload), `practise-phrase.ts`, `letter-reader.tsx`
   (the one client island), `study-screens.tsx`, `strategy-markdown.tsx`, `view.ts`, `study-actions.ts` (server actions).
 - **One DOM for both views.** The point by point view and the full letter are the same sentences; the style sheet
@@ -29,7 +29,7 @@
   card per learner and phrase) and brings an existing card forward (`makePhraseCardDue`, new on
   `ReviewCardRepositoryPort`). It is made outside the engine's daily slots, so an explicit tap may exceed the daily
   limit of new cards by that one card. Learners cannot read exam phrases through the API: the phrase is found by its
-  German text with `overrideAccess`, after the feature check, as the review does.
+  bundle key with `overrideAccess`, after the feature check, as the review does.
 - Pages are plain GET pages (no `unstable_dynamicStaleTime`), so the installed app keeps them after one visit; a
   studied mark refreshes the router.
 - Named places for the next issues: the `modes` prop above the letter (#196) and the `tools` prop beside the
@@ -50,6 +50,18 @@ feature, loading states), and Playwright `exam-study.spec.ts` (360 px; every the
 
 ## Known follow-ups
 
-- The pages read the invented letters of `fixture.ts` until #193's reader is in; then `studySource()` changes.
-- The strategy page is requested in English; a German or Bangla page exists only if the bundle has one.
 - A studied mark made offline is not queued (the page is readable offline; the mark needs the connection).
+
+## After #193 and the review
+
+- The pages read the bundle through #193's reader (`src/features/exam/study.ts`); the fixture is for unit tests only.
+  A phrase table row names its sentence by id.
+- "Practise this phrase" takes the letter's and the phrase's key, refuses a phrase the letter does not link, and makes no
+  card for a kind of phrase the learner has switched off.
+- The view and the strategy page's language are choices kept on the device (`boot.ts` for the script before paint,
+  `view.ts` for the store). A script in a page does not run after a navigation inside the app, so the store also reads
+  the device when it mounts.
+- Enlarged invisible hit areas overlap their neighbours and fail `target-size`: the badge and the translation button are
+  44 px boxes of their own.
+- Migration `20261221_005145_issue_195_study_marks`. Its `down` was corrected by hand: `DROP TABLE … CASCADE` already
+  removes the constraint the generated SQL then dropped.
