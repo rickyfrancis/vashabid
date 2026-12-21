@@ -30,6 +30,18 @@
   `--study-color` and `--study-soft` for an element and all in it. The style sheet
   reads only these two.
 
+## After review
+
+- The task's numbers reach a screen reader again ("Point 1" in words, and the
+  list keeps its role).
+- All six sections head their block with a chip.
+- Buttons and verdict pills on a tint have the card colour behind them and an
+  edge; prints keep the filled numbers; forced colors keep the highlight and a
+  pressed number visible.
+- A linked phrase and a variant are inline text with the role of a button, so a
+  comma no longer drops to the next line.
+- Assemble no longer writes a sentence's id into the page.
+
 ## Tests added
 
 - `features/design/study-colours.test.ts`: per theme and mode, contrast of the

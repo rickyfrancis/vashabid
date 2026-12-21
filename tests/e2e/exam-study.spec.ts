@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, fine, look, shift, signedIn, themes, tokenColour } from './support/player'
+import { accounts, asAdmin, commaStays, fine, look, shift, signedIn, themes, tokenColour } from './support/player'
 
 /** The study section for Schreiben (#195) on a narrow phone: list, strategy page and a study letter, with its aids. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
@@ -137,7 +137,7 @@ test('each section of the letter has its colour, in both views, under a highligh
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
   await page.goto(letter)
   const style = (selector: string, property: string) => page.locator(selector).evaluateAll((elements, property) => elements.map((element) => getComputedStyle(element).getPropertyValue(property)), property)
-  for (const [theme, mode] of [['coded', 'light'], ['quiet', 'dark']] as const) {
+  for (const [theme, mode] of [['coded', 'light'], ['quiet', 'dark'], ['quiet-blue', 'light'], ['native', 'dark']] as const) {
     await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
     await look(page, theme, mode)
     const solid = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}`)))
@@ -149,7 +149,7 @@ test('each section of the letter has its colour, in both views, under a highligh
     expect(await style('.study-block', 'border-left-width'), theme).toEqual(Array(6).fill('4px'))
     expect(await style('.study-block', 'background-color'), theme).toEqual(soft)
     expect(await style('.study-mark', 'background-color'), theme).toEqual(solid.slice(1, 5))
-    expect(await style('.study-point-chip', 'background-color'), theme).toEqual(solid.slice(1, 5))
+    expect(await style('.study-block .study-point-chip', 'background-color'), theme).toEqual(solid)
     expect(await style('.study-version[data-version="b1"]', 'border-left-color'), theme).toEqual(solid.slice(1, 5))
     expect(await style('.study-version[data-version="a2"]', 'border-left-color'), theme).toEqual(solid.slice(1, 5))
 
@@ -168,6 +168,41 @@ test('each section of the letter has its colour, in both views, under a highligh
     expect(new Set(await style('.study-body .study-para', 'border-left-width')), theme).toEqual(new Set(['3px']))
     expect(new Set(await style(highlighted, 'background-color')), theme).toEqual(new Set([marker]))
     await page.getByRole('button', { name: 'Highlight point 2' }).filter({ visible: true }).first().click()
+  }
+  await page.context().close()
+})
+
+test('the numbers stay readable on paper and in forced colors', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  await page.getByRole('button', { name: 'Highlight point 2' }).first().click()
+  const style = (selector: string, property: string, pseudo?: string) => page.locator(selector).first().evaluate((element, [property, pseudo]) => getComputedStyle(element, pseudo || null).getPropertyValue(property!), [property, pseudo])
+  // A browser leaves backgrounds out of a print unless told: the numbers are written in the card colour on them.
+  await page.emulateMedia({ media: 'print' })
+  for (const [selector, pseudo] of [['.study-mark'], ['.study-point-chip'], ['.study-badge[aria-pressed="true"]', '::before']]) expect(await style(selector!, 'print-color-adjust', pseudo), selector).toBe('exact')
+  // Forced colors drop shadows and backgrounds: the highlight and the pressed button keep a real line.
+  await page.emulateMedia({ forcedColors: 'active', media: 'screen' })
+  expect(await style('.study-sentence[data-point="2"]', 'border-left-width')).toBe('4px')
+  expect(await style('.study-sentence[data-point="3"]', 'border-left-width')).toBe('0px')
+  expect(await style('.study-badge[aria-pressed="true"]', 'border-top-width', '::before')).toBe('5px')
+  expect(await style('.study-badge[aria-pressed="false"]', 'border-top-width', '::before')).toBe('2px')
+  await page.context().close()
+})
+
+test('a phrase that wraps keeps its comma, and opens with the keyboard', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 844, width: 390 } })
+  await page.goto(letter)
+  const phrase = page.getByRole('button', { exact: true, name: 'Leider muss ich mich darüber beschweren' })
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    await commaStays(phrase, theme)
+  }
+  await phrase.focus()
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await expect(phrase).toBeFocused()
   }
   await page.context().close()
 })

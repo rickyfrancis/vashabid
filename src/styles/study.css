@@ -58,8 +58,9 @@
 .study-audio-btn[data-playing] { color: var(--color-primary); }
 .study-a2-sentence { display: inline; }
 .study-a2-sentence .study-audio-btn { display: inline-grid; vertical-align: middle; }
-.study-phrase { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: inherit; text-decoration: underline dotted 2px; text-underline-offset: 4px; text-align: inherit; }
-.study-letter button:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+/* Inline, so that a phrase wraps like the text around it and keeps its comma; each of its lines gets the focus ring. */
+.study-phrase { font-weight: 650; text-decoration: underline dotted 2px; text-underline-offset: 4px; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.study-letter :is(button, [role="button"]):focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 
 /* The highlighted point: the highlighter, a bar and an underline, over whatever colour its section has. */
 .study-letter[data-highlight="1"] .study-sentence[data-point="1"],
@@ -157,8 +158,9 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-mode-block { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); display: grid; gap: 8px; min-width: 0; }
 .study-mode-block p { line-height: 1.7; overflow-wrap: anywhere; }
 .study-mode-said { min-height: 0; color: var(--color-fg-muted); }
-.study-variant { min-height: 44px; min-width: 44px; margin-block: 2px; padding: 0 4px; border: 0; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); color: inherit; font: inherit; font-weight: 650; text-align: start; }
-.study-letter .study-variant:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+/* Inline like a phrase. The padding makes each line of it 44 px tall, and the lines of its paragraph stand that far apart. */
+.study-variant { padding: 13px 4px; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); font-weight: 650; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.study-mode-block p:has(.study-variant) { line-height: 2.9; }
 @media (prefers-reduced-motion: no-preference) { .study-variant { transition: background-color 0.15s; } }
 .study-assemble-pool, .study-assemble-placed { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .study-assemble-item { width: 100%; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; line-height: 1.5; overflow-wrap: anywhere; color: inherit; background: var(--card-bg); border: 1px solid var(--color-border-subtle); border-radius: 8px; }
@@ -184,3 +186,28 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-check-point { display: inline-flex; align-items: flex-start; gap: 8px; }
 .study-assemble-why .ds-badge { gap: 4px; }
 .study-assemble-why .ds-badge .ds-icon { width: 14px; height: 14px; }
+
+/*
+  Controls on a tint: the theme's own control border and fill are too close to it (Native's button has none at all), so
+  they get the card colour behind them and an edge in the muted text colour.
+*/
+.study-letter [data-section] .ds-btn-secondary { background: var(--color-ds-surface); border: 1px solid var(--color-fg-muted); color: var(--color-fg); }
+.study-letter [data-section] .study-variant { background: var(--color-ds-surface); }
+.study-letter [data-section] .study-assemble-why .ds-badge { background: var(--color-ds-surface); border: 1px solid var(--color-ds-success); }
+.study-letter [data-section] .study-assemble-why .ds-badge-danger { border-color: var(--color-danger); }
+/* The reading mark's underline stays thick on a highlighted sentence too. */
+.study-letter .study-sentence[data-reading] .study-text { text-decoration: underline 3px; text-underline-offset: 5px; }
+
+/* The numbers are written in the card colour on a filled ground: a print must keep the ground. */
+@media print {
+  .study-mark, .study-point-chip, .study-badge::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Forced colors take shadows and backgrounds away: the highlight and a pressed number keep a line of their own. */
+@media (forced-colors: active) {
+  .study-letter[data-highlight="1"] .study-sentence[data-point="1"],
+  .study-letter[data-highlight="2"] .study-sentence[data-point="2"],
+  .study-letter[data-highlight="3"] .study-sentence[data-point="3"],
+  .study-letter[data-highlight="4"] .study-sentence[data-point="4"] { border-inline-start: 4px solid Highlight; }
+  .study-badge[aria-pressed="true"]::before { border: 5px double Highlight; }
+}

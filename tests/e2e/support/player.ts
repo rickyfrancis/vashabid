@@ -150,3 +150,27 @@ export const tokenColour = (page: Page, token: string) =>
     probe.remove()
     return color
   }, token)
+
+/** The comma after a phrase stands on the line where the phrase's last letter does. */
+export async function commaStays(phrase: Locator, state: string) {
+  const [last, comma] = await phrase.evaluate((element) => {
+    const walk = (node: Node): Text[] => (node instanceof Text ? [node] : [...node.childNodes].flatMap(walk))
+    const texts = walk(element.closest('p, .study-text, .study-mode-sentence')!)
+    const all = texts.map((text) => text.data).join('')
+    // The first comma after the phrase's own words (a screen reader's hint inside a variant has commas of its own).
+    const inside = walk(element).filter((text) => !text.parentElement!.closest('.ds-sr-only'))
+    const end = inside[inside.length - 1]
+    let after = texts.indexOf(end) + 1
+    while (element.contains(texts[after])) after++
+    const next = texts[after]
+    if (!next?.data.startsWith(',')) throw new Error(`No comma after the phrase in: ${all}`)
+    return [[end, end.length - 1], [next, 0]].map(([text, at]) => {
+      const range = document.createRange()
+      range.setStart(text as Text, at as number)
+      range.setEnd(text as Text, (at as number) + 1)
+      const rects = range.getClientRects()
+      return rects[rects.length - 1].bottom
+    })
+  })
+  expect(Math.abs(comma - last), `${state}: the comma left the phrase's line`).toBeLessThan(8)
+}

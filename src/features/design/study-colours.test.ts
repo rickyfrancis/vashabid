@@ -41,6 +41,9 @@ describe('the six section colours of a study letter (#205)', () => {
         it.each(sections)('text, icons and focus stay readable on tint %i', (n) => {
           atLeast('fg', `study-${n}-soft`, 4.5)
           atLeast('fg-muted', `study-${n}-soft`, 4.5)
+          // The edge of a button on the tint, Native's included (styles/study.css): its own control border is too light there.
+          atLeast('fg-muted', `study-${n}-soft`, 3)
+          atLeast('fg', 'ds-surface', 4.5)
           atLeast('primary', `study-${n}-soft`, 3)
           // A quiet button ("Take back") writes in the accent colour, or in the text colour (Coded).
           atLeast('accent', `study-${n}-soft`, 4.5)
@@ -65,5 +68,33 @@ describe('the six section colours of a study letter (#205)', () => {
         })
       })
     }
+  }
+})
+
+// Round 1 of the review.
+describe('the section tokens in the token file (#205)', () => {
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ body, selectors: selector.split(',').map((each) => each.trim()) }))
+  const names = sections.flatMap((n) => [`--color-study-${n}`, `--color-study-${n}-soft`])
+
+  // Without this a block that lacks them would quietly show Coded's light colours.
+  for (const theme of themes) {
+    for (const mode of themeModes) {
+      it(`${theme} · ${mode} declares all twelve`, () => {
+        const own = rules.filter(({ selectors }) => selectors.includes(`[data-theme="${theme}"][data-mode="${mode}"]`))
+        for (const name of names) expect(own.some(({ body }) => body.includes(`${name}:`)), name).toBe(true)
+      })
+    }
+  }
+
+  it("gives Quiet, blue night its own colours in the light, where it shares the rest of Quiet's palette", () => {
+    for (const name of names) expect(readPalette(css, 'quiet-blue', 'light').raw(name), name).not.toBe(readPalette(css, 'quiet', 'light').raw(name))
+  })
+
+  for (const [mode, shade] of [['light', '600'], ['dark', '300']] as const) {
+    it(`Coded · ${mode} takes its own area hues, and its green for the closing`, () => {
+      const palette = readPalette(css, 'coded', mode)
+      const hues = ['lesen', 'hoeren', 'schreiben', 'sprechen', 'lid'].map((area) => palette.color(`area-${area}`))
+      expect(sections.map((n) => palette.color(`study-${n}`))).toEqual([...hues, palette.raw(`--p-cgreen-${shade}`)])
+    })
   }
 })

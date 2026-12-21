@@ -18,7 +18,7 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   return (
     <section aria-label={t('writeModel')} className="study-mode-block">
       <div className="study-mode-part" data-section={openingSection}>
-        <h3 className="study-mode-head">{t('greetingBlock')}</h3>
+        <h3 className="study-mode-head"><span className="study-point-chip">{t('greetingBlock')}</span></h3>
         <p lang="de">{letter.greeting.german} {join(letter.opening)}</p>
       </div>
       {letter.sections.map((section) => (
@@ -28,7 +28,7 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
         </div>
       ))}
       <div className="study-mode-part" data-section={closingSection}>
-        <h3 className="study-mode-head">{t('closingBlock')}</h3>
+        <h3 className="study-mode-head"><span className="study-point-chip">{t('closingBlock')}</span></h3>
         <p lang="de">{join(letter.closing)} {letter.signOff.german}</p>
         <p className="study-mode-signature" lang="de">{letter.signature}</p>
       </div>

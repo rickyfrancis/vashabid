@@ -14,7 +14,11 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
   const t = useTranslations('ExamStudy')
   const items = assembleItems(letter)
   const byId = new Map(items.map((item) => [item.id, item]))
-  const [pool, setPool] = useState(() => shuffle(items, random).map(({ id }) => id))
+  const deal = () => shuffle(items, random).map(({ id }) => id)
+  /** The order this round was dealt in. A sentence is found again by its number here: its id would tell its place. */
+  const [dealt, setDealt] = useState(deal)
+  const [pool, setPool] = useState(dealt)
+  const focusKey = (id: string) => `pool:${dealt.indexOf(id)}`
   const [placed, setPlaced] = useState<Placed>({})
   const [selected, setSelected] = useState<null | string>(null)
   const [verdicts, setVerdicts] = useState<null | Verdict[]>(null)
@@ -51,14 +55,14 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
     setSaid(t.rich('assemblePlaced', { ...german, place: name(place), text: text(selected) }))
     setSelected(null)
     setVerdicts(null)
-    focus.current = rest.length === 0 ? 'check' : `pool:${rest[Math.min(at, rest.length - 1)]}`
+    focus.current = rest.length === 0 ? 'check' : focusKey(rest[Math.min(at, rest.length - 1)])
   }
   const takeBack = (place: Place, id: string) => {
     setPlaced((now) => ({ ...now, [place]: (now[place] ?? []).filter((each) => each !== id) }))
     setPool((now) => [...now, id])
     setSaid(t.rich('assembleTakenBack', { ...german, text: text(id) }))
     setVerdicts(null)
-    focus.current = `pool:${id}`
+    focus.current = focusKey(id)
   }
   const check = () => {
     const result = checkPlaced(items, placed)
@@ -69,7 +73,9 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
     )
   }
   const again = () => {
-    setPool(shuffle(items, random).map(({ id }) => id))
+    const next = deal()
+    setDealt(next)
+    setPool(next)
     setPlaced({})
     setSelected(null)
     setVerdicts(null)
@@ -89,7 +95,7 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
       <ul aria-labelledby="assemble-pool" className="study-assemble-pool" hidden={pool.length === 0}>
         {pool.map((id) => (
           <li key={id}>
-            <button aria-pressed={selected === id} className="study-assemble-item" data-focus={`pool:${id}`} lang="de" onClick={() => select(id)} type="button">{text(id)}</button>
+            <button aria-pressed={selected === id} className="study-assemble-item" data-focus={focusKey(id)} lang="de" onClick={() => select(id)} type="button">{text(id)}</button>
           </li>
         ))}
       </ul>

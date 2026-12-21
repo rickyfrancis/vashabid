@@ -528,3 +528,47 @@ describe('the section colours in the modes (#205)', () => {
     expect(section(yours)).toBeUndefined()
   })
 })
+
+describe('round 1 of the review (#205)', () => {
+  test('Assemble: nothing in the sentences to place names a sentence, and the focus still finds them', async () => {
+    const view = (await source.letterView('heizung'))!
+    const ids = [...view.letter.opening, ...view.letter.sections.flatMap((section) => section.sentences), ...view.letter.closing].map(({ id }) => id)
+    await show()
+    await mode('Assemble')
+    const pool = screen.getByRole('list', { name: 'Sentences to place' })
+    const values = () => [pool, ...pool.querySelectorAll('*')].flatMap((element) => [...element.attributes].map(({ value }) => value))
+    for (const id of ids) expect(values().filter((value) => new RegExp(`(^|[^a-z0-9])${id}($|[^a-z0-9])`, 'i').test(value)), id).toEqual([])
+    const sentences = () => within(pool).getAllByRole('button')
+    const first = sentences()[0].textContent!
+    const second = sentences()[1].textContent!
+    await click(sentences()[0])
+    await click(screen.getByRole('button', { name: 'Place here: Point 1' }))
+    expect(document.activeElement).toHaveTextContent(second)
+    await click(screen.getByRole('button', { name: `Take back: ${first}` }))
+    expect(document.activeElement).toHaveTextContent(first)
+  })
+
+  test('Variants and Compare head all six sections with a chip', async () => {
+    const chips = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 }).map((heading) => heading.querySelector('.study-point-chip')?.textContent)
+    const six = ['Greeting and opening', 'Point 1', 'Point 2', 'Point 3', 'Point 4', 'Closing']
+    await show()
+    await mode('Variants')
+    expect(chips('Variants')).toEqual(six)
+    await mode('Write')
+    await type(screen.getByRole('textbox', { name: 'Your letter' }), 'Hallo')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    expect(chips('The study letter')).toEqual(six)
+  })
+
+  test('a variant is inline text that Enter and Space turn', async () => {
+    await show()
+    await mode('Variants')
+    const variant = () => screen.getByRole('button', { name: /^(Deshalb|Darum|Aus diesem Grund) ist es/ })
+    expect(variant().tagName).toBe('SPAN')
+    expect(variant()).toHaveAttribute('tabindex', '0')
+    await act(async () => { fireEvent.keyDown(variant(), { key: 'Enter' }) })
+    expect(variant()).toHaveTextContent('option 2 of 3')
+    await act(async () => { fireEvent.keyDown(variant(), { key: ' ' }) })
+    expect(variant()).toHaveTextContent('option 3 of 3')
+  })
+})

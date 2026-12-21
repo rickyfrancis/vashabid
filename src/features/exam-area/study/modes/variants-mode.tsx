@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react'
 
 import { Button } from '@/components/ds'
 import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
+import { InlineButton } from '../inline-button'
 import { closingSection, openingSection, pointSection } from '../sections'
 import { nextPick, pickKey, variantParts } from './variants'
 
@@ -26,20 +27,19 @@ export function VariantsMode({ letter }: { letter: StudyLetter }) {
             const key = pickKey(sentence.id, part.variant)
             const pick = picks[key] ?? 0
             return (
-              <button
+              <InlineButton
                 className="study-variant"
                 key={index}
-                onClick={() => {
+                onPress={() => {
                   const next = { ...picks, [key]: nextPick(pick, variant.options.length) }
                   setPicks(next)
                   setSaid({ lang: 'de', text: variantParts(sentence, next).map(({ text }) => text).join('') })
                 }}
-                type="button"
               >
                 <span lang="de">{part.text}</span>
                 {/* What the button does is in the language of the interface, so a screen reader does not say it in German. */}
                 <span className="ds-sr-only" lang={locale}>, {t('variantHint', { m: String(variant.options.length + 1), n: String(pick + 1) })}</span>
-              </button>
+              </InlineButton>
             )
           })}
         </span>{' '}
@@ -55,7 +55,7 @@ export function VariantsMode({ letter }: { letter: StudyLetter }) {
       </div>
       <div className="study-mode-body">
         <section className="study-mode-block" data-section={openingSection}>
-          <h3 className="study-mode-head">{t('greetingBlock')}</h3>
+          <h3 className="study-mode-head"><span className="study-point-chip">{t('greetingBlock')}</span></h3>
           <p>{sentenceView(letter.greeting)}</p>
           <p>{letter.opening.map(sentenceView)}</p>
         </section>
@@ -68,7 +68,7 @@ export function VariantsMode({ letter }: { letter: StudyLetter }) {
           </section>
         ))}
         <section className="study-mode-block" data-section={closingSection}>
-          <h3 className="study-mode-head">{t('closingBlock')}</h3>
+          <h3 className="study-mode-head"><span className="study-point-chip">{t('closingBlock')}</span></h3>
           <p>{letter.closing.map(sentenceView)}</p>
           <p>{sentenceView(letter.signOff)}</p>
           <p className="study-mode-signature" lang="de">{letter.signature}</p>

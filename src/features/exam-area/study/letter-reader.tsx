@@ -13,6 +13,7 @@ import { practisePhrase, setStudied } from './study-actions'
 import { SentenceAudioButton, useReadingMark, useStopPlayback } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { ModeSwitch, type StudyMode } from './modes/mode-switch'
+import { InlineButton } from './inline-button'
 import { AssembleMode } from './modes/assemble-mode'
 import { useDraft } from './modes/use-draft'
 import { WriteMode } from './modes/write-mode'
@@ -66,12 +67,12 @@ function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sent
           id={textId}
           lang="de"
           onClick={(event) => {
-            if (!(event.target as HTMLElement).closest('button')) ctx.toggleSentence(sentence.id)
+            if (!(event.target as HTMLElement).closest('button, [role="button"]')) ctx.toggleSentence(sentence.id)
           }}
         >
           {segments(sentence, ctx.phrases).map((part, index) =>
             part.key ? (
-              <button className="study-phrase" key={index} onClick={() => ctx.openPhrase(part.key!)} type="button">{part.text}</button>
+              <InlineButton className="study-phrase" key={index} onPress={() => ctx.openPhrase(part.key!)}>{part.text}</InlineButton>
             ) : (
               <Fragment key={index}>{part.text}</Fragment>
             ),
@@ -242,10 +243,12 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
         <h2 className="ds-t-section">{t('taskHeading')}</h2>
         <p lang="de">{letter.situation}</p>
         <p className="study-points-label">{t('taskPoints')}</p>
-        <ol lang="de">
+        {/* The role: a list without markers is otherwise no list to some screen readers. */}
+        <ol lang="de" role="list">
           {letter.points.map((point, index) => (
             <li data-section={pointSection((index + 1) as 1 | 2 | 3 | 4)} key={point}>
               <span aria-hidden="true" className="study-mark">{index + 1}</span>
+              <span className="ds-sr-only" lang={locale}>{t('pointLabel', { n: String(index + 1) })}</span>
               <span>{point}</span>
             </li>
           ))}
@@ -274,7 +277,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
 
       <article aria-label={t('letterLabel')} className="study-body" hidden={!reading}>
         <section className="study-block" data-block="opening" data-section={openingSection}>
-          <h3 className="study-block-head">{t('greetingBlock')}</h3>
+          <h3 className="study-block-head"><span className="study-point-chip">{t('greetingBlock')}</span></h3>
           <p className="study-para"><Sentence ctx={ctx} sentence={letter.greeting} /></p>
           <p className="study-para"><Sentences ctx={ctx} sentences={letter.opening} /></p>
         </section>
@@ -307,7 +310,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
         ))}
 
         <section className="study-block" data-block="closing" data-section={closingSection}>
-          <h3 className="study-block-head">{t('closingBlock')}</h3>
+          <h3 className="study-block-head"><span className="study-point-chip">{t('closingBlock')}</span></h3>
           <p className="study-para"><Sentences ctx={ctx} sentences={letter.closing} /></p>
           <p className="study-para"><Sentence ctx={ctx} sentence={letter.signOff} /></p>
           <p className="study-signature" lang="de">{letter.signature}</p>

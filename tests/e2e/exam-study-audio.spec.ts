@@ -104,6 +104,28 @@ test('the sentence being read stays recognisable on the section colours, in ever
   await page.context().close()
 })
 
+test('a sentence of the highlighted point that is being read shows both marks together', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 740, width: 360 } })
+  await page.goto(letter)
+  await page.getByRole('button', { name: 'Highlight point 1' }).first().click()
+  for (const view of ['Point by point', 'Full letter']) {
+    await page.getByRole('radio', { name: view }).check()
+    await page.getByRole('button', { name: 'Read the letter' }).click()
+    const read = page.locator('[data-reading]')
+    // The greeting comes first, then the first sentence of point 1.
+    await expect(read).toContainText('Seit einer Woche', { timeout: 20_000 })
+    await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0.0625 })
+    const looks = () => read.evaluate((element) => {
+      const sentence = getComputedStyle(element)
+      const text = getComputedStyle(element.querySelector('.study-text')!)
+      return { background: sentence.backgroundColor, bar: sentence.boxShadow.includes('4px 0px 0px 0px inset'), outline: `${sentence.outlineStyle} ${sentence.outlineWidth}`, underline: `${text.textDecorationLine} ${text.textDecorationThickness}` }
+    })
+    await expect.poll(looks, view).toEqual({ background: await tokenColour(page, 'highlight'), bar: true, outline: 'solid 2px', underline: 'underline 3px' })
+    await page.getByRole('button', { name: 'Stop' }).first().click()
+  }
+  await page.context().close()
+})
+
 test('the recording of a sentence is for accounts with the exam feature only, and only one that has one', async ({ browser }) => {
   const learner = await signedIn(browser, base, 'learner')
   const src = await (async () => {

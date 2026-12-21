@@ -293,9 +293,16 @@ describe('a colour for each section (#205)', () => {
     const points = screen.getAllByRole('listitem')
     expect(points.map(section)).toEqual(['2', '3', '4', '5'])
     expect(points.map((point) => point.querySelector('.study-mark')?.textContent)).toEqual(['1', '2', '3', '4'])
-    // The number is said once, by the list itself.
-    expect(points[0].querySelector('.study-mark')).toHaveAttribute('aria-hidden', 'true')
-    expect(points[0]).toHaveTextContent('Beschreiben Sie das Problem.')
+    // The style sheet takes the list's own numbers away: a screen reader gets the number in words, and the list its role.
+    const spoken = (point: Element) => [...point.childNodes].filter((node) => !(node instanceof Element && node.getAttribute('aria-hidden') === 'true')).map((node) => node.textContent).join(' ')
+    expect(points.map(spoken)).toEqual([
+      'Point 1 Beschreiben Sie das Problem.',
+      'Point 2 Sagen Sie, seit wann es so ist.',
+      'Point 3 Fragen Sie nach einem Termin für die Reparatur.',
+      'Point 4 Sagen Sie, bis wann Sie eine Antwort brauchen.',
+    ])
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list')
+    expect(within(points[0]).getByText('Point 1')).toHaveAttribute('lang', 'en')
   })
 
   test('each block of the letter has its colour, and so has every sentence in it, for the full letter', async () => {
@@ -317,5 +324,27 @@ describe('a colour for each section (#205)', () => {
     expect(section(chip)).toBe('3')
     for (const badge of screen.getAllByRole('button', { name: 'Highlight point 2' })) expect(section(badge)).toBe('3')
     expect(section(screen.getByRole('group', { name: 'A2 against B1 for point 2' }))).toBe('3')
+  })
+})
+
+describe('round 1 of the review (#205)', () => {
+  test('all six sections head their block with a chip', async () => {
+    await show()
+    const chips = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.querySelector('.study-point-chip')?.textContent)
+    expect(chips).toEqual(['Greeting and opening', 'Point 1', 'Point 2', 'Point 3', 'Point 4', 'Closing'])
+  })
+
+  test('a linked phrase is inline text, so that its comma stays with it, and opens by Enter and by Space', async () => {
+    await show()
+    const phrase = () => screen.getByRole('button', { name: 'Könnten Sie mir bitte' })
+    expect(phrase().tagName).toBe('SPAN')
+    expect(phrase()).toHaveAttribute('tabindex', '0')
+    for (const key of ['Enter', ' ']) {
+      await act(async () => { fireEvent.keyDown(phrase(), { key }) })
+      expect(screen.getByRole('dialog', { name: 'Könnten Sie mir bitte …' })).toBeInTheDocument()
+      // The phrase opens its sheet, not the translation of its sentence.
+      expect(screen.queryByText('Could you please give me an appointment', { exact: false })).toBeNull()
+      await click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    }
   })
 })
