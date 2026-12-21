@@ -15,7 +15,7 @@ export function AppFrame({
   title,
 }: {
   actions?: React.ReactNode
-  back?: { href: string; label: string }
+  back?: { href: string; label: React.ReactNode }
   children: React.ReactNode
   statusColumn?: React.ReactNode
   /** The status column's name: the side navigation is a complementary region too. */

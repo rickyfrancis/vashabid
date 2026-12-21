@@ -295,6 +295,13 @@ describe('write', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Your text is cleared.')
   })
 
+  test('shows a text kept before the study pages moved (#206): its name is the account and the letter, no address', async () => {
+    localStorage.setItem(draftKey, JSON.stringify({ text: 'Guten Tag', ticks: [false, true, false, false] }))
+    await show()
+    await mode('Write')
+    expect(box()).toHaveValue('Guten Tag')
+  })
+
   test('Compare puts the learner’s text beside the letter point by point; Hide takes it away', async () => {
     await show()
     await mode('Write')

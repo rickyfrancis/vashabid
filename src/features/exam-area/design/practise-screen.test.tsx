@@ -124,18 +124,33 @@ describe('PractiseScreen', () => {
   })
 })
 
-describe('the study letters row (#195)', () => {
-  test('leads to the study section with what has been studied, under Schreiben', () => {
-    show({ study: { studied: 1, total: 3 } })
-    const link = screen.getByRole('link', { name: /Study letters/ })
-    expect(link).toHaveAttribute('href', '/exam/practise/writing/study')
-    expect(link).toHaveTextContent('1 of 3 studied')
-    fireEvent.click(screen.getByRole('radio', { name: 'Sprechen' }))
-    expect(screen.queryByRole('link', { name: /Study letters/ })).toBeNull()
+describe('the way to Learning (#206)', () => {
+  test('is a switch at the top, on Practise', () => {
+    show()
+    const nav = screen.getByRole('navigation', { name: 'Practise or Learning' })
+    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/exam/practise')
+    expect(within(nav).getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exam/practise/learning')
+    expect(within(nav).getByRole('link', { name: 'Learning' })).not.toHaveAttribute('aria-current')
   })
 
-  test('is not there when there are no study letters', () => {
-    show({ study: { studied: 0, total: 0 } })
-    expect(screen.queryByRole('link', { name: /Study letters/ })).toBeNull()
+  test('has a short link to Learning for Schreiben with what has been studied', () => {
+    show({ study: { letters: { studied: 1, total: 3 }, strategy: true } })
+    const link = screen.getByRole('link', { name: /Learning: Schreiben/ })
+    expect(link).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(link).toHaveTextContent('1 of 3 studied')
+    expect(within(link).getByText('Schreiben')).toHaveAttribute('lang', 'de')
+    fireEvent.click(screen.getByRole('radio', { name: 'Sprechen' }))
+    expect(screen.queryByRole('link', { name: /Learning: Schreiben/ })).toBeNull()
+  })
+
+  test('has the short link, without a count, where Schreiben has only the strategy page', () => {
+    show({ study: { letters: { studied: 0, total: 0 }, strategy: true } })
+    expect(screen.getByRole('link', { name: /Learning: Schreiben/ })).not.toHaveTextContent('studied')
+  })
+
+  test('has no short link where Learning lists no Schreiben', () => {
+    show({ study: { letters: { studied: 0, total: 0 }, strategy: false } })
+    expect(screen.queryByRole('link', { name: /Learning: Schreiben/ })).toBeNull()
   })
 })

@@ -15,7 +15,8 @@ import { readingParts } from '../reading/types'
 import type { PractisedSpeakingTask } from '../speaking/order'
 import { speakingParts } from '../speaking/run'
 import type { ListedWritingTask } from '../writing/types'
-import { studyHref, type StudyProgress } from '../study/progress'
+import { partsWithMaterial, type WritingMaterial } from '../learning/parts'
+import { writingHref } from '../study/progress'
 import { areaClass, AreaTile, type DesignArea } from './areas'
 
 /** The makers' page with their practice exams: linked to, never copied. */
@@ -53,12 +54,13 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
   listening: ItemTaskOverview
   mock: null | number
   reading: ItemTaskOverview
-  /** The study letters (#195): a row under Schreiben, where there are any. */
-  study?: null | StudyProgress
+  /** What Schreiben has to learn from (#206): a link to Learning under Schreiben, where there is anything. */
+  study?: null | WritingMaterial
   tasks: PractisedSpeakingTask[]
 }) {
   const t = useTranslations('ExamArea.practise')
   const s = useTranslations('ExamStudy')
+  const l = useTranslations('ExamLearning')
   const h = useTranslations('ExamHome.practise')
   const locale = useLocale()
   const [filter, setFilter] = useState<Filter>('all')
@@ -169,14 +171,14 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
           ) : (
             <p className="ds-t-meta">{h('noTasks')}</p>
           )}
-          {area === 'schreiben' && study && study.total > 0 ? (
+          {area === 'schreiben' && study && partsWithMaterial({ schreiben: study }).length > 0 ? (
             <ul className="ds-list">
               <li className={`ds-list-item ${areaClass(area)}`}>
-                <Link className="ds-row" href={studyHref}>
+                <Link className="ds-row" href={writingHref}>
                   <AreaTile area={area} />
                   <span className="ds-row-text">
-                    <span className="ds-row-title">{s('entryTitle')}</span>
-                    <span className="ds-row-description">{s('entryProgress', { studied: String(study.studied), total: String(study.total) })}</span>
+                    <span className="ds-row-title">{l.rich('writingLink', { de: (words) => <span lang="de">{words}</span> })}</span>
+                    {study.letters.total > 0 ? <span className="ds-row-description">{s('entryProgress', { studied: String(study.letters.studied), total: String(study.letters.total) })}</span> : null}
                   </span>
                   <span className="ds-row-trail"><ChevronRight aria-hidden="true" className="ds-icon ds-chevron" /></span>
                 </Link>

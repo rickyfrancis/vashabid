@@ -38,13 +38,14 @@ vi.mock('../mock/service', () => ({ mockServiceFor: () => mock }))
 vi.mock('../speaking/practice/service', () => ({ speakingPracticeFor: () => ({ progress: async () => 'speaking' }) }))
 vi.mock('../speaking/service', () => ({ speakingServiceFor: () => ({ tasks: async () => ['speaking task'] }) }))
 vi.mock('../writing/service', () => ({ writingServiceFor: () => ({ tasks: async () => ['letter'] }) }))
-vi.mock('../study/study.server', () => ({ studyProgressFor: async () => ({ studied: 1, total: 3 }) }))
+vi.mock('../study/study.server', () => ({ learningMaterial: async () => ({ schreiben: { letters: { studied: 1, total: 3 }, strategy: true } }) }))
+vi.mock('../learning/learning-screens', () => ({ LearningScreen: () => null }))
 vi.mock('./today-screen', () => ({ TodayScreen: () => null }))
 vi.mock('./practise-screen', () => ({ PractiseScreen: () => null }))
 vi.mock('./progress-screen', () => ({ ProgressScreen: () => null }))
 vi.mock('./settings-sheet', () => ({ SettingsSheet: () => null }))
 
-import { newPractise, newProgress, newToday } from './screens.server'
+import { newLearning, newPractise, newProgress, newToday } from './screens.server'
 
 const session = { user: { id: 1, role: 'learner' } } as unknown as Parameters<typeof newToday>[0]
 type Props = Record<string, unknown> & { week: { day: string; minutes: number }[] }
@@ -65,14 +66,14 @@ describe('the pages of the new design', () => {
     expect((await propsOf(newToday(session))).week.at(-1)).toEqual({ day: today.day, minutes: 20 })
   })
 
-  test.each([['Practise', newPractise], ['Progress', newProgress]] as const)('%s reads the settings without building the plan of the day (G1)', async (_, page) => {
+  test.each([['Practise', newPractise], ['Progress', newProgress], ['Learning', newLearning]] as const)('%s reads the settings without building the plan of the day (G1)', async (_, page) => {
     const settings = (await propsOf(page(session))).settings as ReactElement<{ profile: unknown }>
     expect(settings.props.profile).toBe(profile)
     expect(todayService.today).not.toHaveBeenCalled()
   })
 
   test('Practise gets the tasks, letters and the open mock of the services', async () => {
-    expect(await propsOf(newPractise(session))).toMatchObject({ letters: ['letter'], listening, mock: 7, reading, study: { studied: 1, total: 3 }, tasks: ['speaking task'] })
+    expect(await propsOf(newPractise(session))).toMatchObject({ letters: ['letter'], listening, mock: 7, reading, study: { letters: { studied: 1, total: 3 }, strategy: true }, tasks: ['speaking task'] })
   })
 
   test('Progress gets what the Results page shows', async () => {

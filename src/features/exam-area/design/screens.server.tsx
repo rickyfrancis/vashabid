@@ -19,7 +19,8 @@ import { ProgressScreen } from './progress-screen'
 import { SettingsSheet } from './settings-sheet'
 import { TodayScreen } from './today-screen'
 import { minutesDone, weekMinutes } from './week'
-import { studyProgressFor } from '../study/study.server'
+import { learningMaterial } from '../study/study.server'
+import { LearningScreen } from '../learning/learning-screens'
 
 /** The three exam pages in the new design (#174), with the data the old pages show: same services, same numbers. */
 
@@ -47,16 +48,22 @@ async function settingsFor(session: Session) {
 export async function newPractise(session: Session) {
   const { user } = session
   const now = new Date()
-  const [letters, reading, listening, tasks, { open }, settings, study] = await Promise.all([
+  const [letters, reading, listening, tasks, { open }, settings, { schreiben }] = await Promise.all([
     writingServiceFor(user).tasks(),
     readingServiceFor(user).items.overview(now),
     listeningServiceFor(user).items.overview(now),
     speakingServiceFor(user).tasks(),
     mockServiceFor(user).forms(now),
     settingsFor(session),
-    studyProgressFor(),
+    learningMaterial(),
   ])
-  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} study={study} tasks={tasks} />
+  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} study={schreiben} tasks={tasks} />
+}
+
+/** The Learning tab of Practise (#206), with the settings button Practise has. */
+export async function newLearning(session: Session) {
+  const [material, settings] = await Promise.all([learningMaterial(), settingsFor(session)])
+  return <LearningScreen material={material} settings={settings} />
 }
 
 export async function newProgress(session: Session) {

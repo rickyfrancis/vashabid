@@ -4,7 +4,7 @@ import { accounts, asAdmin, axe, look, overflow, signedIn, themes } from './supp
 
 /** The study modes of a study letter (#196) on a narrow phone: variants, assemble and write. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
-const letter = '/en/exam/practise/writing/study/beispiel-heizung'
+const letter = '/en/exam/practise/learning/writing/letters/beispiel-heizung'
 const phone = { height: 740, width: 360 }
 
 test.afterAll(async ({ browser }) => {
@@ -122,7 +122,7 @@ test('every mode fits at 360 px and has no violation in all themes, light and da
   await page.getByRole('textbox', { name: 'Your letter' }).fill('Seit einer Woche bleibt die Heizung in meiner Wohnung kalt.')
   await page.getByRole('button', { name: 'Compare' }).click()
   await fine(page, 'write with a comparison')
-  await page.goto('/bn/exam/practise/writing/study/beispiel-heizung')
+  await page.goto('/bn/exam/practise/learning/writing/letters/beispiel-heizung')
   await page.getByRole('radio', { name: 'সাজান' }).check()
   await fine(page, 'Bangla assemble')
   await page.getByRole('radio', { name: 'লিখুন' }).check()
@@ -163,7 +163,7 @@ test('with the full letter chosen, the modes keep their headings and have no vio
   await page.getByRole('button', { name: 'Compare' }).click()
   for (const heading of await page.getByRole('region', { name: 'Write' }).getByRole('heading', { level: 3 }).all()) await expect(heading).toBeVisible()
   await fine(page, 'write in the full view')
-  await page.goto('/bn/exam/practise/writing/study/beispiel-heizung')
+  await page.goto('/bn/exam/practise/learning/writing/letters/beispiel-heizung')
   await page.getByRole('radio', { name: 'ভিন্ন রূপ' }).check()
   await fine(page, 'Bangla variants in the full view')
   await page.context().close()

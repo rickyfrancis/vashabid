@@ -4,9 +4,11 @@ import { accounts, asAdmin, axe, look, overflow, shift, signedIn, themes } from 
 
 /** The study section for Schreiben (#195) on a narrow phone: list, strategy page and a study letter, with its aids. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
-const study = '/en/exam/practise/writing/study'
+const learning = '/en/exam/practise/learning'
+/** Learning → Schreiben (#206). */
+const study = `${learning}/writing`
 /** The invented letter of the example bundle, which the seed brings (#193). */
-const letter = `${study}/beispiel-heizung`
+const letter = `${study}/letters/beispiel-heizung`
 const phone = { height: 740, width: 360 }
 
 test.afterAll(async ({ browser }) => {
@@ -33,14 +35,23 @@ async function fine(page: Page, state: string) {
 
 const badges = (page: Page) => page.getByRole('button', { name: /^Highlight point/ })
 
-test('a learner opens the study section from Practise, reads a letter and marks it studied', async ({ browser }) => {
+test('a learner goes from Practise to Learning, reads a letter and marks it studied', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
   await page.goto('/en/exam/practise')
-  const entry = page.getByRole('link', { name: /Study letters/ })
-  await expect(entry).toContainText('0 of 1 studied')
-  await entry.click()
+  await expect(page.getByRole('link', { name: /Learning: Schreiben/ })).toContainText('0 of 1 studied')
+  const sides = page.getByRole('navigation', { name: 'Practise or Learning' })
+  await sides.getByRole('link', { name: 'Learning' }).click()
+  await expect(page).toHaveURL(learning)
+  await expect(page.getByRole('heading', { level: 1, name: 'Learning' })).toBeVisible()
+  await expect(sides.getByRole('link', { name: 'Learning' })).toHaveAttribute('aria-current', 'page')
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Practise' })).toBeVisible()
+  await page.goForward()
+  const part = page.getByRole('link', { name: /Schreiben/ }).filter({ hasText: 'Letters' })
+  await expect(part).toContainText('Letters · 0 of 1 studied')
+  await part.click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Study letters' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeVisible()
   await page.getByRole('link', { name: /How the writing part works/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'How the writing part works' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'What is asked' })).toBeVisible()
@@ -53,7 +64,7 @@ test('a learner opens the study section from Practise, reads a letter and marks 
   await expect(page.getByRole('heading', { name: 'Was verlangt wird' })).toBeVisible()
   await page.getByRole('radio', { name: 'English' }).check()
 
-  await page.getByRole('link', { exact: true, name: 'Study letters' }).click()
+  await page.getByRole('link', { exact: true, name: 'Schreiben' }).click()
   await page.getByRole('link', { name: /Die Heizung ist kalt/ }).click()
   await expect(page.getByRole('heading', { level: 3, name: /Point 2/ })).toBeVisible()
   await expect(page.getByText('1 / 1')).toBeVisible()
@@ -73,7 +84,10 @@ test('a learner opens the study section from Practise, reads a letter and marks 
   await expect(page.locator('.study-letter')).not.toHaveAttribute('data-highlight')
 
   // Kept on the device: there after a navigation inside the app, and on reload without the page moving.
-  await page.getByRole('link', { exact: true, name: 'Study letters' }).click()
+  // Back to where the letters are, not to the top of Schreiben.
+  await page.getByRole('link', { exact: true, name: 'Letters' }).click()
+  await expect(page).toHaveURL(`${study}#letters`)
+  await expect(page.getByRole('heading', { level: 2, name: 'Letters' })).toBeInViewport()
   await page.getByRole('link', { name: /Die Heizung ist kalt/ }).click()
   await expect(page.getByRole('radio', { name: 'Full letter' })).toBeChecked()
   await expect(page.getByRole('heading', { level: 3, name: /Point 2/ })).toBeHidden()
@@ -101,7 +115,7 @@ test('a learner opens the study section from Practise, reads a letter and marks 
   await page.goto(study)
   await expect(page.getByRole('link', { name: /Die Heizung ist kalt/ })).toContainText('Studied')
   await page.goto('/en/exam/practise')
-  await expect(page.getByRole('link', { name: /Study letters/ })).toContainText('1 of 1 studied')
+  await expect(page.getByRole('link', { name: /Learning: Schreiben/ })).toContainText('1 of 1 studied')
   await page.context().close()
 })
 
@@ -146,10 +160,10 @@ test('a wide screen has no violation either', async ({ browser }) => {
   await page.context().close()
 })
 
-test('the list and the strategy page fit and have no violation at 360 px', async ({ browser }) => {
+test('Practise, Learning, the list and the strategy page fit and have no violation at 360 px', async ({ browser }) => {
   test.slow()
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
-  for (const address of [study, `${study}/how`, `/bn${study.slice(3)}`, `/bn${study.slice(3)}/how`]) {
+  for (const address of ['/en/exam/practise', learning, '/bn/exam/practise/learning', study, `${study}/how`, `/bn${study.slice(3)}`, `/bn${study.slice(3)}/how`]) {
     await page.goto(address)
     await fine(page, address)
   }
@@ -166,8 +180,40 @@ test('the list and the strategy page fit and have no violation at 360 px', async
   await page.context().close()
 })
 
+test('Practise and Learning in the redesigned look fit and have no violation at 360 px', async ({ browser }) => {
+  test.slow()
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  const preview = (exam: boolean) => asAdmin(browser, base, async (request) => expect((await request.post('/api/globals/design-preview', { data: { exam } })).ok()).toBe(true))
+  await preview(true)
+  try {
+    for (const prefix of ['/en', '/bn']) {
+      for (const address of [`${prefix}/exam/practise`, `${prefix}/exam/practise/learning`]) {
+        await page.goto(address)
+        await expect(page.locator('.ds-seg-links a[aria-current="page"]')).toBeVisible()
+        expect((await page.locator('.ds-seg-links a').first().boundingBox())!.height, address).toBeGreaterThanOrEqual(44)
+        await fine(page, `redesigned ${address}`)
+      }
+    }
+  } finally {
+    await preview(false)
+    await page.context().close()
+  }
+})
+
 test('an account without the exam feature finds no page', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { features: [], viewport: phone })
-  for (const address of [study, `${study}/how`, letter]) expect((await page.goto(address))?.status(), address).toBe(404)
+  for (const address of [learning, study, `${study}/how`, letter]) expect((await page.goto(address))?.status(), address).toBe(404)
+  // The addresses from before (#206) move for everybody, and end at no page too.
+  for (const old of ['', '/how', '/beispiel-heizung']) expect((await page.goto(`/en/exam/practise/writing/study${old}`))?.status(), old).toBe(404)
   await page.context().close()
+})
+
+test('the old study addresses redirect permanently to the new ones', async ({ request }) => {
+  for (const [from, to] of [['', ''], ['/how', '/how'], ['/beispiel-heizung', '/letters/beispiel-heizung']]) {
+    for (const locale of ['en', 'bn']) {
+      const answer = await request.get(`${base()}/${locale}/exam/practise/writing/study${from}`, { maxRedirects: 0 })
+      expect(answer.status(), from).toBe(308)
+      expect(new URL(answer.headers().location, base()).pathname).toBe(`/${locale}/exam/practise/learning/writing${to}`)
+    }
+  }
 })

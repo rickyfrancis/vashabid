@@ -13,6 +13,7 @@ import { PayloadStudyMarks } from './marks-repository'
 import { PracticePhraseService } from './practise-phrase'
 import { studyProgress, type StudyProgress } from './progress'
 import type { StudySource } from './source'
+import type { LearningMaterial } from '../learning/parts'
 
 /** The bundle's reader (#193), each read once per request. */
 const letters = cache(async () => studyLetters(await getPayloadClient()))
@@ -52,8 +53,14 @@ export async function studiedKeys(): Promise<string[]> {
   return new PayloadStudyMarks(reader).studied(reader.id)
 }
 
-/** What the Practise page says of the study letters: how many there are and how many are studied. */
-export async function studyProgressFor(): Promise<StudyProgress> {
+/** How many study letters there are and how many are studied. */
+async function studyProgressFor(): Promise<StudyProgress> {
   const [all, studied] = await Promise.all([letters(), studiedKeys()])
   return studyProgress(all, studied)
+}
+
+/** What the Learning tab (#206) lists of each part, and Practise links to. */
+export async function learningMaterial(): Promise<LearningMaterial> {
+  const [progress, page] = await Promise.all([studyProgressFor(), strategy('schreiben', 'en')])
+  return { schreiben: { letters: progress, strategy: page !== null } }
 }

@@ -49,7 +49,7 @@ const recordingPage = (pathname: string) => recordingPages.find(({ page }) => pa
  * its sound, which `'self'` allows, and plays it as often as the learner likes, so it needs no `blob:`; it is on the list for
  * `'self'` (and shares the `blob:` that the others use). `how` is the strategy page beside it, which plays nothing.
  */
-const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?|writing\/study\/(?!how$)[a-z0-9-]+)|mock\/\d+)$/
+const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?|learning\/writing\/letters\/[a-z0-9-]+)|mock\/\d+)$/
 
 /** Whether the page with this address plays the site's own listening audio. */
 export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)

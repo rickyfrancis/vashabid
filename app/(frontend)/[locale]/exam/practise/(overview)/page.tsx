@@ -9,7 +9,7 @@ import { mockServiceFor } from '@/features/exam-area/mock/service'
 import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
-import { studyProgressFor } from '@/features/exam-area/study/study.server'
+import { learningMaterial } from '@/features/exam-area/study/study.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import type { Locale } from '@/features/i18n/types'
 
@@ -21,13 +21,13 @@ export default async function ExamPractisePage() {
   const session = await requireFeature('exam')
   const { user } = session
   if (await newDesign('exam', user)) return newPractise(session)
-  const [letters, reading, listening, tasks, { open }, study] = await Promise.all([
+  const [letters, reading, listening, tasks, { open }, { schreiben }] = await Promise.all([
     writingServiceFor(user).tasks(),
     readingServiceFor(user).items.overview(new Date()),
     listeningServiceFor(user).items.overview(new Date()),
     speakingServiceFor(user).tasks(),
     mockServiceFor(user).forms(new Date()),
-    studyProgressFor(),
+    learningMaterial(),
   ])
-  return <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={study} tasks={tasks} />
+  return <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={schreiben} tasks={tasks} />
 }

@@ -4,6 +4,7 @@ import { Square, Volume2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 
+import { letterHref } from './progress'
 import { Button, Notice } from '@/components/ds'
 import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
 import { playsOwnAudioOn } from '@/lib/security-headers'
@@ -80,7 +81,7 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
     asked.current = true
     setFailed(false)
     setNow({ id, reading })
-    element.src = `/${locale}/exam/practise/writing/study/${letter.key}/audio/${id}`
+    element.src = `/${locale}${letterHref(letter.key)}/audio/${id}`
     element.play()?.catch((error: unknown) => {
       // Another sentence was asked for before this one began, or this one is no longer the one wanted.
       if (mine === request.current && (error as Error).name !== 'AbortError') fail()

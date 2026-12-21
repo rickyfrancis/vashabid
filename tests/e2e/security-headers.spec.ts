@@ -97,7 +97,7 @@ test.describe('the headers', () => {
         }
         // These play the site's own audio of a listening task, loaded whole first, without the microphone (#146), as a mock
         // exam does (#151), and a study letter reads its sentences aloud (#197).
-        const listening = /^exam\/(?:practise\/(?:listening\/|dictation|writing\/study\/beispiel-heizung$)|mock\/\d+$)/.test(page) && {
+        const listening = /^exam\/(?:practise\/(?:listening\/|dictation|learning\/writing\/letters\/beispiel-heizung$)|mock\/\d+$)/.test(page) && {
           policy: SITE_POLICY.replace(/media-src [^;]+/, "media-src https://upload.wikimedia.org https://tatoeba.org 'self' blob:"),
         }
         expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, referrer })

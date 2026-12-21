@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { existsSync } from 'node:fs'
+
 import { describe, expect, test, vi } from 'vitest'
 
 const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }))
@@ -7,7 +9,8 @@ vi.mock('./study.server', () => ({
   practisePhraseService: async () => ({ practise: async () => 'due' }),
   studyMarkService: () => ({ setStudied: async () => 'studied' }),
 }))
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+const { revalidatePath } = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
+vi.mock('next/cache', () => ({ revalidatePath }))
 
 import { practisePhrase, setStudied } from './study-actions'
 
@@ -22,5 +25,15 @@ describe('the study actions after the session ended (#195)', () => {
     getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', features: [], id: 7, role: 'learner' } })
     await expect(setStudied('beispiel-heizung', true)).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
     await expect(practisePhrase('a', 'b')).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' })
+  })
+})
+
+describe('marking a letter (#206)', () => {
+  test('brings the pages under Learning and Practise up to date', async () => {
+    getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner' } })
+    expect(await setStudied('beispiel-heizung', true)).toBe('studied')
+    // Real folders: a pattern of a folder that is not there revalidates nothing.
+    for (const [pattern] of revalidatePath.mock.calls) expect(existsSync(`app${pattern}`), pattern).toBe(true)
+    expect(revalidatePath.mock.calls.map(([pattern]) => pattern)).toEqual(['/(frontend)/[locale]/exam/practise/learning', '/(frontend)/[locale]/exam/practise/(overview)'])
   })
 })

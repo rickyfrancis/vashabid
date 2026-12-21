@@ -24,7 +24,7 @@ export async function setStudied(key: string, studied: boolean): Promise<'signed
   try {
     const outcome = await studyMarkService().setStudied({ key, studied: studied === true }, actingUser(session))
     if (outcome !== 'error') {
-      revalidatePath('/(frontend)/[locale]/exam/practise/writing/study', 'layout')
+      revalidatePath('/(frontend)/[locale]/exam/practise/learning', 'layout')
       revalidatePath('/(frontend)/[locale]/exam/practise/(overview)', 'page')
     }
     return outcome

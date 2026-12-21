@@ -10,7 +10,9 @@ import type { ItemTaskOverview } from './item-tasks/service'
 import { listeningParts, type ListeningPart } from './listening/types'
 import { readingParts, type ReadingPart } from './reading/types'
 import type { Practised, PractisedSpeakingTask } from './speaking/order'
-import { studyHref, type StudyProgress } from './study/progress'
+import { PractiseSwitch } from './learning/practise-switch'
+import { partsWithMaterial, type WritingMaterial } from './learning/parts'
+import { writingHref } from './study/progress'
 import { speakingParts, type SpeakingPart } from './speaking/run'
 import type { ListedWritingTask } from './writing/types'
 
@@ -24,8 +26,8 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
   /** The mock exam that is open (#151), to go on with. */
   mock?: null | number
   reading: ItemTaskOverview
-  /** The study letters (#195): a row under Schreiben, where there are any. */
-  study?: null | StudyProgress
+  /** What Schreiben has to learn from (#206): a link to Learning under Schreiben, where there is anything. */
+  study?: null | WritingMaterial
   tasks: PractisedSpeakingTask[]
 }) {
   const t = useTranslations('ExamArea.practise')
@@ -33,6 +35,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
 
   return (
     <ExamPageFrame title={t('title')}>
+      <PractiseSwitch current="practise" older />
       <section aria-labelledby="mock-title" className="space-y-3">
         <div>
           <h2 className="font-display text-2xl font-semibold text-foreground" id="mock-title">{t('mockTitle')}</h2>
@@ -51,7 +54,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
           <p className="mt-1 leading-7 text-muted">{t(letters.length > 0 ? 'writingIntro' : 'writingNone')}</p>
         </div>
         {letters.length > 0 ? <LetterCard letters={letters} /> : null}
-        {study && study.total > 0 ? <StudyCard progress={study} /> : null}
+        {study && partsWithMaterial({ schreiben: study }).length > 0 ? <StudyCard progress={study.letters} /> : null}
       </section>
 
       <section aria-labelledby="speaking-title" className="space-y-4">
@@ -232,14 +235,15 @@ function PartCard({ area, part, tasks }: { area: 'listening' | 'reading' | 'spea
   )
 }
 
-/** The study letters (#195): one row with what has been studied. */
-function StudyCard({ progress }: { progress: StudyProgress }) {
+/** A short link to Learning → Schreiben (#206), with what has been studied. */
+function StudyCard({ progress }: { progress: WritingMaterial['letters'] }) {
   const t = useTranslations('ExamStudy')
+  const l = useTranslations('ExamLearning')
   return (
     <Card className="p-4">
-      <Link className="flex min-h-12 items-center justify-between gap-3" href={studyHref}>
-        <span className="text-lg font-semibold text-foreground underline underline-offset-4">{t('entryTitle')}</span>
-        <span className="text-sm text-muted">{t('entryProgress', { studied: String(progress.studied), total: String(progress.total) })}</span>
+      <Link className="flex min-h-12 items-center justify-between gap-3" href={writingHref}>
+        <span className="text-lg font-semibold text-foreground underline underline-offset-4">{l.rich('writingLink', { de: (words) => <span lang="de">{words}</span> })}</span>
+        {progress.total > 0 ? <span className="text-sm text-muted">{t('entryProgress', { studied: String(progress.studied), total: String(progress.total) })}</span> : null}
       </Link>
     </Card>
   )

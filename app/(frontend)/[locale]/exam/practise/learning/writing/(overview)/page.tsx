@@ -10,11 +10,11 @@ type StudyPageProps = { params: Promise<{ locale: Locale }> }
 
 export async function generateMetadata({ params }: StudyPageProps): Promise<Metadata> {
   await requireFeature('exam')
-  const t = await getTranslations({ locale: (await params).locale, namespace: 'ExamStudy' })
-  return { description: t('metadataDescription'), title: t('metadataTitle') }
+  const t = await getTranslations({ locale: (await params).locale, namespace: 'ExamLearning' })
+  return { description: t('writingDescription'), title: `Schreiben | ${t('title')}` }
 }
 
-/** The study section for Schreiben (#195): the strategy page first, then the study letters. */
+/** Learning → Schreiben (#195, #206): the strategy page first, then the study letters. */
 export default async function StudyListPage() {
   await requireFeature('exam')
   const source = studySource()
