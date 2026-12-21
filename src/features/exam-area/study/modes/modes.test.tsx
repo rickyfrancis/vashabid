@@ -192,6 +192,14 @@ describe('assemble', () => {
     expect(screen.queryByRole('button', { name: /^Take back/ })).toBeNull()
   })
 
+  test('says "sentence is" for one placed sentence and "sentences are" for more', async () => {
+    await show()
+    await mode('Assemble')
+    await put(p1a, 'Point 1')
+    await click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 placed sentence is right. 7 sentences are still to place.')
+  })
+
   test('a sentence placed after one that comes later in the letter is wrong in order, in the same place', async () => {
     await show()
     await mode('Assemble')
@@ -332,7 +340,7 @@ describe('write', () => {
     broken.mockRestore()
   })
 
-  test('Clear offers Undo for a few seconds', async () => {
+  test('Clear offers Undo until the next edit: it is announced, and Undo puts the focus in the box and says the text is back', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       await show()
@@ -340,16 +348,50 @@ describe('write', () => {
       await type(box(), 'Sehr geehrte Damen')
       await click(screen.getByRole('button', { name: 'Clear my text' }))
       expect(box()).toHaveValue('')
+      expect(screen.getByRole('status')).toHaveTextContent('Your text is cleared. You can undo this.')
+      await act(async () => { vi.advanceTimersByTime(120_000) })
       await click(screen.getByRole('button', { name: 'Undo' }))
       expect(box()).toHaveValue('Sehr geehrte Damen')
       expect(JSON.parse(localStorage.getItem(draftKey)!).text).toBe('Sehr geehrte Damen')
+      expect(document.activeElement).toBe(box())
+      expect(screen.getByRole('status')).toHaveTextContent('Your text is back.')
 
       await click(screen.getByRole('button', { name: 'Clear my text' }))
-      await act(async () => { vi.advanceTimersByTime(10_000) })
+      await type(box(), 'Neu')
       expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  test('the comparison stays closed when the learner starts again after emptying the box', async () => {
+    await show()
+    await mode('Write')
+    await type(box(), 'Hallo')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    await type(box(), '')
+    await type(box(), 'H')
+    expect(screen.queryByRole('group', { name: 'Compare' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Compare' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('reads the device when Write opens, and follows another tab', async () => {
+    await show()
+    localStorage.setItem(draftKey, JSON.stringify({ text: 'Aus dem anderen Tab', ticks: [false, false, false, false] }))
+    await mode('Write')
+    expect(box()).toHaveValue('Aus dem anderen Tab')
+    localStorage.setItem(draftKey, JSON.stringify({ text: 'Noch neuer', ticks: [false, false, false, false] }))
+    await act(async () => { window.dispatchEvent(new StorageEvent('storage', { key: draftKey })) })
+    expect(box()).toHaveValue('Noch neuer')
+  })
+
+  test('the notice that the device will not keep the text is announced', async () => {
+    const broken = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+    await show()
+    await mode('Write')
+    await type(box(), 'Hallo')
+    expect(screen.getByText(/would not keep your text/).closest('[role="status"]')).not.toBeNull()
+    broken.mockRestore()
   })
 
   test('the comparison closes when the text is emptied', async () => {

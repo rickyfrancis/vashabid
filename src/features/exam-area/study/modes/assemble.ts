@@ -57,24 +57,32 @@ function longestIncreasing(ranks: number[]): Set<number> {
  * Only what is placed is judged. A sentence is right when it stands in its place and is among the fewest that need not
  * move: of the sentences of that place put there, the longest run that follows the letter's order. Sentences of another
  * point in the place are wrong themselves and do not count against the others. Two sentences with the same words are
- * not told apart (the bundle does not forbid them).
+ * not told apart (the bundle does not forbid them): each one placed takes its own, still unused, position of that text in
+ * the place, so twins in one place are both right and a twin with no position left there is in the wrong place.
  */
 export function checkPlaced(items: AssembleItem[], placed: Placed): Verdict[] {
-  const byId = new Map(items.map((item, rank) => [item.id, { ...item, rank }]))
-  const fits = (id: string, at: Place) => items.some((item) => item.german === byId.get(id)!.german && item.place === at)
-  const rankIn = (id: string, at: Place) => items.findIndex((item) => item.german === byId.get(id)!.german && item.place === at)
+  const byId = new Map(items.map((item) => [item.id, item]))
   const verdicts: Verdict[] = []
   for (const place of places) {
-    const ids = (placed[place] ?? []).filter((id) => byId.has(id))
-    const belonging = ids.filter((id) => fits(id, place))
-    const keep = longestIncreasing(belonging.map((id) => rankIn(id, place)))
     const inPlace = items.filter((item) => item.place === place)
-    for (const id of ids) {
-      const belongsIn = byId.get(id)!.place
-      const at = belonging.indexOf(id)
-      if (at < 0) verdicts.push({ belongsIn, id, reason: 'place', right: false })
-      else if (keep.has(at)) verdicts.push({ belongsIn: place, id, right: true })
-      else verdicts.push({ belongsIn: place, id, position: { n: rankIn(id, place) - items.indexOf(inPlace[0]) + 1, of: inPlace.length }, reason: 'order', right: false })
+    const used = new Set<number>()
+    // The position in this place that each placed sentence takes, or -1 when none of its text is left here.
+    const slots = (placed[place] ?? [])
+      .filter((id) => byId.has(id))
+      .map((id) => {
+        const at = inPlace.findIndex((item, index) => item.german === byId.get(id)!.german && !used.has(index))
+        if (at >= 0) used.add(at)
+        return { at, id }
+      })
+    const belonging = slots.filter(({ at }) => at >= 0)
+    const keep = longestIncreasing(belonging.map(({ at }) => at))
+    for (const { at, id } of slots) {
+      const own = byId.get(id)!
+      if (at < 0) {
+        const elsewhere = items.find((item) => item.german === own.german && item.place !== place)?.place ?? own.place
+        verdicts.push({ belongsIn: elsewhere, id, reason: 'place', right: false })
+      } else if (keep.has(belonging.findIndex((each) => each.id === id))) verdicts.push({ belongsIn: place, id, right: true })
+      else verdicts.push({ belongsIn: place, id, position: { n: at + 1, of: inPlace.length }, reason: 'order', right: false })
     }
   }
   return verdicts

@@ -244,7 +244,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
         <ol lang="de">{letter.points.map((point) => <li key={point}>{point}</li>)}</ol>
       </Card>
 
-      <ModeSwitch mode={mode} onChange={setMode} />
+      <ModeSwitch mode={mode} onChange={(next) => { if (next === 'write') drafts.reload(); setMode(next) }} />
       {mode === 'variants' ? <VariantsMode letter={letter} /> : null}
       {mode === 'assemble' ? <AssembleMode letter={letter} random={random ?? Math.random} /> : null}
       {mode === 'write' ? <WriteMode drafts={drafts} letter={letter} /> : null}

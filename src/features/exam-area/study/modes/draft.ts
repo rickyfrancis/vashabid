@@ -3,7 +3,7 @@ export type Draft = { text: string; ticks: boolean[] }
 export const emptyDraft = (): Draft => ({ text: '', ticks: [false, false, false, false] })
 
 /** The account is in the name, so another account on the same device neither sees nor changes it. */
-const keyOf = (account: number | string, letterKey: string) => `study-draft:${account}:${letterKey}`
+export const keyOf = (account: number | string, letterKey: string) => `study-draft:${account}:${letterKey}`
 
 export function readDraft(account: number | string, letterKey: string): Draft {
   try {

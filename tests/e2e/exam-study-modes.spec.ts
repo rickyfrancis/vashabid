@@ -72,7 +72,7 @@ test('assemble: select, place, take back, check, again, with the keyboard', asyn
   await region.getByRole('button', { name: 'Place here: Closing' }).click()
   await region.getByRole('button', { name: 'Check' }).click()
   await expect(region.getByRole('group', { name: 'Closing' })).toContainText(/Right|Wrong/)
-  await expect(region.getByRole('status')).toContainText(/of 1 placed sentences are right\. 10 sentences are still to place\./)
+  await expect(region.getByRole('status')).toContainText(/of 1 placed sentence is right\. 10 sentences are still to place\./)
   await region.getByRole('button', { name: 'Again' }).click()
   await expect(pool.getByRole('button')).toHaveCount(11)
   await page.context().close()

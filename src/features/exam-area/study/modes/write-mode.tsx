@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button, Checkbox, Field, Notice } from '@/components/ds'
 import type { StudyLetter } from '@/features/exam/study-types'
@@ -31,9 +31,6 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   )
 }
 
-/** How long "Undo" is offered after "Clear my text". */
-const UNDO_MS = 8000
-
 /** Write the letter from memory: a checklist, a word count and a text box; the draft stays on the device. Never sent, never graded. */
 export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: StudyLetter }) {
   const t = useTranslations('ExamStudy')
@@ -42,15 +39,13 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
   const [undo, setUndo] = useState<Draft | null>(null)
   const [said, setSaid] = useState('')
 
-  useEffect(() => {
-    if (!undo) return
-    const timer = setTimeout(() => setUndo(null), UNDO_MS)
-    return () => clearTimeout(timer)
-  }, [undo])
+  const root = useRef<HTMLElement>(null)
 
+  /** Every edit ends the offer to undo a clearing, and an emptied box ends the comparison. */
   const change = (next: Draft) => {
     setUndo(null)
     setSaid('')
+    if (next.text.trim() === '') setComparing(false)
     setDraft(next)
   }
   const words = countWords(draft.text)
@@ -59,7 +54,7 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
   const showing = comparing && !empty
 
   return (
-    <section aria-label={t('modes.write')} className="study-mode">
+    <section aria-label={t('modes.write')} className="study-mode" ref={root}>
       <p className="ds-t-meta">{t('writeIntro')}</p>
       <div aria-label={t('writeChecklist')} className="study-write-checklist" role="group">
         {letter.points.map((point, index) => (
@@ -84,7 +79,7 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
         spellCheck={false}
         value={draft.text}
       />
-      {kept ? null : <Notice live={false} tone="warning">{t('writeNotKept')}</Notice>}
+      {kept ? null : <Notice live tone="warning">{t('writeNotKept')}</Notice>}
       <p className="study-write-count">{t('writeWords', { count: words })}</p>
       <div className="study-mode-actions">
         <Button aria-expanded={showing} disabled={empty} onClick={() => setComparing((now) => !now)} variant="secondary">
@@ -95,7 +90,7 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
             if (!empty) setUndo(draft)
             clear()
             setComparing(false)
-            setSaid(t('writeCleared'))
+            setSaid(empty ? t('writeCleared') : t('writeClearedUndo'))
           }}
           variant="quiet"
         >
@@ -105,7 +100,16 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
       <p aria-live="polite" className="study-mode-said" role="status">{said}</p>
       {undo ? (
         <Notice live={false} tone="info">
-          <Button onClick={() => { setDraft(undo); setUndo(null); setSaid('') }} variant="secondary">{t('writeUndo')}</Button>
+          <Button
+            onClick={() => {
+              setDraft(undo)
+              setUndo(null)
+              setSaid(t('writeRestored'))
+              // The Undo button goes away: the focus goes to the text that came back.
+              root.current?.querySelector('textarea')?.focus()
+            }}
+            variant="secondary"
+          >{t('writeUndo')}</Button>
         </Notice>
       ) : null}
       {empty ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}

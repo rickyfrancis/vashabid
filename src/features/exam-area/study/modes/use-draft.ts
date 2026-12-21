@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { clearDraft, emptyDraft, keepDraft, readDraft, type Draft } from './draft'
+import { clearDraft, emptyDraft, keepDraft, keyOf, readDraft, type Draft } from './draft'
 
 /**
  * The draft of a study letter, held above the modes so that leaving Write does not lose it, and kept on the device
@@ -23,6 +23,17 @@ export function useDraft(account: number | string, letterKey: string) {
     setHeld(emptyDraft())
     setKept(true)
   }, [account, letterKey])
-  return { change, clear, draft, kept }
+  /** Reads the device again (when Write opens): another tab may have written since. A text the device would not keep is not replaced. */
+  const reload = useCallback(() => {
+    if (kept) setHeld(readDraft(account, letterKey))
+  }, [account, kept, letterKey])
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === keyOf(account, letterKey)) reload()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [account, letterKey, reload])
+  return { change, clear, draft, kept, reload }
 }
 export type DraftStore = ReturnType<typeof useDraft>

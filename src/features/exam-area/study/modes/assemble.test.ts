@@ -64,4 +64,25 @@ describe('checking what was placed', () => {
     ]
     expect(checkPlaced(twins, { 1: ['y'], 2: ['x'] }).every(({ right }) => right)).toBe(true)
   })
+
+  test('twins in the same place are each right, whichever way round they are placed', () => {
+    const twins = [
+      { german: 'Vielen Dank.', id: 'a', place: 1 as const },
+      { german: 'Vielen Dank.', id: 'b', place: 1 as const },
+      { german: 'Auf Wiedersehen.', id: 'c', place: 1 as const },
+    ]
+    for (const order of [['a', 'b', 'c'], ['b', 'a', 'c']]) {
+      expect(checkPlaced(twins, { 1: order }).every(({ right }) => right), order.join()).toBe(true)
+    }
+  })
+
+  test('twins that belong to different places, both put in one of them, give "wrong place" for the one that belongs elsewhere', () => {
+    const twins = [
+      { german: 'Vielen Dank.', id: 'x', place: 1 as const },
+      { german: 'Vielen Dank.', id: 'y', place: 2 as const },
+    ]
+    const result = checkPlaced(twins, { 1: ['x', 'y'] })
+    expect(verdictOf(result, 'x')).toMatchObject({ right: true })
+    expect(verdictOf(result, 'y')).toMatchObject({ belongsIn: 2, reason: 'place', right: false })
+  })
 })

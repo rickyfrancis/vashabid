@@ -62,7 +62,7 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
     const left = pool.length
     setVerdicts(result)
     setSaid(
-      `${t('assembleScore', { placed: String(result.length), right: String(result.filter(({ right }) => right).length) })}${left > 0 ? ` ${t('assembleLeft', { left })}` : ''}`,
+      `${t('assembleScore', { placed: result.length, right: result.filter(({ right }) => right).length })}${left > 0 ? ` ${t('assembleLeft', { left })}` : ''}`,
     )
   }
   const again = () => {
