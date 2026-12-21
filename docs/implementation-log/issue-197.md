@@ -29,5 +29,18 @@
 
 ## Follow-ups
 
-- The example study letter has no recordings: they need the speech tool (`docs/exam-audio.md`).
+- The example study letter has recordings for four sentences only (greeting, the two of point 1, one A2 sentence), so that the
+  tests and the browser test have real files and the rest covers a sentence without one. The speech tool makes the others.
+- A letter edited in the admin area holds up new audio at the next import as an import conflict (`docs/exam-audio.md`).
 - Old recordings stay in the `exam-audio` folder after they are replaced, as the listening ones do.
+
+## Round 1 (review)
+
+- The notice of a failed clip is beside "Read the letter" (and alone for a letter whose only recordings are A2 sentences).
+- The sentence being read has an outline and a thick underline, not the bar and fill of a highlighted point, with padding in
+  both views. The button of a playing sentence is its Stop button.
+- A late `play()` rejection, a pause from outside (headset, call), a page that was loaded at its own address, a backwards
+  `Range`, and reduced motion (the page now follows the voice with an instant scroll) are handled; `aria-current` marks the
+  sentence being read; A2 buttons are described by their sentence.
+- The sound route reads the letter without its phrases (`studyLetter`).
+- The checker warns of a recording that its sentence does not name.

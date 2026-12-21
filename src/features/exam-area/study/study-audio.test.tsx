@@ -2,7 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
-import { act, fireEvent, render, screen } from '@/test/render'
+import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { ReadLetterButton, SentenceAudioButton, StudyAudio, useReadingMark } from './study-audio'
@@ -28,7 +28,7 @@ function Line({ sentence: { german, id } }: { sentence: StudySentence }) {
   return (
     <span data-testid={id} {...useReadingMark(id)}>
       {german}
-      <SentenceAudioButton id={id} />
+      <SentenceAudioButton describedBy={id === 'p1-a2-1' ? 'a2-text' : undefined} id={id} />
     </span>
   )
 }
@@ -37,7 +37,9 @@ function Line({ sentence: { german, id } }: { sentence: StudySentence }) {
 function Page({ letter }: { letter: StudyLetter }) {
   return (
     <StudyAudio letter={letter}>
-      <ReadLetterButton />
+      <div data-testid="tools">
+        <ReadLetterButton />
+      </div>
       {[letter.greeting, ...letter.opening, ...letter.sections.flatMap((section) => [...section.sentences, ...section.a2]), ...letter.closing, letter.signOff].map((each) => (
         <Line key={each.id} sentence={each} />
       ))}
@@ -56,6 +58,7 @@ const show = (letter = letterWith(), locale: 'bn' | 'en' = 'en') =>
 let played: string[]
 let pause: ReturnType<typeof vi.fn<() => void>>
 let scrolled: string[]
+let behaviours: unknown[]
 let reducedMotion: boolean
 
 const player = () => document.querySelector('audio')!
@@ -69,6 +72,7 @@ const sound = (id: string) => `/en/exam/practise/writing/study/heizung/audio/${i
 beforeEach(() => {
   played = []
   scrolled = []
+  behaviours = []
   reducedMotion = false
   pause = vi.fn<() => void>()
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
@@ -76,7 +80,8 @@ beforeEach(() => {
   })
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause)
   window.matchMedia = ((query: string) => ({ matches: reducedMotion && query.includes('reduce') })) as unknown as typeof window.matchMedia
-  Element.prototype.scrollIntoView = function (this: Element) {
+  Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+    behaviours.push((options as ScrollIntoViewOptions)?.behavior)
     scrolled.push(this.getAttribute('data-testid')!)
   }
 })
@@ -113,7 +118,7 @@ describe('listening to a study letter (#197)', () => {
     show()
     await read()
     pause.mockClear()
-    await click(screen.getByRole('button', { name: 'Stop' }))
+    await click(within(screen.getByTestId('tools')).getByRole('button', { name: 'Stop' }))
     expect(pause).toHaveBeenCalled()
     expect(beingRead()).toEqual([])
 
@@ -141,19 +146,23 @@ describe('listening to a study letter (#197)', () => {
     dialog.remove()
   })
 
-  test('scrolls the sentence being read into view, but not with reduced motion', async () => {
+  test('scrolls the sentence being read into view, smoothly, and at once with reduced motion', async () => {
     const page = show()
     await read()
     await ended()
     expect(scrolled).toEqual(['greeting', 'opening-1'])
+    expect(behaviours).toEqual(['smooth', 'smooth'])
     page.unmount()
 
     scrolled = []
+    behaviours = []
     reducedMotion = true
     show()
     await read()
     await ended()
-    expect(scrolled).toEqual([])
+    // Following the voice is not motion the learner can do without: it only jumps.
+    expect(scrolled).toEqual(['greeting', 'opening-1'])
+    expect(behaviours).toEqual(['auto', 'auto'])
   })
 
   test('stops when the page is left', async () => {
@@ -179,11 +188,12 @@ describe('listening to a study letter (#197)', () => {
     expect(document.querySelector('audio')).toBeNull()
   })
 
-  test('says when a recording cannot be played, and stops', async () => {
+  test('says when a recording cannot be played, beside "Read the letter" where the learner looks, and stops', async () => {
     show()
     await read()
     await act(async () => void fireEvent.error(player()))
     expect(screen.getByRole('alert').textContent).toBe('The audio could not be played. Try again.')
+    expect(within(screen.getByTestId('tools')).getByRole('alert')).toBe(screen.getByRole('alert'))
     expect(beingRead()).toEqual([])
 
     vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'))
@@ -218,5 +228,76 @@ describe('listening to a study letter (#197)', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
     show().unmount()
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  test('a letter where only the A2 sentences are recorded still has a place for the notice', async () => {
+    show(letterWith(['greeting', 'opening-1', 'p1-1', 'p2-1', 'closing-1', 'sign-off']))
+    expect(screen.queryByRole('button', { name: 'Read the letter' })).toBeNull()
+    await listen('p1-a2-1')
+    await act(async () => void fireEvent.error(player()))
+    expect(within(screen.getByTestId('tools')).getByRole('alert')).toBeDefined()
+  })
+
+  test('the button of the sentence that plays stops it, by touch too, and says so', async () => {
+    show()
+    await listen('p1-1')
+    const button = screen.getByTestId('p1-1').querySelector('button')!
+    expect(button.getAttribute('aria-label')).toBe('Stop')
+    expect(button.querySelector('svg')).not.toBeNull()
+    pause.mockClear()
+    await click(button)
+    expect(pause).toHaveBeenCalled()
+    expect(button.getAttribute('aria-label')).toBe('Listen to this sentence')
+    expect(played).toEqual([sound('p1-1')])
+    // The others did not change while it played.
+    await listen('p1-1')
+    expect(screen.getAllByRole('button', { name: 'Listen to this sentence' })).toHaveLength(7)
+  })
+
+  test('a recording that fails after another sentence was asked for does not stop that one', async () => {
+    show()
+    let reject = (_: Error) => {}
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(() => new Promise<void>((_, no) => (reject = no)))
+    await listen('greeting')
+    await listen('p1-1')
+    await act(async () => reject(new DOMException('late', 'NotSupportedError')))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByTestId('p1-1').querySelector('button')!.getAttribute('aria-label')).toBe('Stop')
+  })
+
+  test('a pause from outside, as by a headset or a call, ends the reading; the end of a clip and a change of clip do not', async () => {
+    show()
+    await read()
+    const element = player()
+    Object.defineProperty(element, 'readyState', { configurable: true, value: 4 })
+    Object.defineProperty(element, 'currentTime', { configurable: true, value: 1.2 })
+    Object.defineProperty(element, 'ended', { configurable: true, value: true })
+    await act(async () => void fireEvent.pause(element))
+    expect(beingRead()).toEqual(['greeting'])
+    Object.defineProperty(element, 'ended', { configurable: true, value: false })
+    Object.defineProperty(element, 'readyState', { configurable: true, value: 0 })
+    await act(async () => void fireEvent.pause(element))
+    expect(beingRead()).toEqual(['greeting'])
+    Object.defineProperty(element, 'readyState', { configurable: true, value: 4 })
+    await act(async () => void fireEvent.pause(element))
+    expect(beingRead()).toEqual([])
+    expect(screen.getByRole('button', { name: 'Read the letter' })).toBeDefined()
+  })
+
+  test('marks the sentence being read for assistive technology, and not a sentence played alone', async () => {
+    show()
+    await read()
+    expect(screen.getByTestId('greeting').getAttribute('aria-current')).toBe('true')
+    expect(screen.getByTestId('opening-1').getAttribute('aria-current')).toBeNull()
+    await ended()
+    expect(screen.getByTestId('greeting').getAttribute('aria-current')).toBeNull()
+  })
+
+  test('does not load the page again when it was loaded at this very address', () => {
+    const reload = vi.fn<() => void>()
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, pathname: '/en/exam/practise/writing/study/beispiel%2Dheizung', reload })
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name: 'https://example.org/en/exam/practise/writing/study/beispiel%2Dheizung' }] as never)
+    show().unmount()
+    expect(reload).not.toHaveBeenCalled()
   })
 })

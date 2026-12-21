@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { featureSession } from '@/features/account-features/require-feature.server'
-import { studyLetterView, type StudyLetter } from '@/features/exam/study'
+import { studyLetter, type StudyLetter } from '@/features/exam/study'
 import { kindOf } from '@/lib/error-kind'
 import { examAudioFolder } from '@/lib/exam-audio/load-audio'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -18,7 +18,8 @@ const headers = { 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store'
 /** The part of the sound a `Range` header asks for, in one piece; the whole of it without one that can be read. */
 function answerWith(sound: Buffer, range: null | string): Response {
   const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range?.trim() ?? '') ?? []
-  if (!from && !to) return new Response(new Uint8Array(sound), { headers })
+  // No range, or one that runs backwards, which is none (RFC 9110): the whole file.
+  if ((!from && !to) || (from && to && Number(to) < Number(from))) return new Response(new Uint8Array(sound), { headers })
   // `-3` is the last three bytes.
   const start = from ? Number(from) : Math.max(0, sound.length - Number(to))
   const end = from && to ? Math.min(Number(to), sound.length - 1) : sound.length - 1
@@ -34,8 +35,8 @@ export async function studySentenceSound(request: Request, key: string, id: stri
   try {
     const { session } = await featureSession('exam')
     if (!session) return plainNotFound()
-    const view = await studyLetterView(await getPayloadClient(), key)
-    const name = view && sentenceOf(view.letter, id)?.audio
+    const letter = await studyLetter(await getPayloadClient(), key)
+    const name = letter && sentenceOf(letter, id)?.audio
     const sound = name ? await readFile(path.join(examAudioFolder(), path.basename(name))).catch(() => null) : null
     if (!sound) return plainNotFound()
     return answerWith(sound, request.headers.get('range'))

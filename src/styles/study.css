@@ -36,9 +36,10 @@
 .study-line .study-tr { flex-basis: 100%; }
 .study-tr-btn, .study-audio-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
 .study-tr-btn[aria-expanded="true"] { color: var(--color-primary); }
-/* The sentence being read: a bar and a fill, so it is not only a colour. */
-.study-letter [data-reading] { background: var(--color-fill); box-shadow: inset 4px 0 0 var(--color-primary); padding-inline-start: 8px; }
-.study-letter [data-reading] .study-text { text-decoration: underline 1px; text-underline-offset: 4px; }
+/* The sentence being read: an outline and a thick underline. The highlighted point has a bar and a fill, so the two show
+   together and stay apart; neither is only a colour. The inline padding keeps the letters off the outline in both views. */
+.study-letter [data-reading] { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; padding-inline: 6px; }
+.study-letter [data-reading] .study-text { text-decoration: underline 3px; text-underline-offset: 5px; }
 .study-audio-btn[data-playing] { color: var(--color-primary); }
 .study-a2-sentence { display: inline; }
 .study-a2-sentence .study-audio-btn { display: inline-grid; vertical-align: middle; }
@@ -103,6 +104,7 @@ html[data-study-view="full"] .study-block { display: contents; }
 html[data-study-view="full"] .study-para { display: block; }
 html[data-study-view="full"] .study-sentence,
 html[data-study-view="full"] .study-line { display: inline; padding: 0; }
+html[data-study-view="full"] .study-letter [data-reading] { padding-inline: 6px; }
 html[data-study-view="full"] .study-tr { display: block; }
 html[data-study-view="full"] .study-body > .study-block > .study-para,
 html[data-study-view="full"] .study-body > .study-block > .study-signature { margin-bottom: 12px; }

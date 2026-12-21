@@ -2,7 +2,7 @@
 
 import { Square, Volume2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 
 import { Button, Notice } from '@/components/ds'
 import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
@@ -51,6 +51,8 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   const audio = useRef<HTMLAudioElement>(null)
   const [now, setNow] = useState<Player['now']>(null)
   const [failed, setFailed] = useState(false)
+  /** Which request to play this is: an answer to an earlier one is of no interest. */
+  const request = useRef(0)
 
   const read = inReadingOrder(letter)
   const spoken = new Set([...read, ...letter.sections.flatMap(({ a2 }) => a2)].filter((sentence) => sentence.audio).map(({ id }) => id))
@@ -58,6 +60,7 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   const any = spoken.size > 0
 
   const stop = useCallback(() => {
+    request.current++
     audio.current?.pause()
     setNow(null)
   }, [])
@@ -70,13 +73,23 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   const start = (id: string, reading: boolean) => {
     const element = audio.current
     if (!element) return
+    const mine = ++request.current
     setFailed(false)
     setNow({ id, reading })
     element.src = `/${locale}/exam/practise/writing/study/${letter.key}/audio/${id}`
     element.play()?.catch((error: unknown) => {
-      // Another sentence was asked for before this one began.
-      if ((error as Error).name !== 'AbortError') fail()
+      // Another sentence was asked for before this one began, or this one is no longer the one wanted.
+      if (mine === request.current && (error as Error).name !== 'AbortError') fail()
     })
+  }
+
+  /** A pause that nobody here asked for, as by a headset or a call: the clip is not over, and not changing. */
+  const outsidePause = (event: SyntheticEvent<HTMLAudioElement>) => {
+    const { ended: isOver, readyState } = event.currentTarget
+    if (!isOver && readyState > 0) {
+      request.current++
+      setNow(null)
+    }
   }
 
   const ended = () => {
@@ -109,7 +122,10 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   // and offline the page can't be loaded again.
   useEffect(() => {
     const [loaded] = performance.getEntriesByType?.('navigation') ?? []
-    if (any && navigator.onLine && loaded && !playsOwnAudioOn(new URL(loaded.name).pathname)) window.location.reload()
+    if (!any || !navigator.onLine || !loaded) return
+    const at = new URL(loaded.name).pathname
+    // Loading the page again at the address it was loaded at changes nothing, so it must not go on and on.
+    if (!playsOwnAudioOn(at) && at !== window.location.pathname) window.location.reload()
   }, [any])
 
   const player: Player = {
@@ -125,25 +141,28 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   return (
     <PlayerContext value={player}>
       {children}
-      {any ? <audio onEnded={ended} onError={() => now && fail()} preload="none" ref={audio} /> : null}
-      {failed ? (
-        <Notice tone="danger">{t('failed')}</Notice>
-      ) : null}
+      {any ? <audio onEnded={ended} onError={() => now && fail()} onPause={outsidePause} preload="none" ref={audio} /> : null}
     </PlayerContext>
   )
 }
 
-/** "Read the letter", and "Stop" while it is read: one button, so that the keyboard focus stays. */
+/** "Read the letter", and "Stop" while it is read: one button, so that the keyboard focus stays. The notice of a failure is beside it. */
 export function ReadLetterButton() {
   const t = useTranslations('ExamStudyAudio')
   const player = use(PlayerContext)
-  if (!player?.readable) return null
+  if (!player) return null
   const reading = player.now?.reading === true
   return (
-    <Button onClick={reading ? player.stop : player.read} variant="secondary">
-      {reading ? <Square aria-hidden="true" className="ds-icon" /> : <Volume2 aria-hidden="true" className="ds-icon" />}
-      {reading ? t('stop') : t('read')}
-    </Button>
+    <>
+      {player.readable ? (
+        <Button onClick={reading ? player.stop : player.read} variant="secondary">
+          {reading ? <Square aria-hidden="true" className="ds-icon" /> : <Volume2 aria-hidden="true" className="ds-icon" />}
+          {reading ? t('stop') : t('read')}
+        </Button>
+      ) : null}
+      {/* Where the learner looks, also for a letter whose only recordings are A2 sentences. */}
+      {player.failed ? <Notice tone="danger">{t('failed')}</Notice> : null}
+    </>
   )
 }
 
@@ -151,18 +170,21 @@ export function SentenceAudioButton({ describedBy, id }: { describedBy?: string;
   const t = useTranslations('ExamStudyAudio')
   const player = use(PlayerContext)
   if (!player?.has(id)) return null
+  // The sentence that plays has the button that stops it: a phone has no Escape key.
+  const playing = player.now?.id === id
   return (
-    <button aria-describedby={describedBy} aria-label={t('listen')} className="study-tr-btn study-audio-btn" data-playing={player.now?.id === id || undefined} onClick={() => player.play(id)} type="button">
-      <Volume2 aria-hidden="true" className="ds-icon" />
+    <button aria-describedby={describedBy} aria-label={playing ? t('stop') : t('listen')} className="study-tr-btn study-audio-btn" data-playing={playing || undefined} onClick={() => (playing ? player.stop() : player.play(id))} type="button">
+      {playing ? <Square aria-hidden="true" className="ds-icon" /> : <Volume2 aria-hidden="true" className="ds-icon" />}
     </button>
   )
 }
 
 /**
- * For the element that holds a sentence: marks it with `data-reading` while the letter is read and it is its turn, and
- * brings it into view then, unless the learner asks for reduced motion.
+ * For the element that holds a sentence of the letter: marks it with `data-reading` (and `aria-current`) while the letter
+ * is read and it is its turn, and brings it into view then: smoothly, or at once if the learner asks for reduced motion,
+ * so that the sentence being read does not leave the screen.
  */
-export function useReadingMark(id: string): { 'data-reading'?: true; ref: (element: HTMLElement | null) => void } {
+export function useReadingMark(id: string): { 'aria-current'?: 'true'; 'data-reading'?: true; ref: (element: HTMLElement | null) => void } {
   const player = use(PlayerContext)
   const reading = player?.now?.reading === true && player.now.id === id
   const element = useRef<HTMLElement | null>(null)
@@ -170,7 +192,7 @@ export function useReadingMark(id: string): { 'data-reading'?: true; ref: (eleme
     element.current = node
   }, [])
   useEffect(() => {
-    if (reading && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) element.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (reading) element.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
   }, [reading])
-  return { 'data-reading': reading || undefined, ref }
+  return { 'aria-current': reading ? 'true' : undefined, 'data-reading': reading || undefined, ref }
 }

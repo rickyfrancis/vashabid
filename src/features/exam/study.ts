@@ -61,8 +61,8 @@ function phraseKeysOf(letter: StudyLetter): string[] {
   return [...new Set(sentences.flatMap((sentence) => (sentence.phrases ?? []).map(({ phrase }) => phrase)))]
 }
 
-/** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
-export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
+/** One study letter by key, without the exam phrases; null where there is none to give. The sound of a sentence needs no more. */
+export async function studyLetter(payload: Payload, key: string): Promise<null | StudyLetter> {
   const { docs } = await payload.find({
     collection: 'exam-study-letters',
     depth: 0,
@@ -93,6 +93,13 @@ export async function studyLetterView(payload: Payload, key: string): Promise<St
   for (const sentence of sentencesOf(letter)) {
     if (sentence.audio && !isStudyAudioOf(sentence.audio, sentence.german)) delete sentence.audio
   }
+  return letter
+}
+
+/** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
+export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
+  const letter = await studyLetter(payload, key)
+  if (!letter) return null
 
   const keys = phraseKeysOf(letter)
   const phrases: Record<string, ExamPhrase> = {}

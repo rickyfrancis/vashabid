@@ -55,8 +55,17 @@ function studyFindings(
   checkFile: (key: string, field: string, clip: { check: AudioCheck; file: string; sha256: string }) => void,
 ) {
   for (const { file, letter } of letters) {
+    const made = manifest.study?.[letter.key]?.sentences ?? {}
+    const known = new Set(everySentence(letter).map(({ sentence }) => sentence.id))
+    for (const id of Object.keys(made)) {
+      if (!known.has(id)) finding('warning', letter.key, `study.${letter.key}.${id}`, 'is a recording for a sentence this letter does not have: run pnpm exam:audio')
+    }
     for (const { sentence } of everySentence(letter)) {
-      if (!sentence.audio) continue
+      if (!sentence.audio) {
+        // The import takes the names from the letter: a letter made again without them would lose its audio unnoticed.
+        if (made[sentence.id]) finding('warning', letter.key, `study.${letter.key}.${sentence.id}`, 'has a recording that its sentence does not name: run pnpm exam:audio')
+        continue
+      }
       const field = `study.${letter.key}.${sentence.id}`
       const clip = manifest.study?.[letter.key]?.sentences[sentence.id]
       if (!clip || path.basename(clip.file) !== sentence.audio) finding('error', letter.key, field, `${file} names ${sentence.audio}, which was not made for this sentence: run pnpm exam:audio`)

@@ -26,3 +26,10 @@ the same file every time, so a recording can be checked once and trusted afterwa
 - Chatterbox Multilingual: MIT and natural, but the repository is archived and every file carries a watermark.
 - Speech from a cloud service at each listen: costs per listen, sends the texts out, and a recording could change unnoticed.
 - Piper, once, on our own computer (chosen): flatter speech and few voices, which pitch and speed widen.
+
+## Addendum: study letters (#197)
+
+The sentences of study letters (#192) are made the same way: one recording a sentence, in one of the two voices as they are,
+checked back with speech-to-text against the sentence, kept in the same manifest and made again only when the sentence
+changes. They are served to accounts with the exam feature, `private, no-store`, and a learner may play them as often as they like.
+

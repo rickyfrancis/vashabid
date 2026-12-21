@@ -200,4 +200,26 @@ describe('what the checker says about study recordings', () => {
     await expect(make(fakeSpeech().tool)).resolves.toMatchObject({ studyMade: ['beispiel-heizung'] })
     expect(errors()).toEqual([])
   })
+
+  test('warns of a recording its sentence does not name, so that a letter made again without its names is noticed', () => {
+    copy.change(FILE, (letter) => {
+      delete letter.greeting.audio
+      delete letter.sections[0].a2[0].audio
+    })
+    expect(errors().map(({ field, message, severity }) => ({ field, message, severity }))).toEqual([
+      { field: 'study.beispiel-heizung.greeting', message: 'has a recording that its sentence does not name: run pnpm exam:audio', severity: 'warning' },
+      { field: 'study.beispiel-heizung.p1-a2-1', message: 'has a recording that its sentence does not name: run pnpm exam:audio', severity: 'warning' },
+    ])
+  })
+
+  test('warns of a recording for a sentence the letter no longer has', () => {
+    copy.change(FILE, (letter) => {
+      letter.closing[0].id = 'closing-new'
+      delete letter.closing[0].audio
+      letter.phraseTable[3].sentence = 'closing-new'
+    })
+    expect(errors().filter(({ field }) => field === 'study.beispiel-heizung.closing-1')).toEqual([
+      expect.objectContaining({ message: 'is a recording for a sentence this letter does not have: run pnpm exam:audio', severity: 'warning' }),
+    ])
+  })
 })

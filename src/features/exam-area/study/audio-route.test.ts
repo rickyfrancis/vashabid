@@ -7,10 +7,11 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/writing/study/[key]/audio/[sentence]/route'
 
-const { getSession, studyLetterView } = vi.hoisted(() => ({ getSession: vi.fn(), studyLetterView: vi.fn() }))
+const { getSession, studyLetter } = vi.hoisted(() => ({ getSession: vi.fn(), studyLetter: vi.fn() }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('@/lib/payload/getPayload', () => ({ getPayloadClient: async () => ({}) }))
-vi.mock('@/features/exam/study', () => ({ studyLetterView }))
+// Only the letter: the phrases of the page are not looked up for a sound.
+vi.mock('@/features/exam/study', () => ({ studyLetter }))
 
 /** The recording of one sentence of a study letter (#197): for accounts with the exam feature only. */
 const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
@@ -40,7 +41,7 @@ afterAll(() => {
 })
 beforeEach(() => {
   getSession.mockReset().mockResolvedValue(learner)
-  studyLetterView.mockReset().mockImplementation(async (_payload, key) => (key === 'heizung' ? { letter, phrases: {} } : null))
+  studyLetter.mockReset().mockImplementation(async (_payload, key) => (key === 'heizung' ? letter : null))
 })
 
 const get = async (id: string, { headers = {}, key = 'heizung' }: { headers?: Record<string, string>; key?: string } = {}) => {
@@ -66,7 +67,7 @@ test.each([
 ])('finds nothing for somebody %s', async (_, session) => {
   getSession.mockResolvedValue(session)
   expect((await get('greeting')).status).toBe(404)
-  expect(studyLetterView).not.toHaveBeenCalled()
+  expect(studyLetter).not.toHaveBeenCalled()
 })
 
 test('finds nothing for a letter or sentence that is not given, a sentence without recording, or a file that is gone', async () => {
@@ -85,12 +86,14 @@ test('answers with the part that is asked for', async () => {
   expect(await get('greeting', { headers: { range: 'bytes=-3' } })).toMatchObject({ body: 'ing', range: 'bytes 9-11/12', status: 206 })
   expect(await get('greeting', { headers: { range: 'bytes=4-99' } })).toMatchObject({ body: 'greeting', status: 206 })
   expect(await get('greeting', { headers: { range: 'bytes=20-' } })).toMatchObject({ range: 'bytes */12', status: 416 })
+  // A range that runs backwards is no range: the whole file.
+  expect(await get('greeting', { headers: { range: 'bytes=5-2' } })).toMatchObject({ body: 'ID3 greeting', range: null, status: 200 })
   expect(await get('greeting', { headers: { range: 'pages=1' } })).toMatchObject({ body: 'ID3 greeting', status: 200 })
 })
 
 test('says nothing of an error but its kind', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  studyLetterView.mockRejectedValue(new Error('secret text'))
+  studyLetter.mockRejectedValue(new Error('secret text'))
   expect((await get('greeting')).status).toBe(500)
   expect(log.mock.calls.flat().join(' ')).not.toContain('secret text')
   log.mockRestore()

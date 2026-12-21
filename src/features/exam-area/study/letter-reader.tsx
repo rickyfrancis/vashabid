@@ -89,13 +89,13 @@ function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sent
   )
 }
 
-/** A sentence of the A2 version: read to the learner on its own, never as part of the letter. */
+/** A sentence of the A2 version: read to the learner on its own, never as part of the letter, so it is never marked as being read. */
 function A2Sentence({ sentence }: { sentence: StudySentence }) {
-  const reading = useReadingMark(sentence.id)
+  const textId = useId()
   return (
-    <span className="study-a2-sentence" {...reading}>
-      <span lang="de">{sentence.german}</span>
-      <SentenceAudioButton id={sentence.id} />{' '}
+    <span className="study-a2-sentence">
+      <span id={textId} lang="de">{sentence.german}</span>
+      <SentenceAudioButton describedBy={textId} id={sentence.id} />{' '}
     </span>
   )
 }
