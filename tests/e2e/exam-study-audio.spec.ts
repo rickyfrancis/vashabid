@@ -49,7 +49,8 @@ test('a learner hears a sentence, the whole letter with the sentence marked, and
   await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
   // Not the look of a highlighted point, and not colour alone: an outline, and room between it and the letters.
   const looks = () => page.locator('[data-reading]').evaluate((element) => { const { outlineStyle, outlineWidth, paddingLeft } = getComputedStyle(element); return { outline: `${outlineStyle} ${outlineWidth}`, padded: parseFloat(paddingLeft) > 0 } })
-  expect(await looks()).toEqual({ outline: 'solid 2px', padded: true })
+  // The theme lets properties change over a moment.
+  await expect.poll(looks).toEqual({ outline: 'solid 2px', padded: true })
   await expect(page.locator('[data-reading]')).toContainText('Seit einer Woche', { timeout: 20_000 })
   await expect(page.locator('[data-reading]')).toContainText('Leider muss ich', { timeout: 20_000 })
   await page.keyboard.press('Escape')
@@ -66,7 +67,8 @@ test('a learner hears a sentence, the whole letter with the sentence marked, and
   await page.getByRole('radio', { name: 'Full letter' }).check()
   await page.getByRole('button', { name: 'Read the letter' }).click()
   await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
-  expect(await looks()).toEqual({ outline: 'solid 2px', padded: true })
+  // The theme lets properties change over a moment.
+  await expect.poll(looks).toEqual({ outline: 'solid 2px', padded: true })
   // With a point highlighted too, the sentence being read still differs from the others of that point.
   await page.getByRole('button', { name: 'Highlight point 1' }).filter({ visible: true }).first().click()
   expect(await page.locator('.study-sentence[data-point="1"]').first().evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none')
