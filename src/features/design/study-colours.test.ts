@@ -42,6 +42,8 @@ describe('the six section colours of a study letter (#205)', () => {
           atLeast('fg', `study-${n}-soft`, 4.5)
           atLeast('fg-muted', `study-${n}-soft`, 4.5)
           atLeast('primary', `study-${n}-soft`, 3)
+          // A quiet button ("Take back") writes in the accent colour, or in the text colour (Coded).
+          atLeast('accent', `study-${n}-soft`, 4.5)
           atLeast('ds-focus', `study-${n}-soft`, 3)
         })
 

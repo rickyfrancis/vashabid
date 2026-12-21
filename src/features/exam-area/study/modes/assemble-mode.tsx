@@ -1,10 +1,12 @@
 'use client'
 
+import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Badge, Button } from '@/components/ds'
 import type { StudyLetter } from '@/features/exam/study-types'
+import { closingSection, openingSection, pointSection } from '../sections'
 import { assembleItems, checkPlaced, places, shuffle, type Place, type Placed, type Verdict } from './assemble'
 
 /** Tap a sentence, then tap where it belongs. Check says right or wrong in words; Again shuffles anew. */
@@ -29,6 +31,7 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
   })
 
   const name = (place: Place) => (place === 'opening' ? t('placeOpening') : place === 'closing' ? t('placeClosing') : t('pointLabel', { n: String(place) }))
+  const section = (place: Place) => (place === 'opening' ? openingSection : place === 'closing' ? closingSection : pointSection(place))
   const text = (id: string) => byId.get(id)?.german ?? ''
   const verdict = (id: string) => verdicts?.find((each) => each.id === id)
   /** The German of a sentence is said in German. */
@@ -97,9 +100,9 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
       <p aria-live="polite" className="study-mode-said" role="status">{said}</p>
       <div className="study-mode-body">
         {places.map((place) => (
-          <div aria-label={name(place)} className="study-mode-block" key={place} role="group">
+          <div aria-label={name(place)} className="study-mode-block" data-section={section(place)} key={place} role="group">
             <h3 className="study-mode-head">
-              {name(place)}
+              <span className="study-point-chip">{name(place)}</span>
               {typeof place === 'number' ? <> · <span lang="de">{letter.points[place - 1]}</span></> : null}
             </h3>
             {(placed[place] ?? []).length === 0 ? <p className="ds-t-meta">{t('placeEmpty')}</p> : null}
@@ -109,7 +112,10 @@ export function AssembleMode({ letter, random }: { letter: StudyLetter; random: 
                   <span lang="de">{text(id)}</span>
                   {verdict(id) ? (
                     <p className="study-assemble-why">
-                      <Badge tone={verdict(id)!.right ? 'success' : 'danger'}>{verdict(id)!.right ? t('assembleRight') : t('assembleWrong')}</Badge> {why(verdict(id)!)}
+                      <Badge tone={verdict(id)!.right ? 'success' : 'danger'}>
+                        {verdict(id)!.right ? <Check aria-hidden="true" className="ds-icon" /> : <X aria-hidden="true" className="ds-icon" />}
+                        {verdict(id)!.right ? t('assembleRight') : t('assembleWrong')}
+                      </Badge> {why(verdict(id)!)}
                     </p>
                   ) : null}
                   <Button onClick={() => takeBack(place, id)} variant="quiet">

@@ -5,6 +5,7 @@ import { Fragment, useState } from 'react'
 
 import { Button } from '@/components/ds'
 import type { StudyLetter, StudySentence } from '@/features/exam/study-types'
+import { closingSection, openingSection, pointSection } from '../sections'
 import { nextPick, pickKey, variantParts } from './variants'
 
 /** The letter point by point; each variant is a button that cycles through "another way to say it". */
@@ -53,20 +54,20 @@ export function VariantsMode({ letter }: { letter: StudyLetter }) {
         <Button onClick={() => { setPicks({}); setSaid({ lang: locale, text: t('variantsWasReset') }) }} variant="secondary">{t('variantsReset')}</Button>
       </div>
       <div className="study-mode-body">
-        <section className="study-mode-block">
+        <section className="study-mode-block" data-section={openingSection}>
           <h3 className="study-mode-head">{t('greetingBlock')}</h3>
           <p>{sentenceView(letter.greeting)}</p>
           <p>{letter.opening.map(sentenceView)}</p>
         </section>
         {letter.sections.map((section) => (
-          <section className="study-mode-block" key={section.point}>
+          <section className="study-mode-block" data-section={pointSection(section.point)} key={section.point}>
             <h3 className="study-mode-head">
-              {t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span>
+              <span className="study-point-chip">{t('pointLabel', { n: String(section.point) })}</span> · <span lang="de">{letter.points[section.point - 1]}</span>
             </h3>
             <p>{section.sentences.map(sentenceView)}</p>
           </section>
         ))}
-        <section className="study-mode-block">
+        <section className="study-mode-block" data-section={closingSection}>
           <h3 className="study-mode-head">{t('closingBlock')}</h3>
           <p>{letter.closing.map(sentenceView)}</p>
           <p>{sentenceView(letter.signOff)}</p>

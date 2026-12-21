@@ -176,3 +176,11 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-mode textarea { min-height: 12em; }
 .study-mode-head { font: 650 15px / 1.35 var(--font-ui); color: var(--color-fg-muted); overflow-wrap: anywhere; }
 .study-mode-signature { font-weight: 600; }
+
+/* The modes carry the section colours (#205). A sentence still to place has none: it would give its place away. */
+.study-mode-block[data-section], .study-mode-part { background: var(--study-soft); border-inline-start: 4px solid var(--study-color); }
+.study-mode-part { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; }
+.study-mode-block[data-section] .study-assemble-placed li { border-inline-start: 3px solid var(--study-color); padding-inline-start: 10px; }
+.study-check-point { display: inline-flex; align-items: flex-start; gap: 8px; }
+.study-assemble-why .ds-badge { gap: 4px; }
+.study-assemble-why .ds-badge .ds-icon { width: 14px; height: 14px; }
