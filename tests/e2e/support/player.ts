@@ -123,3 +123,30 @@ export async function inBangla(page: Page) {
   await page.setViewportSize({ height: 956, width: 440 })
   await page.goto(url)
 }
+
+/** Nothing wider than the small phone and no violation, in every theme and mode. */
+export async function fine(page: Page, state: string) {
+  for (const theme of themes) {
+    for (const mode of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+      await look(page, theme, mode)
+      // What lies half under the bar that sticks is a matter of scrolling, so it lets go for the size of targets.
+      await page.evaluate(() => document.adoptedStyleSheets[0].insertRule('.ds-tabbar, .ds-topbar, .ds-public-header, nav.sticky, header.sticky { position: static !important }'))
+      expect(await overflow(page), `${state} ${theme} ${mode}: wider than the screen`).toBe(0)
+      expect((await axe(page)).map(({ id, nodes }) => `${id} ${nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''} ${any[0]?.relatedNodes?.map((node) => node.html).join(' ').slice(0, 200)}]`).slice(0, 2).join(', ')}`), `${state} ${theme} ${mode}`).toEqual([])
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await look(page, 'coded', 'light')
+}
+
+
+/** What a colour token comes to on this page, in the form computed styles have. */
+export const tokenColour = (page: Page, token: string) =>
+  page.evaluate((token) => {
+    const probe = document.body.appendChild(document.createElement('span'))
+    probe.style.color = `var(--color-${token})`
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  }, token)

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, axe, overflow, signedIn } from './support/player'
+import { accounts, asAdmin, axe, fine, overflow, signedIn, tokenColour } from './support/player'
 
 /**
  * Listening to a study letter (#197) on a narrow phone, with the four recordings the example bundle carries: the
@@ -79,6 +79,27 @@ test('a learner hears a sentence, the whole letter with the sentence marked, and
   await expect(page.locator('[data-reading]')).toHaveCount(0)
   expect(await overflow(page)).toBe(0)
   expect((await axe(page)).map(({ id }) => id)).toEqual([])
+  await page.context().close()
+})
+
+test('the sentence being read stays recognisable on the section colours, in every theme', async ({ browser }) => {
+  test.slow()
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 740, width: 360 } })
+  await page.goto(letter)
+  await page.getByRole('button', { name: 'Highlight point 1' }).first().click()
+  await listen(page).first().waitFor()
+  for (const view of ['Point by point', 'Full letter']) {
+    await page.getByRole('radio', { name: view }).check()
+    await page.getByRole('button', { name: 'Read the letter' }).click()
+    await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
+    // As slow as the browser plays, so that the same sentence is being read all the way through the checks.
+    await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0.0625 })
+    const outline = await page.locator('[data-reading]').evaluate((element) => { const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(element); return { outlineColor, outlineStyle, outlineWidth } })
+    expect(outline).toEqual({ outlineColor: await tokenColour(page, 'primary'), outlineStyle: 'solid', outlineWidth: '2px' })
+    await fine(page, `${view}, reading with a highlight`)
+    await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
+    await page.getByRole('button', { name: 'Stop' }).first().click()
+  }
   await page.context().close()
 })
 

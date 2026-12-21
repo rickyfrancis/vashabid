@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, axe, look, overflow, shift, signedIn, themes } from './support/player'
+import { accounts, asAdmin, fine, look, overflow, shift, signedIn, themes, tokenColour } from './support/player'
 
 /** The study section for Schreiben (#195) on a narrow phone: list, strategy page and a study letter, with its aids. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
@@ -16,22 +16,6 @@ test.afterAll(async ({ browser }) => {
     for (const id of accounts) await request.delete(`/api/users/${id}`)
   })
 })
-
-/** Nothing wider than the small phone and no violation, in every theme and mode. */
-async function fine(page: Page, state: string) {
-  for (const theme of themes) {
-    for (const mode of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
-      await look(page, theme, mode)
-      // What lies half under the bar that sticks is a matter of scrolling, so it lets go for the size of targets.
-      await page.evaluate(() => document.adoptedStyleSheets[0].insertRule('.ds-tabbar, .ds-topbar, .ds-public-header, nav.sticky, header.sticky { position: static !important }'))
-      expect(await overflow(page), `${state} ${theme} ${mode}: wider than the screen`).toBe(0)
-      expect((await axe(page)).map(({ id, nodes }) => `${id} ${nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''} ${any[0]?.relatedNodes?.map((node) => node.html).join(' ').slice(0, 200)}]`).slice(0, 2).join(', ')}`), `${state} ${theme} ${mode}`).toEqual([])
-    }
-  }
-  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-  await look(page, 'coded', 'light')
-}
 
 const badges = (page: Page) => page.getByRole('button', { name: /^Highlight point/ })
 
@@ -146,6 +130,45 @@ test('the letter fits and has no violation at 360 px in every state', async ({ b
   await expect(page.getByRole('switch').first()).toHaveAccessibleName('বাংলা')
   await expect(page.getByRole('heading', { level: 3, name: /পয়েন্ট 1/ })).toBeAttached()
   await fine(page, 'Bangla interface')
+  await page.context().close()
+})
+
+test('each section of the letter has its colour, in both views, under a highlight', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  const style = (selector: string, property: string) => page.locator(selector).evaluateAll((elements, property) => elements.map((element) => getComputedStyle(element).getPropertyValue(property)), property)
+  for (const [theme, mode] of [['coded', 'light'], ['quiet', 'dark']] as const) {
+    await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+    await look(page, theme, mode)
+    const solid = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}`)))
+    const soft = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}-soft`)))
+    expect(new Set(solid).size, theme).toBe(6)
+
+    await page.getByRole('radio', { name: 'Point by point' }).check()
+    expect(await style('.study-block', 'border-left-color'), theme).toEqual(solid)
+    expect(await style('.study-block', 'border-left-width'), theme).toEqual(Array(6).fill('4px'))
+    expect(await style('.study-block', 'background-color'), theme).toEqual(soft)
+    expect(await style('.study-mark', 'background-color'), theme).toEqual(solid.slice(1, 5))
+    expect(await style('.study-point-chip', 'background-color'), theme).toEqual(solid.slice(1, 5))
+    expect(await style('.study-version[data-version="b1"]', 'border-left-color'), theme).toEqual(solid.slice(1, 5))
+    expect(await style('.study-version[data-version="a2"]', 'border-left-color'), theme).toEqual(solid.slice(1, 5))
+
+    // A highlighted sentence is on the highlighter with a bar, unlike its tinted block.
+    await page.getByRole('button', { name: 'Highlight point 2' }).first().click()
+    const highlighted = '.study-sentence[data-point="2"]'
+    const marker = await tokenColour(page, 'highlight')
+    expect(marker).not.toBe(soft[2])
+    expect(new Set(await style(highlighted, 'background-color')), theme).toEqual(new Set([marker]))
+    expect((await style(highlighted, 'box-shadow'))[0], theme).toContain('4px 0px 0px 0px inset')
+    expect(await style('.study-sentence[data-point="3"]', 'background-color'), theme).not.toContain(marker)
+
+    await page.getByRole('radio', { name: 'Full letter' }).check()
+    const paragraphs = await style('.study-body .study-para', 'border-left-color')
+    expect(paragraphs, theme).toEqual([0, 0, 1, 2, 3, 4, 5, 5].map((n) => solid[n]))
+    expect(new Set(await style('.study-body .study-para', 'border-left-width')), theme).toEqual(new Set(['3px']))
+    expect(new Set(await style(highlighted, 'background-color')), theme).toEqual(new Set([marker]))
+    await page.getByRole('button', { name: 'Highlight point 2' }).filter({ visible: true }).first().click()
+  }
   await page.context().close()
 })
 
