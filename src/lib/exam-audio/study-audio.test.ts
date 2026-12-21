@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
+import { readExamBundle } from '../exam-import/bundle'
 import { bundleCopy } from '../exam-import/test-support/bundle-copy'
 import { makeExamAudio, type SpeechJob, type SpeechTool } from './make-audio'
 import { readAudioManifest } from './manifest'
@@ -158,5 +159,45 @@ describe('the recordings of study letters', () => {
     await make(tool, ['beispiel-hoeren-1'])
     expect(jobs.filter(({ output }) => output.includes('/study/'))).toEqual([])
     expect(raw()).not.toContain('"audio"')
+  })
+})
+
+describe('what the checker says about study recordings', () => {
+  const errors = () => readExamBundle(copy.directory).findings.filter(({ file }) => file.startsWith('audio/'))
+  beforeEach(async () => {
+    await make(fakeSpeech().tool)
+  })
+
+  test('nothing, for recordings made from the text as it is', () => {
+    expect(errors()).toEqual([])
+  })
+
+  test('errs on a file the manifest does not know, also with no manifest at all', () => {
+    copy.change(FILE, (letter) => {
+      letter.greeting.audio = 'unknown.mp3'
+    })
+    expect(errors()).toContainEqual(expect.objectContaining({ field: 'study.beispiel-heizung.greeting', message: 'study/beispiel-heizung.json names unknown.mp3, which was not made for this sentence: run pnpm exam:audio', severity: 'error' }))
+    copy.remove('audio')
+    expect(errors().filter(({ severity }) => severity === 'error')).toHaveLength(sentencesOf(copy.read(FILE)).length)
+  })
+
+  test('errs on a recording made from an older text, a missing file and a changed one; a failed one only warns', async () => {
+    copy.change(FILE, (letter) => {
+      letter.greeting.german = 'Guten Tag,'
+    })
+    copy.remove('audio/study/beispiel-heizung_p1-1.mp3')
+    copy.write('audio/study/beispiel-heizung_p1-2.mp3', 'something else')
+    copy.change('audio/manifest.json', (json) => {
+      json.study['beispiel-heizung'].sentences['p2-1'].check.passed = false
+    })
+    expect(errors().map(({ field, message, severity }) => ({ field, message, severity }))).toEqual([
+      { field: 'study.beispiel-heizung.greeting', message: 'was made from an older text: run pnpm exam:audio', severity: 'error' },
+      { field: 'study.beispiel-heizung.p1-1', message: 'audio/study/beispiel-heizung_p1-1.mp3 does not exist', severity: 'error' },
+      { field: 'study.beispiel-heizung.p1-2', message: 'audio/study/beispiel-heizung_p1-2.mp3 is not the file that was checked', severity: 'error' },
+      { field: 'study.beispiel-heizung.p2-1', message: 'failed its check, so it is not imported', severity: 'warning' },
+    ])
+    // The command still runs on such a folder, to make the audio right.
+    await expect(make(fakeSpeech().tool)).resolves.toMatchObject({ studyMade: ['beispiel-heizung'] })
+    expect(errors()).toEqual([])
   })
 })
