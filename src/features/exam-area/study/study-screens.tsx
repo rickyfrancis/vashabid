@@ -6,6 +6,7 @@ import { AppFrame } from '@/components/frame/app-frame'
 import { examTopics } from '@/features/exam/parts'
 import type { StrategyPage, StudyLetterSummary, StudyLetterView } from '@/features/exam/study-types'
 import { LetterReader } from './letter-reader'
+import { ReadLetterButton, StudyAudio } from './study-audio'
 import { studyHref } from './progress'
 import { StrategyReader, StrategyTitle } from './strategy-reader'
 
@@ -64,7 +65,9 @@ export function StudyLetterScreen({ letters, studied, view }: { letters: StudyLe
   const t = useTranslations('ExamStudy')
   return (
     <Frame back={{ href: studyHref, label: t('backToList') }} title={view.letter.title}>
-      <LetterReader letters={letters} studied={studied} view={view} />
+      <StudyAudio letter={view.letter}>
+        <LetterReader letters={letters} studied={studied} tools={<ReadLetterButton />} view={view} />
+      </StudyAudio>
     </Frame>
   )
 }

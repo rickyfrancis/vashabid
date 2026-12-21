@@ -34,8 +34,14 @@
 .study-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .study-line .study-text { flex: 1 1 0; min-width: 0; padding-top: 9px; }
 .study-line .study-tr { flex-basis: 100%; }
-.study-tr-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
+.study-tr-btn, .study-audio-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
 .study-tr-btn[aria-expanded="true"] { color: var(--color-primary); }
+/* The sentence being read: a bar and a fill, so it is not only a colour. */
+.study-letter [data-reading] { background: var(--color-fill); box-shadow: inset 4px 0 0 var(--color-primary); padding-inline-start: 8px; }
+.study-letter [data-reading] .study-text { text-decoration: underline 1px; text-underline-offset: 4px; }
+.study-audio-btn[data-playing] { color: var(--color-primary); }
+.study-a2-sentence { display: inline; }
+.study-a2-sentence .study-audio-btn { display: inline-grid; vertical-align: middle; }
 .study-phrase { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: inherit; text-decoration: underline dotted 2px; text-underline-offset: 4px; text-align: inherit; }
 .study-letter button:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 
@@ -90,7 +96,7 @@ html[data-study-view="full"] .study-sentence ~ .study-sentence .study-badge,
 html[data-study-view="full"] .study-block:not([data-block="point"]) .study-badge { display: none; }
 html[data-study-view="full"] .study-badge { width: 24px; height: 24px; margin: 0 6px 0 0; vertical-align: middle; font-size: 12px; }
 html[data-study-view="full"] .study-badge::before { width: 22px; height: 22px; }
-html[data-study-view="full"] .study-tr-btn { width: 24px; height: 24px; margin: 0 2px; vertical-align: middle; }
+html[data-study-view="full"] .study-tr-btn, html[data-study-view="full"] .study-audio-btn { width: 24px; height: 24px; margin: 0 2px; vertical-align: middle; }
 html[data-study-view="full"] .study-text { padding-top: 0; line-height: 2.1; }
 html[data-study-view="full"] .study-body { gap: 16px; padding: var(--card-pad); background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
 html[data-study-view="full"] .study-block { display: contents; }

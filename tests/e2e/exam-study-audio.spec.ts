@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { accounts, asAdmin, axe, overflow, signedIn } from './support/player'
+
+/**
+ * Listening to a study letter (#197) on a narrow phone, with the four recordings the example bundle carries: the
+ * greeting, the two sentences of point 1 and one A2 sentence. The other sentences have none, so they have no button.
+ */
+const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
+const letter = '/en/exam/practise/writing/study/beispiel-heizung'
+test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
+
+test.afterAll(async ({ browser }) => {
+  await asAdmin(browser, base, async (request) => {
+    for (const id of accounts) await request.delete(`/api/users/${id}`)
+  })
+})
+
+const listen = (page: Page) => page.getByRole('button', { name: 'Listen to this sentence' })
+/** The sound has begun: the browser took the file. */
+const sounding = (page: Page) => page.waitForFunction(() => { const audio = document.querySelector('audio'); return !!audio && !audio.paused && audio.currentTime > 0 })
+
+test('a learner hears a sentence, the whole letter with the sentence marked, and stops it', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 740, width: 360 } })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const sounds: string[] = []
+  page.on('response', (response) => void (/\/audio\/[^/]+$/.test(response.url()) && sounds.push(`${response.status()} ${response.headers()['cache-control']} ${response.headers()['content-type']}`)))
+  await page.goto(letter)
+
+  // Only the sentences that have a recording have a button: greeting, point 1 twice, and one A2 sentence.
+  await expect(listen(page)).toHaveCount(4)
+  expect(await overflow(page)).toBe(0)
+  for (const button of await listen(page).all()) {
+    const box = (await button.boundingBox())!
+    expect(box.width, 'a hand-sized target').toBeGreaterThanOrEqual(44)
+    expect(box.height).toBeGreaterThanOrEqual(44)
+  }
+
+  await listen(page).nth(1).click()
+  await sounding(page)
+  // The browser may ask for the file in parts.
+  expect(sounds.length).toBeGreaterThan(0)
+  expect(sounds.filter((sound) => !/^20[06] private, no-store audio\/mpeg$/.test(sound))).toEqual([])
+  await expect(page.locator('[data-reading]')).toHaveCount(0)
+
+  // The whole letter: the sentences with a recording in order, the one being read marked.
+  await page.getByRole('button', { name: 'Read the letter' }).click()
+  await expect(page.locator('[data-reading]')).toHaveCount(1)
+  await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
+  await expect(page.locator('[data-reading]')).toContainText('Seit einer Woche', { timeout: 20_000 })
+  await expect(page.locator('[data-reading]')).toContainText('Leider muss ich', { timeout: 20_000 })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-reading]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Read the letter' })).toBeVisible()
+  expect(await page.evaluate(() => document.querySelector('audio')!.paused)).toBe(true)
+
+  // Stop with the button, and the full letter reads too.
+  await page.getByRole('radio', { name: 'Full letter' }).check()
+  await page.getByRole('button', { name: 'Read the letter' }).click()
+  await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.locator('[data-reading]')).toHaveCount(0)
+  expect(await overflow(page)).toBe(0)
+  expect((await axe(page)).map(({ id }) => id)).toEqual([])
+  await page.context().close()
+})
+
+test('the recording of a sentence is for accounts with the exam feature only, and only one that has one', async ({ browser }) => {
+  const learner = await signedIn(browser, base, 'learner')
+  const src = await (async () => {
+    await learner.goto(letter)
+    await listen(learner).first().click()
+    await sounding(learner)
+    return learner.evaluate(() => document.querySelector('audio')!.getAttribute('src')!)
+  })()
+  expect(src).toBe(`${letter}/audio/greeting`)
+  expect((await learner.request.get(src)).status()).toBe(200)
+  expect((await learner.request.get(`${letter}/audio/p2-1`)).status()).toBe(404)
+  expect((await learner.request.get(`${letter}/audio/nobody`)).status()).toBe(404)
+  await learner.context().close()
+
+  const without = await signedIn(browser, base, 'learner', { features: [] })
+  expect((await without.request.get(src)).status()).toBe(404)
+  await without.context().close()
+})

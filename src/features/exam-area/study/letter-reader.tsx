@@ -9,6 +9,7 @@ import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { practisePhrase, setStudied } from './study-actions'
+import { SentenceAudioButton, useReadingMark } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { studyView, type StudyView } from './view'
 
@@ -42,10 +43,11 @@ function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sent
   const textId = useId()
   const asked = ctx.open.has(sentence.id)
   // A whole-letter switch shows its language everywhere; a tapped sentence shows the interface's language first.
+  const reading = useReadingMark(sentence.id)
   const english = ctx.english || (asked && ctx.locale !== 'bn')
   const bangla = ctx.bangla || (asked && ctx.locale === 'bn')
   return (
-    <span className="study-sentence" data-open={asked || undefined} data-point={point}>
+    <span className="study-sentence" data-open={asked || undefined} data-point={point} {...reading}>
       {point ? (
         <button aria-label={t('highlightPoint', { n: String(point) })} aria-pressed={ctx.highlight === point} className="study-badge" onClick={() => ctx.toggleHighlight(point)} type="button">
           {point}
@@ -68,7 +70,7 @@ function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sent
             ),
           )}
         </span>
-        {/* Named place for the audio button of a sentence (#197): a `tools` prop of the reader, once there is one. */}
+        <SentenceAudioButton describedBy={textId} id={sentence.id} />
         <button aria-describedby={textId} aria-expanded={asked} aria-label={t('sentenceTranslation')} className="study-tr-btn" onClick={() => ctx.toggleSentence(sentence.id)} type="button">
           <Languages aria-hidden="true" className="ds-icon" />
         </button>
@@ -83,6 +85,17 @@ function Sentence({ ctx, point, sentence }: { ctx: Context; point?: number; sent
           </span>
         ) : null}
       </span>
+    </span>
+  )
+}
+
+/** A sentence of the A2 version: read to the learner on its own, never as part of the letter. */
+function A2Sentence({ sentence }: { sentence: StudySentence }) {
+  const reading = useReadingMark(sentence.id)
+  return (
+    <span className="study-a2-sentence" {...reading}>
+      <span lang="de">{sentence.german}</span>
+      <SentenceAudioButton id={sentence.id} />{' '}
     </span>
   )
 }
@@ -253,7 +266,11 @@ export function LetterReader({ letters, modes, studied, tools, view }: {
             <div aria-label={t('compareLabel', { n: String(section.point) })} className="study-compare" role="group">
               <div className="study-version" data-version="a2">
                 <p className="study-version-label">{t('a2Title')}</p>
-                <p lang="de">{section.a2.map((sentence) => sentence.german).join(' ')}</p>
+                <p>
+                  {section.a2.map((sentence) => (
+                    <A2Sentence key={sentence.id} sentence={sentence} />
+                  ))}
+                </p>
               </div>
               <div className="study-version" data-version="b1">
                 <p className="study-version-label">{t('b1Title')}</p>
