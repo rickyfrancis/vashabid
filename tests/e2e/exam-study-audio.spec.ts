@@ -65,13 +65,16 @@ test('a learner hears a sentence, the whole letter with the sentence marked, and
 
   // Stop with the button, and the full letter reads too.
   await page.getByRole('radio', { name: 'Full letter' }).check()
+  // With a point highlighted too, the sentence being read differs from the others of that point.
+  await page.getByRole('button', { name: 'Highlight point 1' }).filter({ visible: true }).first().click()
   await page.getByRole('button', { name: 'Read the letter' }).click()
   await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
   // The theme lets properties change over a moment.
   await expect.poll(looks).toEqual({ outline: 'solid 2px', padded: true })
-  // With a point highlighted too, the sentence being read still differs from the others of that point.
-  await page.getByRole('button', { name: 'Highlight point 1' }).filter({ visible: true }).first().click()
-  expect(await page.locator('.study-sentence[data-point="1"]').first().evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none')
+  // Whichever sentence is read by now, one of the point that is not being read has the highlight and no outline.
+  const others = page.locator('.study-sentence[data-point="1"]:not([data-reading])').first()
+  await expect(others).toHaveCount(1)
+  expect(await others.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('none')
   await page.getByRole('button', { name: 'Stop' }).first().click()
   await expect(page.locator('[data-reading]')).toHaveCount(0)
   expect(await overflow(page)).toBe(0)
