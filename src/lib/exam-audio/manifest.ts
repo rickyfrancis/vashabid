@@ -36,7 +36,7 @@ export type AudioCheck = z.infer<typeof check>
 
 const clip = z.strictObject({
   check,
-  file: z.string().regex(/^audio\/(tasks|dictation)\/[a-z0-9-]+\.mp3$/, 'must be an .mp3 in audio/tasks or audio/dictation'),
+  file: z.string().regex(/^audio\/(tasks|dictation|study)\/[a-z0-9_-]+\.mp3$/, 'must be an .mp3 in audio/tasks, audio/dictation or audio/study'),
   seconds: z.number().positive(),
   sha256: hash,
 })
@@ -61,6 +61,28 @@ const taskAudio = z.strictObject({
 })
 export type TaskAudio = z.infer<typeof taskAudio>
 
+/**
+ * A study letter's recordings (#197): one clip a sentence, all in one voice. `voice` of a sentence: a clip made once more
+ * with another variant of that voice, after the first failed its check.
+ */
+const studySentence = clip.extend({
+  /** A hash of all the clip is made from: text, voice, model and settings. */
+  made: hash,
+  /** A hash of the sentence (`sha256` of its German). */
+  text: hash,
+  voice: z.string().optional(),
+})
+export type StudyClip = z.infer<typeof studySentence>
+
+const studyAudio = z.strictObject({
+  model: z.string(),
+  /** Clip by sentence id. */
+  sentences: z.record(z.string(), studySentence),
+  transcriber: z.string(),
+  voice: z.string(),
+})
+export type StudyAudio = z.infer<typeof studyAudio>
+
 const voice = z.strictObject({
   gender: z.enum(['female', 'male']),
   licence: z.strictObject({ name: z.string(), source: z.string(), url: z.string() }),
@@ -82,6 +104,8 @@ const sample = z.strictObject({
 
 const manifestSchema = z.strictObject({
   samples: z.record(z.string(), sample),
+  /** By study letter key. */
+  study: z.record(z.string(), studyAudio).optional(),
   tasks: z.record(z.string(), taskAudio),
   version: z.literal(1),
   voices: z.record(z.string(), voice),

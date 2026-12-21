@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { formatFindings, readExamBundle, type ExamBundle } from '../exam-import/bundle'
 import type { ExamTaskFile } from '../exam-import/schema'
+import { everySentence, type StudyLetterFile } from '../exam-import/study-schema'
 import { checkTranscription, keyWordsOf } from './compare'
 import {
   AUDIO_FOLDER,
@@ -16,9 +17,11 @@ import {
   type AudioClip,
   type AudioManifest,
   type DictationClip,
+  type StudyClip,
 } from './manifest'
 import { spokenGerman } from './spoken-german'
-import { assignVoices, otherVoices, voiceById, type SpeakingTask, type Voice, type VoiceAssignment } from './voices'
+import { withAudioNames } from './study-file'
+import { assignVoices, otherVoices, studyVoiceOf, voiceById, voices as allVoices, type SpeakingTask, type Voice, type VoiceAssignment } from './voices'
 
 /**
  * `pnpm exam:audio` (#146): turns the transcripts of an exam bundle's listening tasks into audio, once, before release.
@@ -86,6 +89,9 @@ export interface AudioReport {
   made: string[]
   model: string
   standIns: VoiceAssignment['standIns']
+  /** The study letters of which a sentence was made now (#197). */
+  studyMade: string[]
+  studyUnchanged: number
   /** Samples nobody has heard yet. */
   toHear: string[]
   transcriber: string
@@ -150,7 +156,7 @@ export async function makeExamAudio(
   const speaking: SpeakingTask[] = tasks.map(({ key, pool, transcript }) => ({ key, pool, speakers: transcript.speakers }))
   const kept = Object.fromEntries(Object.entries(manifest.tasks).map(([key, { voices }]) => [key, voices]))
   const assignment = assignVoices(speaking, kept)
-  const report: AudioReport = { failed: [], made: [], model, standIns: assignment.standIns, toHear: [], transcriber, unchanged: 0, unfitting: assignment.unfitting }
+  const report: AudioReport = { failed: [], made: [], model, standIns: assignment.standIns, studyMade: [], studyUnchanged: 0, toHear: [], transcriber, unchanged: 0, unfitting: assignment.unfitting }
 
   const at = (file: string) => path.join(directory, file)
 
@@ -196,7 +202,7 @@ export async function makeExamAudio(
       record(file, task, first.check, first.sha256)
       return { clip: first }
     }
-    const spare = file.replace(/\.mp3$/, '-again.mp3')
+    const spare = file.replace(/\.mp3$/, '_again.mp3')
     const second = await speakTo(spare, other.turns, transcript)
     if (second.check.passed) {
       renameSync(at(spare), at(file))
@@ -256,6 +262,57 @@ export async function makeExamAudio(
     writeAudioManifest(directory, manifest)
   }
 
+  /**
+   * A study letter's sentences, each a clip of its own, in the letter's one voice (#197). Only what changed is made again,
+   * and the names of the clips are written into the letter's file.
+   */
+  async function makeStudyLetter(letter: StudyLetterFile, file: string) {
+    const sentences = everySentence(letter).map(({ sentence }) => sentence)
+    const before = manifest.study?.[letter.key]
+    const voice = voiceById(before?.voice ?? '') ?? studyVoiceOf(letter.key)
+    const variant = allVoices.find(({ id, model: speaker }) => speaker === voice.model && id !== voice.id)
+    const study = { model, sentences: { ...before?.sentences }, transcriber, voice: voice.id }
+    manifest.study = { ...manifest.study, [letter.key]: study }
+    let madeNow = false
+    for (const id of Object.keys(study.sentences)) {
+      if (!sentences.some((sentence) => sentence.id === id)) removeStudyClip(directory, manifest, letter.key, id)
+    }
+    for (const { german, id } of sentences) {
+      const made = hashOf({ model, settings: audioSettings, spoken: say(german), text: sha256(german), voice })
+      const old = study.sentences[id]
+      if (old?.made === made && fileIsThere(old)) {
+        study.sentences[id] = { ...old, ...checkedAgain(old, letter.key, german) }
+        continue
+      }
+      if (old) removeStudyClip(directory, manifest, letter.key, id)
+      writeAudioManifest(directory, manifest)
+      const { clip, other } = await speakAndCheck(`${AUDIO_FOLDER}/study/${letter.key}_${id}.mp3`, letter.key, [{ text: german, voice }], german, variant ? { turns: [{ text: german, voice: variant }], voices: variant.id } : null)
+      study.sentences[id] = { ...clip, made, text: sha256(german), ...(other ? { voice: other } : {}) } satisfies StudyClip
+      madeNow = true
+      writeAudioManifest(directory, manifest)
+    }
+    // In reading order, however they were made.
+    study.sentences = Object.fromEntries(sentences.map(({ id }) => [id, study.sentences[id]]))
+    writeAudioManifest(directory, manifest)
+    const source = readFileSync(at(file), 'utf8')
+    const named = withAudioNames(source, new Map(sentences.map(({ id }) => [id, path.basename(study.sentences[id].file)])))
+    if (named !== source) {
+      writeFileSync(`${at(file)}.tmp`, named)
+      renameSync(`${at(file)}.tmp`, at(file))
+    }
+    if (madeNow) report.studyMade.push(letter.key)
+    else report.studyUnchanged++
+  }
+
+  if (!only) {
+    for (const { file, letter } of studyFiles(directory, bundle)) await makeStudyLetter(letter, file)
+    for (const [key, { sentences }] of Object.entries(manifest.study ?? {})) {
+      if (bundle.studyLetters.some((letter) => letter.key === key)) continue
+      for (const id of Object.keys(sentences)) removeStudyClip(directory, manifest, key, id)
+      delete manifest.study![key]
+    }
+  }
+
   // Tasks that left the folder take their audio with them.
   for (const key of Object.keys(manifest.tasks)) if (!tasks.some((task) => task.key === key)) removeTaskAudio(directory, manifest, key)
 
@@ -264,6 +321,28 @@ export async function makeExamAudio(
   writeAudioManifest(directory, manifest)
   writeLicences(directory, manifest)
   return report
+}
+
+/** The study letters of the bundle with the file of each, relative to the folder. */
+function studyFiles(directory: string, { studyLetters }: ExamBundle): { file: string; letter: StudyLetterFile }[] {
+  if (studyLetters.length === 0) return []
+  const files = new Map(
+    readdirSync(path.join(directory, 'study'), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.json'))
+      .map((entry) => path.join(entry.parentPath, entry.name))
+      .filter((file) => !path.relative(directory, file).split(path.sep).some((part) => part.startsWith('.')))
+      .map((file) => [(JSON.parse(readFileSync(file, 'utf8')) as { key: string }).key, path.relative(directory, file)]),
+  )
+  return studyLetters.toSorted((a, b) => a.key.localeCompare(b.key)).map((letter) => ({ file: files.get(letter.key)!, letter }))
+}
+
+function removeStudyClip(directory: string, manifest: AudioManifest, key: string, id: string) {
+  const sentences = manifest.study?.[key]?.sentences
+  const clip = sentences?.[id]
+  if (!clip) return
+  rmSync(path.join(directory, clip.file), { force: true })
+  delete manifest.samples[clip.file]
+  delete sentences[id]
 }
 
 function removeTaskAudio(directory: string, manifest: AudioManifest, key: string) {
@@ -278,7 +357,10 @@ function removeTaskAudio(directory: string, manifest: AudioManifest, key: string
 
 /** A short sample of every voice in use, made again when the voice or the model changes. */
 async function makeVoiceSamples(directory: string, manifest: AudioManifest, speech: SpeechTool, model: string) {
-  const inUse = new Set(Object.values(manifest.tasks).flatMap(({ sentences, voices }) => [...Object.values(voices), ...sentences.flatMap(({ voice }) => (voice ? [voice] : []))]))
+  const inUse = new Set([
+    ...Object.values(manifest.tasks).flatMap(({ sentences, voices }) => [...Object.values(voices), ...sentences.flatMap(({ voice }) => (voice ? [voice] : []))]),
+    ...Object.values(manifest.study ?? {}).flatMap(({ sentences, voice }) => [voice, ...Object.values(sentences).flatMap((clip) => (clip.voice ? [clip.voice] : []))]),
+  ])
   manifest.voices = {}
   for (const [file, { kind, of }] of Object.entries(manifest.samples)) {
     if (kind === 'voice' && !inUse.has(of)) {

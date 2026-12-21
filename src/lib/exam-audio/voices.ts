@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 /**
  * The voices the listening tasks are spoken with (#146, ADR 0010): two adult voices of Piper, each as it is and a little
  * lower and higher, so that the speakers of one task sound different. Their licences allow commercial use; the voices
@@ -41,6 +43,15 @@ export const voices: readonly Voice[] = [
 ]
 
 export const voiceById = (id: string): undefined | Voice => voices.find((voice) => voice.id === id)
+
+/**
+ * The one voice a study letter is read in (#197): one of the two installed voices as they are, the same for a letter
+ * every time, so that both are heard across the letters.
+ */
+export const studyVoiceOf = (key: string): Voice => {
+  const plain = voices.filter(({ semitones, tempo }) => semitones === 0 && tempo === 1)
+  return plain[createHash('sha256').update(key).digest()[0] % plain.length]
+}
 
 /** A task with what its speakers are: its pool, so that the tasks of one form sound different. */
 export interface SpeakingTask {
