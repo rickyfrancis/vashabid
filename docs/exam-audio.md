@@ -1,4 +1,4 @@
-# Making the audio of the listening tasks
+# Making the audio of the listening tasks and study letters
 
 The recordings of *Hören* are made once, on a developer's computer, and come in with the exam bundle (ADR 0010).
 
@@ -46,6 +46,23 @@ Files are mono MP3 (64 kbit/s), brought to −18 LUFS with a true peak of at mos
 Safari on a phone too. Loudness is measured, set with a gain and a limiter for the peaks, and the MP3 measured again until it
 is within 0.3 LU (`scripts/exam-audio/loudness.py`; its tests: `<venv>/bin/python scripts/exam-audio/test_loudness.py`). Numbers, times, dates, prices, abbreviations and spelled names are read as German speakers say them
 (`src/lib/exam-audio/spoken-german.ts`).
+
+## Study letters
+
+A folder with a `study/` folder gets a recording of **every sentence** of every study letter too: greeting, opening, the
+points' sentences, their A2 versions, closing and sign-off. `--tasks` leaves them alone.
+
+- **One voice per letter**, *thorsten* or *kerstin* as they are, at normal speed, chosen by the letter's key, so that it
+  stays the same every time and both are heard across the letters.
+- `audio/study/<letter>_<sentence>.mp3`, listed in `audio/manifest.json` under `study`. The command writes each file name
+  into the sentence's `audio` field and changes nothing else in the letter's file.
+- Each clip is checked against its sentence like the listening audio; one that fails is made once more with another variant
+  of the voice. A sentence is made again only when its text, the voice, the speech model or the settings change.
+- `pnpm exam:check` errs when a sentence's `audio` was not made for it, was made from an older text, or its file is
+  missing or changed. A clip that failed its check is a warning and is not imported.
+- The import stores a clip as `<hash of the sentence>-<hash of the file>.mp3` in the private `exam-audio` folder and writes
+  that name into the stored letter. A sentence changed in the admin area afterwards is not read aloud until its audio is
+  made again. The site serves a clip only to accounts with the exam feature, `private, no-store`.
 
 ## The voices
 

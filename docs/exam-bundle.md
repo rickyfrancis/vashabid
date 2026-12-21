@@ -1131,7 +1131,7 @@ A **sentence** has `id` (lower-case letters, digits and hyphens, unique in the l
 
 - `phrases`: `text` (a piece of the German sentence that stands there once, and does not overlap another phrase or variant text of the sentence) and `phrase` (the key of an exam phrase in `phrases/`), which marks the phrase in the letter;
 - `variants`: `text` (the same rules as a phrase's) and `options` (2 to 3 other ways of saying it), for the mode that swaps phrases;
-- `audio`: a file name.
+- `audio`: the file name of the sentence's recording. Don't write it: `pnpm exam:audio` does ([`docs/exam-audio.md`](exam-audio.md)).
 
 The B1 letter (greeting, opening, the sections' sentences, closing, sign-off and signature) has 90 to 150 words. The Bangla is
 plain and short; the learner sees it marked as an AI translation.
@@ -1448,7 +1448,7 @@ Aufgabe: Die Heizung ist kaputt, Sie schreiben an die Hausverwaltung. Punkt 3 he
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
 an answer that is not among the options, the same option twice in one item, a speaker without a turn, Hören 4 items out of the order the people speak in, a key used twice, a
 form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts (missing, twice in the sentence or overlapping), phrase keys (in any sentence, A2 too) or phrase table do not fit, a strategy page with a part or language that is not allowed, a file name that is not its part and language, a repeated front matter key, with Markdown beyond the allowed, or a second page for a part and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
-whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
+sentence, a study letter's `audio` that names no recording made for the sentence, or one whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
 
 - **Length**, in words: Hören 1 and 2 30 to 90, Hören 3 60 to 170, each opinion of Hören 4 25 to 90, Lesen 1 40 to 220, each ad
