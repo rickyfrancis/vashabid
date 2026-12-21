@@ -62,6 +62,9 @@ describe('the cookies in the privacy policy', () => {
     'src/features/exam-area/listening/listening-screen.tsx': [],
     // No cookie: the same in a mock exam's Hören (#151), and which recording played when the page went (#166).
     'src/features/exam-area/mock/mock-screen.tsx': [],
+    // No cookie: whether a study letter is read point by point or in full, on this device (#195).
+    'src/features/exam-area/study/boot.ts': [],
+    'src/features/exam-area/study/view.ts': [],
     // Theme, mode and text size (#168): the server action writes them, the script in the head copies the account's choice.
     'src/features/design/actions.ts': ['vb-theme', 'vb-mode', 'vb-text', 'vb-design'],
     'src/features/design/boot-script.ts': ['vb-theme'],
@@ -229,6 +232,7 @@ describe('the account data in the privacy policy', () => {
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
     'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list.*whether you get the weekly email/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
+    'exam-study-marks': /the study letters you marked as studied/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exam-handwritings': /what the AI read in them/,

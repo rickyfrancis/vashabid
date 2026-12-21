@@ -19,6 +19,7 @@ import { ProgressScreen } from './progress-screen'
 import { SettingsSheet } from './settings-sheet'
 import { TodayScreen } from './today-screen'
 import { minutesDone, weekMinutes } from './week'
+import { studyProgressFor } from '../study/study.server'
 
 /** The three exam pages in the new design (#174), with the data the old pages show: same services, same numbers. */
 
@@ -46,15 +47,16 @@ async function settingsFor(session: Session) {
 export async function newPractise(session: Session) {
   const { user } = session
   const now = new Date()
-  const [letters, reading, listening, tasks, { open }, settings] = await Promise.all([
+  const [letters, reading, listening, tasks, { open }, settings, study] = await Promise.all([
     writingServiceFor(user).tasks(),
     readingServiceFor(user).items.overview(now),
     listeningServiceFor(user).items.overview(now),
     speakingServiceFor(user).tasks(),
     mockServiceFor(user).forms(now),
     settingsFor(session),
+    studyProgressFor(),
   ])
-  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} tasks={tasks} />
+  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} study={study} tasks={tasks} />
 }
 
 export async function newProgress(session: Session) {

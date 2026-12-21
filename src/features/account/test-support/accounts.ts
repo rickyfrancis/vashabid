@@ -135,6 +135,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   await make(payload, 'exercise-results', { ...own, ...outcome, attempts: [outcome], exercise: content.exercise, grading: 'exact' })
   await make(payload, 'grammar-done-marks', { ...own, done: true, topic: content.topic })
   await make(payload, 'read-marks', { ...own, sentence: content.sentence })
+  await make(payload, 'exam-study-marks', { ...own, letterKey: 'heizung' })
   await make(payload, 'shadowed-sentences', { ...own, day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' })
   await make(payload, 'voice-samples', {
     ...own,

@@ -38,6 +38,7 @@ vi.mock('../mock/service', () => ({ mockServiceFor: () => mock }))
 vi.mock('../speaking/practice/service', () => ({ speakingPracticeFor: () => ({ progress: async () => 'speaking' }) }))
 vi.mock('../speaking/service', () => ({ speakingServiceFor: () => ({ tasks: async () => ['speaking task'] }) }))
 vi.mock('../writing/service', () => ({ writingServiceFor: () => ({ tasks: async () => ['letter'] }) }))
+vi.mock('../study/study.server', () => ({ studyProgressFor: async () => ({ studied: 1, total: 3 }) }))
 vi.mock('./today-screen', () => ({ TodayScreen: () => null }))
 vi.mock('./practise-screen', () => ({ PractiseScreen: () => null }))
 vi.mock('./progress-screen', () => ({ ProgressScreen: () => null }))
@@ -71,7 +72,7 @@ describe('the pages of the new design', () => {
   })
 
   test('Practise gets the tasks, letters and the open mock of the services', async () => {
-    expect(await propsOf(newPractise(session))).toMatchObject({ letters: ['letter'], listening, mock: 7, reading, tasks: ['speaking task'] })
+    expect(await propsOf(newPractise(session))).toMatchObject({ letters: ['letter'], listening, mock: 7, reading, study: { studied: 1, total: 3 }, tasks: ['speaking task'] })
   })
 
   test('Progress gets what the Results page shows', async () => {

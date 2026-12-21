@@ -53,6 +53,7 @@ import { schemaIndexes } from './collections/schema-indexes'
 import { ReviewLogs } from './collections/ReviewLogs'
 import { ExerciseResults } from './collections/ExerciseResults'
 import { GrammarDoneMarks } from './collections/GrammarDoneMarks'
+import { ExamStudyMarks } from './collections/ExamStudyMarks'
 import { ReadMarks } from './collections/ReadMarks'
 import { ProgressSnapshots } from './collections/ProgressSnapshots'
 import { ShadowedSentences } from './collections/ShadowedSentences'
@@ -99,6 +100,7 @@ const config = buildConfig({
     ReviewLogs,
     ExerciseResults,
     GrammarDoneMarks,
+    ExamStudyMarks,
     ReadMarks,
     ProgressSnapshots,
     ShadowedSentences,

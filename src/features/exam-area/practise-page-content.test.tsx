@@ -174,3 +174,16 @@ describe('mock exams on the page Practise (#151)', () => {
     expect(screen.getByRole('link', { name: 'মক পরীক্ষা চালিয়ে যান' })).toHaveAttribute('href', expect.stringMatching(/\/exam\/mock\/5$/))
   })
 })
+
+describe('the study letters row (#195)', () => {
+  test('leads to the study section with what has been studied, in the older page', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <PractisePageContent letters={[]} listening={noReading} reading={noReading} study={{ studied: 2, total: 5 }} tasks={[]} />
+      </NextIntlClientProvider>,
+    )
+    const link = screen.getByRole('link', { name: /Study letters/ })
+    expect(link).toHaveAttribute('href', '/exam/practise/writing/study')
+    expect(link).toHaveTextContent('2 of 5 studied')
+  })
+})

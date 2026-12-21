@@ -1,0 +1,118 @@
+/*
+  Study letters (#195). Both views of a letter are the same markup: `html[data-study-view="full"]` (set before the first
+  paint, from the choice kept on the device) turns the blocks into the plain letter. Colours come from the design tokens.
+*/
+.study-letter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.study-task { display: grid; gap: 8px; }
+.study-task ol { padding-left: 1.4em; list-style: decimal; display: grid; gap: 4px; }
+.study-points-label { font-weight: 650; color: var(--color-fg-muted); }
+.study-controls { display: grid; gap: 12px; justify-items: start; }
+.study-switches { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.study-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.study-block { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); display: grid; gap: 8px; }
+.study-block-head { font: 650 15px / 1.35 var(--font-ui); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.study-para { display: grid; gap: 2px; }
+.study-signature { font-weight: 600; }
+
+.study-sentence { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px 4px 0; border-radius: 6px; min-width: 0; }
+.study-line { min-width: 0; flex: 1; }
+.study-text { line-height: 1.7; overflow-wrap: anywhere; cursor: pointer; }
+.study-tr { display: grid; gap: 4px; margin-top: 4px; color: var(--color-fg-muted); font-size: 0.95em; }
+.study-tr-line { display: block; }
+.study-ai { margin-inline-start: 4px; }
+
+/*
+  Point by point, the badge and the translation button are 44 px boxes of their own (never an invisible overlap): the
+  badge's circle is drawn inside its box. In the full letter they stand in a line of text and are smaller (24 px);
+  there a tap on the sentence shows its translation too.
+*/
+.study-badge { position: relative; flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--color-primary); font: 700 14px / 1 var(--font-ui); isolation: isolate; }
+.study-badge::before { content: ''; position: absolute; z-index: -1; width: 28px; height: 28px; box-sizing: border-box; border-radius: 999px; border: 1.5px solid var(--color-primary); }
+.study-badge[aria-pressed="true"] { color: var(--color-on-primary); }
+.study-badge[aria-pressed="true"]::before { background: var(--color-primary); }
+.study-line { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.study-line .study-text { flex: 1 1 0; min-width: 0; padding-top: 9px; }
+.study-line .study-tr { flex-basis: 100%; }
+.study-tr-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--color-fg-muted); }
+.study-tr-btn[aria-expanded="true"] { color: var(--color-primary); }
+.study-phrase { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: inherit; text-decoration: underline dotted 2px; text-underline-offset: 4px; text-align: inherit; }
+.study-letter button:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+
+/* The highlighted point: a bar and an underline, so it is not only a colour. */
+.study-letter[data-highlight="1"] .study-sentence[data-point="1"],
+.study-letter[data-highlight="2"] .study-sentence[data-point="2"],
+.study-letter[data-highlight="3"] .study-sentence[data-point="3"],
+.study-letter[data-highlight="4"] .study-sentence[data-point="4"] { background: var(--color-fill); box-shadow: inset 4px 0 0 var(--color-primary); padding-inline-start: 8px; }
+.study-letter[data-highlight="1"] [data-point="1"] .study-text,
+.study-letter[data-highlight="2"] [data-point="2"] .study-text,
+.study-letter[data-highlight="3"] [data-point="3"] .study-text,
+.study-letter[data-highlight="4"] [data-point="4"] .study-text { text-decoration: underline 1px; text-underline-offset: 4px; }
+
+.study-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 8px; border-top: 1px solid var(--color-border-subtle); }
+.study-version, .study-why { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.study-version-label { font: 650 13px / 1.3 var(--font-ui); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.study-version[data-version="b1"] { border-inline-start: 3px solid var(--color-primary); padding-inline-start: 10px; }
+@media (min-width: 600px) {
+  .study-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .study-why { grid-column: 1 / -1; }
+}
+
+.study-section { display: grid; gap: 8px; }
+.study-table-wrap { overflow-x: auto; }
+.study-section table { width: 100%; border-collapse: collapse; }
+.study-section th, .study-section td { text-align: start; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--color-border-subtle); }
+.study-section th { font-weight: 650; color: var(--color-fg-muted); }
+.study-criteria { display: grid; gap: 12px; }
+.study-criteria dt { font-weight: 650; }
+.study-criteria dd { display: grid; gap: 2px; margin: 0; }
+
+.study-footer { display: grid; gap: 12px; }
+.study-pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.study-pager a:last-of-type { justify-self: end; }
+.study-position { color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+
+.study-phrase-sheet { display: grid; gap: 16px; }
+.study-phrase-sheet dl { display: grid; gap: 12px; margin: 0; }
+.study-phrase-sheet dt { font: 650 13px / 1.3 var(--font-ui); color: var(--color-fg-muted); }
+.study-phrase-sheet dd { margin: 0; }
+
+.study-prose { display: grid; gap: 12px; line-height: 1.7; }
+.study-prose h2, .study-prose h3, .study-prose h4 { font-weight: 650; margin-top: 8px; }
+.study-prose ul { list-style: disc; padding-inline-start: 1.4em; display: grid; gap: 4px; }
+.study-prose ol { list-style: decimal; padding-inline-start: 1.4em; display: grid; gap: 4px; }
+
+/* The full letter: the same sentences as normal paragraphs, without the blocks, headings, badges and comparisons. */
+html[data-study-view="full"] .study-block-head,
+html[data-study-view="full"] .study-compare,
+/* Only the first badge of a point's paragraph stays: a highlight can be set and cleared in the full letter too. */
+html[data-study-view="full"] .study-sentence ~ .study-sentence .study-badge,
+html[data-study-view="full"] .study-block:not([data-block="point"]) .study-badge { display: none; }
+html[data-study-view="full"] .study-badge { width: 24px; height: 24px; margin: 0 6px 0 0; vertical-align: middle; font-size: 12px; }
+html[data-study-view="full"] .study-badge::before { width: 22px; height: 22px; }
+html[data-study-view="full"] .study-tr-btn { width: 24px; height: 24px; margin: 0 2px; vertical-align: middle; }
+html[data-study-view="full"] .study-text { padding-top: 0; line-height: 2.1; }
+html[data-study-view="full"] .study-body { gap: 16px; padding: var(--card-pad); background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
+html[data-study-view="full"] .study-block { display: contents; }
+html[data-study-view="full"] .study-para { display: block; }
+html[data-study-view="full"] .study-sentence,
+html[data-study-view="full"] .study-line { display: inline; padding: 0; }
+html[data-study-view="full"] .study-tr { display: block; }
+html[data-study-view="full"] .study-body > .study-block > .study-para,
+html[data-study-view="full"] .study-body > .study-block > .study-signature { margin-bottom: 12px; }
+
+/* The strategy page in the language chosen on this device; English until then. */
+html:not([data-study-language="de"]) [data-study-text="de"],
+html[data-study-language="de"] [data-study-text="en"] { display: none; }
+
+/* The checked look follows the page's attribute, which stands before the control is hydrated. */
+html[data-study-view="full"] .study-view-control input[value="points"] + span,
+html[data-study-language="de"] .study-language input[value="en"] + span { background: none; color: var(--seg-fg); font-weight: var(--seg-weight); box-shadow: none; }
+html[data-study-view="full"] .study-view-control input[value="full"] + span,
+html[data-study-language="de"] .study-language input[value="de"] + span { background: var(--seg-thumb-bg); color: var(--seg-thumb-fg); font-weight: var(--seg-thumb-weight); box-shadow: var(--seg-thumb-shadow); }
+
+/* One close button on the phrase sheet: the icon, also in the theme that would show a "Done" text instead. */
+.study-sheet .ds-sheet-x { display: inline-grid; }
+
+/* The design system's segment styles every span inside it: the label's own language span stays a line of text. */
+.study-language span span { display: inline; flex: none; min-height: 0; padding: 0; background: none; box-shadow: none; font: inherit; color: inherit; }

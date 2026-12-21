@@ -186,6 +186,12 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       .map((card) => this.copy(card))
   }
 
+  async makePhraseCardDue(learnerId: LearnerId, phraseId: number, now: Date): Promise<void> {
+    for (const card of this.of(learnerId)) {
+      if (card.cardType === 'phrase' && Number(card.wordId) === phraseId && card.scheduling.due > now) card.scheduling.due = new Date(now)
+    }
+  }
+
   async findSentencesShownSince(learnerId: LearnerId, since: Date): Promise<SentenceShown[]> {
     return (this.log.get(String(learnerId)) ?? []).flatMap((entry) =>
       entry.example !== undefined && entry.example !== null && entry.reviewedAt.getTime() >= since.getTime()

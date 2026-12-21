@@ -70,6 +70,11 @@ describe.each([
     const actions = Object.entries(await load(file)).filter(([, value]) => typeof value === 'function')
     expect(actions.length).toBeGreaterThan(0)
     for (const [name, action] of actions) {
+      // The study actions answer a request without a session with `signedOut`, never with data (#195, `study-actions.test.ts`).
+      if (!session && file.endsWith('study/study-actions.ts')) {
+        expect(await (action as (...args: unknown[]) => unknown)('x', 'y'), name).toBe('signedOut')
+        continue
+      }
       expect(await isNotFound(() => (action as (...args: unknown[]) => unknown)(1, new FormData())), name).toBe(true)
     }
   })

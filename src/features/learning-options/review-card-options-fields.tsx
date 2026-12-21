@@ -142,7 +142,7 @@ function PhraseCardFields({ defaults }: { defaults: NonNullable<ReviewCardOption
   const phrases = useTranslations('ExamPhrases')
   const baseId = useId()
   return (
-    <fieldset className="mt-6 rounded-xl border border-border bg-surface-muted p-4" data-testid="phrase-card-options">
+    <fieldset className="mt-6 rounded-xl border border-border bg-surface-muted p-4" data-testid="phrase-card-options" id="phrase-cards">
       <legend className="px-1 text-sm font-semibold text-foreground">{t('phraseCardsLegend')}</legend>
       <p className="text-sm text-muted">{t('phraseCardsDescription')}</p>
       <DailyLimitField
