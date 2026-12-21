@@ -200,7 +200,7 @@ describe('listening to a study letter (#197)', () => {
   })
 
   test('loads the page again when it was reached from one that may not play the site’s audio (#146)', () => {
-    const reload = vi.fn()
+    const reload = vi.fn<() => void>()
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload })
     const loaded = (name: string) => vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name }] as never)
 
