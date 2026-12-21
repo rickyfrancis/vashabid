@@ -5,6 +5,9 @@ FROM node:24-slim AS base
 ENV COREPACK_HOME=/usr/local/share/corepack \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     NEXT_TELEMETRY_DISABLED=1
+# Dependencies are installed once, in their own layer, so pnpm must not check them again before a script (#201): over a
+# cached layer and a fresh checkout it tries to reinstall, and fails without a TTY. Development keeps the check.
+ENV pnpm_config_verify_deps_before_run=false
 WORKDIR /app
 COPY package.json ./
 # Installs the pnpm version package.json pins, so the container needs no download to start.
