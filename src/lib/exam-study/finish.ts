@@ -39,17 +39,25 @@ export type Task = Pick<StudyLetter, 'points' | 'register' | 'situation' | 'titl
  * the situations step stands), ids go by place (`g`, `o1`, `p1s1`, `p1a1`, `c1`, `so`), the key comes from the title.
  */
 export function finishLetter(draft: Draft, candidate: Task, { existingKeys, order }: { existingKeys: readonly string[]; order: number }): StudyLetter {
-  const numbered = (prefix: string, sentences: DraftSentence[]) => sentences.map((sentence, index) => ({ ...sentence, id: `${prefix}${index + 1}` }))
+  // The format has no empty lists, and the model answers one where a sentence has nothing to mark.
+  const bare = ({ phrases, variants, ...sentence }: DraftSentence) => ({ ...sentence, ...(phrases?.length ? { phrases } : {}), ...(variants?.length ? { variants } : {}) })
+  const numbered = (prefix: string, sentences: DraftSentence[]) => sentences.map((sentence, index) => ({ ...bare(sentence), id: `${prefix}${index + 1}` }))
+  // Only what a task is: a candidate of the situations step also names who is written to.
+  const { points, register, situation, title, topic } = candidate
   return {
     ...draft,
-    ...candidate,
+    points,
+    register,
+    situation,
+    title,
+    topic,
     closing: numbered('c', draft.closing),
-    greeting: { ...draft.greeting, id: 'g' },
-    key: keyOf(candidate.title, existingKeys),
+    greeting: { ...bare(draft.greeting), id: 'g' },
+    key: keyOf(title, existingKeys),
     opening: numbered('o', draft.opening),
     order,
     sections: draft.sections.map((section) => ({ ...section, a2: numbered(`p${section.point}a`, section.a2), sentences: numbered(`p${section.point}s`, section.sentences) })),
-    signOff: { ...draft.signOff, id: 'so' },
+    signOff: { ...bare(draft.signOff), id: 'so' },
   }
 }
 

@@ -68,8 +68,5 @@ const letterOf = <S extends z.ZodType>(sentence: S) => z.object({
 /** The form of the answer of the letter step: a study letter without `id`, `order`, `audio` and `key`; the command fills those. */
 export const letterSchema: z.ZodType<Draft> = letterOf(sentence)
 
-/** A study letter as it is stored in the bundle (`study/<key>.json`). */
-export const storedLetterSchema = letterOf(sentence.extend({ audio: text().optional(), id: text() })).extend({ key: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/), order: z.number().int().positive() })
-
 /** What was wrong with an answer, or with a letter, as data for the next request: never as part of the instructions. */
 export const rewriteNote = (problems: readonly string[]): AiData => ({ name: 'problems', text: problems.map((problem) => `- ${problem}`).join('\n') })

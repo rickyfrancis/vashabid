@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 
 import { checkSchema } from '@/lib/ai/schema'
-import { letterSchema, rewriteNote, storedLetterSchema } from './schemas'
+import { letterSchema, rewriteNote } from './schemas'
 import { situationsSchema } from './situations'
-import { exampleDraft, exampleLetter } from './test-support/example-letter'
+import { exampleDraft } from './test-support/example-letter'
 
 describe('the form of the letter step', () => {
   test('is one a provider can keep to, and takes a study letter without id, order, audio and key', () => {
@@ -37,12 +37,6 @@ describe('the form of the situations step', () => {
     expect(situationsSchema.safeParse({ candidates: [{ ...candidate, topic: 'wetter' }] }).success).toBe(false)
     expect(situationsSchema.safeParse({ candidates: [{ ...candidate, points: ['a', 'b', 'c'] }] }).success).toBe(false)
   })
-})
-
-test('a stored letter has a key of the form of the bundle', () => {
-  const stored = { ...exampleLetter }
-  expect(storedLetterSchema.safeParse(stored).success).toBe(true)
-  for (const key of ['Arzt', 'arzt_termin', '-arzt', 'arzt--termin', 'arzt-']) expect(storedLetterSchema.safeParse({ ...stored, key }).success).toBe(false)
 })
 
 test('a note for a rewrite is data, with a name', () => {

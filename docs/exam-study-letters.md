@@ -48,10 +48,11 @@ provider did nothing with is sent again up to three times, a wrong key stops eve
    sentence, the phrase table (the model names a sentence by its German; the command writes its id, and drops and names an entry that matches no B1 sentence), English and Bangla for everything. The command gives sentences their ids (`g`, `o1`, `p1s1`,
    `p1a1`, `c1`, `so`), the letter its `order` (after the letters that are there) and a `key` from the title (kebab-case,
    unique); it takes the task (situation, points, register, topic) from the candidate.
-3. **Checks.** The rules of the format (four points in order, two or three B1 sentences each, 100 to 140 words, ids, variant
-   texts) and the phrase links (the key must be a phrase of the bundle for the letter's register, and its text must stand in
-   the sentence). A letter that breaks one is asked for **once more**, told what was wrong (as data). Links that are still wrong
-   are dropped and named in the output; a letter that still breaks a rule of the format is **not written**, and the command
+3. **Checks.** The rules of the format, by the checker that the import uses (`src/lib/exam-import`), and the generator's
+   stricter ones: 100 to 140 words (the format takes 90 to 150), a phrase table of B1 sentences only, and phrase links (the
+   key must be a phrase of the bundle for the letter's register, its text must stand in the sentence once, and share no
+   words with a variant or another link). A letter that breaks a rule is asked for once more with what is wrong; links that
+   are still wrong are dropped and named in the output; a letter that still breaks a rule of the format is **not written**, and the command
    says why (exit code 1). Then `study/<key>.json` is written.
 
 The instructions ([`src/lib/exam-study/instructions.ts`](../src/lib/exam-study/instructions.ts)) are generic: they carry the

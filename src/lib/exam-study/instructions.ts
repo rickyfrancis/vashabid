@@ -9,7 +9,7 @@ import { WORDS } from './check'
  * `STUDY_VERSION` goes into the report. Raise it with every change here or in the forms of the answers (`schemas.ts`,
  * `situations.ts`), and read the report of the gate again.
  */
-export const STUDY_VERSION = '1'
+export const STUDY_VERSION = '2'
 
 export const situationsInstructions = `You are an experienced teacher for the writing part of the Deutsch-Test für Zuwanderer (DTZ), which tells A2 from B1. You are planning a set of model letters that learners will study before they write their own. This step only invents the tasks; another step writes the letters.
 
@@ -74,10 +74,10 @@ Every sentence and every note has English and Bangla beside the German. English 
 
 ## Exam phrases
 
-"exam-phrases" are phrases of the exam. Link a sentence to a phrase ("phrases" of the sentence) where the sentence really uses it: "phrase" is the key from the list, "text" the words of the sentence that are the phrase, copied exactly as they stand in the German sentence. Use only keys of the list, and only phrases for the register of the letter. Do not link a phrase that the sentence does not use. Then fill "phraseTable" with one entry for each purpose that the letter uses a phrase for: the "purpose" and the whole B1 sentence of the letter, copied exactly. A sentence with no phrase has none.
+"exam-phrases" are phrases of the exam. Link a sentence to a phrase ("phrases" of the sentence) where the sentence really uses it: "phrase" is the key from the list, "text" the words of the sentence that are the phrase, copied exactly as they stand in the German sentence, once. Use only keys of the list, and only phrases for the register of the letter. Do not link a phrase that the sentence does not use. Then fill "phraseTable" with one entry for each purpose that the letter uses a phrase for: the "purpose" and the whole B1 sentence of the letter, copied exactly. A sentence with no phrase has none.
 
 ## Variants
 
-For some B1 sentences (none, one or two for each sentence, and for no more than six sentences of the letter) give "variants": "text" is a piece of the sentence, copied exactly, and "options" are two or three other ways to say that piece that fit in its place and keep the sentence correct and B1 (another phrase, another link, another polite form). The letter with every variant swapped in must still be a good B1 letter.
+For some B1 sentences (none, one or two for each sentence, and for no more than six sentences of the letter) give "variants": "text" is a piece of the sentence, copied exactly, and "options" are two or three other ways to say that piece, different from it and from each other, that fit in its place and keep the sentence correct and B1 (another phrase, another link, another polite form). A variant "text" stands once in its sentence and shares no words with a phrase "text" or another variant "text" of the same sentence. The letter with every variant swapped in must still be a good B1 letter.
 
 Say nothing else. The answer is the letter in the form that was asked for.`

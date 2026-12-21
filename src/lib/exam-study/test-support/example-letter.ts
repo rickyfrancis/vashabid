@@ -27,7 +27,7 @@ export const exampleLetter: StudyLetter = {
       sentences: [
         say('p1s1', 'Leider muss ich den Termin verschieben, deshalb schreibe ich Ihnen.', 'Unfortunately I have to move the appointment, so I am writing to you.', 'দুঃখিত, আমাকে অ্যাপয়েন্টমেন্ট সরাতে হবে, তাই আপনাকে লিখছি।', {
           phrases: [{ phrase: 'beispiel-verschieben', text: 'Leider muss ich' }],
-          variants: [{ options: ['Es tut mir leid, aber ich muss den Termin verschieben', 'Ich muss den Termin leider verschieben'], text: 'Leider muss ich den Termin verschieben' }],
+          variants: [{ options: ['meinen Termin verlegen', 'den Termin absagen und neu vereinbaren'], text: 'den Termin verschieben' }],
         }),
         say('p1s2', 'Ich hoffe, dass das kein Problem für Sie ist.', 'I hope that is no problem for you.', 'আশা করি এটা আপনার জন্য সমস্যা নয়।'),
       ],

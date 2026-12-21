@@ -28,7 +28,7 @@ function verdict(task: string, others = 'B1-good', correctness = others) {
 // A letter's eight grades, in the order the gate asks: B1 ×3, A2 ×3, variants at their first and second option.
 const good = () => [verdict('B1-good'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text }))
 const a2 = (times: number) => Array.from({ length: times }, () => verdict('A2', 'A2'))
-const another = (key: string): StudyLetter => ({ ...exampleLetter, key, order: 2, title: key, situation: 'Eine andere Aufgabe.' })
+const another = (key: string, order = 2): StudyLetter => ({ ...exampleLetter, key, order, title: key, situation: 'Eine andere Aufgabe.' })
 
 /** A letter that differs from the example, and has no phrase links. */
 function rewritten() {
@@ -70,8 +70,8 @@ test('grades the B1 letter three times, the A2 letter three times and each varia
   expect(sent[0]).toContain('Ich hoffe, dass das kein Problem')
   expect(sent[3]).toContain('Ich kann nicht kommen.')
   expect(sent[3]).not.toContain('Ich hoffe, dass')
-  expect(sent[6]).toContain('Es tut mir leid, aber ich muss den Termin verschieben')
-  expect(sent[7]).toContain('Ich muss den Termin leider verschieben')
+  expect(sent[6]).toContain('Leider muss ich meinen Termin verlegen')
+  expect(sent[7]).toContain('den Termin absagen und neu vereinbaren')
   expect(existsSync(`${folder}/study-report.txt`)).toBe(true)
   expect(readFileSync(`${folder}/study-report.txt`, 'utf8')).toContain('arzttermin-verschieben: passed')
   expect(studyFiles(folder)).toEqual(['arzttermin-verschieben.json'])
@@ -148,14 +148,14 @@ test('with --rewrite gives up after three rewrites, and says the situation must 
 
 test('keeps the audio of the original in the rewrite that replaces it, where the sentence is the same', async () => {
   const withAudio = structuredClone(exampleLetter)
-  withAudio.greeting.audio = 'audio/tasks/g.mp3'
-  withAudio.opening[0].audio = 'audio/tasks/o1.mp3'
+  withAudio.greeting.audio = 'g.mp3'
+  withAudio.opening[0].audio = 'o1.mp3'
   writeLetter(folder, withAudio)
   script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
   script.answers.push({ text: JSON.stringify(rewritten()) }, ...good())
   await run('--yes', '--rewrite')
   const now = readStudy(folder, 'arzttermin-verschieben.json')
-  expect(now.greeting.audio).toBe('audio/tasks/g.mp3')
+  expect(now.greeting.audio).toBe('g.mp3')
   // The opening sentence is another one now: its audio would say the old words.
   expect(now.opening[0]).not.toHaveProperty('audio')
 })
@@ -181,14 +181,14 @@ test('knows which grades are out of date: the letter file changed, or the versio
   writeLetter(folder, another('zweiter-brief'))
   script.answers.push(...good(), ...good())
   await run('--yes')
-  expect(readReport(folder).letters['zweiter-brief']).toMatchObject({ gradingVersion: '2', hash: expect.stringMatching(/^[0-9a-f]{64}$/), studyVersion: '1' })
+  expect(readReport(folder).letters['zweiter-brief']).toMatchObject({ gradingVersion: '2', hash: expect.stringMatching(/^[0-9a-f]{64}$/), studyVersion: '2' })
 
   // One file is edited, the other was graded with other instructions; a run of the third letter does not grade them.
   writeLetter(folder, { ...exampleLetter, signature: 'Eine Andere' })
   const report = readReport(folder)
   report.letters['zweiter-brief'].gradingVersion = '1'
   writeFileSync(`${folder}/study-report.json`, JSON.stringify(report))
-  writeLetter(folder, another('dritter-brief'))
+  writeLetter(folder, another('dritter-brief', 3))
   script.requests.length = 0
   script.answers.push(...good())
   const { output } = await run('--yes', '--only', 'dritter-brief')

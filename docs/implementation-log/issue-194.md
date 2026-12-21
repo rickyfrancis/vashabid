@@ -27,7 +27,8 @@
 - **The grader's criteria are shared as text** (`gradingCriteriaText` in the writing instructions), so the brief of the author
   imports them. A test pins the hash of the grading instructions: `GRADING_VERSION` stays valid.
 - **Pure parts** (`src/lib/exam-study/`): `assemble.ts` (B1, A2 and variant letters), `gate.ts` (the decision of the runs),
-  `check.ts` (rules of the format and phrase links, until the checker of the format lands), `finish.ts` (ids, key),
+  `check.ts` (the checker of the format from `src/lib/exam-import`, with the generator's stricter rules and the phrase links),
+  `finish.ts` (ids, key),
   `situations.ts` (repeat detection by shared words), `feedback.ts` (the grader's corrections for a rewrite), `report.ts`.
 - **The commands** (`generate.ts`, `verify.ts`, `command.ts`, `cli.ts`) take the provider and the printing as parameters, so
   the tests run them end to end on the fake provider.
@@ -50,6 +51,5 @@ task, an A2 run that comes out B1, a cut-off answer), a retry for wrong phrase l
 
 ## Known follow-ups
 
-- When the checker of the format (#193) is merged, replace `check.ts`'s rules with it for every written letter.
 - The instructions have never met a real model: the first real run decides whether the situations repeat, whether A2 letters
   come out A2, and what the real cost is.

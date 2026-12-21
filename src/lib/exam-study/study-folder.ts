@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { examTopics } from '@/features/exam/parts'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { readExamBundle } from '@/lib/exam-import/bundle'
+import { asStudyLetter } from '@/lib/exam-import/study-schema'
 import type { ExamPhraseFile } from '@/lib/exam-import/schema'
 import { readExamWordList } from '@/lib/exam-word-list/list-file'
-import { storedLetterSchema } from './schemas'
 
 /** What a command knows of the bundle folder: the writing tasks and exam phrases it holds, and the study letters that are there. */
 export interface Folder {
@@ -26,31 +26,26 @@ export interface Folder {
 
 const STUDY = 'study'
 
+/** Reads the folder with the checker of the import: what it refuses, no command grades or writes over. */
 export function readFolder(directory: string): Folder {
   const bundle = readExamBundle(directory)
-  const letters: StudyLetter[] = []
   const problems: string[] = []
   const warnings: string[] = []
+  // A report of an earlier version lay among the letters: the import's reader takes it for one.
+  const oldReport = path.join(STUDY, 'report.json')
+  if (existsSync(path.join(directory, oldReport))) warnings.push(`${oldReport} is a report of an earlier version and is skipped: the report is now at the root of the bundle, study-report.json`)
+  for (const { field, file, message, severity } of bundle.findings) {
+    if (severity !== 'error' || !file.startsWith(`${STUDY}${path.sep}`) || file === oldReport) continue
+    problems.push(`${file}: ${field ? `${field} ` : ''}${message}`)
+  }
+
   const hashes: Record<string, string> = {}
-  const root = path.join(directory, STUDY)
-  const names = existsSync(root) ? readdirSync(root).filter((name) => name.endsWith('.json')).sort() : []
-  for (const name of names) {
-    if (name === 'report.json') {
-      warnings.push(`${STUDY}/report.json is a report of an earlier version and is skipped: the report is now at the root of the bundle, study-report.json`)
-      continue
-    }
-    try {
-      const file = readFileSync(path.join(root, name), 'utf8')
-      const parsed = storedLetterSchema.safeParse(JSON.parse(file))
-      if (parsed.success && `${parsed.data.key}.json` !== name) problems.push(`${STUDY}/${name}: the key "${parsed.data.key}" must be the name of the file`)
-      else if (parsed.success) {
-        letters.push(parsed.data as StudyLetter)
-        hashes[parsed.data.key] = hashOf(file)
-      }
-      else problems.push(`${STUDY}/${name}: ${parsed.error.issues[0].path.join('.')} ${parsed.error.issues[0].message}`)
-    } catch {
-      problems.push(`${STUDY}/${name}: is not JSON`)
-    }
+  const letters = bundle.studyLetters.map(asStudyLetter)
+  for (const { key } of letters) {
+    // The commands write `<key>.json`: a letter in another file would be there twice after a rewrite.
+    const file = path.join(directory, STUDY, `${key}.json`)
+    if (existsSync(file)) hashes[key] = hashOf(readFileSync(file, 'utf8'))
+    else problems.push(`${STUDY}: the letter "${key}" must be in the file ${key}.json`)
   }
   const tasks = bundle.tasks.flatMap((task) => (task.part === 'schreiben' && 'situation' in task && task.situation ? [{ points: 'points' in task ? (task.points as string[]) : [], situation: task.situation }] : []))
   return { directory, hashes, letters: letters.sort((a, b) => a.order - b.order), phrases: bundle.phrases, problems, tasks, warnings }

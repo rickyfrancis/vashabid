@@ -32,12 +32,12 @@ test('the points are in the order of the task, whatever the order of the section
 
 test('the variant letters put every variant at its first, and then at its second, option', () => {
   const letters = variantLetterTexts(exampleLetter)!
-  expect(letters.first).toContain('Es tut mir leid, aber ich muss den Termin verschieben, deshalb schreibe ich Ihnen.')
+  expect(letters.first).toContain('Leider muss ich meinen Termin verlegen, deshalb schreibe ich Ihnen.')
   expect(letters.first).toContain('Ich danke Ihnen im Voraus für Ihre Hilfe.')
-  expect(letters.second).toContain('Ich muss den Termin leider verschieben, deshalb schreibe ich Ihnen.')
+  expect(letters.second).toContain('Leider muss ich den Termin absagen und neu vereinbaren, deshalb schreibe ich Ihnen.')
   expect(letters.second).toContain('Vielen Dank für Ihre Mühe.')
   // Everything else is as in the B1 letter.
-  expect(letters.first.replace('Es tut mir leid, aber ich muss den Termin verschieben', 'Leider muss ich den Termin verschieben').replace('Ich danke Ihnen im Voraus für Ihre Hilfe.', 'Vielen Dank für Ihre Hilfe.')).toBe(b1LetterText(exampleLetter))
+  expect(letters.first.replace('meinen Termin verlegen', 'den Termin verschieben').replace('Ich danke Ihnen im Voraus für Ihre Hilfe.', 'Vielen Dank für Ihre Hilfe.')).toBe(b1LetterText(exampleLetter))
 })
 
 test('a variant with one option only is used at its second, too; a letter without variants has no variant letters', () => {
