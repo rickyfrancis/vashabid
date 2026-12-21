@@ -56,8 +56,8 @@ export class AnthropicProvider implements AiProvider {
 
   prepare(request: ProviderRequest): PreparedRequest {
     checked(request)
-    const plan = plans[request.purpose]
-    const model = this.options.models[request.purpose] ?? plan.model
+    const plan = { ...plans[request.purpose], ...definedOnly(request.plan) }
+    const model = request.plan?.model ?? this.options.models[request.purpose] ?? plan.model
     const price = prices.get(model)
     if (!price) throw new Error(`No price for the model of ${request.purpose}`)
 
@@ -90,6 +90,8 @@ export class AnthropicProvider implements AiProvider {
     }
   }
 }
+
+const definedOnly = <T extends object>(value?: T): Partial<T> => Object.fromEntries(Object.entries(value ?? {}).filter(([, item]) => item !== undefined)) as Partial<T>
 
 function block(part: ProviderRequest['messages'][number]['parts'][number]): Anthropic.ContentBlockParam {
   if (typeof part === 'string') return { text: part, type: 'text' }

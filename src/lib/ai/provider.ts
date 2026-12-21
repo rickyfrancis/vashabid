@@ -7,9 +7,20 @@ import { AiRequestError, type AiImage, type Purpose } from './types'
 export interface ProviderRequest {
   instructions: string
   messages: ProviderMessage[]
+  /**
+   * For an offline command only (`src/lib/ai/offline.ts`): what the purpose's plan is changed to, such as more room for a
+   * long text. The model needs a known price. Features of the site never set it; the fake provider ignores it.
+   */
+  plan?: PlanChange
   purpose: Purpose
   /** Asks for JSON of this form. The caller checks the answer against it. */
   schema?: z.ZodType
+}
+
+export interface PlanChange {
+  effort?: 'high' | 'low' | 'medium'
+  maxTokens?: number
+  model?: string
 }
 
 export interface ProviderMessage {

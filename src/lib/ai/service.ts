@@ -6,6 +6,7 @@ import { mayUseAi } from './access'
 import { consentSince, giveConsent, hasConsent, withdrawConsent } from './consent'
 import type { AiProvider, ProviderAnswer, ProviderMessage, ProviderRequest } from './provider'
 import type { AiSettings } from './settings'
+import { PATIENCE } from './patience'
 import { block, blocks, toProviderRequest } from './request'
 import { Spending, type Spent } from './spending'
 import {
@@ -21,9 +22,6 @@ import {
   type Purpose,
   type StructuredRequest,
 } from './types'
-
-/** How long an answer may take, with every repetition, in milliseconds. A structured one that is asked for once more has it again. */
-const PATIENCE: Record<Purpose, number> = { conversation: 45_000, explanation: 60_000, grading: 330_000, handwriting: 330_000 }
 
 /** How long both answers may take together where a page waits for them. Proxies give up after 100 seconds. */
 const PAGE_PATIENCE: Partial<Record<Purpose, number>> = { conversation: 85_000, explanation: 85_000 }
