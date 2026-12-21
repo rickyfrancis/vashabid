@@ -9,7 +9,7 @@ import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { practisePhrase, setStudied } from './study-actions'
-import { SentenceAudioButton, useReadingMark } from './study-audio'
+import { SentenceAudioButton, useReadingMark, useStopPlayback } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { ModeSwitch, type StudyMode } from './modes/mode-switch'
 import { AssembleMode } from './modes/assemble-mode'
@@ -206,6 +206,8 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<StudyMode>('read')
   const reading = mode === 'read'
+  // The audio's buttons are in what the other modes hide: nothing plays on without its Stop.
+  useStopPlayback(!reading)
   const drafts = useDraft(account, letter.key)
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
