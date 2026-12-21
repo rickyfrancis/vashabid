@@ -8,9 +8,7 @@ const FRESH = [
   'exam/lid/(cards|quiz/*|test/*)',
   'exam/mock(/*(/speaking(/*/record)?)?|/forms/*/marks)?',
   'exam/words/*',
-  'exam/practise/(dictation|listening|reading|speaking)/*',
-  // The study letters (#195) are plain pages the app may keep; `study` is not a task.
-  'exam/practise/writing/(?!study(/|$))*',
+  'exam/practise/(dictation|listening|reading|speaking|writing)/*',
   'exam/practise/(listening|reading)/attempt/*',
   'exam/practise/speaking/*/record',
 ]

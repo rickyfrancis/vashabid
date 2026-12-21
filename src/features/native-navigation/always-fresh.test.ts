@@ -64,3 +64,9 @@ describe('always-fresh', () => {
     expect(isAlwaysFresh(address(file.replace(/\/?page\.tsx$/, '')))).toBe(isFresh)
   })
 })
+
+describe('the pages of Learning (#206)', () => {
+  it.each(['/en/exam/practise/learning', '/bn/exam/practise/learning/writing', '/en/exam/practise/learning/writing/how', '/en/exam/practise/learning/writing/letters/beispiel-heizung'])('%s may be kept', (pathname) => {
+    expect(isAlwaysFresh(pathname)).toBe(false)
+  })
+})

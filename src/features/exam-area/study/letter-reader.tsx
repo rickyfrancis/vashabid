@@ -8,6 +8,7 @@ import { Badge, Button, Card, Notice, SegmentedControl, Sheet, Switch } from '@/
 import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
+import { letterHref } from './progress'
 import { practisePhrase, setStudied } from './study-actions'
 import { SentenceAudioButton, useReadingMark, useStopPlayback } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
@@ -212,7 +213,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
   const [failed, setFailed] = useState<'error' | 'signedOut' | null>(null)
-  const back = `/${locale}/exam/practise/writing/study/${letter.key}`
+  const back = `/${locale}${letterHref(letter.key)}`
   const [saving, startSaving] = useTransition()
 
   const ctx: Context = {
@@ -224,7 +225,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
   const index = letters.findIndex(({ key }) => key === letter.key)
   const previous = letters[index - 1]
   const next = letters[index + 1]
-  const href = (key: string) => `/exam/practise/writing/study/${key}`
+  const href = letterHref
   const switches = [
     <Switch checked={english} key="en" label={t('showEnglish')} onCheckedChange={setEnglish} />,
     <Switch checked={bangla} key="bn" label={t('showBangla')} onCheckedChange={setBangla} />,

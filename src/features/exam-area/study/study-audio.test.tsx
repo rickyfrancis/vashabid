@@ -68,7 +68,7 @@ const ended = () => act(async () => void fireEvent.ended(player()))
 const listen = (id: string) => click(screen.getByTestId(id).querySelector('button')!)
 const read = () => click(screen.getByRole('button', { name: 'Read the letter' }))
 const beingRead = () => [...document.querySelectorAll('[data-reading]')].map((element) => element.getAttribute('data-testid'))
-const sound = (id: string) => `/en/exam/practise/writing/study/heizung/audio/${id}`
+const sound = (id: string) => `/en/exam/practise/learning/writing/letters/heizung/audio/${id}`
 
 beforeEach(() => {
   played = []
@@ -217,11 +217,11 @@ describe('listening to a study letter (#197)', () => {
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload })
     const loaded = (name: string) => vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name }] as never)
 
-    loaded('https://example.org/en/exam/practise/writing/study/heizung')
+    loaded('https://example.org/en/exam/practise/learning/writing/letters/heizung')
     show().unmount()
     expect(reload).not.toHaveBeenCalled()
 
-    loaded('https://example.org/en/exam/practise/writing/study')
+    loaded('https://example.org/en/exam/practise/learning/writing')
     show(letterWith(['all'])).unmount()
     expect(reload).not.toHaveBeenCalled()
     // Offline the page can't be loaded again, and reading it goes on.
@@ -319,8 +319,8 @@ describe('listening to a study letter (#197)', () => {
 
   test('does not load the page again when it was loaded at this very address', () => {
     const reload = vi.fn<() => void>()
-    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, pathname: '/en/exam/practise/writing/study/beispiel%2Dheizung', reload })
-    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name: 'https://example.org/en/exam/practise/writing/study/beispiel%2Dheizung' }] as never)
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, pathname: '/en/exam/practise/learning/writing/letters/beispiel%2Dheizung', reload })
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name: 'https://example.org/en/exam/practise/learning/writing/letters/beispiel%2Dheizung' }] as never)
     show().unmount()
     expect(reload).not.toHaveBeenCalled()
   })

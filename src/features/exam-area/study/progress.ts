@@ -8,4 +8,8 @@ export const studyProgress = (letters: readonly Pick<StudyLetterSummary, 'key'>[
   total: letters.length,
 })
 
-export const studyHref = '/exam/practise/writing/study'
+/** The study pages sit under Practise's Learning tab (#206). */
+export const learningHref = '/exam/practise/learning'
+export const writingHref = `${learningHref}/writing`
+export const strategyHref = `${writingHref}/how`
+export const letterHref = (key: string) => `${writingHref}/letters/${key}`
