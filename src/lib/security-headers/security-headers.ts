@@ -45,9 +45,10 @@ const recordingPage = (pathname: string) => recordingPages.find(({ page }) => pa
  * The pages of listening practice and dictation (#146), and of a mock exam (#151): they play the site's own recordings, which they load whole into
  * a `blob:` address first, so that a slow connection never stops them half-way. No microphone. Like the recording pages,
  * a page that arrives by `Link` keeps the policy of the page it came from, so these pages load themselves again then
- * (`usePlaysOwnAudio`).
+ * (`usePlaysOwnAudio`). A study letter (#197) reads its sentences aloud from this site too; `how` is the strategy page
+ * beside it, which plays nothing.
  */
-const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?)|mock\/\d+)$/
+const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?|writing\/study\/(?!how$)[a-z0-9-]+)|mock\/\d+)$/
 
 /** Whether the page with this address plays the site's own listening audio. */
 export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)

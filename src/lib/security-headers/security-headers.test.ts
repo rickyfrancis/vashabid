@@ -55,6 +55,9 @@ describe("the site's content security policy", () => {
     '/bn/exam/practise/dictation/4',
     '/en/exam/mock/12',
     '/bn/exam/mock/3',
+    // A study letter, read aloud (#197).
+    '/en/exam/practise/writing/study/beispiel-heizung',
+    '/bn/exam/practise/writing/study/how-to-ask',
   ])("lets %s play the site's own listening audio, loaded whole into the page (#146), and nothing more", (pathname) => {
     const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
     const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
@@ -69,6 +72,9 @@ describe("the site's content security policy", () => {
     '/en/exam/practise',
     '/en/exam/practise/reading/4',
     '/en/exam/practise/listening/attempt/12/audio',
+    '/en/exam/practise/writing/study',
+    '/en/exam/practise/writing/study/how',
+    '/en/exam/practise/writing/study/beispiel-heizung/audio/greeting',
     '/exam/practise/listening/4',
     '/en/exam/mock',
     '/en/exam/mock/12/recording/5',
