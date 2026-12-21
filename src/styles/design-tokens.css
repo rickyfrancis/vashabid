@@ -234,11 +234,11 @@
   --p-cmark: #FFE58A; --p-cmark-dk: #5C4A00; --p-cmark-dk-fg: #FFF4C2;
 
   /* Study letters (#205): a colour for each section (opening, points 1-4, closing) and its tint, per theme family. */
-  --p-sq-1: #80600A; --p-sq-1-soft: #F2EEE3; --p-sq-2: #586A0C; --p-sq-2-soft: #EEEFE3; --p-sq-3: #007878; --p-sq-3-soft: #E6F1EE; --p-sq-4: #1D5C8C; --p-sq-4-soft: #E8EEF0; --p-sq-5: #6A6478; --p-sq-5-soft: #F0EFEE; --p-sq-6: #243A30; --p-sq-6-soft: #E9EAE7;
-  --p-sqd-1: #D9B45C; --p-sqd-1-soft: #3C3628; --p-sqd-2: #BCCB5E; --p-sqd-2-soft: #383928; --p-sqd-3: #3FCFC4; --p-sqd-3-soft: #263936; --p-sqd-4: #6FB4EC; --p-sqd-4-soft: #2D363C; --p-sqd-5: #B9AFCB; --p-sqd-5-soft: #373537; --p-sqd-6: #DCE3D2; --p-sqd-6-soft: #3C3C38;
-  --p-sb-1: #00727A; --p-sb-1-soft: #E8F1EF; --p-sb-2: #0067B8; --p-sb-2-soft: #E8F0F5; --p-sb-3: #2F4CC8; --p-sb-3-soft: #ECEEF6; --p-sb-4: #6A3FA8; --p-sb-4-soft: #F2EDF4; --p-sb-5: #566579; --p-sb-5-soft: #F0F0EF; --p-sb-6: #14305C; --p-sb-6-soft: #EAEBED;
-  --p-sbd-1: #4FC3D9; --p-sbd-1-soft: #203843; --p-sbd-2: #62AEFF; --p-sbd-2-soft: #223549; --p-sbd-3: #8E9BFF; --p-sbd-3-soft: #293249; --p-sbd-4: #C796F0; --p-sbd-4-soft: #303147; --p-sbd-5: #9DACBF; --p-sbd-5-soft: #2B3440; --p-sbd-6: #DCE8FA; --p-sbd-6-soft: #333D48;
-  --p-sn-1: #0058C8; --p-sn-1-soft: #E8F0FA; --p-sn-2: #00707C; --p-sn-2-soft: #E8F2F3; --p-sn-3: #9C4A00; --p-sn-3-soft: #F6EFE8; --p-sn-4: #B0246A; --p-sn-4-soft: #F8EBF2; --p-sn-5: #7436B8; --p-sn-5-soft: #F2EDF9; --p-sn-6: #5E4B38; --p-sn-6-soft: #F1EFED;
+  --p-sq-1: #8A5700; --p-sq-1-soft: #EFE7D8; --p-sq-2: #3F6B12; --p-sq-2-soft: #E4E9DA; --p-sq-3: #007878; --p-sq-3-soft: #DBEBE9; --p-sq-4: #1D69B2; --p-sq-4-soft: #DFE9F1; --p-sq-5: #553C86; --p-sq-5-soft: #E7E3EB; --p-sq-6: #5A3F2E; --p-sq-6-soft: #E8E3DE;
+  --p-sqd-1: #EFBA7F; --p-sqd-1-soft: #453B2F; --p-sqd-2: #98B873; --p-sqd-2-soft: #363B2D; --p-sqd-3: #2CB9B0; --p-sqd-3-soft: #243B38; --p-sqd-4: #44B3ED; --p-sqd-4-soft: #283A42; --p-sqd-5: #BE9EE3; --p-sqd-5-soft: #3D3640; --p-sqd-6: #B7B4AD; --p-sqd-6-soft: #3B3A37;
+  --p-sb-1: #097B7B; --p-sb-1-soft: #DFEDEA; --p-sb-2: #0070BC; --p-sb-2-soft: #DEECF3; --p-sb-3: #102C94; --p-sb-3-soft: #E0E3EE; --p-sb-4: #8E61AE; --p-sb-4-soft: #F0EAF1; --p-sb-5: #71005D; --p-sb-5-soft: #EDDDE6; --p-sb-6: #44474F; --p-sb-6-soft: #E7E6E5;
+  --p-sbd-1: #5FD8E0; --p-sbd-1-soft: #25424C; --p-sbd-2: #64B5FF; --p-sbd-2-soft: #263C51; --p-sbd-3: #A9A0FF; --p-sbd-3-soft: #323851; --p-sbd-4: #E0C4F4; --p-sbd-4-soft: #3C3E4F; --p-sbd-5: #FF9CC8; --p-sbd-5-soft: #423747; --p-sbd-6: #A9B7C2; --p-sbd-6-soft: #323C46;
+  --p-sn-1: #0058C8; --p-sn-1-soft: #E0EBF8; --p-sn-2: #00707C; --p-sn-2-soft: #E0EEEF; --p-sn-3: #9C4A00; --p-sn-3-soft: #F3E9E0; --p-sn-4: #B0246A; --p-sn-4-soft: #F6E5ED; --p-sn-5: #7436B8; --p-sn-5-soft: #EEE7F6; --p-sn-6: #4A4030; --p-sn-6-soft: #E9E8E6;
   --p-snd-1: #4DA3FF; --p-snd-1-soft: #232F3E; --p-snd-2: #4FD8E0; --p-snd-2-soft: #233639; --p-snd-3: #FF9F40; --p-snd-3-soft: #3C2E23; --p-snd-4: #FF6FAE; --p-snd-4-soft: #3C2832; --p-snd-5: #BF8CFF; --p-snd-5-soft: #332C3E; --p-snd-6: #D2B48C; --p-snd-6-soft: #35312D;
 }
 

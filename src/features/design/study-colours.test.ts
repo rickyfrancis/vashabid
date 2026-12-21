@@ -50,8 +50,13 @@ describe('the six section colours of a study letter (#205)', () => {
         // A highlighted point lies on the highlighter, over its tint.
         it('keeps the bar and the icons of a highlighted point visible', () => atLeast('primary', 'highlight', 3))
 
+        // A block is seen by its tint first: two tints that look alike make two sections look alike.
+        it('has six tints that are told apart', () => {
+          for (const a of sections) for (const b of sections.slice(a)) expect(distance(palette.color(`study-${a}-soft`), palette.color(`study-${b}-soft`)), `${a} and ${b}`).toBeGreaterThanOrEqual(4.4)
+        })
+
         it('has six colours that are told apart', () => {
-          for (const a of sections) for (const b of sections.slice(a)) expect(distance(palette.color(`study-${a}`), palette.color(`study-${b}`)), `${a} and ${b}`).toBeGreaterThanOrEqual(18)
+          for (const a of sections) for (const b of sections.slice(a)) expect(distance(palette.color(`study-${a}`), palette.color(`study-${b}`)), `${a} and ${b}`).toBeGreaterThanOrEqual(theme.startsWith('quiet') ? 23 : 18)
         })
 
         // Coded takes its own area hues, and its sixth is the green it also uses for success.
