@@ -84,7 +84,10 @@ test('a learner goes from Practise to Learning, reads a letter and marks it stud
   await expect(page.locator('.study-letter')).not.toHaveAttribute('data-highlight')
 
   // Kept on the device: there after a navigation inside the app, and on reload without the page moving.
+  // Back to where the letters are, not to the top of Schreiben.
   await page.getByRole('link', { exact: true, name: 'Letters' }).click()
+  await expect(page).toHaveURL(`${study}#letters`)
+  await expect(page.getByRole('heading', { level: 2, name: 'Letters' })).toBeInViewport()
   await page.getByRole('link', { name: /Die Heizung ist kalt/ }).click()
   await expect(page.getByRole('radio', { name: 'Full letter' })).toBeChecked()
   await expect(page.getByRole('heading', { level: 3, name: /Point 2/ })).toBeHidden()
@@ -200,6 +203,8 @@ test('Practise and Learning in the redesigned look fit and have no violation at 
 test('an account without the exam feature finds no page', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { features: [], viewport: phone })
   for (const address of [learning, study, `${study}/how`, letter]) expect((await page.goto(address))?.status(), address).toBe(404)
+  // The addresses from before (#206) move for everybody, and end at no page too.
+  for (const old of ['', '/how', '/beispiel-heizung']) expect((await page.goto(`/en/exam/practise/writing/study${old}`))?.status(), old).toBe(404)
   await page.context().close()
 })
 

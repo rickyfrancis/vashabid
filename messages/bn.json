@@ -3555,7 +3555,7 @@
     "metadataDescription": "পরীক্ষার অংশগুলোর শেখার উপকরণ।",
     "lettersProgress": "চিঠি · {total}টির মধ্যে {studied}টি পড়া হয়েছে",
     "letters": "চিঠি",
-    "writingLink": "শেখা: Schreiben",
+    "writingLink": "শেখা: <de>Schreiben</de>",
     "writingDescription": "আদর্শ চিঠি এবং লেখার অংশ কীভাবে কাজ করে।",
     "none": "এখনও শেখার কোনো উপকরণ নেই।"
   },

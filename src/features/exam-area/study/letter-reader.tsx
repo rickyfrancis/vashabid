@@ -225,7 +225,6 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
   const index = letters.findIndex(({ key }) => key === letter.key)
   const previous = letters[index - 1]
   const next = letters[index + 1]
-  const href = letterHref
   const switches = [
     <Switch checked={english} key="en" label={t('showEnglish')} onCheckedChange={setEnglish} />,
     <Switch checked={bangla} key="bn" label={t('showBangla')} onCheckedChange={setBangla} />,
@@ -355,9 +354,9 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
           {failed === 'signedOut' ? <SignInAgain back={back} /> : null}
         </div>
         <nav aria-label={t('pagerLabel', { m: String(letters.length), n: String(index + 1) })} className="study-pager">
-          {previous ? <Link className="ds-btn ds-btn-secondary" href={href(previous.key)}><ChevronLeft aria-hidden="true" className="ds-icon" />{t('previous')}</Link> : <span />}
+          {previous ? <Link className="ds-btn ds-btn-secondary" href={letterHref(previous.key)}><ChevronLeft aria-hidden="true" className="ds-icon" />{t('previous')}</Link> : <span />}
           <span className="study-position">{t('position', { m: String(letters.length), n: String(index + 1) })}</span>
-          {next ? <Link className="ds-btn ds-btn-secondary" href={href(next.key)}>{t('next')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link> : <span />}
+          {next ? <Link className="ds-btn ds-btn-secondary" href={letterHref(next.key)}>{t('next')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link> : <span />}
         </nav>
       </div>
 

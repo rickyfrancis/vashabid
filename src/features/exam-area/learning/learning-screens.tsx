@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 
 import { ListGroup, ListRow } from '@/components/ds'
 import { AppFrame } from '@/components/frame/app-frame'
@@ -22,12 +23,16 @@ function Contents({ letters, strategy }: WritingMaterial) {
 }
 
 /** The Learning tab of Practise (#206): the parts with learning material. */
-export function LearningScreen({ material }: { material: LearningMaterial }) {
+export function LearningScreen({ material, settings }: {
+  material: LearningMaterial
+  /** The settings sheet's button, where the page has one. */
+  settings?: ReactNode
+}) {
   const t = useTranslations('ExamLearning')
   const parts = partsWithMaterial(material)
   return (
     <div className="ed-old-tokens">
-      <AppFrame title={t('title')}>
+      <AppFrame actions={settings} title={t('title')}>
         <PractiseSwitch current="learning" />
         {parts.length > 0 ? (
           <ListGroup>

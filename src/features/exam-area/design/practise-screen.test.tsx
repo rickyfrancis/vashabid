@@ -135,16 +135,22 @@ describe('the way to Learning (#206)', () => {
   })
 
   test('has a short link to Learning for Schreiben with what has been studied', () => {
-    show({ study: { studied: 1, total: 3 } })
+    show({ study: { letters: { studied: 1, total: 3 }, strategy: true } })
     const link = screen.getByRole('link', { name: /Learning: Schreiben/ })
     expect(link).toHaveAttribute('href', '/exam/practise/learning/writing')
     expect(link).toHaveTextContent('1 of 3 studied')
+    expect(within(link).getByText('Schreiben')).toHaveAttribute('lang', 'de')
     fireEvent.click(screen.getByRole('radio', { name: 'Sprechen' }))
     expect(screen.queryByRole('link', { name: /Learning: Schreiben/ })).toBeNull()
   })
 
-  test('has no short link when there are no study letters', () => {
-    show({ study: { studied: 0, total: 0 } })
+  test('has the short link, without a count, where Schreiben has only the strategy page', () => {
+    show({ study: { letters: { studied: 0, total: 0 }, strategy: true } })
+    expect(screen.getByRole('link', { name: /Learning: Schreiben/ })).not.toHaveTextContent('studied')
+  })
+
+  test('has no short link where Learning lists no Schreiben', () => {
+    show({ study: { letters: { studied: 0, total: 0 }, strategy: false } })
     expect(screen.queryByRole('link', { name: /Learning: Schreiben/ })).toBeNull()
   })
 })

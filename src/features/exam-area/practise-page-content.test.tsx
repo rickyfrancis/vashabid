@@ -179,7 +179,7 @@ describe('the way to Learning (#206), in the older page', () => {
   test('is a switch at the top and a short link under Schreiben', () => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-        <PractisePageContent letters={[]} listening={noReading} reading={noReading} study={{ studied: 2, total: 5 }} tasks={[]} />
+        <PractisePageContent letters={[]} listening={noReading} reading={noReading} study={{ letters: { studied: 2, total: 5 }, strategy: true }} tasks={[]} />
       </NextIntlClientProvider>,
     )
     const nav = screen.getByRole('navigation', { name: 'Practise or Learning' })
@@ -190,5 +190,15 @@ describe('the way to Learning (#206), in the older page', () => {
     const link = screen.getByRole('link', { name: /Learning: Schreiben/ })
     expect(link).toHaveAttribute('href', '/exam/practise/learning/writing')
     expect(link).toHaveTextContent('2 of 5 studied')
+    expect(within(link).getByText('Schreiben')).toHaveAttribute('lang', 'de')
+  })
+
+  test('has the short link, without a count, where Schreiben has only the strategy page', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <PractisePageContent letters={[]} listening={noReading} reading={noReading} study={{ letters: { studied: 0, total: 0 }, strategy: true }} tasks={[]} />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByRole('link', { name: /Learning: Schreiben/ })).not.toHaveTextContent('studied')
   })
 })

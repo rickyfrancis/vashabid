@@ -11,7 +11,7 @@ import { learningHref, letterHref, strategyHref, studyProgress, writingHref } fr
 import { StrategyReader, StrategyTitle } from './strategy-reader'
 
 /** The pages of the study section sit in the frame like the rest of the exam area, in the exam's tokens. */
-function Frame({ back, children, title }: { back: { href: string; label: string }; children: ReactNode; title: ReactNode }) {
+function Frame({ back, children, title }: { back: { href: string; label: ReactNode }; children: ReactNode; title: ReactNode }) {
   return (
     <div className="ed-old-tokens">
       <AppFrame back={back} title={title}>{children}</AppFrame>
@@ -32,7 +32,7 @@ export function StudyListScreen({ letters, strategy, studied }: { letters: Study
           <ListRow description={t('strategyHint')} href={strategyHref} title={t('strategyLink')} />
         </ListGroup>
       ) : null}
-      <h2 className="ds-t-section">{l('letters')}</h2>
+      <h2 className="ds-t-section" id="letters">{l('letters')}</h2>
       {letters.length > 0 ? <p className="ds-t-meta">{t('entryProgress', { studied: String(progress.studied), total: String(progress.total) })}</p> : null}
       {letters.length > 0 ? (
         <ListGroup>
@@ -56,7 +56,7 @@ export function StudyListScreen({ letters, strategy, studied }: { letters: Study
 /** The strategy page of Schreiben: the English text and, where there is one, the German beside it to choose. */
 export function StrategyScreen({ pages }: { pages: StrategyPage[] }) {
   return (
-    <Frame back={{ href: writingHref, label: 'Schreiben' }} title={<StrategyTitle pages={pages} />}>
+    <Frame back={{ href: writingHref, label: <span lang="de">Schreiben</span> }} title={<StrategyTitle pages={pages} />}>
       <StrategyReader pages={pages} />
     </Frame>
   )
@@ -66,7 +66,7 @@ export function StrategyScreen({ pages }: { pages: StrategyPage[] }) {
 export function StudyLetterScreen({ account, letters, studied, view }: { account: number | string; letters: StudyLetterSummary[]; studied: boolean; view: StudyLetterView }) {
   const l = useTranslations('ExamLearning')
   return (
-    <Frame back={{ href: writingHref, label: l('letters') }} title={view.letter.title}>
+    <Frame back={{ href: `${writingHref}#letters`, label: l('letters') }} title={view.letter.title}>
       <StudyAudio letter={view.letter}>
         <LetterReader account={account} letters={letters} studied={studied} tools={<ReadLetterButton />} view={view} />
       </StudyAudio>

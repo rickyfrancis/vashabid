@@ -1,13 +1,17 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
-import { render, screen } from '@/test/render'
+import { render, screen, within } from '@/test/render'
 import enMessages from '../../../../messages/en.json'
-import { StrategyScreen, StudyListScreen } from './study-screens'
+import { StrategyScreen, StudyLetterScreen, StudyListScreen } from './study-screens'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
+
+// Only the frame of the letter's page is looked at here.
+vi.mock('./letter-reader', () => ({ LetterReader: () => null }))
+vi.mock('./study-audio', () => ({ ReadLetterButton: () => null, StudyAudio: ({ children }: { children: React.ReactNode }) => children }))
 
 const letters = [
   { key: 'heizung', order: 1, register: 'formal' as const, title: 'Die Heizung ist kalt', topic: 'wohnen' as const },
@@ -22,13 +26,20 @@ describe('the pages under Learning → Schreiben (#206)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exam/practise/learning')
     expect(screen.getByRole('link', { name: /How the writing part works/ })).toHaveAttribute('href', '/exam/practise/learning/writing/how')
-    expect(screen.getByRole('heading', { level: 2, name: 'Letters' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: 'Letters' })).toHaveAttribute('id', 'letters')
     expect(screen.getByText('1 of 2 studied')).toBeVisible()
     expect(screen.getByRole('link', { name: /Die Heizung ist kalt/ })).toHaveAttribute('href', '/exam/practise/learning/writing/letters/heizung')
   })
 
   test('the strategy page leads back to Schreiben', () => {
     show(<StrategyScreen pages={[page]} />)
-    expect(screen.getByRole('link', { name: 'Schreiben' })).toHaveAttribute('href', '/exam/practise/learning/writing')
+    const back = screen.getByRole('link', { name: 'Schreiben' })
+    expect(back).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(within(back).getByText('Schreiben')).toHaveAttribute('lang', 'de')
+  })
+
+  test('a letter leads back to the Letters on the Schreiben page', () => {
+    show(<StudyLetterScreen letters={letters} studied={false} view={{ letter: { title: 'Die Heizung ist kalt' } as never, phrases: {} }} />)
+    expect(screen.getByRole('link', { name: 'Letters' })).toHaveAttribute('href', '/exam/practise/learning/writing#letters')
   })
 })

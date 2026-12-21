@@ -42,3 +42,11 @@ addresses, redirects, axe and overflow of Practise and Learning at 360 px), `pri
 ## Known follow-ups
 
 - A page kept by the installed app under an old address is not shown offline under the new one until it is visited.
+
+## After the review
+
+- "Schreiben" is marked as German in the short link and the strategy page's back link (`AppFrame`'s back label now
+  takes more than a string).
+- A letter's back link leads to the Letters heading (`…/learning/writing#letters`).
+- The redesigned Learning page has the settings button, built by `newLearning` beside the other redesigned pages.
+- The Practise short link shows whenever Learning lists Schreiben; without letters it has no count.

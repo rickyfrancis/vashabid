@@ -13,6 +13,15 @@ vi.mock('@/features/i18n/navigation', () => ({
 
 const material = (studied: number, total: number, strategy = true): LearningMaterial => ({ schreiben: { letters: { studied, total }, strategy } })
 
+test('the redesigned Learning tab has the settings button, as Practise does (#206)', () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+      <LearningScreen material={material(1, 3)} settings={<button type="button">Settings</button>} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByRole('button', { name: 'Settings' })).toBeVisible()
+})
+
 describe.each([['the design', LearningScreen], ['the older page', LearningPageContent]])('the Learning tab (#206) in %s', (_name, Page) => {
   const show = (given: LearningMaterial, locale: 'bn' | 'en' = 'en') =>
     render(
