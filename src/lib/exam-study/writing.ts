@@ -32,8 +32,13 @@ export function situationsRequest(provider: AiProvider, plans: StudyPlans, { cou
 export const taskText = ({ points, register, situation, topic, ...rest }: Candidate | (Task & { recipient?: string })) =>
   JSON.stringify({ points, recipient: 'recipient' in rest ? rest.recipient : undefined, register, situation, topic: `${topic} (${examTopics[topic]})` }, null, 2)
 
+/** The most a request for a letter holds of an earlier try, so that the highest cost of a dry run is one. */
+const MOST_PROBLEMS = 20
+const LONGEST_PROBLEM = 400
+const LONGEST_PREVIOUS = 4_000
+
 /** What a request for a letter can hold at the most, for the highest cost of a dry run: problems and a letter of an earlier try. */
-export const LARGEST_NOTES: Notes = { previous: 'x'.repeat(4_000), problems: Array.from({ length: 20 }, () => 'x'.repeat(400)) }
+export const LARGEST_NOTES: Notes = { previous: 'x'.repeat(LONGEST_PREVIOUS), problems: Array.from({ length: MOST_PROBLEMS }, () => 'x'.repeat(LONGEST_PROBLEM)) }
 
 /** The words of the topic that has the most, where a word list was given: the most the letter request can hold of them. */
 export function largestWords(file: string | undefined): string[] {
@@ -58,8 +63,8 @@ export function letterRequest(
     { name: 'candidate', text: taskText(candidate) },
     { name: 'exam-phrases', text: fitting.length > 0 ? fitting.map(({ english, german, key, purpose, register }) => `${key} | ${purpose} | ${register} | ${german} | ${english}`).join('\n') : '(no phrases)' },
     ...(words.length > 0 ? [{ name: 'topic-words', text: words.join(', ') }] : []),
-    ...(notes.problems && notes.problems.length > 0 ? [rewriteNote(notes.problems)] : []),
-    ...(notes.previous ? [{ name: 'previous-letter', text: notes.previous }] : []),
+    ...(notes.problems && notes.problems.length > 0 ? [rewriteNote(notes.problems.slice(0, MOST_PROBLEMS).map((problem) => problem.slice(0, LONGEST_PROBLEM)))] : []),
+    ...(notes.previous ? [{ name: 'previous-letter', text: notes.previous.slice(0, LONGEST_PREVIOUS) }] : []),
   ]
   return provider.prepare({ ...toProviderRequest({ data, instructions: letterInstructions, purpose: 'explanation', schema: letterSchema }), plan: plans.writing })
 }

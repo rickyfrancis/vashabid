@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import type { StudyLetter } from '@/features/exam/study-types'
+import { PATIENCE } from '@/lib/ai/patience'
 import { runStudyCommand } from './command'
 import { studyPlans } from './settings'
 import { writeLetter } from './study-folder'
@@ -239,4 +240,107 @@ test('says when there is no study letter, or not that one', async () => {
 test.each([[[]], [['--count', '3']], [['--wrong']]])('explains itself when asked wrongly: %j', async (args) => {
   const asked = runStudyCommand('verify', args.length === 0 ? [] : [folder, ...args], { plans: studyPlans({}), print: () => {}, provider: script.provider })
   await expect(asked).rejects.toThrow(/pnpm exam:study:verify <folder>/)
+})
+
+/** The highest cost of every request that is sent, and of the whole dry run. */
+function costs() {
+  const sent: number[] = []
+  const prepare = script.provider.prepare.bind(script.provider)
+  script.provider.prepare = (request) => {
+    const prepared = prepare(request)
+    return { ...prepared, send: (signal) => (sent.push(prepared.maxCostUsd), prepared.send(signal)) }
+  }
+  return sent
+}
+const together = (output: string) => Number(/^Together at most \$([\d.]+);/m.exec(output)![1])
+
+test('has in the dry run the most that can be sent: grading again what has no grade, and every rewrite at its largest', async () => {
+  const dry = together((await run('--rewrite', '--max-usd', '1000')).output)
+  const sent = costs()
+  const long = (task: string, others: string) => {
+    const judged = (level: string) => ({ level, quotes: [quoteOf], reason: { english: 'why '.repeat(60), german: 'Warum.' } })
+    return JSON.stringify({ aboutTask: true, communication: judged(others), correctness: judged(others), corrections: [], task: judged(task), vocabulary: judged(others) })
+  }
+  // The most that happens: every answer comes in the wrong form first, one run has no grade and fails when it is graded
+  // again, and every rewrite fails in the same way.
+  const twice = (text: string) => [{ text: '{}' }, { text }]
+  const grading = () => [...Array.from({ length: 3 }, () => twice(long('B1-good', 'B1-good'))), ...Array.from({ length: 3 }, () => twice(long('A2', 'A2'))), twice(long('B1', 'B1-good')), [{ outcome: 'cut-off' as const }], twice(long('A2', 'A2'))].flat()
+  script.answers.push(...grading())
+  for (let round = 0; round < 3; round += 1) script.answers.push({ text: '{}' }, { text: JSON.stringify(rewritten()) }, ...grading())
+  await run('--yes', '--rewrite', '--max-usd', '1000')
+  expect(script.answers).toEqual([])
+  expect(sent.reduce((total, cost) => total + cost, 0)).toBeLessThanOrEqual(dry)
+})
+
+test('grades again what a rewrite got no grade for, before it writes another', async () => {
+  script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
+  script.answers.push({ text: JSON.stringify(rewritten()) }, { outcome: 'cut-off' }, ...good().slice(1), ...good().slice(0, 1))
+  const { code, output } = await run('--yes', '--rewrite')
+  expect(code).toBe(0)
+  // 8 runs, 1 letter, 8 runs and the one again.
+  expect(script.requests).toHaveLength(18)
+  expect(output).toContain('arzttermin-verschieben: passed (after 1 rewrite)')
+})
+
+test('keeps what it knew of the letter when --max-usd stops it during a rewrite', async () => {
+  script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
+  script.answers.push({ text: JSON.stringify(rewritten()) }, ...good())
+  const sent = costs()
+  await run('--yes', '--rewrite')
+  const upToLetter = sent.slice(0, 8).reduce((total, cost) => total + cost, 0)
+  writeLetter(folder, exampleLetter)
+  rmSync(`${folder}/study-report.json`)
+  // Enough for the gradings and the rewrite, not for all of the grading of the rewrite.
+  script.requests.length = 0
+  script.answers.length = 0
+  script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
+  script.answers.push({ text: JSON.stringify(rewritten()) }, ...good())
+  let limit = upToLetter
+  while (script.requests.length < 11 && limit < 100) {
+    limit += 0.05
+    script.requests.length = 0
+    script.answers.length = 0
+    script.answers.push(...[verdict('B1'), verdict('B1-good'), verdict('B1-good'), ...a2(3), verdict('B1'), verdict('B1')].map((text) => ({ text })))
+    script.answers.push({ text: JSON.stringify(rewritten()) }, ...good())
+    writeLetter(folder, exampleLetter)
+    await run('--yes', '--rewrite', '--max-usd', limit.toFixed(2))
+  }
+  const entry = readReport(folder).letters['arzttermin-verschieben']
+  expect(entry).toMatchObject({ passed: false, stopped: true, rewrites: 1 })
+  expect(entry.runs.b1).toHaveLength(3)
+  expect(entry.runs.a2).toHaveLength(3)
+  expect(entry.problems.join('\n')).toMatch(/B1 letter, run 1: .*\n[\s\S]*stopped by --max-usd during rewrite 1|stopped by --max-usd during rewrite 1/)
+})
+
+test('keeps the runs that were graded again when --max-usd stops it there', async () => {
+  script.answers.push({ outcome: 'cut-off' }, { outcome: 'cut-off' }, ...good().slice(2), ...good().slice(0, 1))
+  const sent = costs()
+  await run('--yes', '--rewrite', '--max-usd', '1000')
+  // The limit lets the eight runs and the first run again pass, not the second.
+  const limit = sent.slice(0, 9).reduce((total, cost) => total + cost, 0)
+  writeLetter(folder, exampleLetter)
+  rmSync(`${folder}/study-report.json`)
+  script.answers.push({ outcome: 'cut-off' }, { outcome: 'cut-off' }, ...good().slice(2), ...good().slice(0, 1))
+  await run('--yes', '--rewrite', '--max-usd', (Math.ceil(limit * 100) / 100).toFixed(2))
+  const entry = readReport(folder).letters['arzttermin-verschieben']
+  expect(entry.stopped).toBe(true)
+  expect(entry.runs.b1[0]).toMatchObject({ level: 'B1' })
+})
+
+test('says to run again for a stopped letter, and names the letters that were not graded', async () => {
+  writeLetter(folder, another('zweiter-brief'))
+  script.answers.push(...good())
+  const { output } = await run('--yes', '--max-usd', '0.3')
+  expect(output).toContain('run the command again')
+  expect(output).toContain('zweiter-brief: not graded')
+  expect(output).toContain('1 not graded')
+})
+
+test('gives every grading the time the site gives it, and sends it with the plan of the site', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  script.answers.push(...good())
+  await run('--yes')
+  expect(timeout.mock.calls.map(([ms]) => ms)).toEqual(Array(8).fill(PATIENCE.grading))
+  expect(script.requests.map((request) => request.plan)).toEqual(Array(8).fill(undefined))
+  timeout.mockRestore()
 })

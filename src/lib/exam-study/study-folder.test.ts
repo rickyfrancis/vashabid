@@ -33,6 +33,11 @@ test('refuses what the import refuses: a phrase that the bundle does not have, a
   expect(problems).toEqual(expect.arrayContaining([expect.stringMatching(/^study\/arzttermin-verschieben\.json: .*is not an exam phrase of the bundle/), expect.stringMatching(/^study\/zweiter\.json: points /)]))
 })
 
+test('refuses a folder whose phrases the import refuses', () => {
+  writeFileSync(`${folder}/phrases/kaputt.json`, '[{}]')
+  expect(readFolder(folder).problems).toEqual(expect.arrayContaining([expect.stringMatching(/^phrases\/kaputt\.json: /)]))
+})
+
 test('skips a report that an earlier version left in the study folder, and says so', () => {
   writeFileSync(`${folder}/study/report.json`, '{}')
   const read = readFolder(folder)

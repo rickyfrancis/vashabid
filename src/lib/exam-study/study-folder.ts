@@ -35,7 +35,9 @@ export function readFolder(directory: string): Folder {
   const oldReport = path.join(STUDY, 'report.json')
   if (existsSync(path.join(directory, oldReport))) warnings.push(`${oldReport} is a report of an earlier version and is skipped: the report is now at the root of the bundle, study-report.json`)
   for (const { field, file, message, severity } of bundle.findings) {
-    if (severity !== 'error' || !file.startsWith(`${STUDY}${path.sep}`) || file === oldReport) continue
+    // The letters link to phrases: a phrase file that the import refuses stops the commands too.
+    const [top] = file.split(path.sep)
+    if (severity !== 'error' || (top !== STUDY && top !== 'phrases') || file === oldReport) continue
     problems.push(`${file}: ${field ? `${field} ` : ''}${message}`)
   }
 

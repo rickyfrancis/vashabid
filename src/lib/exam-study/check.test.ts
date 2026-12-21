@@ -26,7 +26,7 @@ describe('the structure of a study letter', () => {
     ['no A2 sentence in a point', (l: StudyLetter) => void (l.sections[1].a2 = []), /sections\[1\]\.a2: must hold 1 to 2 sentences/],
     ['a letter that is too short', (l: StudyLetter) => void l.sections.forEach((section) => (section.sentences[0].german = 'Ich komme nicht.')), /words, it needs 100 to 140/],
     ['a variant text that is in its sentence twice', (l: StudyLetter) => void (l.sections[1].sentences[0].variants = [{ options: ['ein Test', 'eine Prüfung'], text: 'ich' }]), /sections\[1\]\.sentences\[0\]\.variants\[0\]\.text: stands \d+ times/],
-    ['variants whose texts overlap', (l: StudyLetter) => void (l.sections[0].sentences[0].variants!.push({ options: ['Ich muss', 'Ich werde'], text: 'ich den Termin' })), /variants\[1\]\.text: overlaps "Leider muss ich"/],
+    ['variants whose texts overlap', (l: StudyLetter) => void (l.sections[0].sentences[0].variants!.push({ options: ['Ich muss', 'Ich werde'], text: 'ich den Termin' })), /variants\[1\]\.text: overlaps "den Termin verschieben"/],
     ['an id used twice', (l: StudyLetter) => void (l.closing[0].id = 'o1'), /closing\[0\]\.id: repeats the sentence id "o1"/],
     ['a variant whose text is not in the sentence', (l: StudyLetter) => void (l.closing[0].variants![0].text = 'Danke schön'), /closing\[0\]\.variants\[0\]\.text: is not in the sentence/],
     ['a phrase table entry that is no sentence id of the B1 letter', (l: StudyLetter) => void (l.phraseTable[0].sentence = 'p1a1'), /phrase table: "p1a1" is not the id of a sentence of the B1 letter/],
@@ -60,6 +60,14 @@ describe('the format of the bundle', () => {
     const links = linkProblems(overlapping, phrases)
     expect(links.map(({ message }) => message)).toEqual([expect.stringMatching(/p1s1: "muss ich den Termin" overlaps the variant/)])
     expect(structureProblems(dropLinks(overlapping, links))).toEqual([])
+  })
+})
+
+describe('a phrase link that the format cannot read', () => {
+  test('does not stop the rules of the whole letter from being checked', () => {
+    const broken = edit((l) => void ((l.sections[0].sentences[0].phrases = [{ phrase: 'Not A Key', text: 'Leider muss ich' }]), (l.closing[0].id = 'o1')))
+    expect(structureProblems(broken).join('\n')).toMatch(/repeats the sentence id "o1"/)
+    expect(linkProblems(broken, phrases).map(({ message }) => message)).toEqual([expect.stringMatching(/no exam phrase "Not A Key"/)])
   })
 })
 

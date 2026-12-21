@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { rmSync } from 'node:fs'
 
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { patienceForTokens } from '@/lib/ai/patience'
 import { runStudyCommand } from './command'
 import { studyPlans } from './settings'
+import { writeLetter } from './study-folder'
 import { bundleFolder, readStudy, scriptedProvider, studyFiles } from './test-support/bundle-folder'
 import { exampleDraft } from './test-support/example-letter'
 
@@ -166,4 +168,23 @@ test('numbers a new letter after the letters that are there, and takes their sit
 test.each([[[]], [['--count', '0']], [['--max-usd', 'x']], [['--wrong']], [['--only']]])('explains itself when asked wrongly: %j', async (args) => {
   const asked = runStudyCommand('generate', args.length === 0 ? [] : [folder, ...args], { plans: studyPlans({}), print: () => {}, provider: script.provider })
   await expect(asked).rejects.toThrow(/pnpm exam:study:generate <folder>/)
+})
+
+test('keeps the audio of the sentences that stay the same when it writes a letter again', async () => {
+  script.answers.push({ text: situations(candidate(doctor)) }, { text: letter('Arzttermin verschieben') })
+  await run('generate', '--yes', '--count', '1')
+  const stored = readStudy(folder, 'arzttermin-verschieben.json')
+  stored.greeting.audio = 'g.mp3'
+  writeLetter(folder, stored)
+  script.answers.push({ text: letter('Arzttermin verschieben') })
+  await run('generate', '--yes', '--only', 'arzttermin-verschieben')
+  expect(readStudy(folder, 'arzttermin-verschieben.json').greeting.audio).toBe('g.mp3')
+})
+
+test('gives the writing steps time in step with their room for output', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  script.answers.push({ text: situations(candidate(doctor)) }, { text: letter('Arzttermin verschieben') })
+  await run('generate', '--yes', '--count', '1')
+  expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([patienceForTokens(studyPlans({}).situations.maxTokens), patienceForTokens(studyPlans({}).writing.maxTokens)])
+  timeout.mockRestore()
 })

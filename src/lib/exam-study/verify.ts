@@ -5,7 +5,7 @@ import type { StudyLetter } from '@/features/exam/study-types'
 import { askStructured, newSpent, OverBudget, type Spent } from '@/lib/ai/offline'
 import { PATIENCE } from '@/lib/ai/patience'
 import { toProviderRequest } from '@/lib/ai/request'
-import { a2LetterText, b1LetterText, variantLetterTexts } from './assemble'
+import { a2LetterText, b1LetterText, largestLetterTexts, variantLetterTexts } from './assemble'
 import { feedbackOf } from './feedback'
 import { count, dollars, usage } from './format'
 import { finishLetter, type Task } from './finish'
@@ -53,11 +53,12 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
   }
 
   const prepare = (letter: StudyLetter, text: string) => provider.prepare(toProviderRequest(gradingRequest(letter, text)))
-  // A rewrite may bring variants that the letter had not: its estimate has the two variant letters too.
-  const gradingUsd = (letter: StudyLetter, withVariants = false) => {
-    const texts = lettersOf(letter)
-    const variants = withVariants && !texts.some(([kind]) => kind === 'variant-first') ? ([['variant-first', texts[0][1]], ['variant-second', texts[0][1]]] as [LetterKind, string][]) : []
-    return [...texts, ...variants].reduce((total, [kind, text]) => total + (isTooShort(text) ? 0 : prepare(letter, text).maxCostUsd * runsOf[kind] * ANSWERS), 0)
+  const textsUsd = (letter: StudyLetter, texts: [LetterKind, string][]) => texts.reduce((total, [kind, text]) => total + (isTooShort(text) ? 0 : prepare(letter, text).maxCostUsd * runsOf[kind] * ANSWERS), 0)
+  const gradingUsd = (letter: StudyLetter) => textsUsd(letter, lettersOf(letter))
+  // A rewrite is another letter: priced as large as a letter can be, with both variant letters.
+  const rewrittenUsd = (letter: StudyLetter) => {
+    const { a2, b1 } = largestLetterTexts()
+    return textsUsd(letter, [['b1', b1], ['a2', a2], ['variant-first', b1], ['variant-second', b1]])
   }
   const runCount = (letter: StudyLetter) => lettersOf(letter).reduce((total, [kind]) => total + runsOf[kind], 0)
   const grading = letters.reduce((total, letter) => total + gradingUsd(letter), 0)
@@ -66,8 +67,9 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
   if (options.rewrite) {
     // The letter request with the most it can hold: all the words of a topic, the problems and the letter of an earlier try.
     const words = largestWords(options.words)
+    // Each letter: its runs with no grade once more, then every rewrite with its request, its grading and that once more.
     rewriting = letters.reduce(
-      (total, letter) => total + MOST_REWRITES * (letterRequest(provider, plans, { candidate: letter, notes: LARGEST_NOTES, phrases: folder.phrases, words }).maxCostUsd * ANSWERS * (1 + RETRIES) + gradingUsd(letter, true)),
+      (total, letter) => total + gradingUsd(letter) + MOST_REWRITES * (letterRequest(provider, plans, { candidate: letter, notes: LARGEST_NOTES, phrases: folder.phrases, words }).maxCostUsd * ANSWERS * (1 + RETRIES) + 2 * rewrittenUsd(letter)),
       0,
     )
     print(`Rewriting (--rewrite), if every letter fails every time: at most ${dollars(rewriting)}.`)
@@ -85,18 +87,23 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
   const graded = new Set<string>()
   const hashes = { ...folder.hashes }
   let stopped = false
-  /** The runs of the letter that is being graded, so that a stop keeps what was done. */
+  /** What is known of the letter in work, so that a stop keeps it: the runs of its file, and how far the rewriting is. */
   let partial: LetterReport['runs'] = {}
+  let known: Result | undefined
+  let rewrites = 0
+  let lastRewrite: string[] | undefined
   try {
     for (const original of letters) {
       partial = {}
-      let rewrites = 0
+      known = undefined
+      rewrites = 0
+      lastRewrite = undefined
       let result = await gradeAll(original)
-      if (options.rewrite && !result.decision.passed && onlyMissing(result.decision.problems)) result = await gradeMissing(original, result)
+      if (options.rewrite) result = await withMissing(original, result)
+      known = result
       // What is graded now is a rewrite, or the letter itself; the file stays the original until a rewrite passes.
       let candidate = original
       let candidateResult = result
-      let lastRewrite: string[] | undefined
       while (options.rewrite && !candidateResult.decision.passed && rewrites < MOST_REWRITES) {
         rewrites += 1
         const task: Task = { points: original.points, register: original.register, situation: original.situation, title: original.title, topic: original.topic }
@@ -116,7 +123,7 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
         writeRewrite(folder.directory, written.letter, rewrites)
         candidate = written.letter
         partial = {}
-        candidateResult = await gradeAll(candidate)
+        candidateResult = await withMissing(candidate, await gradeAll(candidate))
         if (candidateResult.decision.passed) {
           hashes[original.key] = writeLetter(folder.directory, keepAudio(original, candidate))
           result = candidateResult
@@ -143,7 +150,21 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
     const key = letters.find(({ key }) => !graded.has(key))?.key
     if (key) {
       graded.add(key)
-      report.letters[key] = { gradingVersion: GRADING_VERSION, hash: hashes[key], key, passed: false, problems: ['stopped by --max-usd before every run was graded'], replace: false, rewrites: 0, runs: partial, stopped: true, studyVersion: STUDY_VERSION }
+      // The entry is about the file, which is the original: its runs, where they were all done, and where the rewriting was.
+      const stop = rewrites > 0 ? `stopped by --max-usd during rewrite ${rewrites}` : 'stopped by --max-usd before every run was graded'
+      report.letters[key] = {
+        gradingVersion: GRADING_VERSION,
+        hash: hashes[key],
+        key,
+        lastRewrite,
+        passed: false,
+        problems: [...(rewrites > 0 && known ? known.decision.problems : []), stop],
+        replace: false,
+        rewrites,
+        runs: known ? known.reports : partial,
+        stopped: true,
+        studyVersion: STUDY_VERSION,
+      }
     }
   } finally {
     markStale(report, hashes, graded)
@@ -174,12 +195,21 @@ export async function verify(folderPath: string, options: VerifyOptions, { plans
     return { decision, feedback, reports: Object.fromEntries(Object.entries(runs).map(([kind, each]) => [kind, each.map(runReport)])) as LetterReport['runs'], runs }
   }
 
+  /** The result with what had no grade graded once more, where that is all that is wrong. */
+  async function withMissing(letter: StudyLetter, result: Result): Promise<Result> {
+    return !result.decision.passed && onlyMissing(result.decision.problems) ? gradeMissing(letter, result) : result
+  }
+
   /** Grades once more the runs that came back with no grade: a rewrite is not worth paying for a cut-off answer. */
   async function gradeMissing(letter: StudyLetter, before: Result): Promise<Result> {
     const runs: Record<string, Run[]> = {}
     for (const [kind, text] of lettersOf(letter)) {
-      runs[kind] = []
-      for (const run of before.runs[kind]) runs[kind].push('failure' in run ? await gradeOnce(letter, text, spent) : run)
+      runs[kind] = [...before.runs[kind]]
+      for (const [index, run] of before.runs[kind].entries()) {
+        if (!('failure' in run)) continue
+        runs[kind][index] = await gradeOnce(letter, text, spent)
+        partial = { ...partial, [kind]: runs[kind].map(runReport) }
+      }
     }
     return resultOf(runs)
   }

@@ -40,8 +40,8 @@ provider did nothing with is sent again up to three times, a wrong key stops eve
 ## What generate does
 
 1. **Situations.** One request for more candidates than wanted: topic, register, recipient, situation, four points, spread
-   over the exam topics. A candidate whose situation is much like the situation of a *Schreiben* task of the bundle, of a
-   study letter already in `study/`, or of an earlier candidate is left out (it says which and why); the first `--count`
+   over the exam topics. A candidate that is much like a *Schreiben* task of the bundle, a study letter already in `study/`
+   or an earlier candidate (situation and four points compared together, without the words that every task has) is left out (it says which and why); the first `--count`
    that remain are kept.
 2. **Letter.** One request for each, as structured output in the format: the B1 letter split into its four points, the A2
    version of each point, why-B1 notes per point and per criterion, links to the bundle's exam phrases, 0 to 2 variants per
@@ -79,8 +79,9 @@ has no variant letters. The decision is a pure function of the runs ([`gate.ts`]
 A rewrite **never overwrites a letter before it passes**. Each rewrite is written to `study/.rewrites/<key>.<n>.json` (outside
 the letters the bundle reader sees), graded as a whole, and **replaces the original only when it passes the gate**; the
 audio of sentences that say the same is kept. A letter that still fails after three rewrites stays as it was, with the last
-rewrite's problems in the report. Before it pays for a rewrite, the gate grades once more the runs that came back with no
-grade (a cut-off or invalid answer): if that was the only trouble, no rewrite is written.
+rewrite's problems in the report. Before it pays for a rewrite (and again
+after grading each rewrite), the gate grades once more the runs that came back with no grade (a cut-off or invalid answer):
+where that was the only trouble, no rewrite is written.
 
 ### The report
 
@@ -99,7 +100,10 @@ how many passed and failed, and, with `--rewrite`, which letters **still fail af
 
 The dry run says the **highest** cost: each request's own highest cost (`maxCostUsd`: its input and the most output the plan
 allows), times the most requests it can take (an answer of the wrong form is asked for twice; a letter, once more after a rule).
-The real cost is lower, usually by a wide margin. The writing steps run at high effort with room for 32,000 tokens of output, as
+With
+`--rewrite` the total has, for each letter, the runs with no grade graded once more (one grading), and three rewrites: each a
+letter request with the most it can hold, the grading of a letter as large as one can be, and that grading once more. The real
+cost is lower, usually by a wide margin. The writing steps run at high effort with room for 32,000 tokens of output, as
 a letter with Bangla and English for every sentence is long; grading is as on the site (12,000 tokens at most).
 
 As a guide, until the first real run has measured it: a letter takes a few tenths of a dollar to write, and eight gradings of it

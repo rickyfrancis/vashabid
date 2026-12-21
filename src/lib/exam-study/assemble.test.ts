@@ -72,3 +72,12 @@ test('fails loudly when a piece of a variant is not in its sentence when its tur
   }
   expect(() => variantLetterTexts(lost)).toThrow(/p1s1: the variant text "Leider muss ich" is not in the sentence/)
 })
+
+test('finds every variant in the sentence as it was written, so an option may say what a later variant replaces', () => {
+  const [section] = exampleLetter.sections
+  const [first, second] = section.sentences
+  const sentence = { ...first, phrases: undefined, german: 'Leider kann ich nicht, aber ich komme später.', variants: [{ options: ['Schade, aber', 'Leider aber'], text: 'Leider' }, { options: ['jedoch', 'doch'], text: 'aber' }] }
+  const letters = variantLetterTexts({ ...exampleLetter, sections: [{ ...section, sentences: [sentence, second] }, ...exampleLetter.sections.slice(1)] })!
+  expect(letters.first).toContain('Schade, aber kann ich nicht, jedoch ich komme später.')
+  expect(letters.second).toContain('Leider aber kann ich nicht, doch ich komme später.')
+})

@@ -15,11 +15,13 @@ export const WORDS = { max: studyWords.warnAbove, min: studyWords.warnBelow }
 export const allSentences = (letter: StudyLetter): StudySentence[] => everySentence(letter as StudyLetterFile).map(({ sentence }) => sentence)
 
 export function structureProblems(letter: StudyLetter): string[] {
-  const checked = checkStudyLetter(letter)
+  // Phrase links are judged one by one (`linkProblems`), so that only the wrong ones are dropped. The format is asked about
+  // the letter without them: a link it could not read would otherwise keep it from the rules of the whole letter.
+  const checked = checkStudyLetter(withoutLinks(letter))
   const found = 'problems' in checked ? checked.problems : []
   const problems = found
-    // Phrase links are judged one by one (`linkProblems`), so that only the wrong ones are dropped; the length is ours.
-    .filter(({ field, message }) => !field.includes('.phrases[') && !(field === '' && message.startsWith('the letter has')))
+    // The length is judged by our own, narrower limits.
+    .filter(({ field, message }) => !(field === '' && message.startsWith('the letter has')))
     .map(({ field, message }) => (field ? `${field}: ${message}` : message))
 
   // A letter that the format could not read at all has no sentences to count.
@@ -31,6 +33,12 @@ export function structureProblems(letter: StudyLetter): string[] {
     if (!b1Ids.has(sentence)) problems.push(`phrase table: "${sentence}" is not the id of a sentence of the B1 letter`)
   }
   return problems
+}
+
+/** The letter with no sentence linked to an exam phrase. */
+function withoutLinks(letter: StudyLetter): StudyLetter {
+  const all = allSentences(letter).flatMap(({ id, phrases }) => (phrases ?? []).map(({ phrase, text }) => ({ id, message: '', phrase, text })))
+  return dropLinks(letter, all)
 }
 
 /** Where a text stands in a sentence, and how often. */

@@ -33,7 +33,7 @@ const SAME_TASK = 0.55
  * words, conjunctions and the words of the task itself (*schreiben*, *Sie*, *Ihre*). Shorter words are left out already.
  */
 const STOP_WORDS = new Set(
-  `ihre ihren ihrem ihrer ihres ihnen ihnen einen einem einer eines diese dieser diesem dieses jede jeden jeder alle alles mein meine
+  `ihre ihren ihrem ihrer ihres ihnen einen einem einer eines diese dieser diesem dieses jede jeden jeder alle alles mein meine
    meinen meinem meiner sein seine seinen seinem seiner haben habe hast hatte hatten sind seid waren wird werden wurde wurden worden
    können kann könnte könnten möchte möchten müssen muss musste müsste sollen soll sollte sollten wollen will wollte dürfen darf
    dass nicht auch aber oder dann wenn weil denn obwohl damit sondern noch schon sehr mehr nach vor bei mit von aus für über unter

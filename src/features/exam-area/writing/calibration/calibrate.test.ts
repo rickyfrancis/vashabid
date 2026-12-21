@@ -3,9 +3,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { FakeProvider } from '@/lib/ai/fake/adapter'
+import { PATIENCE } from '@/lib/ai/patience'
 import { ratingsCsvOf, type RatingRow } from '../person/ratings-csv'
 import { runCalibration } from './calibrate'
 
@@ -52,6 +53,15 @@ test('says the highest possible cost and sends nothing before --yes', async () =
   expect(output).toContain('--yes')
   expect(provider.last).toBeUndefined()
   expect(code).toBe(0)
+})
+
+test('gives every grading the time the site gives it', async () => {
+  put('a.json', rated())
+  answers = [verdict('A2-good'), verdict('A2-good'), verdict('A2-good')]
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  await run('--yes')
+  expect(timeout.mock.calls.map(([ms]) => ms)).toEqual(Array(3).fill(PATIENCE.grading))
+  timeout.mockRestore()
 })
 
 test('prints levels and points next to the known ones, how far they are off, the spread, tokens and cost', async () => {

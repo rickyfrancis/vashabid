@@ -84,7 +84,10 @@ export function summaryOf(report: Report, keys: readonly string[]): string[] {
   const lines: string[] = []
   for (const key of keys) {
     const letter = report.letters[key]
-    if (!letter) continue
+    if (!letter) {
+      lines.push(`${key}: not graded`)
+      continue
+    }
     const state = letter.stale ? 'STALE' : letter.stopped ? 'STOPPED' : letter.passed ? 'passed' : 'FAILED'
     lines.push(`${key}: ${state}${letter.rewrites > 0 ? ` (after ${letter.rewrites} ${letter.rewrites === 1 ? 'rewrite' : 'rewrites'})` : ''}`)
     for (const [kind, runs] of Object.entries(letter.runs) as [LetterKind, RunReport[]][]) {
@@ -96,9 +99,12 @@ export function summaryOf(report: Report, keys: readonly string[]): string[] {
   const entries = keys.flatMap((key) => (report.letters[key] ? [report.letters[key]] : []))
   const failed = keys.filter((key) => report.letters[key] && !report.letters[key].passed && !report.letters[key].stale && !report.letters[key].stopped)
   const passed = keys.filter((key) => report.letters[key]?.passed)
-  const odd = [entries.filter(({ stale }) => stale).length && `${entries.filter(({ stale }) => stale).length} stale`, entries.filter(({ stopped }) => stopped).length && `${entries.filter(({ stopped }) => stopped).length} stopped`].filter(Boolean)
+  const counts: [number, string][] = [[entries.filter(({ stale }) => stale).length, 'stale'], [entries.filter(({ stopped }) => stopped).length, 'stopped'], [keys.length - entries.length, 'not graded']]
+  const odd = counts.filter(([number]) => number > 0).map(([number, what]) => `${number} ${what}`)
   lines.push(`${passed.length} passed, ${failed.length} failed${odd.length > 0 ? `, ${odd.join(', ')}` : ''}.`)
-  if (entries.some(({ stale }) => stale)) lines.push('A stale letter or one that was stopped is not passed: run the command again without --only (or with its key) to grade it.')
+  if (entries.some(({ stale, stopped }) => stale || stopped) || entries.length < keys.length) {
+    lines.push('A letter that is stale, stopped or not graded has not passed: run the command again without --only (or with its key) to grade it.')
+  }
   const replace = failed.filter((key) => report.letters[key].replace)
   if (replace.length > 0) lines.push(`Replace the situation of: ${replace.join(', ')}.`)
   else if (failed.length > 0) lines.push(`Run again with --rewrite to write ${failed.join(', ')} again with the grader's corrections.`)

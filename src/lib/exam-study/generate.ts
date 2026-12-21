@@ -8,7 +8,7 @@ import { brief, count, dollars, usage } from './format'
 import { finishLetter, type Task } from './finish'
 import type { StudyPlans } from './settings'
 import { chooseCandidates, situationsSchema, type Candidate } from './situations'
-import { readFolder, topicWords, writeLetter } from './study-folder'
+import { keepAudio, readFolder, topicWords, writeLetter } from './study-folder'
 import { LARGEST_NOTES, largestWords, letterRequest, RETRIES, situationsRequest, writeStudyLetter } from './writing'
 
 /** Every answer may need asking for twice, as on the site, and every letter once more with what was wrong. */
@@ -76,7 +76,7 @@ export async function generate(folderPath: string, options: Options, { plans, pr
     if (stored) {
       const task: Task = { points: stored.points, register: stored.register, situation: stored.situation, title: stored.title, topic: stored.topic }
       const others = keys.filter((key) => key !== stored.key)
-      code = await write(task, (draft) => ({ ...finishLetter(draft, task, { existingKeys: others, order: stored.order }), key: stored.key }), `study/${stored.key}.json`)
+      code = await write(task, (draft) => keepAudio(stored, { ...finishLetter(draft, task, { existingKeys: others, order: stored.order }), key: stored.key }), `study/${stored.key}.json`)
     } else {
       const candidates = await invent(asked)
       if (candidates === undefined) return 1
