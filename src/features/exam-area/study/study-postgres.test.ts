@@ -22,7 +22,7 @@ describe.skipIf(!url)('study letters in the database (real Postgres)', () => {
   async function newLearner() {
     const user = await payload.create({
       collection: 'users',
-      data: { accountStatus: 'active', displayName: 'Study learner', email: `study195-${learners.length}@example.com`, password: 'a-long-enough-password', role: 'learner', uiLocale: 'en' } as never,
+      data: { accountStatus: 'active', displayName: 'Study learner', email: `study195-${learners.length}-${Date.now()}@example.com`, password: 'a-long-enough-password', role: 'learner', uiLocale: 'en' } as never,
       overrideAccess: true,
     })
     const learner = { accountStatus: 'active' as const, collection: 'users' as const, id: user.id, role: 'learner' as const }
