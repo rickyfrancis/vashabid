@@ -54,7 +54,7 @@ const show = (letter = letterWith(), locale: 'bn' | 'en' = 'en') =>
 
 /** The addresses played, in order. */
 let played: string[]
-let pause: ReturnType<typeof vi.fn>
+let pause: ReturnType<typeof vi.fn<() => void>>
 let scrolled: string[]
 let reducedMotion: boolean
 
@@ -70,7 +70,7 @@ beforeEach(() => {
   played = []
   scrolled = []
   reducedMotion = false
-  pause = vi.fn()
+  pause = vi.fn<() => void>()
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
     played.push(this.getAttribute('src')!)
   })
