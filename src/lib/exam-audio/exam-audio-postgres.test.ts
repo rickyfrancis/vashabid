@@ -65,7 +65,8 @@ describe.skipIf(!process.env.DATABASE_URL)('importing the audio of an exam bundl
       ],
       transcript: manifest.tasks['beispiel-hoeren-1'].transcript,
     })
-    expect(audioFiles()).toHaveLength(4 + 5)
+    // Four tasks and their five dictation clips, and the four sentences of the example study letter that have a recording.
+    expect(audioFiles()).toHaveLength(4 + 5 + 4)
     expect(audioFiles()).toContain(`${recording.sha256}.mp3`)
     expect((await payload.find({ collection: 'media', overrideAccess: true })).docs.map(({ filename }) => filename)).not.toContain(`${recording.sha256}.mp3`)
   })
@@ -103,7 +104,7 @@ describe.skipIf(!process.env.DATABASE_URL)('importing the audio of an exam bundl
 
   test('imports a bundle without audio, whose listening tasks then have none', async () => {
     await load()
-    copy.remove('audio')
+    copy.removeAudio()
     const result = await load()
 
     expect(formatExamImport(result)).toContain('Audio: 0 listening tasks with audio, 0 stored, 0 unchanged, 4 removed.')
@@ -158,6 +159,7 @@ describe.skipIf(!process.env.DATABASE_URL)('importing the audio of an exam bundl
     })
 
     test('keeps a letter without recordings as it is', async () => {
+      copy.removeAudio()
       await load()
       expect((await view()).greeting.audio).toBeUndefined()
     })

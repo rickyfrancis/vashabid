@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -36,6 +36,14 @@ export function bundleCopy() {
       )
       write(`forms/${form}.json`, { key: form, tasks, title: `Probeprüfung ${number}` })
       return tasks
+    },
+    /** Takes the audio away: the folder, and the recordings the study letters name. */
+    removeAudio: () => {
+      rmSync(path.join(directory, 'audio'), { force: true, recursive: true })
+      for (const file of readdirSync(path.join(directory, 'study'))) {
+        const letter = readFileSync(path.join(directory, 'study', file), 'utf8')
+        writeFileSync(path.join(directory, 'study', file), letter.replace(/^\s*"audio": "[^"]*",?\n/gm, ''))
+      }
     },
     remove: (file: string) => rmSync(path.join(directory, file), { recursive: true }),
     write,

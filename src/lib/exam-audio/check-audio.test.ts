@@ -67,7 +67,7 @@ describe('checking the audio of an exam bundle', () => {
     })
     expect(audioFindings()).toEqual(['error audio/manifest.json tasks.beispiel-hoeren-1.recording.seconds: Invalid input: expected number, received string'])
 
-    copy.remove('audio')
+    copy.removeAudio()
     expect(readExamBundle(copy.directory).findings.filter(({ severity }) => severity === 'error')).toEqual([])
   })
 })

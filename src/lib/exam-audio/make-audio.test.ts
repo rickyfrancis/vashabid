@@ -31,7 +31,7 @@ function fakeSpeech(mishear: (text: string, job: SpeechJob) => string = (text) =
 let copy: ReturnType<typeof bundleCopy>
 beforeEach(() => {
   copy = bundleCopy()
-  if (existsSync(path.join(copy.directory, 'audio'))) copy.remove('audio')
+  if (existsSync(path.join(copy.directory, 'audio'))) copy.removeAudio()
 })
 afterEach(() => copy.drop())
 
@@ -173,7 +173,7 @@ describe('making the audio of an exam bundle', () => {
     expect((await make(trailing.tool, ['beispiel-hoeren-2'])).failed).toEqual([])
     expect(manifest().tasks['beispiel-hoeren-2'].recording.check).toMatchObject({ difference: 0, ignored: 'Untertitelung des ZDF, 2020', passed: true })
 
-    copy.remove('audio')
+    copy.removeAudio()
     const within = fakeSpeech((text) => `${text} Untertitelung des ZDF, 2020`)
     expect((await make(within.tool, ['beispiel-hoeren-2'])).failed.map(({ file }) => file)).toContain('audio/tasks/beispiel-hoeren-2.mp3')
   })

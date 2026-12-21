@@ -11,7 +11,7 @@ import type { SpeechTool } from './make-audio'
 let copy: ReturnType<typeof bundleCopy>
 beforeEach(() => {
   copy = bundleCopy()
-  if (existsSync(path.join(copy.directory, 'audio'))) copy.remove('audio')
+  if (existsSync(path.join(copy.directory, 'audio'))) copy.removeAudio()
 })
 afterEach(() => copy.drop())
 

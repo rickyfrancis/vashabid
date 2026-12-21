@@ -239,6 +239,8 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     const of = (result: Awaited<ReturnType<typeof load>>, collection: string) => counts(result)[collection as 'exam-forms']
 
     test('are brought in published and active, and read back as their files hold them', async () => {
+      // The stored names of recordings are not the file's: they say what the sentence was made from (#197).
+      copy.removeAudio()
       await load()
       const file = copy.read('study/beispiel-heizung.json')
       expect(await letter()).toMatchObject({

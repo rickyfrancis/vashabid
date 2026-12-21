@@ -31,7 +31,7 @@ const IDS = ['greeting', 'opening-1', 'p1-1', 'p1-2', 'p1-a2-1', 'closing-1', 's
 let copy: ReturnType<typeof bundleCopy>
 beforeEach(() => {
   copy = bundleCopy()
-  if (existsSync(path.join(copy.directory, 'audio'))) copy.remove('audio')
+  if (existsSync(path.join(copy.directory, 'audio'))) copy.removeAudio()
 })
 afterEach(() => copy.drop())
 
@@ -102,7 +102,7 @@ describe('the recordings of study letters', () => {
     const first = voicesOf()
     expect(new Set(Object.values(first))).toEqual(new Set(['kerstin', 'thorsten']))
 
-    copy.remove('audio')
+    copy.removeAudio()
     await make(fakeSpeech().tool)
     expect(voicesOf()).toEqual(first)
   })
