@@ -6,6 +6,7 @@ import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { fixtureStudySource } from './fixture'
 import { LetterReader } from './letter-reader'
+import { StudyAudio } from './study-audio'
 import { practisePhrase, setStudied } from './study-actions'
 
 vi.mock('@/features/i18n/navigation', () => ({
@@ -261,5 +262,24 @@ describe('round 2 of the review (#195)', () => {
     await user.click(screen.getByRole('button', { name: 'Mark as studied' }))
     const notice = await screen.findByText('That did not save. Try again.')
     expect(notice.closest('[aria-live="polite"]')).not.toBeNull()
+  })
+
+  test('names the audio button of every sentence of an A2 version by its sentence', async () => {
+    const view = (await source.letterView('heizung'))!
+    const a2 = view.letter.sections.flatMap((section) => section.a2)
+    for (const sentence of a2) sentence.audio = `${sentence.id}.mp3`
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <StudyAudio letter={view.letter}>
+          <LetterReader letters={await source.letters()} studied={false} view={view} />
+        </StudyAudio>
+      </NextIntlClientProvider>,
+    )
+
+    const buttons = screen.getAllByRole('button', { name: 'Listen to this sentence' })
+    expect(buttons).toHaveLength(a2.length)
+    const described = buttons.map((button) => document.getElementById(button.getAttribute('aria-describedby')!)?.textContent)
+    expect(described).toEqual(a2.map(({ german }) => german))
+    expect(new Set(buttons.map((button) => button.getAttribute('aria-describedby'))).size).toBe(a2.length)
   })
 })

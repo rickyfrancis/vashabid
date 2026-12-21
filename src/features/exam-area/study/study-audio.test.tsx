@@ -59,6 +59,7 @@ let played: string[]
 let pause: ReturnType<typeof vi.fn<() => void>>
 let scrolled: string[]
 let behaviours: unknown[]
+let nodes: Element[]
 let reducedMotion: boolean
 
 const player = () => document.querySelector('audio')!
@@ -73,6 +74,7 @@ beforeEach(() => {
   played = []
   scrolled = []
   behaviours = []
+  nodes = []
   reducedMotion = false
   pause = vi.fn<() => void>()
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
@@ -81,6 +83,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(pause)
   window.matchMedia = ((query: string) => ({ matches: reducedMotion && query.includes('reduce') })) as unknown as typeof window.matchMedia
   Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+    nodes.push(this)
     behaviours.push((options as ScrollIntoViewOptions)?.behavior)
     scrolled.push(this.getAttribute('data-testid')!)
   }
@@ -230,6 +233,15 @@ describe('listening to a study letter (#197)', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  test('brings the notice of a failure into view, wherever on the page the learner was', async () => {
+    show()
+    await listen('p1-1')
+    nodes = []
+    await act(async () => void fireEvent.error(player()))
+    const notice = screen.getByRole('alert')
+    expect(nodes.some((node) => node === notice || node.contains(notice))).toBe(true)
+  })
+
   test('a letter where only the A2 sentences are recorded still has a place for the notice', async () => {
     show(letterWith(['greeting', 'opening-1', 'p1-1', 'p2-1', 'closing-1', 'sign-off']))
     expect(screen.queryByRole('button', { name: 'Read the letter' })).toBeNull()
@@ -265,23 +277,35 @@ describe('listening to a study letter (#197)', () => {
     expect(screen.getByTestId('p1-1').querySelector('button')!.getAttribute('aria-label')).toBe('Stop')
   })
 
-  test('a pause from outside, as by a headset or a call, ends the reading; the end of a clip and a change of clip do not', async () => {
+  test('a pause from outside, as by a headset or a call, ends the reading, also while the clip is still loading; the end of a clip does not', async () => {
     show()
     await read()
     const element = player()
-    Object.defineProperty(element, 'readyState', { configurable: true, value: 4 })
-    Object.defineProperty(element, 'currentTime', { configurable: true, value: 1.2 })
     Object.defineProperty(element, 'ended', { configurable: true, value: true })
     await act(async () => void fireEvent.pause(element))
     expect(beingRead()).toEqual(['greeting'])
+
     Object.defineProperty(element, 'ended', { configurable: true, value: false })
     Object.defineProperty(element, 'readyState', { configurable: true, value: 0 })
     await act(async () => void fireEvent.pause(element))
-    expect(beingRead()).toEqual(['greeting'])
-    Object.defineProperty(element, 'readyState', { configurable: true, value: 4 })
-    await act(async () => void fireEvent.pause(element))
     expect(beingRead()).toEqual([])
     expect(screen.getByRole('button', { name: 'Read the letter' })).toBeDefined()
+  })
+
+  test('what a media key starts again after such a pause is stopped: nothing plays unmarked and without a Stop button', async () => {
+    show()
+    await read()
+    await act(async () => void fireEvent.pause(player()))
+    pause.mockClear()
+    await act(async () => void fireEvent.play(player()))
+    expect(pause).toHaveBeenCalled()
+    expect(beingRead()).toEqual([])
+
+    // Asked for by a button, playing is as it was.
+    await listen('greeting')
+    pause.mockClear()
+    await act(async () => void fireEvent.play(player()))
+    expect(pause).not.toHaveBeenCalled()
   })
 
   test('marks the sentence being read for assistive technology, and not a sentence played alone', async () => {

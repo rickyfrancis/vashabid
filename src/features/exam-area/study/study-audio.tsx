@@ -53,6 +53,8 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   const [failed, setFailed] = useState(false)
   /** Which request to play this is: an answer to an earlier one is of no interest. */
   const request = useRef(0)
+  /** Whether a button here asked for the sound that plays: a resume from outside is not that. */
+  const asked = useRef(false)
 
   const read = inReadingOrder(letter)
   const spoken = new Set([...read, ...letter.sections.flatMap(({ a2 }) => a2)].filter((sentence) => sentence.audio).map(({ id }) => id))
@@ -60,6 +62,7 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   const any = spoken.size > 0
 
   const stop = useCallback(() => {
+    asked.current = false
     request.current++
     audio.current?.pause()
     setNow(null)
@@ -74,6 +77,7 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
     const element = audio.current
     if (!element) return
     const mine = ++request.current
+    asked.current = true
     setFailed(false)
     setNow({ id, reading })
     element.src = `/${locale}/exam/practise/writing/study/${letter.key}/audio/${id}`
@@ -83,19 +87,29 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
     })
   }
 
-  /** A pause that nobody here asked for, as by a headset or a call: the clip is not over, and not changing. */
+  /**
+   * A pause that nobody here asked for, as by a headset or a call, also while the clip is still loading: the clip is not
+   * over. The sound of one clip is never paused by the change to the next, which fires none.
+   */
   const outsidePause = (event: SyntheticEvent<HTMLAudioElement>) => {
-    const { ended: isOver, readyState } = event.currentTarget
-    if (!isOver && readyState > 0) {
-      request.current++
-      setNow(null)
-    }
+    if (event.currentTarget.ended) return
+    asked.current = false
+    request.current++
+    setNow(null)
+  }
+
+  /** What a media key starts again after that would play with no mark, no Stop button and no end: it is stopped. */
+  const outsidePlay = (event: SyntheticEvent<HTMLAudioElement>) => {
+    if (!asked.current) event.currentTarget.pause()
   }
 
   const ended = () => {
     const next = now?.reading ? order[order.indexOf(now.id) + 1] : undefined
     if (next) start(next, true)
-    else setNow(null)
+    else {
+      asked.current = false
+      setNow(null)
+    }
   }
 
   // Nothing plays on after the page is left, or hidden to be shown again later.
@@ -141,8 +155,21 @@ function LetterAudio({ children, letter }: { children: ReactNode; letter: StudyL
   return (
     <PlayerContext value={player}>
       {children}
-      {any ? <audio onEnded={ended} onError={() => now && fail()} onPause={outsidePause} preload="none" ref={audio} /> : null}
+      {any ? <audio onEnded={ended} onError={() => now && fail()} onPause={outsidePause} onPlay={outsidePlay} preload="none" ref={audio} /> : null}
     </PlayerContext>
+  )
+}
+
+/** The notice is announced, and brought into view whether the learner was at the top of the letter or far down it. */
+function FailureNotice({ children }: { children: ReactNode }) {
+  const notice = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    notice.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' })
+  }, [])
+  return (
+    <div ref={notice}>
+      <Notice tone="danger">{children}</Notice>
+    </div>
   )
 }
 
@@ -161,7 +188,7 @@ export function ReadLetterButton() {
         </Button>
       ) : null}
       {/* Where the learner looks, also for a letter whose only recordings are A2 sentences. */}
-      {player.failed ? <Notice tone="danger">{t('failed')}</Notice> : null}
+      {player.failed ? <FailureNotice>{t('failed')}</FailureNotice> : null}
     </>
   )
 }
