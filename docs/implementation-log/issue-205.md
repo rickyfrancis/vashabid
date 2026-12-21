@@ -40,7 +40,7 @@
   pressed number visible.
 - A linked phrase and a variant are inline text with the role of a button, so a
   comma no longer drops to the next line.
-- Assemble no longer writes a sentence's id into the page.
+- There is no sentence id in the list of sentences to place.
 
 ## Tests added
 

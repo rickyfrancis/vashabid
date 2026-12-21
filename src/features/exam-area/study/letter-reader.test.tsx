@@ -348,3 +348,16 @@ describe('round 1 of the review (#205)', () => {
     }
   })
 })
+
+describe('round 2 of the review (#205)', () => {
+  test('selecting words in a phrase does not press it: they can be copied', async () => {
+    await show()
+    const phrase = screen.getByRole('button', { name: 'Könnten Sie mir bitte' })
+    window.getSelection()!.selectAllChildren(phrase)
+    await click(phrase)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    window.getSelection()!.removeAllRanges()
+    await click(phrase)
+    expect(screen.getByRole('dialog', { name: 'Könnten Sie mir bitte …' })).toBeInTheDocument()
+  })
+})

@@ -8,7 +8,10 @@ export function InlineButton({ children, className, onPress }: { children: React
   return (
     <span
       className={className}
-      onClick={onPress}
+      // Unlike a button's, these words can be selected, to be copied: the end of a drag over them is no press.
+      onClick={() => {
+        if (window.getSelection()?.isCollapsed !== false) onPress()
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         // Space would scroll the page; a key held down must not press again and again.

@@ -158,9 +158,12 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-mode-block { background: var(--card-bg); border: var(--card-border); border-radius: var(--card-radius); padding: var(--card-pad); box-shadow: var(--card-shadow); display: grid; gap: 8px; min-width: 0; }
 .study-mode-block p { line-height: 1.7; overflow-wrap: anywhere; }
 .study-mode-said { min-height: 0; color: var(--color-fg-muted); }
-/* Inline like a phrase. The padding makes each line of it 44 px tall, and the lines of its paragraph stand that far apart. */
-.study-variant { padding: 13px 4px; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); font-weight: 650; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.study-mode-block p:has(.study-variant) { line-height: 2.9; }
+/*
+  Inline like a phrase. Text in a sentence is exempt from the target size rule (WCAG 2.5.8), but each line of a variant
+  is more than 32 px tall, and the lines of its paragraph stand far enough apart that two such boxes never overlap.
+*/
+.study-variant { padding: 6px 4px; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); font-weight: 650; cursor: pointer; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.study-mode-block p:has(.study-variant) { line-height: 2.2; }
 @media (prefers-reduced-motion: no-preference) { .study-variant { transition: background-color 0.15s; } }
 .study-assemble-pool, .study-assemble-placed { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .study-assemble-item { width: 100%; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; line-height: 1.5; overflow-wrap: anywhere; color: inherit; background: var(--card-bg); border: 1px solid var(--color-border-subtle); border-radius: 8px; }
@@ -192,6 +195,10 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
   they get the card colour behind them and an edge in the muted text colour.
 */
 .study-letter [data-section] .ds-btn-secondary { background: var(--color-ds-surface); border: 1px solid var(--color-fg-muted); color: var(--color-fg); }
+/* The rule above outweighs the design system's hover: these buttons get their own. */
+@media (hover: hover) {
+  .study-letter [data-section] .ds-btn-secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--color-ds-surface) 85%, var(--color-fill)); border-color: var(--color-fg); }
+}
 .study-letter [data-section] .study-variant { background: var(--color-ds-surface); }
 .study-letter [data-section] .study-assemble-why .ds-badge { background: var(--color-ds-surface); border: 1px solid var(--color-ds-success); }
 .study-letter [data-section] .study-assemble-why .ds-badge-danger { border-color: var(--color-danger); }

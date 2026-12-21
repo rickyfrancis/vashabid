@@ -40,10 +40,8 @@ describe('the six section colours of a study letter (#205)', () => {
 
         it.each(sections)('text, icons and focus stay readable on tint %i', (n) => {
           atLeast('fg', `study-${n}-soft`, 4.5)
+          // Also the edge of a button on the tint (styles/study.css): the theme's control border is too light there.
           atLeast('fg-muted', `study-${n}-soft`, 4.5)
-          // The edge of a button on the tint, Native's included (styles/study.css): its own control border is too light there.
-          atLeast('fg-muted', `study-${n}-soft`, 3)
-          atLeast('fg', 'ds-surface', 4.5)
           atLeast('primary', `study-${n}-soft`, 3)
           // A quiet button ("Take back") writes in the accent colour, or in the text colour (Coded).
           atLeast('accent', `study-${n}-soft`, 4.5)

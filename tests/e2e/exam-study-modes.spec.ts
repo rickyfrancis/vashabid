@@ -174,7 +174,7 @@ test('controls on the tints keep an edge and a fill of their own, in every theme
   await page.context().close()
 })
 
-test('a variant that wraps keeps its comma, is hand-sized and turns with the keyboard', async ({ browser }) => {
+test('a variant keeps its comma and turns with the keyboard', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { viewport: { height: 844, width: 390 } })
   await page.goto(letter)
   await mode(page, 'Variants')
@@ -188,11 +188,56 @@ test('a variant that wraps keeps its comma, is hand-sized and turns with the key
       paragraph.style.width = `${Math.ceil(element.getClientRects()[0].width) + 2}px`
     })
     await commaStays(variant, theme)
-    expect(await variant.evaluate((element) => element.getClientRects()[0].height), theme).toBeGreaterThanOrEqual(44)
   }
   await variant.focus()
   await page.keyboard.press('Space')
   await expect(variant).toContainText('option 2 of 3')
+  await page.context().close()
+})
+
+test('a variant over two lines has a box a finger can hit on each, and the lines do not overlap', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 844, width: 390 } })
+  await page.goto(letter)
+  await mode(page, 'Variants')
+  const variant = page.getByRole('button', { name: /bitte ich Sie/ })
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    const { lineHeight, lines } = await variant.evaluate((element) => {
+      const paragraph = element.closest('p')!
+      paragraph.style.width = ''
+      // Narrower than the variant, so that it breaks.
+      paragraph.style.width = `${Math.ceil(element.getClientRects()[0].width * 0.7)}px`
+      const style = getComputedStyle(paragraph)
+      return { lineHeight: parseFloat(style.lineHeight) / parseFloat(style.fontSize), lines: [...element.getClientRects()].map(({ bottom, height, top }) => ({ bottom, height, top })) }
+    })
+    expect(lines.length, theme).toBeGreaterThanOrEqual(2)
+    for (const [index, line] of lines.entries()) {
+      expect(line.height, theme).toBeGreaterThanOrEqual(32)
+      if (index > 0) expect(line.top, `${theme}: line ${index + 1} covers the one above`).toBeGreaterThanOrEqual(lines[index - 1].bottom - 0.5)
+    }
+    // The paragraph still reads as one.
+    expect(lineHeight, theme).toBeLessThanOrEqual(2.2)
+  }
+  await page.context().close()
+})
+
+test('a button on a tint still answers to the pointer, in every theme', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  await mode(page, 'Assemble')
+  await page.locator('.study-assemble-item').first().click()
+  const button = page.getByRole('button', { name: 'Place here: Closing' })
+  const looks = () => button.evaluate((element) => { const { backgroundColor, borderTopColor } = getComputedStyle(element); return `${backgroundColor} ${borderTopColor}` })
+  for (const theme of themes) {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.mouse.move(0, 0)
+      await look(page, theme, scheme)
+      const resting = await looks()
+      await button.hover()
+      await expect.poll(looks, `${theme} ${scheme}`).not.toBe(resting)
+    }
+  }
   await page.context().close()
 })
 
