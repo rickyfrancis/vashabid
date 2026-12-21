@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, axe, look, overflow, signedIn, themes } from './support/player'
+import { accounts, asAdmin, axe, look, overflow, signedIn, themes, tokenColour } from './support/player'
 
 /** The study modes of a study letter (#196) on a narrow phone: variants, assemble and write. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
@@ -100,6 +100,43 @@ test('write: the draft is kept on the device until it is cleared, and Compare sh
   await page.reload({ waitUntil: 'networkidle' })
   await mode(page, 'Write')
   await expect(region.getByRole('textbox', { name: 'Your letter' })).toHaveValue('')
+  await page.context().close()
+})
+
+test('the modes carry the section colours; a sentence still to place has none', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  const style = (selector: string, property: string) => page.locator(selector).evaluateAll((elements, property) => elements.map((element) => getComputedStyle(element).getPropertyValue(property)), property)
+  for (const [theme, scheme] of [['coded', 'light'], ['quiet', 'dark']] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await look(page, theme, scheme)
+    const solid = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}`)))
+    const soft = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}-soft`)))
+
+    await mode(page, 'Variants')
+    expect(await style('.study-mode-block', 'border-left-color'), theme).toEqual(solid)
+    expect(await style('.study-mode-block', 'background-color'), theme).toEqual(soft)
+
+    await mode(page, 'Assemble')
+    expect(await style('.study-mode-block', 'border-left-color'), theme).toEqual(solid)
+    expect(await style('.study-mode-block', 'background-color'), theme).toEqual(soft)
+    expect(await style('.study-mode-block .study-point-chip', 'background-color'), theme).toEqual(solid)
+    for (const property of ['border-left-color', 'background-color']) {
+      for (const colour of await style('.study-assemble-item', property)) expect([...solid, ...soft], theme).not.toContain(colour)
+    }
+    await page.locator('.study-assemble-item').first().click()
+    await page.getByRole('button', { name: 'Place here: Point 3' }).click()
+    await page.getByRole('button', { name: 'Check' }).click()
+    expect(await style('.study-assemble-placed li', 'border-left-color'), theme).toEqual([solid[3]])
+
+    await mode(page, 'Write')
+    expect(await style('.study-check-point .study-mark', 'background-color'), theme).toEqual(solid.slice(1, 5))
+    await page.getByRole('textbox', { name: 'Your letter' }).fill('Hallo')
+    await page.getByRole('button', { name: 'Compare' }).click()
+    expect(await style('.study-mode-part', 'border-left-color'), theme).toEqual(solid)
+    expect(solid, theme).not.toContain((await style('.study-write-compare > .study-mode-block:first-child', 'border-left-color'))[0])
+    await page.getByRole('button', { name: 'Clear my text' }).click()
+  }
   await page.context().close()
 })
 

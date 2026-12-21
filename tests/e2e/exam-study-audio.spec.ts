@@ -94,8 +94,9 @@ test('the sentence being read stays recognisable on the section colours, in ever
     await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
     // As slow as the browser plays, so that the same sentence is being read all the way through the checks.
     await page.evaluate(() => { document.querySelector('audio')!.playbackRate = 0.0625 })
-    const outline = await page.locator('[data-reading]').evaluate((element) => { const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(element); return { outlineColor, outlineStyle, outlineWidth } })
-    expect(outline).toEqual({ outlineColor: await tokenColour(page, 'primary'), outlineStyle: 'solid', outlineWidth: '2px' })
+    const outline = () => page.locator('[data-reading]').evaluate((element) => { const { outlineColor, outlineStyle, outlineWidth } = getComputedStyle(element); return { outlineColor, outlineStyle, outlineWidth } })
+    // The theme lets properties change over a moment.
+    await expect.poll(outline).toEqual({ outlineColor: await tokenColour(page, 'primary'), outlineStyle: 'solid', outlineWidth: '2px' })
     await fine(page, `${view}, reading with a highlight`)
     await expect(page.locator('[data-reading]')).toContainText('Sehr geehrte Damen und Herren')
     await page.getByRole('button', { name: 'Stop' }).first().click()
