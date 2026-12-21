@@ -13,6 +13,7 @@ import { SentenceAudioButton, useReadingMark } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { ModeSwitch, type StudyMode } from './modes/mode-switch'
 import { AssembleMode } from './modes/assemble-mode'
+import { useDraft } from './modes/use-draft'
 import { WriteMode } from './modes/write-mode'
 import { VariantsMode } from './modes/variants-mode'
 import { studyView, type StudyView } from './view'
@@ -183,7 +184,9 @@ function PhraseSheet({ letterKey, back, onClose, open }: { back: string; letterK
  * how the style sheet lays them out (`data-study-view` on the page), so the choice needs no second render and no jump.
  * The place above the letter is for the modes of #196 (`modes`), the one beside the letter's title for the audio of #197.
  */
-export function LetterReader({ letters, random, studied, tools, view }: {
+export function LetterReader({ account, letters, random, studied, tools, view }: {
+  /** The signed-in account: the study draft is kept on the device under it. */
+  account: number | string
   letters: StudyLetterSummary[]
   /** The shuffle of the Assemble mode (#196); tests give a fixed one. */
   random?: () => number
@@ -203,6 +206,7 @@ export function LetterReader({ letters, random, studied, tools, view }: {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<StudyMode>('read')
   const reading = mode === 'read'
+  const drafts = useDraft(account, letter.key)
   const [phraseKey, setPhraseKey] = useState<null | string>(null)
   const [done, setDone] = useState(studied)
   const [failed, setFailed] = useState<'error' | 'signedOut' | null>(null)
@@ -241,7 +245,7 @@ export function LetterReader({ letters, random, studied, tools, view }: {
       <ModeSwitch mode={mode} onChange={setMode} />
       {mode === 'variants' ? <VariantsMode letter={letter} /> : null}
       {mode === 'assemble' ? <AssembleMode letter={letter} random={random ?? Math.random} /> : null}
-      {mode === 'write' ? <WriteMode letter={letter} /> : null}
+      {mode === 'write' ? <WriteMode drafts={drafts} letter={letter} /> : null}
 
       <div className="study-controls" hidden={!reading}>
         <SegmentedControl

@@ -22,7 +22,7 @@ const show = async (locale: 'bn' | 'en' = 'en', studied = false, key = 'heizung'
   const letters = await source.letters()
   return { user, ...render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LetterReader letters={letters} studied={studied} view={view} />
+      <LetterReader account={7} letters={letters} studied={studied} view={view} />
     </NextIntlClientProvider>,
   ) }
 }

@@ -1,13 +1,14 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { Button, Checkbox, Field } from '@/components/ds'
+import { Button, Checkbox, Field, Notice } from '@/components/ds'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { countWords, MAX_TEXT_LENGTH } from '../../writing/letter'
-import { clearDraft, keepDraft, readDraft, type Draft } from './draft'
+import type { Draft } from './draft'
+import type { DraftStore } from './use-draft'
 
 /** The letter point by point, as plain sentences, for the comparison. */
 function ModelLetter({ letter }: { letter: StudyLetter }) {
@@ -15,35 +16,47 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   const join = (sentences: { german: string }[]) => sentences.map(({ german }) => german).join(' ')
   return (
     <section aria-label={t('writeModel')} className="study-mode-block">
-      <h3 className="study-block-head">{t('greetingBlock')}</h3>
+      <h3 className="study-mode-head">{t('greetingBlock')}</h3>
       <p lang="de">{letter.greeting.german} {join(letter.opening)}</p>
       {letter.sections.map((section) => (
         <div key={section.point}>
-          <h3 className="study-block-head">{t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span></h3>
+          <h3 className="study-mode-head">{t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span></h3>
           <p lang="de">{join(section.sentences)}</p>
         </div>
       ))}
-      <h3 className="study-block-head">{t('closingBlock')}</h3>
+      <h3 className="study-mode-head">{t('closingBlock')}</h3>
       <p lang="de">{join(letter.closing)} {letter.signOff.german}</p>
-      <p className="study-signature" lang="de">{letter.signature}</p>
+      <p className="study-mode-signature" lang="de">{letter.signature}</p>
     </section>
   )
 }
 
+/** How long "Undo" is offered after "Clear my text". */
+const UNDO_MS = 8000
+
 /** Write the letter from memory: a checklist, a word count and a text box; the draft stays on the device. Never sent, never graded. */
-export function WriteMode({ letter }: { letter: StudyLetter }) {
+export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: StudyLetter }) {
   const t = useTranslations('ExamStudy')
-  // The mode mounts after the page, in the browser, so the device can be read at once.
-  const [draft, setDraft] = useState<Draft>(() => readDraft(letter.key))
+  const { change: setDraft, clear, draft, kept } = drafts
   const [comparing, setComparing] = useState(false)
+  const [undo, setUndo] = useState<Draft | null>(null)
   const [said, setSaid] = useState('')
 
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [undo])
+
   const change = (next: Draft) => {
-    setDraft(next)
+    setUndo(null)
     setSaid('')
-    keepDraft(letter.key, next)
+    setDraft(next)
   }
   const words = countWords(draft.text)
+  const empty = draft.text.trim() === ''
+  // Emptying the box ends the comparison: there is nothing of hers to compare.
+  const showing = comparing && !empty
 
   return (
     <section aria-label={t('modes.write')} className="study-mode">
@@ -59,29 +72,28 @@ export function WriteMode({ letter }: { letter: StudyLetter }) {
         ))}
       </div>
       <Field
-        hint={t('writeKept')}
+        autoCapitalize="sentences"
+        autoCorrect="off"
+        hint={kept ? t('writeKept') : undefined}
         kind="textarea"
         label={t('writeLabel')}
         lang="de"
         maxLength={MAX_TEXT_LENGTH}
         name="study-draft"
         onChange={(event) => change({ ...draft, text: event.target.value })}
+        spellCheck={false}
         value={draft.text}
       />
+      {kept ? null : <Notice live={false} tone="warning">{t('writeNotKept')}</Notice>}
       <p className="study-write-count">{t('writeWords', { count: words })}</p>
       <div className="study-mode-actions">
-        <Button
-          aria-expanded={comparing}
-          disabled={draft.text.trim() === ''}
-          onClick={() => setComparing((now) => !now)}
-          variant="secondary"
-        >
-          {comparing ? t('writeCompareHide') : t('writeCompare')}
+        <Button aria-expanded={showing} disabled={empty} onClick={() => setComparing((now) => !now)} variant="secondary">
+          {showing ? t('writeCompareHide') : t('writeCompare')}
         </Button>
         <Button
           onClick={() => {
-            clearDraft(letter.key)
-            setDraft({ text: '', ticks: [false, false, false, false] })
+            if (!empty) setUndo(draft)
+            clear()
             setComparing(false)
             setSaid(t('writeCleared'))
           }}
@@ -91,11 +103,16 @@ export function WriteMode({ letter }: { letter: StudyLetter }) {
         </Button>
       </div>
       <p aria-live="polite" className="study-mode-said" role="status">{said}</p>
-      {draft.text.trim() === '' ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}
-      {comparing ? (
+      {undo ? (
+        <Notice live={false} tone="info">
+          <Button onClick={() => { setDraft(undo); setUndo(null); setSaid('') }} variant="secondary">{t('writeUndo')}</Button>
+        </Notice>
+      ) : null}
+      {empty ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}
+      {showing ? (
         <div aria-label={t('writeCompare')} className="study-write-compare" role="group">
           <section aria-label={t('writeYours')} className="study-mode-block">
-            <h3 className="study-block-head">{t('writeYours')}</h3>
+            <h3 className="study-mode-head">{t('writeYours')}</h3>
             <p className="study-write-yours" lang="de">{draft.text}</p>
           </section>
           <ModelLetter letter={letter} />

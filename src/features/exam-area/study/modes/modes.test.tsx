@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
-import { fixtureStudySource } from '../fixture'
+import { fixtureLetters, fixtureStudySource } from '../fixture'
 import { LetterReader } from '../letter-reader'
 
 vi.mock('@/features/i18n/navigation', () => ({
@@ -15,14 +18,14 @@ vi.mock('../study-actions', () => ({ practisePhrase: vi.fn(async () => 'due'), s
 const source = fixtureStudySource()
 const click = (element: HTMLElement) => act(async () => { fireEvent.click(element) })
 const type = (element: HTMLElement, value: string) => act(async () => { fireEvent.change(element, { target: { value } }) })
-/** A shuffle without luck: the order is reversed, so a test knows where a sentence stands. */
+/** A shuffle without luck: the first sentence goes to the end, so a test knows where a sentence stands. */
 const reverse = () => 0
-const show = async (locale: 'bn' | 'en' = 'en', key = 'heizung') => {
-  const view = (await source.letterView(key))!
-  const letters = await source.letters()
+const show = async (locale: 'bn' | 'en' = 'en', key = 'heizung', account = 7, from = source) => {
+  const view = (await from.letterView(key))!
+  const letters = await from.letters()
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <LetterReader letters={letters} random={reverse} studied={false} view={view} />
+      <LetterReader account={account} letters={letters} random={reverse} studied={false} view={view} />
     </NextIntlClientProvider>,
   )
 }
@@ -51,6 +54,39 @@ describe('the mode switch (#196)', () => {
 })
 
 describe('variants', () => {
+  const withGreetings = () => {
+    const [heating] = fixtureLetters
+    return fixtureStudySource([{
+      ...heating,
+      greeting: { ...heating.greeting, german: 'Sehr geehrte Damen und Herren,', variants: [{ options: ['Guten Tag,', 'Hallo,'], text: 'Sehr geehrte Damen und Herren,' }] },
+      signOff: { ...heating.signOff, variants: [{ options: ['Freundliche Grüße', 'Viele Grüße'], text: 'Mit freundlichen Grüßen' }] },
+    }])
+  }
+
+  test('also in the greeting and the sign-off', async () => {
+    await show('en', 'heizung', 7, withGreetings())
+    await mode('Variants')
+    await click(screen.getByRole('button', { name: /^Sehr geehrte Damen und Herren,, option 1 of 3/ }))
+    expect(screen.getByRole('button', { name: /^Guten Tag,, option 2 of 3/ })).toBeVisible()
+    await click(screen.getByRole('button', { name: /^Mit freundlichen Grüßen, option 1 of 3/ }))
+    expect(screen.getByRole('button', { name: /^Freundliche Grüße, option 2 of 3/ })).toBeVisible()
+  })
+
+  test('the hint of a variant is in the language of the interface, the text in German', async () => {
+    await show('bn')
+    await mode('ভিন্ন রূপ')
+    const button = screen.getAllByRole('button', { name: /^Deshalb ist es/ })[0]
+    expect(button.querySelector('[lang="de"]')).toHaveTextContent('Deshalb ist es')
+    expect(button.querySelector('[lang="bn"]')).toHaveTextContent('অন্যভাবে বলতে ট্যাপ করুন')
+  })
+
+  test('Reset says that everything is back', async () => {
+    await show()
+    await mode('Variants')
+    await click(screen.getByRole('button', { name: 'Reset all sentences' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Every sentence is back as it was.')
+  })
+
   test('a variant is a button that cycles through the original and its options, and a reset puts everything back', async () => {
     await show()
     await mode('Variants')
@@ -61,7 +97,8 @@ describe('variants', () => {
     await click(first())
     const second = screen.getByRole('button', { name: /^Darum ist es, option 2 of 3/ })
     // The sentence reads correctly with the option and the rest stands unchanged.
-    expect(second.closest('[lang="de"]')?.textContent).toBe('Darum ist es in der Wohnung sehr kalt.')
+    expect(second.firstElementChild).toHaveTextContent('Darum ist es')
+    expect(second.firstElementChild).toHaveAttribute('lang', 'de')
     expect(screen.getByRole('status')).toHaveTextContent('Darum ist es in der Wohnung sehr kalt.')
 
     await click(second)
@@ -117,7 +154,7 @@ describe('assemble', () => {
     await click(screen.getByRole('button', { name: 'Place here: Opening' }))
     expect(screen.getByRole('status')).toHaveTextContent(`Placed in Opening: ${opening}`)
     expect(pool().queryByRole('button', { name: opening })).toBeNull()
-    expect(place('Opening').getByText(opening)).toBeVisible()
+    expect(place('Opening').getAllByText(opening)[0]).toBeVisible()
     expect(pool().getAllByRole('button')).toHaveLength(7)
   })
 
@@ -125,7 +162,7 @@ describe('assemble', () => {
     await show()
     await mode('Assemble')
     await put(p1a, 'Point 1')
-    expect(place('Point 1').getByText(p1a)).toBeVisible()
+    expect(place('Point 1').getAllByText(p1a)[0]).toBeVisible()
     await click(screen.getByRole('button', { name: `Take back: ${p1a}` }))
     expect(screen.getByRole('status')).toHaveTextContent(`Taken back: ${p1a}`)
     expect(pool().getByRole('button', { name: p1a })).toBeVisible()
@@ -144,9 +181,10 @@ describe('assemble', () => {
     expect(place('Opening').getByText('Right')).toBeVisible()
     expect(place('Point 2').getByText('Wrong')).toBeVisible()
     expect(place('Point 2').getByText(/It belongs in: Point 1/)).toBeVisible()
-    // What was not placed is listed with its place too.
-    expect(screen.getByRole('status')).toHaveTextContent('2 of 8 sentences are right.')
-    expect(pool().getAllByText(/Not placed\. It belongs in:/)).toHaveLength(5)
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 3 placed sentences are right. 5 sentences are still to place.')
+    // What is not placed is not judged, and its place is not given away.
+    expect(pool().queryByText('Wrong')).toBeNull()
+    expect(pool().queryByText(/It belongs in/)).toBeNull()
 
     await click(screen.getByRole('button', { name: 'Again' }))
     expect(pool().getAllByRole('button')).toHaveLength(8)
@@ -160,7 +198,38 @@ describe('assemble', () => {
     await put(p1b, 'Point 1')
     await put(p1a, 'Point 1')
     await click(screen.getByRole('button', { name: 'Check' }))
-    expect(place('Point 1').getByText(/Right place, wrong order/)).toBeVisible()
+    expect(place('Point 1').getByText(/Right place, wrong order\. It is sentence 1 of 2 in Point 1\./)).toBeVisible()
+  })
+
+  test('after a placement the focus goes to the next sentence in the pool, or to Check when none is left; after a take back to that sentence', async () => {
+    await show()
+    await mode('Assemble')
+    const before = pool().getAllByRole('button').map((button) => button.textContent)
+    await put(before[0]!, 'Point 1')
+    expect(document.activeElement).toBe(pool().getByRole('button', { name: before[1]! }))
+    await click(screen.getByRole('button', { name: `Take back: ${before[0]}` }))
+    expect(document.activeElement).toBe(pool().getByRole('button', { name: before[0]! }))
+    for (const sentence of pool().getAllByRole('button').map((button) => button.textContent)) await put(sentence!, 'Closing')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Check' }))
+  })
+
+  test('says what was selected and placed with the German in German, and says something after Again', async () => {
+    await show('bn')
+    await mode('সাজান')
+    const sentence = within(screen.getByRole('list', { name: 'বসানোর বাক্য' })).getAllByRole('button')[0]
+    await click(sentence)
+    expect(screen.getByRole('status').querySelector('[lang="de"]')).toHaveTextContent(sentence.textContent!)
+    expect(screen.getByRole('status')).toHaveTextContent('বাছা হয়েছে')
+    await click(screen.getByRole('button', { name: 'আবার' }))
+    expect(screen.getByRole('status').textContent).not.toBe('')
+  })
+
+  test('a placed sentence is taken back by a button that names it in German', async () => {
+    await show()
+    await mode('Assemble')
+    await put(p1a, 'Point 1')
+    const back = screen.getByRole('button', { name: `Take back: ${p1a}` })
+    expect(back.querySelector('[lang="de"]')).toHaveTextContent(p1a)
   })
 
   test('works by keyboard: the sentences and places are buttons in the tab order', async () => {
@@ -174,7 +243,7 @@ describe('assemble', () => {
 
 describe('write', () => {
   const box = () => screen.getByRole('textbox', { name: 'Your letter' })
-  const draftKey = 'study-draft:heizung'
+  const draftKey = 'study-draft:7:heizung'
 
   test('shows the four points as a checklist, a word count that counts like letter practice, and a text box', async () => {
     await show()
@@ -210,7 +279,7 @@ describe('write', () => {
     expect(screen.getByText(/stays on this device only/)).toBeVisible()
 
     // Another letter has its own draft.
-    expect(localStorage.getItem('study-draft:kurs')).toBeNull()
+    expect(localStorage.getItem('study-draft:7:kurs')).toBeNull()
 
     await click(screen.getByRole('button', { name: 'Clear my text' }))
     expect(box()).toHaveValue('')
@@ -240,13 +309,65 @@ describe('write', () => {
     expect(screen.getByRole('link', { name: 'Letter practice' })).toHaveAttribute('href', '/exam/practise')
   })
 
-  test('survives a device without storage', async () => {
+  test('another account on the same device does not see the draft', async () => {
+    const { unmount } = await show('en', 'heizung', 7)
+    await mode('Write')
+    await type(box(), 'Mein Text')
+    unmount()
+    await show('en', 'heizung', 8)
+    await mode('Write')
+    expect(box()).toHaveValue('')
+  })
+
+  test('holds the text while the mode is left, and says so when the device will not keep it', async () => {
     const broken = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
     await show()
     await mode('Write')
+    expect(screen.queryByText(/would not keep your text/)).toBeNull()
     await type(box(), 'Hallo')
-    expect(screen.getByText('1 word')).toBeVisible()
+    expect(screen.getByText(/would not keep your text/)).toBeVisible()
+    await mode('Read')
+    await mode('Write')
+    expect(box()).toHaveValue('Hallo')
     broken.mockRestore()
+  })
+
+  test('Clear offers Undo for a few seconds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      await show()
+      await mode('Write')
+      await type(box(), 'Sehr geehrte Damen')
+      await click(screen.getByRole('button', { name: 'Clear my text' }))
+      expect(box()).toHaveValue('')
+      await click(screen.getByRole('button', { name: 'Undo' }))
+      expect(box()).toHaveValue('Sehr geehrte Damen')
+      expect(JSON.parse(localStorage.getItem(draftKey)!).text).toBe('Sehr geehrte Damen')
+
+      await click(screen.getByRole('button', { name: 'Clear my text' }))
+      await act(async () => { vi.advanceTimersByTime(10_000) })
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('the comparison closes when the text is emptied', async () => {
+    await show()
+    await mode('Write')
+    await type(box(), 'Hallo')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    await type(box(), '')
+    expect(screen.queryByRole('group', { name: 'Compare' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Compare' })).toBeDisabled()
+  })
+
+  test('the box turns spell check and autocorrect off, like letter practice', async () => {
+    await show()
+    await mode('Write')
+    expect(box()).toHaveAttribute('spellcheck', 'false')
+    expect(box()).toHaveAttribute('autocorrect', 'off')
+    expect(box()).toHaveAttribute('lang', 'de')
   })
 })
 
@@ -268,5 +389,29 @@ describe('the privacy text', () => {
     expect(enMessages.Privacy.cookies.remain).toContain(enMessages.ExamStudy.writeClear)
     expect(bnMessages.Privacy.cookies.remain).toContain(bnMessages.ExamStudy.writeClear)
     expect(bnMessages.Privacy.cookies.remain).toContain('লিখুন')
+  })
+})
+
+describe('the full letter view (#196, round 1)', () => {
+  /** jsdom loads no style sheet: the classes that the full view hides are read from the sheet itself. */
+  const hiddenInFullView = () => {
+    const css = readFileSync(join(__dirname, '../../../../styles/study.css'), 'utf8')
+    return [...css.matchAll(/html\[data-study-view="full"\]\s+(\.[\w-]+)\s*(?=[,{])/g)].map((match) => match[1].slice(1))
+  }
+
+  test('no heading or text of a mode carries a class that the full view hides', async () => {
+    const hidden = hiddenInFullView()
+    expect(hidden).toContain('study-block-head')
+    for (const [name, label] of [['Variants', 'Variants'], ['Assemble', 'Assemble'], ['Write', 'Write']]) {
+      const { unmount } = await show()
+      await mode(name)
+      const panel = screen.getByRole('region', { name: label })
+      if (name === 'Write') {
+        await type(screen.getByRole('textbox', { name: 'Your letter' }), 'Hallo')
+        await click(screen.getByRole('button', { name: 'Compare' }))
+      }
+      for (const className of hidden) expect(panel.querySelector(`.${className}`), `${name}: .${className}`).toBeNull()
+      unmount()
+    }
   })
 })

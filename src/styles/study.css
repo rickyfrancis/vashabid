@@ -151,3 +151,5 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-write-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 600px) { .study-write-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 .study-mode textarea { min-height: 12em; }
+.study-mode-head { font: 650 15px / 1.35 var(--font-ui); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.study-mode-signature { font-weight: 600; }

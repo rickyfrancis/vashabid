@@ -28,24 +28,54 @@ export function shuffle<Item>(items: Item[], random: () => number): Item[] {
 
 export type Verdict = { belongsIn: Place; id: string } & (
   | { reason?: undefined; right: true }
-  | { reason: 'not-placed' | 'order' | 'place'; right: false }
+  | { reason: 'place'; right: false }
+  | { position: { n: number; of: number }; reason: 'order'; right: false }
 )
 
+/** Indexes of the longest strictly increasing run of the numbers (not necessarily next to each other). */
+function longestIncreasing(ranks: number[]): Set<number> {
+  const length: number[] = []
+  const before: number[] = []
+  let best = -1
+  ranks.forEach((rank, at) => {
+    length[at] = 1
+    before[at] = -1
+    for (let from = 0; from < at; from++) {
+      if (ranks[from] < rank && length[from] + 1 > length[at]) {
+        length[at] = length[from] + 1
+        before[at] = from
+      }
+    }
+    if (best < 0 || length[at] > length[best]) best = at
+  })
+  const keep = new Set<number>()
+  for (let at = best; at >= 0; at = before[at]) keep.add(at)
+  return keep
+}
+
 /**
- * Each sentence is right when it stands in its place and, among the sentences placed there, after those that come
- * before it in the letter. The order counts only among what is placed, so the first sentence placed in a point is not
- * wrong for the sentences still to come.
+ * Only what is placed is judged. A sentence is right when it stands in its place and is among the fewest that need not
+ * move: of the sentences of that place put there, the longest run that follows the letter's order. Sentences of another
+ * point in the place are wrong themselves and do not count against the others. Two sentences with the same words are
+ * not told apart (the bundle does not forbid them).
  */
 export function checkPlaced(items: AssembleItem[], placed: Placed): Verdict[] {
-  const rank = new Map(items.map(({ id }, index) => [id, index]))
-  const where = new Map<string, Place>()
-  for (const place of places) for (const id of placed[place] ?? []) where.set(id, place)
-  return items.map(({ id, place }): Verdict => {
-    const at = where.get(id)
-    if (at === undefined) return { belongsIn: place, id, reason: 'not-placed', right: false }
-    if (at !== place) return { belongsIn: place, id, reason: 'place', right: false }
-    const before = (placed[place] ?? []).slice(0, (placed[place] ?? []).indexOf(id))
-    if (before.some((other) => (rank.get(other) ?? 0) > (rank.get(id) ?? 0))) return { belongsIn: place, id, reason: 'order', right: false }
-    return { belongsIn: place, id, right: true }
-  })
+  const byId = new Map(items.map((item, rank) => [item.id, { ...item, rank }]))
+  const fits = (id: string, at: Place) => items.some((item) => item.german === byId.get(id)!.german && item.place === at)
+  const rankIn = (id: string, at: Place) => items.findIndex((item) => item.german === byId.get(id)!.german && item.place === at)
+  const verdicts: Verdict[] = []
+  for (const place of places) {
+    const ids = (placed[place] ?? []).filter((id) => byId.has(id))
+    const belonging = ids.filter((id) => fits(id, place))
+    const keep = longestIncreasing(belonging.map((id) => rankIn(id, place)))
+    const inPlace = items.filter((item) => item.place === place)
+    for (const id of ids) {
+      const belongsIn = byId.get(id)!.place
+      const at = belonging.indexOf(id)
+      if (at < 0) verdicts.push({ belongsIn, id, reason: 'place', right: false })
+      else if (keep.has(at)) verdicts.push({ belongsIn: place, id, right: true })
+      else verdicts.push({ belongsIn: place, id, position: { n: rankIn(id, place) - items.indexOf(inPlace[0]) + 1, of: inPlace.length }, reason: 'order', right: false })
+    }
+  }
+  return verdicts
 }

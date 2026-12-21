@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: StudyLetterPageProps): Promis
 
 /** A study letter (#195). A plain GET page: the installed app keeps it for offline reading after one visit. */
 export default async function StudyLetterPage({ params }: StudyLetterPageProps) {
-  await requireFeature('exam')
+  const session = await requireFeature('exam')
   const { key } = await params
   const source = studySource()
   const [view, letters, studied] = await Promise.all([source.letterView(key), source.letters(), studiedKeys()])
@@ -29,7 +29,7 @@ export default async function StudyLetterPage({ params }: StudyLetterPageProps) 
   return (
     <>
       <DeviceChoiceScript script={studyViewBootScript} />
-      <StudyLetterScreen letters={letters} studied={studied.includes(key)} view={view} />
+      <StudyLetterScreen account={session.user.id} letters={letters} studied={studied.includes(key)} view={view} />
     </>
   )
 }
