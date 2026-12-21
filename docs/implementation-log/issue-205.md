@@ -12,20 +12,23 @@
 - **Highlighted point:** now drawn with the theme's highlighter, with the bar and
   underline as before, so it stands out on every tint. The mark on the sentence
   being read (outline and underline) is unchanged.
+- **Study modes:** Variants and Compare colour their blocks like the point view
+  (the learner's own text stays plain), and the Write checklist keeps the points'
+  colours. In Assemble each place has its colour; a sentence has none until it is
+  put somewhere, then it takes that place's colour, right or wrong. Right and
+  wrong are said by an icon and a word.
 - All four themes, light and dark. No content, data or interface text changed; no
   migration.
 
 ## How it was implemented
 
 - **Tokens** (`design-tokens.css`): `--color-study-1` … `-6` and `-soft`. Coded
-  takes its area hues. Quiet takes a green-teal family, Quiet · blue night a blue
-  family (also in light, where it otherwise shares Quiet's palette) and Native
-  system colours.
+  takes its area hues. Quiet takes muted earth, green and blue hues, Quiet · blue
+  night teal to plum (also in light, where it otherwise shares Quiet's palette)
+  and Native system colours.
 - **One attribute** (`study/sections.ts`): `data-section="1…6"` sets
   `--study-color` and `--study-soft` for an element and all in it. The style sheet
   reads only these two.
-- The study modes (#196) are not coloured yet; they were not merged when this was
-  built. They need `data-section` on their places and the same two properties.
 
 ## Tests added
 
@@ -38,14 +41,17 @@
 - `exam-study.spec.ts`: computed colours per section in two themes, both views,
   with a highlight. `exam-study-audio.spec.ts`: the reading mark, axe and 360 px
   overflow while reading with a highlight, in every theme and mode.
+- `modes/modes.test.tsx` and `exam-study-modes.spec.ts`: the colours of each mode,
+  and none on a sentence still to place.
 
 ## What can be learned
 
 - A tint under text changes what has to be checked: muted text, icons and focus
   rings need their own contrast pairs against every tint.
 - A distance in CIELAB as a test keeps six colours of one family from drifting
-  into each other.
+  into each other. It has to measure the tints too: solids that differ clearly can
+  have tints that look the same, and the tint is what a block is seen by.
 
 ## Known follow-ups
 
-- Colour the study modes (#196).
+- None.
