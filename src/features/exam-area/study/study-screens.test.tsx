@@ -39,7 +39,7 @@ describe('the pages under Learning → Schreiben (#206)', () => {
   })
 
   test('a letter leads back to the Letters on the Schreiben page', () => {
-    show(<StudyLetterScreen letters={letters} studied={false} view={{ letter: { title: 'Die Heizung ist kalt' } as never, phrases: {} }} />)
+    show(<StudyLetterScreen account={7} letters={letters} studied={false} view={{ letter: { title: 'Die Heizung ist kalt' } as never, phrases: {} }} />)
     expect(screen.getByRole('link', { name: 'Letters' })).toHaveAttribute('href', '/exam/practise/learning/writing#letters')
   })
 })
