@@ -90,3 +90,84 @@ describe('variants', () => {
     expect(within(screen.getByRole('region', { name: 'Variants' })).getByText('Das Problem besteht schon seit drei Tagen.')).toBeVisible()
   })
 })
+
+describe('assemble', () => {
+  const pool = () => within(screen.getByRole('list', { name: 'Sentences to place' }))
+  const place = (name: string) => within(screen.getByRole('group', { name }))
+  const put = async (sentence: string, where: string) => {
+    await click(pool().getByRole('button', { name: sentence }))
+    await click(screen.getByRole('button', { name: `Place here: ${where}` }))
+  }
+  const opening = 'ich schreibe Ihnen, weil die Heizung in meiner Wohnung nicht funktioniert.'
+  const p1a = 'Die Heizung bleibt kalt, obwohl ich sie ganz aufgedreht habe.'
+  const p1b = 'Deshalb ist es in der Wohnung sehr kalt.'
+
+  test('lists the shuffled sentences; a tapped sentence is selected and said so, and goes where its place is tapped', async () => {
+    await show()
+    await mode('Assemble')
+    expect(pool().getAllByRole('button').map((button) => button.textContent)).toHaveLength(8)
+    expect(pool().getAllByRole('button')[0]).toHaveTextContent(p1a)
+    // Nothing to place while nothing is selected.
+    expect(screen.getByRole('button', { name: 'Place here: Opening' })).toBeDisabled()
+
+    await click(pool().getByRole('button', { name: opening }))
+    expect(pool().getByRole('button', { name: opening })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent(`Selected: ${opening}`)
+
+    await click(screen.getByRole('button', { name: 'Place here: Opening' }))
+    expect(screen.getByRole('status')).toHaveTextContent(`Placed in Opening: ${opening}`)
+    expect(pool().queryByRole('button', { name: opening })).toBeNull()
+    expect(place('Opening').getByText(opening)).toBeVisible()
+    expect(pool().getAllByRole('button')).toHaveLength(7)
+  })
+
+  test('a placed sentence can be taken back, and goes back to the sentences to place', async () => {
+    await show()
+    await mode('Assemble')
+    await put(p1a, 'Point 1')
+    expect(place('Point 1').getByText(p1a)).toBeVisible()
+    await click(screen.getByRole('button', { name: `Take back: ${p1a}` }))
+    expect(screen.getByRole('status')).toHaveTextContent(`Taken back: ${p1a}`)
+    expect(pool().getByRole('button', { name: p1a })).toBeVisible()
+    expect(screen.queryByRole('button', { name: `Take back: ${p1a}` })).toBeNull()
+  })
+
+  test('Check marks every sentence right or wrong in words, with the right place of the wrong ones; Again shuffles anew', async () => {
+    await show()
+    await mode('Assemble')
+    await put(p1a, 'Point 1')
+    await put(p1b, 'Point 2')
+    await put(opening, 'Opening')
+    await click(screen.getByRole('button', { name: 'Check' }))
+
+    expect(place('Point 1').getByText('Right')).toBeVisible()
+    expect(place('Opening').getByText('Right')).toBeVisible()
+    expect(place('Point 2').getByText('Wrong')).toBeVisible()
+    expect(place('Point 2').getByText(/It belongs in: Point 1/)).toBeVisible()
+    // What was not placed is listed with its place too.
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 8 sentences are right.')
+    expect(pool().getAllByText(/Not placed\. It belongs in:/)).toHaveLength(5)
+
+    await click(screen.getByRole('button', { name: 'Again' }))
+    expect(pool().getAllByRole('button')).toHaveLength(8)
+    expect(screen.queryByText('Right')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Take back/ })).toBeNull()
+  })
+
+  test('a sentence placed after one that comes later in the letter is wrong in order, in the same place', async () => {
+    await show()
+    await mode('Assemble')
+    await put(p1b, 'Point 1')
+    await put(p1a, 'Point 1')
+    await click(screen.getByRole('button', { name: 'Check' }))
+    expect(place('Point 1').getByText(/Right place, wrong order/)).toBeVisible()
+  })
+
+  test('works by keyboard: the sentences and places are buttons in the tab order', async () => {
+    await show()
+    await mode('Assemble')
+    const buttons = [...pool().getAllByRole('button'), screen.getByRole('button', { name: 'Place here: Opening' })]
+    for (const button of buttons) expect(button.tabIndex).toBeGreaterThanOrEqual(0)
+    expect(pool().getAllByRole('button')[0].tagName).toBe('BUTTON')
+  })
+})

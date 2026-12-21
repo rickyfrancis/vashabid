@@ -137,3 +137,10 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-variant { min-height: 44px; min-width: 44px; margin-block: 2px; padding: 0 4px; border: 0; border-bottom: 2px dotted var(--color-primary); border-radius: 4px; background: var(--color-fill); color: inherit; font: inherit; font-weight: 650; text-align: start; }
 .study-letter .study-variant:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .study-variant { transition: background-color 0.15s; } }
+.study-assemble-pool, .study-assemble-placed { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.study-assemble-item { width: 100%; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; line-height: 1.5; overflow-wrap: anywhere; color: inherit; background: var(--card-bg); border: 1px solid var(--color-border-subtle); border-radius: 8px; }
+/* The selected sentence: a thick bar and a heavier border, so it is not only a colour. */
+.study-assemble-item[aria-pressed="true"] { border: 2px solid var(--color-primary); box-shadow: inset 6px 0 0 var(--color-primary); font-weight: 650; }
+.study-letter .study-assemble-item:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.study-assemble-placed li { display: grid; gap: 4px; justify-items: start; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-subtle); overflow-wrap: anywhere; }
+.study-assemble-why { color: var(--color-fg-muted); }
