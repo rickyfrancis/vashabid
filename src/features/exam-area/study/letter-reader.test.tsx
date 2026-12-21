@@ -271,7 +271,7 @@ describe('round 2 of the review (#195)', () => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
         <StudyAudio letter={view.letter}>
-          <LetterReader letters={await source.letters()} studied={false} view={view} />
+          <LetterReader account={7} letters={await source.letters()} studied={false} view={view} />
         </StudyAudio>
       </NextIntlClientProvider>,
     )

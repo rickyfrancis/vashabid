@@ -71,6 +71,17 @@ describe('the audio of a study letter and the modes (#196 with #197)', () => {
     expect(marked()).toBe(0)
   })
 
+  test('a media key after leaving Read cannot start the sound again', async () => {
+    await show()
+    await click(screen.getByRole('button', { name: 'Read the letter' }))
+    await mode('Assemble')
+    pause.mockClear()
+    // A headset or the lock screen sends "play" to the audio element: nobody here asked for it.
+    await act(async () => { fireEvent.play(document.querySelector('audio')!) })
+    expect(pause).toHaveBeenCalled()
+    expect(marked()).toBe(0)
+  })
+
   test('one sentence that plays stops too', async () => {
     await show()
     await click(screen.getAllByRole('button', { name: 'Listen to this sentence' })[0])
