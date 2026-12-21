@@ -13,6 +13,7 @@ import { SentenceAudioButton, useReadingMark } from './study-audio'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { ModeSwitch, type StudyMode } from './modes/mode-switch'
 import { AssembleMode } from './modes/assemble-mode'
+import { WriteMode } from './modes/write-mode'
 import { VariantsMode } from './modes/variants-mode'
 import { studyView, type StudyView } from './view'
 
@@ -240,6 +241,7 @@ export function LetterReader({ letters, random, studied, tools, view }: {
       <ModeSwitch mode={mode} onChange={setMode} />
       {mode === 'variants' ? <VariantsMode letter={letter} /> : null}
       {mode === 'assemble' ? <AssembleMode letter={letter} random={random ?? Math.random} /> : null}
+      {mode === 'write' ? <WriteMode letter={letter} /> : null}
 
       <div className="study-controls" hidden={!reading}>
         <SegmentedControl

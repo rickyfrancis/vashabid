@@ -3649,7 +3649,7 @@
     "writeIntro": "Write your own letter for this task from memory. Tick each point as you cover it.",
     "writeChecklist": "Points to cover",
     "writeLabel": "Your letter",
-    "writeWords": "{count} words",
+    "writeWords": "{count, plural, one {# word} other {# words}}",
     "writeKept": "Your text stays on this device only. It is not sent and not graded.",
     "writeClear": "Clear my text",
     "writeCleared": "Your text is cleared.",

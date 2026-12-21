@@ -144,3 +144,10 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 .study-letter .study-assemble-item:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
 .study-assemble-placed li { display: grid; gap: 4px; justify-items: start; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-subtle); overflow-wrap: anywhere; }
 .study-assemble-why { color: var(--color-fg-muted); }
+.study-write-checklist { display: grid; gap: 4px; }
+.study-write-count { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+.study-write-yours { white-space: pre-wrap; }
+/* Her text beside the letter; stacked under 600 px. */
+.study-write-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 600px) { .study-write-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.study-mode textarea { min-height: 12em; }

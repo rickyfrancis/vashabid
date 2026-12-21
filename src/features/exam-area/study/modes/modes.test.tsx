@@ -171,3 +171,93 @@ describe('assemble', () => {
     expect(pool().getAllByRole('button')[0].tagName).toBe('BUTTON')
   })
 })
+
+describe('write', () => {
+  const box = () => screen.getByRole('textbox', { name: 'Your letter' })
+  const draftKey = 'study-draft:heizung'
+
+  test('shows the four points as a checklist, a word count that counts like letter practice, and a text box', async () => {
+    await show()
+    await mode('Write')
+    const checklist = screen.getByRole('group', { name: 'Points to cover' })
+    expect(within(checklist).getAllByRole('checkbox').map((each) => each.parentElement?.textContent)).toEqual([
+      'Beschreiben Sie das Problem.',
+      'Sagen Sie, seit wann es so ist.',
+      'Fragen Sie nach einem Termin für die Reparatur.',
+      'Sagen Sie, bis wann Sie eine Antwort brauchen.',
+    ])
+    await click(within(checklist).getAllByRole('checkbox')[1])
+    expect(within(checklist).getAllByRole('checkbox')[1]).toBeChecked()
+
+    expect(screen.getByText('0 words')).toBeVisible()
+    await type(box(), "Guten Tag, ich schreibe Ihnen: E-Mail geht's 3,5 Uhr")
+    expect(screen.getByText('9 words')).toBeVisible()
+  })
+
+  test('keeps the text and the ticks on this device per letter until it is cleared', async () => {
+    const { unmount } = await show()
+    await mode('Write')
+    await type(box(), 'Sehr geehrte Damen und Herren')
+    await click(within(screen.getByRole('group', { name: 'Points to cover' })).getAllByRole('checkbox')[0])
+    expect(JSON.parse(localStorage.getItem(draftKey)!)).toEqual({ text: 'Sehr geehrte Damen und Herren', ticks: [true, false, false, false] })
+    unmount()
+
+    await show()
+    await mode('Write')
+    expect(box()).toHaveValue('Sehr geehrte Damen und Herren')
+    expect(within(screen.getByRole('group', { name: 'Points to cover' })).getAllByRole('checkbox')[0]).toBeChecked()
+    expect(screen.getByText('5 words')).toBeVisible()
+    expect(screen.getByText(/stays on this device only/)).toBeVisible()
+
+    // Another letter has its own draft.
+    expect(localStorage.getItem('study-draft:kurs')).toBeNull()
+
+    await click(screen.getByRole('button', { name: 'Clear my text' }))
+    expect(box()).toHaveValue('')
+    expect(localStorage.getItem(draftKey)).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Your text is cleared.')
+  })
+
+  test('Compare puts the learner’s text beside the letter point by point; Hide takes it away', async () => {
+    await show()
+    await mode('Write')
+    expect(screen.getByRole('button', { name: 'Compare' })).toBeDisabled()
+    await type(box(), 'Meine Heizung ist kaputt.')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    const comparison = screen.getByRole('group', { name: 'Compare' })
+    expect(within(comparison).getByText('Meine Heizung ist kaputt.')).toBeVisible()
+    const model = within(comparison).getByRole('region', { name: 'The study letter' })
+    expect(model.querySelectorAll('h3')).toHaveLength(6)
+    expect(within(model).getByText('Das Problem besteht schon seit drei Tagen.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Hide comparison' })).toHaveAttribute('aria-expanded', 'true')
+    await click(screen.getByRole('button', { name: 'Hide comparison' }))
+    expect(screen.queryByRole('group', { name: 'Compare' })).toBeNull()
+  })
+
+  test('links to letter practice for a grade', async () => {
+    await show()
+    await mode('Write')
+    expect(screen.getByRole('link', { name: 'Letter practice' })).toHaveAttribute('href', '/exam/practise')
+  })
+
+  test('survives a device without storage', async () => {
+    const broken = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+    await show()
+    await mode('Write')
+    await type(box(), 'Hallo')
+    expect(screen.getByText('1 word')).toBeVisible()
+    broken.mockRestore()
+  })
+})
+
+describe('in Bangla', () => {
+  test('every mode has its texts, none in English', async () => {
+    await show('bn')
+    expect(screen.getByRole('radiogroup', { name: 'কীভাবে অনুশীলন করবেন' })).toBeVisible()
+    for (const name of ['ভিন্ন রূপ', 'সাজান', 'লিখুন']) {
+      await mode(name)
+      expect(screen.getByRole('region', { name })).toBeVisible()
+    }
+    expect(screen.getByRole('button', { name: 'তুলনা করুন' })).toBeVisible()
+  })
+})
