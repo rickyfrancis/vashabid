@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { accounts, asAdmin, axe, look, overflow, signedIn, themes } from './support/player'
+import { contrastRatio } from '../../src/features/design/palette'
+import { accounts, asAdmin, axe, commaStays, look, overflow, signedIn, themes, tokenColour } from './support/player'
 
 /** The study modes of a study letter (#196) on a narrow phone: variants, assemble and write. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
@@ -100,6 +101,143 @@ test('write: the draft is kept on the device until it is cleared, and Compare sh
   await page.reload({ waitUntil: 'networkidle' })
   await mode(page, 'Write')
   await expect(region.getByRole('textbox', { name: 'Your letter' })).toHaveValue('')
+  await page.context().close()
+})
+
+test('the modes carry the section colours; a sentence still to place has none', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  const style = (selector: string, property: string) => page.locator(selector).evaluateAll((elements, property) => elements.map((element) => getComputedStyle(element).getPropertyValue(property)), property)
+  for (const [theme, scheme] of [['coded', 'light'], ['quiet', 'dark'], ['quiet-blue', 'light'], ['native', 'dark']] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    await look(page, theme, scheme)
+    const solid = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}`)))
+    const soft = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => tokenColour(page, `study-${n}-soft`)))
+
+    await mode(page, 'Variants')
+    expect(await style('.study-mode-block', 'border-left-color'), theme).toEqual(solid)
+    expect(await style('.study-mode-block', 'background-color'), theme).toEqual(soft)
+
+    await mode(page, 'Assemble')
+    expect(await style('.study-mode-block', 'border-left-color'), theme).toEqual(solid)
+    expect(await style('.study-mode-block', 'background-color'), theme).toEqual(soft)
+    expect(await style('.study-mode-block .study-point-chip', 'background-color'), theme).toEqual(solid)
+    for (const property of ['border-left-color', 'background-color']) {
+      for (const colour of await style('.study-assemble-item', property)) expect([...solid, ...soft], theme).not.toContain(colour)
+    }
+    await page.locator('.study-assemble-item').first().click()
+    await page.getByRole('button', { name: 'Place here: Point 3' }).click()
+    await page.getByRole('button', { name: 'Check' }).click()
+    expect(await style('.study-assemble-placed li', 'border-left-color'), theme).toEqual([solid[3]])
+
+    await mode(page, 'Write')
+    expect(await style('.study-check-point .study-mark', 'background-color'), theme).toEqual(solid.slice(1, 5))
+    await page.getByRole('textbox', { name: 'Your letter' }).fill('Hallo')
+    await page.getByRole('button', { name: 'Compare' }).click()
+    expect(await style('.study-mode-part', 'border-left-color'), theme).toEqual(solid)
+    expect(solid, theme).not.toContain((await style('.study-write-compare > .study-mode-block:first-child', 'border-left-color'))[0])
+    await page.getByRole('button', { name: 'Clear my text' }).click()
+  }
+  await page.context().close()
+})
+
+test('controls on the tints keep an edge and a fill of their own, in every theme', async ({ browser }) => {
+  test.slow()
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  const style = (selector: string, property: string) => page.locator(selector).first().evaluate((element, property) => getComputedStyle(element).getPropertyValue(property), property)
+  for (const theme of themes) {
+    for (const scheme of ['light', 'dark'] as const) {
+      const state = `${theme} ${scheme}`
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await look(page, theme, scheme)
+      const surface = await tokenColour(page, 'ds-surface')
+      await mode(page, 'Variants')
+      expect(await style('.study-variant', 'background-color'), state).toBe(surface)
+      await mode(page, 'Assemble')
+      await page.locator('.study-assemble-item').first().click()
+      const button = '.study-mode-block[data-section="6"] .ds-btn-secondary'
+      expect(await style(button, 'background-color'), state).toBe(surface)
+      expect(await style(button, 'border-top-style'), state).toBe('solid')
+      expect(parseFloat(await style(button, 'border-top-width')), state).toBeGreaterThanOrEqual(1)
+      expect(contrastRatio(await style(button, 'border-top-color'), await style('.study-mode-block[data-section="6"]', 'background-color')), state).toBeGreaterThanOrEqual(3)
+      await page.getByRole('button', { name: 'Place here: Closing' }).click()
+      await page.getByRole('button', { name: 'Check' }).click()
+      // The verdict's pill stands out from the tint it lies on, even where the tones are the same.
+      const pill = '.study-assemble-why .ds-badge'
+      expect(await style(pill, 'background-color'), state).toBe(surface)
+      expect(await style(pill, 'border-top-style'), state).toBe('solid')
+      expect(contrastRatio(await style(pill, 'border-top-color'), await style('.study-mode-block[data-section="6"]', 'background-color')), state).toBeGreaterThanOrEqual(3)
+      await mode(page, 'Read')
+    }
+  }
+  await page.context().close()
+})
+
+test('a variant keeps its comma and turns with the keyboard', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 844, width: 390 } })
+  await page.goto(letter)
+  await mode(page, 'Variants')
+  const variant = page.getByRole('button', { name: /bitte ich Sie/ })
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    // A paragraph no wider than the variant itself: the hardest place for the comma that follows it.
+    await variant.evaluate((element) => {
+      const paragraph = element.closest('p')!
+      paragraph.style.width = ''
+      paragraph.style.width = `${Math.ceil(element.getClientRects()[0].width) + 2}px`
+    })
+    await commaStays(variant, theme)
+  }
+  await variant.focus()
+  await page.keyboard.press('Space')
+  await expect(variant).toContainText('option 2 of 3')
+  await page.context().close()
+})
+
+test('a variant over two lines has a box a finger can hit on each, and the lines do not overlap', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: { height: 844, width: 390 } })
+  await page.goto(letter)
+  await mode(page, 'Variants')
+  const variant = page.getByRole('button', { name: /bitte ich Sie/ })
+  for (const theme of themes) {
+    await look(page, theme, 'light')
+    const { lineHeight, lines } = await variant.evaluate((element) => {
+      const paragraph = element.closest('p')!
+      paragraph.style.width = ''
+      // Narrower than the variant, so that it breaks.
+      paragraph.style.width = `${Math.ceil(element.getClientRects()[0].width * 0.7)}px`
+      const style = getComputedStyle(paragraph)
+      return { lineHeight: parseFloat(style.lineHeight) / parseFloat(style.fontSize), lines: [...element.getClientRects()].map(({ bottom, height, top }) => ({ bottom, height, top })) }
+    })
+    expect(lines.length, theme).toBeGreaterThanOrEqual(2)
+    for (const [index, line] of lines.entries()) {
+      expect(line.height, theme).toBeGreaterThanOrEqual(32)
+      if (index > 0) expect(line.top, `${theme}: line ${index + 1} covers the one above`).toBeGreaterThanOrEqual(lines[index - 1].bottom - 0.5)
+    }
+    // The paragraph still reads as one.
+    expect(lineHeight, theme).toBeLessThanOrEqual(2.2)
+  }
+  await page.context().close()
+})
+
+test('a button on a tint still answers to the pointer, in every theme', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { viewport: phone })
+  await page.goto(letter)
+  await mode(page, 'Assemble')
+  await page.locator('.study-assemble-item').first().click()
+  const button = page.getByRole('button', { name: 'Place here: Closing' })
+  const looks = () => button.evaluate((element) => { const { backgroundColor, borderTopColor } = getComputedStyle(element); return `${backgroundColor} ${borderTopColor}` })
+  for (const theme of themes) {
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+      await page.mouse.move(0, 0)
+      await look(page, theme, scheme)
+      const resting = await looks()
+      await button.hover()
+      await expect.poll(looks, `${theme} ${scheme}`).not.toBe(resting)
+    }
+  }
   await page.context().close()
 })
 

@@ -283,3 +283,81 @@ describe('round 2 of the review (#195)', () => {
     expect(new Set(buttons.map((button) => button.getAttribute('aria-describedby'))).size).toBe(a2.length)
   })
 })
+
+describe('a colour for each section (#205)', () => {
+  /** The section an element takes its colour from: 1 greeting and opening, 2 to 5 the points, 6 closing and sign-off. */
+  const section = (element: Element) => element.closest('[data-section]')?.getAttribute('data-section')
+
+  test("each of the task's points carries its point's colour, with the number on the mark", async () => {
+    await show()
+    const points = screen.getAllByRole('listitem')
+    expect(points.map(section)).toEqual(['2', '3', '4', '5'])
+    expect(points.map((point) => point.querySelector('.study-mark')?.textContent)).toEqual(['1', '2', '3', '4'])
+    // The style sheet takes the list's own numbers away: a screen reader gets the number in words, and the list its role.
+    const spoken = (point: Element) => [...point.childNodes].filter((node) => !(node instanceof Element && node.getAttribute('aria-hidden') === 'true')).map((node) => node.textContent).join(' ')
+    expect(points.map(spoken)).toEqual([
+      'Point 1 Beschreiben Sie das Problem.',
+      'Point 2 Sagen Sie, seit wann es so ist.',
+      'Point 3 Fragen Sie nach einem Termin für die Reparatur.',
+      'Point 4 Sagen Sie, bis wann Sie eine Antwort brauchen.',
+    ])
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list')
+    expect(within(points[0]).getByText('Point 1')).toHaveAttribute('lang', 'en')
+  })
+
+  test('each block of the letter has its colour, and so has every sentence in it, for the full letter', async () => {
+    const { container } = await show()
+    const blocks = [...container.querySelectorAll('.study-block')]
+    expect(blocks.map(section)).toEqual(['1', '2', '3', '4', '5', '6'])
+    for (const block of blocks) {
+      const sentences = [...block.querySelectorAll('.study-sentence, .study-signature')]
+      expect(sentences.length).toBeGreaterThan(0)
+      for (const sentence of sentences) expect(section(sentence)).toBe(section(block))
+    }
+  })
+
+  test("a point's badge, its number buttons and its A2/B1 contrast take the point's colour", async () => {
+    await show()
+    const heading = screen.getByRole('heading', { level: 3, name: /^Point 2/ })
+    const chip = within(heading).getByText('Point 2')
+    expect(chip).toHaveClass('study-point-chip')
+    expect(section(chip)).toBe('3')
+    for (const badge of screen.getAllByRole('button', { name: 'Highlight point 2' })) expect(section(badge)).toBe('3')
+    expect(section(screen.getByRole('group', { name: 'A2 against B1 for point 2' }))).toBe('3')
+  })
+})
+
+describe('round 1 of the review (#205)', () => {
+  test('all six sections head their block with a chip', async () => {
+    await show()
+    const chips = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.querySelector('.study-point-chip')?.textContent)
+    expect(chips).toEqual(['Greeting and opening', 'Point 1', 'Point 2', 'Point 3', 'Point 4', 'Closing'])
+  })
+
+  test('a linked phrase is inline text, so that its comma stays with it, and opens by Enter and by Space', async () => {
+    await show()
+    const phrase = () => screen.getByRole('button', { name: 'Könnten Sie mir bitte' })
+    expect(phrase().tagName).toBe('SPAN')
+    expect(phrase()).toHaveAttribute('tabindex', '0')
+    for (const key of ['Enter', ' ']) {
+      await act(async () => { fireEvent.keyDown(phrase(), { key }) })
+      expect(screen.getByRole('dialog', { name: 'Könnten Sie mir bitte …' })).toBeInTheDocument()
+      // The phrase opens its sheet, not the translation of its sentence.
+      expect(screen.queryByText('Could you please give me an appointment', { exact: false })).toBeNull()
+      await click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    }
+  })
+})
+
+describe('round 2 of the review (#205)', () => {
+  test('selecting words in a phrase does not press it: they can be copied', async () => {
+    await show()
+    const phrase = screen.getByRole('button', { name: 'Könnten Sie mir bitte' })
+    window.getSelection()!.selectAllChildren(phrase)
+    await click(phrase)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    window.getSelection()!.removeAllRanges()
+    await click(phrase)
+    expect(screen.getByRole('dialog', { name: 'Könnten Sie mir bitte …' })).toBeInTheDocument()
+  })
+})

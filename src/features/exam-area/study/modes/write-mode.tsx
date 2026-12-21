@@ -7,6 +7,7 @@ import { Button, Checkbox, Field, Notice } from '@/components/ds'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { countWords, MAX_TEXT_LENGTH } from '../../writing/letter'
+import { closingSection, openingSection, pointSection } from '../sections'
 import type { Draft } from './draft'
 import type { DraftStore } from './use-draft'
 
@@ -16,17 +17,21 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   const join = (sentences: { german: string }[]) => sentences.map(({ german }) => german).join(' ')
   return (
     <section aria-label={t('writeModel')} className="study-mode-block">
-      <h3 className="study-mode-head">{t('greetingBlock')}</h3>
-      <p lang="de">{letter.greeting.german} {join(letter.opening)}</p>
+      <div className="study-mode-part" data-section={openingSection}>
+        <h3 className="study-mode-head"><span className="study-point-chip">{t('greetingBlock')}</span></h3>
+        <p lang="de">{letter.greeting.german} {join(letter.opening)}</p>
+      </div>
       {letter.sections.map((section) => (
-        <div key={section.point}>
-          <h3 className="study-mode-head">{t('pointLabel', { n: String(section.point) })} · <span lang="de">{letter.points[section.point - 1]}</span></h3>
+        <div className="study-mode-part" data-section={pointSection(section.point)} key={section.point}>
+          <h3 className="study-mode-head"><span className="study-point-chip">{t('pointLabel', { n: String(section.point) })}</span> · <span lang="de">{letter.points[section.point - 1]}</span></h3>
           <p lang="de">{join(section.sentences)}</p>
         </div>
       ))}
-      <h3 className="study-mode-head">{t('closingBlock')}</h3>
-      <p lang="de">{join(letter.closing)} {letter.signOff.german}</p>
-      <p className="study-mode-signature" lang="de">{letter.signature}</p>
+      <div className="study-mode-part" data-section={closingSection}>
+        <h3 className="study-mode-head"><span className="study-point-chip">{t('closingBlock')}</span></h3>
+        <p lang="de">{join(letter.closing)} {letter.signOff.german}</p>
+        <p className="study-mode-signature" lang="de">{letter.signature}</p>
+      </div>
     </section>
   )
 }
@@ -61,7 +66,12 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
           <Checkbox
             checked={draft.ticks[index]}
             key={point}
-            label={<span lang="de">{point}</span>}
+            label={
+              <span className="study-check-point" data-section={pointSection((index + 1) as 1 | 2 | 3 | 4)}>
+                <span aria-hidden="true" className="study-mark">{index + 1}</span>
+                <span lang="de">{point}</span>
+              </span>
+            }
             onChange={() => change({ ...draft, ticks: draft.ticks.map((tick, at) => (at === index ? !tick : tick)) })}
           />
         ))}

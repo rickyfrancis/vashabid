@@ -123,3 +123,54 @@ export async function inBangla(page: Page) {
   await page.setViewportSize({ height: 956, width: 440 })
   await page.goto(url)
 }
+
+/** Nothing wider than the small phone and no violation, in every theme and mode. */
+export async function fine(page: Page, state: string) {
+  for (const theme of themes) {
+    for (const mode of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+      await look(page, theme, mode)
+      // What lies half under the bar that sticks is a matter of scrolling, so it lets go for the size of targets.
+      await page.evaluate(() => document.adoptedStyleSheets[0].insertRule('.ds-tabbar, .ds-topbar, .ds-public-header, nav.sticky, header.sticky { position: static !important }'))
+      expect(await overflow(page), `${state} ${theme} ${mode}: wider than the screen`).toBe(0)
+      expect((await axe(page)).map(({ id, nodes }) => `${id} ${nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''} ${any[0]?.relatedNodes?.map((node) => node.html).join(' ').slice(0, 200)}]`).slice(0, 2).join(', ')}`), `${state} ${theme} ${mode}`).toEqual([])
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await look(page, 'coded', 'light')
+}
+
+
+/** What a colour token comes to on this page, in the form computed styles have. */
+export const tokenColour = (page: Page, token: string) =>
+  page.evaluate((token) => {
+    const probe = document.body.appendChild(document.createElement('span'))
+    probe.style.color = `var(--color-${token})`
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  }, token)
+
+/** The comma after a phrase stands on the line where the phrase's last letter does. */
+export async function commaStays(phrase: Locator, state: string) {
+  const [last, comma] = await phrase.evaluate((element) => {
+    const walk = (node: Node): Text[] => (node instanceof Text ? [node] : [...node.childNodes].flatMap(walk))
+    const texts = walk(element.closest('p, .study-text, .study-mode-sentence')!)
+    const all = texts.map((text) => text.data).join('')
+    // The first comma after the phrase's own words (a screen reader's hint inside a variant has commas of its own).
+    const inside = walk(element).filter((text) => !text.parentElement!.closest('.ds-sr-only'))
+    const end = inside[inside.length - 1]
+    let after = texts.indexOf(end) + 1
+    while (element.contains(texts[after])) after++
+    const next = texts[after]
+    if (!next?.data.startsWith(',')) throw new Error(`No comma after the phrase in: ${all}`)
+    return [[end, end.length - 1], [next, 0]].map(([text, at]) => {
+      const range = document.createRange()
+      range.setStart(text as Text, at as number)
+      range.setEnd(text as Text, (at as number) + 1)
+      const rects = range.getClientRects()
+      return rects[rects.length - 1].bottom
+    })
+  })
+  expect(Math.abs(comma - last), `${state}: the comma left the phrase's line`).toBeLessThan(8)
+}

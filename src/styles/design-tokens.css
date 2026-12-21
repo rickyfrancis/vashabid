@@ -150,6 +150,12 @@
   --color-area-neutral: var(--p-cink-600);
   --color-area-neutral-soft: var(--p-cink-100);
   --color-on-area: var(--p-cink-0);
+  --color-study-1: var(--p-blue-600); --color-study-1-soft: var(--p-blue-50);
+  --color-study-2: var(--p-cteal-600); --color-study-2-soft: var(--p-cteal-50);
+  --color-study-3: var(--p-orange-600); --color-study-3-soft: var(--p-orange-50);
+  --color-study-4: var(--p-magenta-600); --color-study-4-soft: var(--p-magenta-50);
+  --color-study-5: var(--p-violet-600); --color-study-5-soft: var(--p-violet-50);
+  --color-study-6: var(--p-cgreen-600); --color-study-6-soft: var(--p-cgreen-50);
   --color-bar: var(--p-cink-0);
   --color-bar-border: var(--p-cink-200);
   --color-theme-bar: #F3F4F6;
@@ -226,6 +232,14 @@
   --p-cred-600: #C1272D; --p-cred-50: #FCE9EA; --p-cred-300: #FF8A8A; --p-cred-950: #3A1618;
   --p-camber-700: #8A5700; --p-camber-50: #FFF3D6; --p-camber-300: #F2B84B; --p-camber-950: #33270C;
   --p-cmark: #FFE58A; --p-cmark-dk: #5C4A00; --p-cmark-dk-fg: #FFF4C2;
+
+  /* Study letters (#205): a colour for each section (opening, points 1-4, closing) and its tint, per theme family. */
+  --p-sq-1: #8A5700; --p-sq-1-soft: #EFE7D8; --p-sq-2: #3F6B12; --p-sq-2-soft: #E4E9DA; --p-sq-3: #007878; --p-sq-3-soft: #DBEBE9; --p-sq-4: #1D69B2; --p-sq-4-soft: #DFE9F1; --p-sq-5: #553C86; --p-sq-5-soft: #E7E3EB; --p-sq-6: #5A3F2E; --p-sq-6-soft: #E8E3DE;
+  --p-sqd-1: #EFBA7F; --p-sqd-1-soft: #453B2F; --p-sqd-2: #98B873; --p-sqd-2-soft: #363B2D; --p-sqd-3: #2CB9B0; --p-sqd-3-soft: #243B38; --p-sqd-4: #44B3ED; --p-sqd-4-soft: #283A42; --p-sqd-5: #BE9EE3; --p-sqd-5-soft: #3D3640; --p-sqd-6: #B7B4AD; --p-sqd-6-soft: #3B3A37;
+  --p-sb-1: #097B7B; --p-sb-1-soft: #DFEDEA; --p-sb-2: #0070BC; --p-sb-2-soft: #DEECF3; --p-sb-3: #102C94; --p-sb-3-soft: #E0E3EE; --p-sb-4: #8E61AE; --p-sb-4-soft: #F0EAF1; --p-sb-5: #71005D; --p-sb-5-soft: #EDDDE6; --p-sb-6: #44474F; --p-sb-6-soft: #E7E6E5;
+  --p-sbd-1: #5FD8E0; --p-sbd-1-soft: #25424C; --p-sbd-2: #64B5FF; --p-sbd-2-soft: #263C51; --p-sbd-3: #A9A0FF; --p-sbd-3-soft: #323851; --p-sbd-4: #E0C4F4; --p-sbd-4-soft: #3C3E4F; --p-sbd-5: #FF9CC8; --p-sbd-5-soft: #423747; --p-sbd-6: #A9B7C2; --p-sbd-6-soft: #323C46;
+  --p-sn-1: #0058C8; --p-sn-1-soft: #E0EBF8; --p-sn-2: #00707C; --p-sn-2-soft: #E0EEEF; --p-sn-3: #9C4A00; --p-sn-3-soft: #F3E9E0; --p-sn-4: #B0246A; --p-sn-4-soft: #F6E5ED; --p-sn-5: #7436B8; --p-sn-5-soft: #EEE7F6; --p-sn-6: #4A4030; --p-sn-6-soft: #E9E8E6;
+  --p-snd-1: #4DA3FF; --p-snd-1-soft: #232F3E; --p-snd-2: #4FD8E0; --p-snd-2-soft: #233639; --p-snd-3: #FF9F40; --p-snd-3-soft: #3C2E23; --p-snd-4: #FF6FAE; --p-snd-4-soft: #3C2832; --p-snd-5: #BF8CFF; --p-snd-5-soft: #332C3E; --p-snd-6: #D2B48C; --p-snd-6-soft: #35312D;
 }
 
 /* =====================================================================================================
@@ -452,6 +466,12 @@
   --color-area-lid: var(--color-accent);       --color-area-lid-soft: var(--color-primary-soft);
   --color-area-neutral: var(--color-accent);   --color-area-neutral-soft: var(--color-primary-soft);
   --color-on-area: var(--color-on-primary);
+  --color-study-1: var(--p-sq-1); --color-study-1-soft: var(--p-sq-1-soft);
+  --color-study-2: var(--p-sq-2); --color-study-2-soft: var(--p-sq-2-soft);
+  --color-study-3: var(--p-sq-3); --color-study-3-soft: var(--p-sq-3-soft);
+  --color-study-4: var(--p-sq-4); --color-study-4-soft: var(--p-sq-4-soft);
+  --color-study-5: var(--p-sq-5); --color-study-5-soft: var(--p-sq-5-soft);
+  --color-study-6: var(--p-sq-6); --color-study-6-soft: var(--p-sq-6-soft);
   --color-bar: var(--color-canvas);
   --color-bar-border: var(--p-paper-300);
   --color-theme-bar: #F7F5F0;      /* <meta name="theme-color">, PWA status bar */
@@ -460,6 +480,16 @@
   --shadow-overlay: 0 1px 2px rgb(26 29 36 / .06), 0 12px 32px rgb(26 29 36 / .14);
   --shadow-toast: 0 6px 24px rgb(26 29 36 / .18);
   --shadow-thumb: 0 0 0 1px var(--p-paper-400), 0 1px 2px rgb(0 0 0 / .06);
+}
+
+/* Quiet, blue night shares Quiet's light palette, but its study letters take the blue family. */
+[data-theme="quiet-blue"][data-mode="light"] {
+  --color-study-1: var(--p-sb-1); --color-study-1-soft: var(--p-sb-1-soft);
+  --color-study-2: var(--p-sb-2); --color-study-2-soft: var(--p-sb-2-soft);
+  --color-study-3: var(--p-sb-3); --color-study-3-soft: var(--p-sb-3-soft);
+  --color-study-4: var(--p-sb-4); --color-study-4-soft: var(--p-sb-4-soft);
+  --color-study-5: var(--p-sb-5); --color-study-5-soft: var(--p-sb-5-soft);
+  --color-study-6: var(--p-sb-6); --color-study-6-soft: var(--p-sb-6-soft);
 }
 
 /* ---------- 1 dark: Quiet, warm graphite ---------- */
@@ -505,6 +535,12 @@
   --color-area-lid: var(--color-accent);       --color-area-lid-soft: var(--color-primary-soft);
   --color-area-neutral: var(--color-accent);   --color-area-neutral-soft: var(--color-primary-soft);
   --color-on-area: var(--color-on-primary);
+  --color-study-1: var(--p-sqd-1); --color-study-1-soft: var(--p-sqd-1-soft);
+  --color-study-2: var(--p-sqd-2); --color-study-2-soft: var(--p-sqd-2-soft);
+  --color-study-3: var(--p-sqd-3); --color-study-3-soft: var(--p-sqd-3-soft);
+  --color-study-4: var(--p-sqd-4); --color-study-4-soft: var(--p-sqd-4-soft);
+  --color-study-5: var(--p-sqd-5); --color-study-5-soft: var(--p-sqd-5-soft);
+  --color-study-6: var(--p-sqd-6); --color-study-6-soft: var(--p-sqd-6-soft);
   --color-bar: var(--color-canvas);
   --color-bar-border: var(--p-graphite-750);
   --color-theme-bar: #1B1A18;
@@ -558,6 +594,12 @@
   --color-area-lid: var(--color-accent);       --color-area-lid-soft: var(--color-primary-soft);
   --color-area-neutral: var(--color-accent);   --color-area-neutral-soft: var(--color-primary-soft);
   --color-on-area: var(--color-on-primary);
+  --color-study-1: var(--p-sbd-1); --color-study-1-soft: var(--p-sbd-1-soft);
+  --color-study-2: var(--p-sbd-2); --color-study-2-soft: var(--p-sbd-2-soft);
+  --color-study-3: var(--p-sbd-3); --color-study-3-soft: var(--p-sbd-3-soft);
+  --color-study-4: var(--p-sbd-4); --color-study-4-soft: var(--p-sbd-4-soft);
+  --color-study-5: var(--p-sbd-5); --color-study-5-soft: var(--p-sbd-5-soft);
+  --color-study-6: var(--p-sbd-6); --color-study-6-soft: var(--p-sbd-6-soft);
   --color-bar: var(--color-canvas);
   --color-bar-border: var(--p-night-700);
   --color-theme-bar: #111821;
@@ -611,6 +653,12 @@
   --color-area-lid: var(--color-accent);       --color-area-lid-soft: var(--color-primary-soft);
   --color-area-neutral: var(--color-accent);   --color-area-neutral-soft: var(--color-primary-soft);
   --color-on-area: var(--color-on-primary);
+  --color-study-1: var(--p-sn-1); --color-study-1-soft: var(--p-sn-1-soft);
+  --color-study-2: var(--p-sn-2); --color-study-2-soft: var(--p-sn-2-soft);
+  --color-study-3: var(--p-sn-3); --color-study-3-soft: var(--p-sn-3-soft);
+  --color-study-4: var(--p-sn-4); --color-study-4-soft: var(--p-sn-4-soft);
+  --color-study-5: var(--p-sn-5); --color-study-5-soft: var(--p-sn-5-soft);
+  --color-study-6: var(--p-sn-6); --color-study-6-soft: var(--p-sn-6-soft);
   --color-nav-current: var(--p-tnav-lt);
   --color-bar: var(--p-grey-50);
   --color-bar-border: rgb(60 64 72 / .16);
@@ -665,6 +713,12 @@
   --color-area-lid: var(--color-accent);       --color-area-lid-soft: var(--color-primary-soft);
   --color-area-neutral: var(--color-accent);   --color-area-neutral-soft: var(--color-primary-soft);
   --color-on-area: var(--color-on-primary);
+  --color-study-1: var(--p-snd-1); --color-study-1-soft: var(--p-snd-1-soft);
+  --color-study-2: var(--p-snd-2); --color-study-2-soft: var(--p-snd-2-soft);
+  --color-study-3: var(--p-snd-3); --color-study-3-soft: var(--p-snd-3-soft);
+  --color-study-4: var(--p-snd-4); --color-study-4-soft: var(--p-snd-4-soft);
+  --color-study-5: var(--p-snd-5); --color-study-5-soft: var(--p-snd-5-soft);
+  --color-study-6: var(--p-snd-6); --color-study-6-soft: var(--p-snd-6-soft);
   --color-nav-current: var(--p-tnav-dk);
   --color-bar: var(--p-dgrey-900);
   --color-bar-border: rgb(255 255 255 / .12);
@@ -719,6 +773,12 @@
   --color-area-lid: var(--p-violet-600);        --color-area-lid-soft: var(--p-violet-50);
   --color-area-neutral: var(--p-cink-600);      --color-area-neutral-soft: var(--p-cink-100);
   --color-on-area: var(--p-cink-0);
+  --color-study-1: var(--p-blue-600); --color-study-1-soft: var(--p-blue-50);
+  --color-study-2: var(--p-cteal-600); --color-study-2-soft: var(--p-cteal-50);
+  --color-study-3: var(--p-orange-600); --color-study-3-soft: var(--p-orange-50);
+  --color-study-4: var(--p-magenta-600); --color-study-4-soft: var(--p-magenta-50);
+  --color-study-5: var(--p-violet-600); --color-study-5-soft: var(--p-violet-50);
+  --color-study-6: var(--p-cgreen-600); --color-study-6-soft: var(--p-cgreen-50);
   --color-bar: var(--p-cink-0);
   --color-bar-border: var(--p-cink-200);
   --color-theme-bar: #F3F4F6;
@@ -772,6 +832,12 @@
   --color-area-lid: var(--p-violet-300);        --color-area-lid-soft: var(--p-violet-950);
   --color-area-neutral: var(--p-cnight-300);    --color-area-neutral-soft: var(--p-cnight-800);
   --color-on-area: var(--p-cink-900);
+  --color-study-1: var(--p-blue-300); --color-study-1-soft: var(--p-blue-950);
+  --color-study-2: var(--p-cteal-300); --color-study-2-soft: var(--p-cteal-950);
+  --color-study-3: var(--p-orange-300); --color-study-3-soft: var(--p-orange-950);
+  --color-study-4: var(--p-magenta-300); --color-study-4-soft: var(--p-magenta-950);
+  --color-study-5: var(--p-violet-300); --color-study-5-soft: var(--p-violet-950);
+  --color-study-6: var(--p-cgreen-300); --color-study-6-soft: var(--p-cgreen-950);
   --color-bar: var(--p-cnight-850);
   --color-bar-border: var(--p-cnight-750);
   --color-theme-bar: #0D0F13;

@@ -258,10 +258,10 @@ describe('write', () => {
     await mode('Write')
     const checklist = screen.getByRole('group', { name: 'Points to cover' })
     expect(within(checklist).getAllByRole('checkbox').map((each) => each.parentElement?.textContent)).toEqual([
-      'Beschreiben Sie das Problem.',
-      'Sagen Sie, seit wann es so ist.',
-      'Fragen Sie nach einem Termin für die Reparatur.',
-      'Sagen Sie, bis wann Sie eine Antwort brauchen.',
+      '1Beschreiben Sie das Problem.',
+      '2Sagen Sie, seit wann es so ist.',
+      '3Fragen Sie nach einem Termin für die Reparatur.',
+      '4Sagen Sie, bis wann Sie eine Antwort brauchen.',
     ])
     await click(within(checklist).getAllByRole('checkbox')[1])
     expect(within(checklist).getAllByRole('checkbox')[1]).toBeChecked()
@@ -462,5 +462,113 @@ describe('the full letter view (#196, round 1)', () => {
       for (const className of hidden) expect(panel.querySelector(`.${className}`), `${name}: .${className}`).toBeNull()
       unmount()
     }
+  })
+})
+
+describe('the section colours in the modes (#205)', () => {
+  /** The section an element takes its colour from; `undefined` for what has none. */
+  const section = (element: Element) => element.closest('[data-section]')?.getAttribute('data-section') ?? undefined
+  const headings = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 })
+  const p1a = 'Die Heizung bleibt kalt, obwohl ich sie ganz aufgedreht habe.'
+
+  test('Assemble: every place has its colour, and a sentence only once it is placed, right or wrong', async () => {
+    await show()
+    await mode('Assemble')
+    const pool = screen.getByRole('list', { name: 'Sentences to place' })
+    const names = ['Opening', 'Point 1', 'Point 2', 'Point 3', 'Point 4', 'Closing']
+    const places = names.map((name) => screen.getByRole('group', { name }))
+    expect(places.map(section)).toEqual(['1', '2', '3', '4', '5', '6'])
+    places.forEach((place, index) => expect(within(place).getByText(names[index])).toHaveClass('study-point-chip'))
+    // A colour on a sentence still to place would give its place away.
+    expect(pool.querySelector('[data-section]')).toBeNull()
+    expect(section(pool)).toBeUndefined()
+
+    // A sentence of point 1, put under point 3: it takes the colour of where it was put.
+    await click(within(pool).getByRole('button', { name: p1a }))
+    expect(section(within(pool).getByRole('button', { name: p1a }))).toBeUndefined()
+    await click(screen.getByRole('button', { name: 'Place here: Point 3' }))
+    const placed = () => within(screen.getByRole('group', { name: 'Point 3' })).getByRole('listitem')
+    expect(section(placed())).toBe('4')
+
+    await click(screen.getByRole('button', { name: 'Check' }))
+    expect(section(placed())).toBe('4')
+    // Right and wrong are said by an icon and a word, never by the section's colour.
+    expect(within(placed()).getByText('Wrong').querySelector('svg')).not.toBeNull()
+    await click(within(placed()).getByRole('button', { name: /^Take back/ }))
+    expect(section(within(pool).getByRole('button', { name: p1a }))).toBeUndefined()
+
+    await click(within(pool).getByRole('button', { name: p1a }))
+    await click(screen.getByRole('button', { name: 'Place here: Point 1' }))
+    await click(screen.getByRole('button', { name: 'Check' }))
+    expect(within(screen.getByRole('group', { name: 'Point 1' })).getByText('Right').querySelector('svg')).not.toBeNull()
+  })
+
+  test('Variants: every block has its colour, and each point its label', async () => {
+    await show()
+    await mode('Variants')
+    expect(headings('Variants').map(section)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(within(headings('Variants')[2]).getByText('Point 2')).toHaveClass('study-point-chip')
+  })
+
+  test("Write: the task's points keep their colours; Compare colours the study letter and leaves the learner's text plain", async () => {
+    await show()
+    await mode('Write')
+    const checks = within(screen.getByRole('group', { name: 'Points to cover' })).getAllByRole('checkbox')
+    const labels = checks.map((check) => check.closest('label')!.querySelector('[data-section]'))
+    expect(labels.map((label) => label?.getAttribute('data-section'))).toEqual(['2', '3', '4', '5'])
+    expect(labels.map((label) => label?.querySelector('.study-mark')?.textContent)).toEqual(['1', '2', '3', '4'])
+    // The number is not part of the checkbox's name.
+    expect(screen.getByRole('checkbox', { name: 'Beschreiben Sie das Problem.' })).toBeInTheDocument()
+
+    await type(screen.getByRole('textbox', { name: 'Your letter' }), 'Hallo')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    expect(headings('The study letter').map(section)).toEqual(['1', '2', '3', '4', '5', '6'])
+    const yours = screen.getByRole('region', { name: 'Your text' })
+    expect(yours.querySelector('[data-section]')).toBeNull()
+    expect(section(yours)).toBeUndefined()
+  })
+})
+
+describe('round 1 of the review (#205)', () => {
+  test('Assemble: nothing in the sentences to place names a sentence, and the focus still finds them', async () => {
+    const view = (await source.letterView('heizung'))!
+    const ids = [...view.letter.opening, ...view.letter.sections.flatMap((section) => section.sentences), ...view.letter.closing].map(({ id }) => id)
+    await show()
+    await mode('Assemble')
+    const pool = screen.getByRole('list', { name: 'Sentences to place' })
+    const values = () => [pool, ...pool.querySelectorAll('*')].flatMap((element) => [...element.attributes].map(({ value }) => value))
+    for (const id of ids) expect(values().filter((value) => new RegExp(`(^|[^a-z0-9])${id}($|[^a-z0-9])`, 'i').test(value)), id).toEqual([])
+    const sentences = () => within(pool).getAllByRole('button')
+    const first = sentences()[0].textContent!
+    const second = sentences()[1].textContent!
+    await click(sentences()[0])
+    await click(screen.getByRole('button', { name: 'Place here: Point 1' }))
+    expect(document.activeElement).toHaveTextContent(second)
+    await click(screen.getByRole('button', { name: `Take back: ${first}` }))
+    expect(document.activeElement).toHaveTextContent(first)
+  })
+
+  test('Variants and Compare head all six sections with a chip', async () => {
+    const chips = (name: string) => within(screen.getByRole('region', { name })).getAllByRole('heading', { level: 3 }).map((heading) => heading.querySelector('.study-point-chip')?.textContent)
+    const six = ['Greeting and opening', 'Point 1', 'Point 2', 'Point 3', 'Point 4', 'Closing']
+    await show()
+    await mode('Variants')
+    expect(chips('Variants')).toEqual(six)
+    await mode('Write')
+    await type(screen.getByRole('textbox', { name: 'Your letter' }), 'Hallo')
+    await click(screen.getByRole('button', { name: 'Compare' }))
+    expect(chips('The study letter')).toEqual(six)
+  })
+
+  test('a variant is inline text that Enter and Space turn', async () => {
+    await show()
+    await mode('Variants')
+    const variant = () => screen.getByRole('button', { name: /^(Deshalb|Darum|Aus diesem Grund) ist es/ })
+    expect(variant().tagName).toBe('SPAN')
+    expect(variant()).toHaveAttribute('tabindex', '0')
+    await act(async () => { fireEvent.keyDown(variant(), { key: 'Enter' }) })
+    expect(variant()).toHaveTextContent('option 2 of 3')
+    await act(async () => { fireEvent.keyDown(variant(), { key: ' ' }) })
+    expect(variant()).toHaveTextContent('option 3 of 3')
   })
 })
