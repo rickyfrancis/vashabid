@@ -52,6 +52,8 @@ function jsonFiles(directory: string, folder: string, report: (file: string, mes
     return []
   }
   const entries = readdirSync(root, { recursive: true, withFileTypes: true })
+    // What starts with a dot (`.git`, the generator's `.rewrites`) is not content, at any depth.
+    .filter((entry) => !hidden(path.relative(root, path.join(entry.parentPath, entry.name))))
     .map((entry) => ({ entry, file: path.relative(directory, path.join(entry.parentPath, entry.name)) }))
     .sort((a, b) => (a.file < b.file ? -1 : 1))
   for (const { entry, file } of entries) {
@@ -60,12 +62,14 @@ function jsonFiles(directory: string, folder: string, report: (file: string, mes
   return entries.filter(({ entry }) => entry.isFile() && entry.name.toLowerCase().endsWith(extension)).map(({ file }) => file)
 }
 
+const hidden = (relative: string) => relative.split(path.sep).some((part) => part.startsWith('.'))
+
 /** The files of a folder that are not of its kind, subfolders included: they are not read, and the author should know. */
 function otherFiles(directory: string, folder: string, extension: string): string[] {
   const root = path.join(directory, folder)
   if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) return []
   return readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && !entry.name.startsWith('.') && !entry.name.toLowerCase().endsWith(extension))
+    .filter((entry) => entry.isFile() && !hidden(path.relative(root, path.join(entry.parentPath, entry.name))) && !entry.name.toLowerCase().endsWith(extension))
     .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)))
 }
 

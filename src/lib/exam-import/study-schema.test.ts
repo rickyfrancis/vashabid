@@ -147,6 +147,19 @@ describe('the folder format of study letters', () => {
     ])
   })
 
+  test.each([
+    ['order', (v: Json) => (v.order = 0), 'order', 'must be 1 or more'],
+    ['order', (v: Json) => (v.order = 1.5), 'order', 'Invalid input: expected int, received number'],
+    ['audio', (v: Json) => (v.greeting.audio = 'a/b.mp3'), 'greeting.audio', 'must be a file name'],
+    ['audio', (v: Json) => (v.signOff.audio = '.hidden'), 'signOff.audio', 'must be a file name'],
+    ['id', (v: Json) => (v.greeting.id = 'Gruss_1'), 'greeting.id', 'must be lower-case letters, digits and hyphens'],
+    ['id', (v: Json) => (v.closing[0].id = 'zwei Wörter'), 'closing[0].id', 'must be lower-case letters, digits and hyphens'],
+    ['phrases', (v: Json) => (v.greeting.phrases = []), 'greeting.phrases', 'is empty'],
+    ['variants', (v: Json) => (v.greeting.variants = []), 'greeting.variants', 'is empty'],
+  ])('the %s rule: %#', (_rule, change, field, message) => {
+    expect(problems(clone(change))).toEqual([{ field, message }])
+  })
+
   test('the B1 letter has 90 to 150 words', () => {
     const long = letter()
     long.signature = 'Maria Beispiel ' + 'Wort '.repeat(30).trim()
@@ -175,6 +188,10 @@ describe('the folder format of strategy pages', () => {
     expect(pageProblems(page())).toEqual([])
   })
 
+  test('an unknown part is an error that names the parts', () => {
+    expect(pageProblems({ ...page(), part: 'kochen' })).toEqual([{ field: 'part', message: expect.stringContaining('schreiben') }])
+  })
+
   test('the part and the language must be allowed', () => {
     const value = { ...page(), language: 'fr', part: 'kochen' }
     expect(pageProblems(value).map(({ field }) => field)).toEqual(['part', 'language'])
@@ -185,6 +202,12 @@ describe('the folder format of strategy pages', () => {
     ['html', 'Text <b>x</b>\n', 'line 1: HTML is not allowed'],
     ['a link', 'See [here](https://example.com)\n', 'line 1: links are not allowed'],
     ['an image', '![alt](a.png)\n', 'line 1: images are not allowed'],
+    ['a backtick', 'Use `this` word\n', 'line 1: code is not allowed'],
+    ['a table with pipes', 'a | b\n', 'line 1: tables are not allowed'],
+    ['a table with a leading pipe', '| a | b |\n', 'line 1: tables are not allowed'],
+    ['strikethrough', 'a ~~gone~~ word\n', 'line 1: strikethrough is not allowed'],
+    ['a nested list', '- one\n  - two\n', 'line 2: nested lists are not allowed'],
+    ['a nested numbered list', '1. one\n   1. two\n', 'line 2: nested lists are not allowed'],
     ['a deeper heading', '### Deep\n', 'line 1: only ## headings are allowed'],
     ['a code block', '```\ncode\n```\n', 'line 1: code is not allowed'],
     ['a bare web address', 'Go to https://example.com now\n', 'line 1: links are not allowed'],

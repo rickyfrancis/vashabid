@@ -383,7 +383,7 @@ export const migrations = [
   {
     up: migration_20261220_053705_issue_184_review_log_index.up,
     down: migration_20261220_053705_issue_184_review_log_index.down,
-    name: '20261220_053705_issue_184_review_log_index',
+    name: '20261220_053705_issue_184_review_log_index'
   },
   {
     up: migration_20261220_234859_issue_193_study_letters.up,

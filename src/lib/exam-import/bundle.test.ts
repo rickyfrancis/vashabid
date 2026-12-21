@@ -429,6 +429,20 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     ])
   })
 
+  test('dot folders and dotfiles in the two folders are neither read nor warned about, whatever they hold', () => {
+    for (const folder of ['study/.rewrites', 'study/.git', 'strategy/.rewrites']) mkdirSync(path.join(copy.directory, folder))
+    copy.write('study/.rewrites/heizung.json', '{ not json')
+    copy.write('study/.rewrites/notiz.txt', 'x')
+    copy.write('study/.git/config', 'x')
+    copy.write('study/.DS_Store', 'x')
+    copy.write('strategy/.rewrites/schreiben.en.md', 'no front matter')
+    copy.write('strategy/.rewrites/x.bak', 'x')
+    const { studyLetters, strategyPages } = readExamBundle(copy.directory)
+    expect([studyLetters.length, strategyPages.length]).toEqual([1, 2])
+    expect(studyFindings()).toEqual([])
+    expect(errors()).toEqual([])
+  })
+
   test('files of another kind in the two folders are a warning that names them', () => {
     copy.write('study/notizen.txt', 'x')
     copy.write('strategy/schreiben.en.md.bak', 'x')

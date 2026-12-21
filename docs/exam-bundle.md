@@ -1384,7 +1384,7 @@ spend and a worked example. A file is named `<part>.<language>.md` (`schreiben.e
 
 The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**` and `*italic*`, and nothing else: no `<` or `>`
 (so no HTML or quotes), links (also reference links), images, code, indented lines, `1)` lists, `__bold__` or `_italic_`,
-underlined headings, horizontal rules or tables. A part and language have one page.
+underlined headings, horizontal rules, tables (any `|`), `~~strikethrough~~`, backticks or nested lists. A folder or file whose name starts with a dot (`.git`, the generator's `.rewrites`) is neither read nor warned about. A part and language have one page.
 
 ````markdown
 ---

@@ -170,10 +170,13 @@ export function markdownProblems(body: string): string[] {
     else if (/^\s*=+\s*$/.test(line) || (/^\s*-+\s*$/.test(line) && before.trim() !== '')) found('setext headings are not allowed')
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) found('horizontal rules are not allowed')
     else if (/^( {4,}|\t)/.test(line)) found('indented code is not allowed')
+    else if (/^ {2,3}([-*+]|\d+\.) /.test(line)) found('nested lists are not allowed')
     else if (/^\s*[*+] /.test(line)) found('write lists with "-"')
     else if (/^\s*\d+\)\s/.test(line)) found('write numbered lists with "1."')
     else if (/(^|[^\p{L}\p{N}_])_{1,2}[^_\s][^_]*_{1,2}(?![\p{L}\p{N}_])/u.test(line)) found('write bold with ** and italic with *')
-    else if (/^\s*\|/.test(line)) found('tables are not allowed')
+    else if (/\|/.test(line)) found('tables are not allowed')
+    else if (/~~/.test(line)) found('strikethrough is not allowed')
+    else if (/`/.test(line)) found('code is not allowed')
   })
   return problems
 }
