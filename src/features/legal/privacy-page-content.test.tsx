@@ -65,6 +65,8 @@ describe('the cookies in the privacy policy', () => {
     // No cookie: whether a study letter is read point by point or in full, on this device (#195).
     'src/features/exam-area/study/boot.ts': [],
     'src/features/exam-area/study/view.ts': [],
+    // No cookie: what a learner writes in the Write mode of a study letter, on this device only (#196).
+    'src/features/exam-area/study/modes/draft.ts': [],
     // Theme, mode and text size (#168): the server action writes them, the script in the head copies the account's choice.
     'src/features/design/actions.ts': ['vb-theme', 'vb-mode', 'vb-text', 'vb-design'],
     'src/features/design/boot-script.ts': ['vb-theme'],

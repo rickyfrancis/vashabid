@@ -261,3 +261,12 @@ describe('in Bangla', () => {
     expect(screen.getByRole('button', { name: 'তুলনা করুন' })).toBeVisible()
   })
 })
+
+describe('the privacy text', () => {
+  test('names the kept draft and how to clear it, in English and in Bangla', () => {
+    expect(enMessages.Privacy.cookies.remain).toMatch(/Write mode of a study letter/)
+    expect(enMessages.Privacy.cookies.remain).toContain(enMessages.ExamStudy.writeClear)
+    expect(bnMessages.Privacy.cookies.remain).toContain(bnMessages.ExamStudy.writeClear)
+    expect(bnMessages.Privacy.cookies.remain).toContain('লিখুন')
+  })
+})
