@@ -2560,7 +2560,7 @@ export interface ShadowedSentence {
   createdAt: string;
 }
 /**
- * Recordings learners sent to test speech recognition with. To get one, open /en/exam/voice-samples/audio/ followed by its ID. They are deleted 30 days after sending.
+ * Recordings learners sent to test speech recognition with. To get one, open /en/exams/dtz-b1/voice-samples/audio/ followed by its ID. They are deleted 30 days after sending.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "voice-samples".
