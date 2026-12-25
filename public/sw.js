@@ -43,6 +43,10 @@ async function reach(value) {
 const filed = new Map()
 /** Counts the changes of account: an answer asked for before one may not bring the earlier account back. */
 let changes = 0
+/** Counts the changes of the start page, likewise for an answer asked for before one. */
+let homeChanges = 0
+/** What had changed when an answer was asked for. */
+const askedNow = () => ({ account: changes, home: homeChanges })
 let chain = Promise.resolve()
 
 /** Every change of what is kept, one after the other. A change that fails holds up none. */
@@ -131,20 +135,22 @@ function isPage(response) {
 }
 
 /**
- * Takes a page that the network answered, asked for after `asked` changes of account. It is filed under the account it
+ * Takes a page that the network answered, asked for after the changes counted in `asked`. It is filed under the account it
  * was rendered for, and only when that is the account of the kept pages, or becomes it now.
  */
 async function fileUnder(url, response, asked) {
   const stamp = stampOf(await response.clone().text())
   if (!stamp) return
-  await inTurn(async () => {
+  const isFiled = await inTurn(async () => {
     const current = await owner()
     if (stamp.account !== current.account) {
-      if (asked !== changes) return
+      if (asked.account !== changes) return
       await forgetPages()
     }
     if (stamp.account === 'none' || Date.now() >= stamp.until) return
-    const home = stamp.home ?? (await owner()).home
+    const before = (await owner()).home
+    const home = stamp.home && asked.home === homeChanges ? stamp.home : before
+    if (home !== before) homeChanges += 1
     if (isNeverKept(url)) return setOwner({ account: stamp.account, home, until: stamp.until })
     const address = url.pathname + url.search
     await setOwner({ account: stamp.account, home, until: stamp.until })
@@ -153,7 +159,9 @@ async function fileUnder(url, response, asked) {
     filed.set(address, Date.now())
     const kept = await cache.keys()
     for (const old of kept.slice(0, Math.max(0, kept.length - MOST_PAGES))) await cache.delete(old)
+    return true
   })
+  if (isFiled) await keepHome()
 }
 
 /** No room left, or the body broke off: the page is shown all the same, and nothing is kept of it. */
@@ -190,20 +198,29 @@ async function heard(account, address, home) {
 }
 
 async function fetchAndKeep(url) {
-  const asked = changes
+  const asked = askedNow()
   const response = await fetch(url.href, { credentials: 'same-origin', headers: { accept: 'text/html' } }).catch(() => null)
   if (response) await keep(url, response, asked)
 }
 
-/** The page states another start page than the kept one: it is kept at once, so that the app opens there offline too. */
+/** The page states the account's start page, which the learner may just have chosen. */
 async function chose(account, home) {
-  const isNew = await inTurn(async () => {
+  await inTurn(async () => {
     const current = await owner()
-    if (current.account !== account || current.home === home) return false
+    if (current.account !== account || current.home === home) return
+    homeChanges += 1
     await setOwner({ ...current, home })
-    return current.home !== undefined
   })
-  if (isNew) await fetchAndKeep(new URL(home, self.location.origin))
+  await keepHome()
+}
+
+/** The start page is fetched whenever it is not kept, so that the installed app opens there offline too. */
+async function keepHome() {
+  await chain
+  const { account, home } = await owner()
+  if (account === 'none' || !home) return
+  if (await (await caches.open(PAGES + account)).match(home, VARY)) return
+  await fetchAndKeep(new URL(home, self.location.origin))
 }
 
 /** Whether the site answers at all: a navigation also fails when it is given up, which says nothing of the site. */
@@ -235,7 +252,7 @@ async function offlinePage(url) {
 
 /** The network first. When it takes too long and the page is kept, the kept one; what comes later is filed all the same. */
 async function page(event, url) {
-  const asked = changes
+  const asked = askedNow()
   const network = (async () => (await event.preloadResponse) || fetch(event.request))()
   const settled = network.then(
     async (response) => {

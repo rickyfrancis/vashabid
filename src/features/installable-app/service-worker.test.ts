@@ -213,7 +213,8 @@ describe('the service worker: a switch of account without a signed-out page in b
       const { pathname } = new URL(request.url)
       if (pathname === '/manifest.webmanifest') return new Response('')
       await new Promise<void>((resolve) => (gates[pathname] = resolve))
-      return pathname === '/en/exam' ? rendered({ account: 'a1', body: 'home of A' }) : rendered({ account: 'b2', body: 'progress of B' })
+      // No start page stated: the worker would ask for it, and this network answers only what the test lets through.
+      return pathname === '/en/exam' ? rendered({ account: 'a1', body: 'home of A', home: '' }) : rendered({ account: 'b2', body: 'progress of B', home: '' })
     })
     await worker.lifecycle('install')
     const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -262,7 +263,7 @@ describe('the service worker: a poor connection', () => {
   })
 
   it('waits for the network however long it takes when nothing is kept: a slow site is not offline', async () => {
-    const worker = await ready({ '/en/progress': { body: 'slow but there' } })
+    const worker = await ready({ '/en/progress': { body: 'slow but there', home: '' } })
     worker.online.hangs = true
     const answer = worker.fetchOf('/en/progress')
     await worker.pass(0)
@@ -357,6 +358,57 @@ describe('the service worker: the start of the installed app', () => {
     expect(await worker.offline('/en/exam/lid')).toBe('LiD')
     worker.online.down = true
     expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exam/lid')
+  })
+
+  const exam = { '/en/exam': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exam/lid': { body: 'LiD', home: '/en/exam/lid' } }
+  const startsAt = async (worker: Awaited<ReturnType<typeof ready>>) => {
+    worker.online.down = true
+    return (await worker.fetchOf('/start'))?.headers.get('location')
+  }
+
+  it('keeps the start page a later page states, chosen on another device (stamp first, then message)', async () => {
+    const worker = await ready({ ...exam, '/en/words': { body: 'words', home: '/en/exam/lid' } })
+    await worker.visit('/en/exam')
+    await worker.visit('/en/words')
+    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/words' })
+
+    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
+  })
+
+  it('asks again for a start page it could not fetch (fetch failed, then message)', async () => {
+    const worker = await ready(exam)
+    await worker.visit('/en/exam')
+    await worker.visit('/en/settings')
+    const tells = () => worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+    worker.online.down = true
+    await tells()
+    worker.online.down = false
+    await tells()
+
+    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
+  })
+
+  it('fetches the start page when the first page read was another (deep link first)', async () => {
+    const worker = await ready({ ...exam, '/en/words': { body: 'words' } })
+    await worker.visit('/en/words')
+
+    expect(await startsAt(worker)).toBe('http://app.test/en/exam')
+  })
+
+  it('does not let an answer asked for before a new choice put the old start page back', async () => {
+    const worker = await ready({ ...exam, '/en/words': { body: 'words' } })
+    await worker.visit('/en/exam')
+    await worker.visit('/en/settings')
+    worker.online.hangs = true
+    const late = worker.fetchOf('/en/words')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    worker.online.hangs = false
+    const answerLate = worker.online.release
+    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+    answerLate()
+    await late
+
+    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
   })
 
   it('takes no stated address that is no start page', async () => {
