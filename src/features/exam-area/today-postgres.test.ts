@@ -64,22 +64,30 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('before anything is set there is a plan for the usual time, and no date', async () => {
     const today = await serviceOf(learner).today(monday)
-    expect(today).toMatchObject({ day: '2026-06-01', daysLeft: null, minutes: 120, profile: { examDate: null, focus: true, minutesPerDay: null }, shortDay: false })
+    expect(today).toMatchObject({ day: '2026-06-01', daysLeft: null, minutes: 120, profile: { examDate: null, minutesPerDay: null }, shortDay: false })
     expect(today.entries.map(({ kind }) => kind)).toEqual(['review', 'grammar', 'shadowing', 'reading'])
   })
 
-  test('date, minutes and where to start can be set, changed and emptied', async () => {
+  test('date and minutes can be set, changed and emptied', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: '2026-06-11', focus: false, minutesPerDay: 30 })
-    expect(await service.today(monday)).toMatchObject({ daysLeft: 10, minutes: 30, profile: { examDate: '2026-06-11', focus: false, minutesPerDay: 30 } })
+    await service.saveProfile({ examDate: '2026-06-11', minutesPerDay: 30 })
+    expect(await service.today(monday)).toMatchObject({ daysLeft: 10, minutes: 30, profile: { examDate: '2026-06-11', minutesPerDay: 30 } })
 
-    await service.saveProfile({ examDate: '2026-06-01', focus: true, minutesPerDay: 60 })
+    await service.saveProfile({ examDate: '2026-06-01', minutesPerDay: 60 })
     expect(await service.today(monday)).toMatchObject({ daysLeft: 0, minutes: 60 })
     expect(await service.today(tuesday)).toMatchObject({ daysLeft: -1 })
 
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: null })
+    await service.saveProfile({ examDate: null, minutesPerDay: null })
     expect(await service.today(monday)).toMatchObject({ daysLeft: null, minutes: 120 })
     expect((await serviceOf(other).today(monday)).profile.examDate).toBeNull()
+  })
+
+  test('saving the settings leaves the old start column as it was (#213)', async () => {
+    await serviceOf(learner).today(monday)
+    const own = { collection: 'exam-profiles' as const, where: { learner: { equals: learner.id } } }
+    await payload.update({ ...own, data: { focus: false } })
+    await serviceOf(learner).saveProfile({ examDate: null, minutesPerDay: 30 })
+    expect((await payload.find(own)).docs[0].focus).toBe(false)
   })
 
   test('the plan stays the same all day, whatever has been done meanwhile', async () => {
@@ -107,7 +115,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('a mock exam is suggested on its rhythm, and can be skipped (#161)', async () => {
     const service = serviceOf(learner)
     expect((await service.today(monday)).mock).toBe(false)
-    await service.saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await service.saveProfile({ examDate: '2026-06-29', minutesPerDay: null })
     expect((await service.today(monday)).mock).toBe(true)
     there.lastMock = '2026-05-30'
     expect((await service.today(monday)).mock).toBe(false)
@@ -117,7 +125,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await service.today(new Date('2026-06-08T10:00:00Z'))).mock).toBe(true)
     expect((await serviceOf(other).today(monday)).mock).toBe(false)
     // A skip long ago no longer counts.
-    await serviceOf(other).saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await serviceOf(other).saveProfile({ examDate: '2026-06-29', minutesPerDay: null })
     await serviceOf(other).skipMock(new Date('2026-05-01T10:00:00Z'))
     expect((await serviceOf(other).today(monday)).mock).toBe(true)
   })
@@ -150,13 +158,13 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     await service.tick('2026-06-01', first!.kind, true)
     const { PayloadExamProfiles } = await import('./profile-repository')
     const practised = () => new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 20 }, monday)
+    await service.saveProfile({ examDate: null, minutesPerDay: 20 }, monday)
     const kept = await practised()
     const ticked = (await service.today(monday)).entries.find(({ kind }) => kind === first!.kind)!
     expect(ticked.minutes).toBeLessThan(first!.minutes)
     expect(kept).toEqual({ '2026-06-01': ticked.minutes })
     // A day that is over stays as it was kept.
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 }, tuesday)
+    await service.saveProfile({ examDate: null, minutesPerDay: 120 }, tuesday)
     expect(await practised()).toEqual(kept)
   })
 
@@ -269,16 +277,16 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('what was shown stays for the day; what arrives waits for free time', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     there = { ...there, cards: 0 }
     const before = await named()
     there = { ...there, cards: 60, speaking: { id: 9, part: 'sprechen-2' } }
     expect(await named()).toEqual(before)
     expect((await service.today(monday)).leftOut.map(({ kind }) => kind)).toContain('review')
 
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 120 })
     expect((await named()).map(([kind]) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     expect(await named()).toEqual(before)
   })
 
@@ -286,7 +294,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const service = serviceOf(learner)
     await named()
     await service.tick('2026-06-01', 'reading', true)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     await service.setShortDay('2026-06-01', true)
     expect(await named()).toContainEqual(['reading', '/batches/1/reading', true])
     await service.tick('2026-06-01', 'reading', false)
@@ -432,7 +440,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('a short day halves the time, for that day only', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 40 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 40 })
     await service.today(monday)
     await service.setShortDay('2026-06-01', true)
     expect(await service.today(monday)).toMatchObject({ minutes: 20, shortDay: true })

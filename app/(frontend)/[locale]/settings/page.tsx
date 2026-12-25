@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 import { getSession } from '@/features/auth/session.server'
+import { startChoiceOf } from '@/features/exams/start-page'
 import type { Locale } from '@/features/i18n/types'
 import {
   getBatchNumbers,
@@ -55,6 +56,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       reviewCards={reviewCardsOf(session)}
       setup={setup}
       signedIn={Boolean(session)}
+      startPage={session ? startChoiceOf(session.user) : undefined}
     />
   )
 }

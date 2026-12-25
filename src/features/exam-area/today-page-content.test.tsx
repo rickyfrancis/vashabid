@@ -9,6 +9,7 @@ import type { TodayView } from './today-service'
 
 const { actions } = vi.hoisted(() => ({ actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), setWeeklyEmail: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() } }))
 vi.mock('./today-actions', () => actions)
+vi.mock('@/features/exams/start-page-actions', () => ({ saveStartPage: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
     <a data-router-link="" href={String(href)} {...props}>
@@ -31,14 +32,14 @@ const today: TodayView = {
   minutes: 120,
   mock: false,
   nextCards: 'now',
-  profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
+  profile: { examDate: '2026-06-11', minutesPerDay: null },
   shortDay: false,
   weeklyEmail: null,
 }
 const show = (change: Partial<TodayView> = {}, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <TodayPageContent today={{ ...today, ...change }} />
+      <TodayPageContent startPage={{ chosen: 'dtz-b1', granted: ['dtz-b1'] }} today={{ ...today, ...change }} />
     </NextIntlClientProvider>,
   )
 
@@ -163,11 +164,13 @@ describe('the page Today (#136)', () => {
     expect(screen.getByLabelText('Exam date')).toHaveValue('2026-06-11')
     expect(screen.getByLabelText('Minutes a day')).toHaveValue('')
     expect(screen.getByText('Empty: 120 minutes.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Go to Exam practice after signing in')).toBeChecked()
+    // Where to start is the account's start page (#213), no longer a checkbox of the exam.
+    expect(screen.getByRole('radio', { name: 'DTZ B1' })).toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: /after signing in/ })).toBeNull()
   })
 
   test('what could not be saved stays in its field, with what is wrong about it', async () => {
-    actions.saveExamProfile.mockResolvedValue({ errors: { minutesPerDay: true }, status: 'invalid', values: { examDate: '2026-07-01', focus: false, minutesPerDay: '5' } })
+    actions.saveExamProfile.mockResolvedValue({ errors: { minutesPerDay: true }, status: 'invalid', values: { examDate: '2026-07-01', minutesPerDay: '5' } })
     show()
     fireEvent.change(screen.getByLabelText('Minutes a day'), { target: { value: '5' } })
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })))
@@ -179,14 +182,13 @@ describe('the page Today (#136)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a whole number from 10 to 600')
     expect(minutes).toHaveAccessibleDescription(/Enter a whole number from 10 to 600/)
     expect(screen.getByLabelText('Exam date')).toHaveValue('2026-07-01')
-    expect(screen.getByLabelText('Go to Exam practice after signing in')).not.toBeChecked()
   })
 
   test('says that the settings were saved', async () => {
     actions.saveExamProfile.mockResolvedValue({ status: 'saved' })
     show()
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })))
-    expect(screen.getByRole('status')).toHaveTextContent('Saved.')
+    expect(screen.getAllByRole('status').map((status) => status.textContent)).toContain('Saved.')
   })
 
   test('speaks Bangla, with the German name of the topic', () => {

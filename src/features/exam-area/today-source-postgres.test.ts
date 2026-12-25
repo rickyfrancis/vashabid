@@ -174,7 +174,7 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
 
     const { PayloadExamProfiles } = await import('./profile-repository')
     const profiles = new PayloadExamProfiles({ id: learnerId }, async () => payload)
-    await profiles.saveProfile({ examDate: '2026-09-01', focus: true, minutesPerDay: null })
+    await profiles.saveProfile({ examDate: '2026-09-01', minutesPerDay: null })
     await profiles.saveLid({ date: '2026-07-01', state: null })
     expect(await source.lid(day)).toEqual({ first: true })
     await profiles.saveLid({ date: '2026-10-01', state: null })

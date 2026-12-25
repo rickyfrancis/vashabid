@@ -60,7 +60,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
   })
 
   test('is off by default', async () => {
-    await profilesOf(learner).saveProfile({ examDate: null, focus: true, minutesPerDay: null })
+    await profilesOf(learner).saveProfile({ examDate: null, minutesPerDay: null })
     expect(await profilesOf(learner).weeklyEmail()).toBe(false)
     await senderOf().sendDue(monday)
     expect(toLearner()).toEqual([])

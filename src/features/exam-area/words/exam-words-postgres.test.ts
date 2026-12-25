@@ -115,7 +115,7 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
 
     expect(await profiles.findExamPath()).toBe(false)
     await profiles.setExamPath(true)
-    await profiles.saveProfile({ examDate: null, focus: true, minutesPerDay: 30 })
+    await profiles.saveProfile({ examDate: null, minutesPerDay: 30 })
     expect(await profiles.findExamPath()).toBe(true)
     expect(await profiles.find()).toMatchObject({ minutesPerDay: 30 })
     await profiles.setExamPath(false)

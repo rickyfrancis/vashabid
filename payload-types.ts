@@ -2612,9 +2612,6 @@ export interface ExamProfile {
    * Empty: the usual number.
    */
   minutesPerDay?: number | null;
-  /**
-   * Signing in leads to the exam area.
-   */
   focus?: boolean | null;
   /**
    * New words come from the exam word list, most frequent first, instead of the batch path.

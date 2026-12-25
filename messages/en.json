@@ -1587,7 +1587,6 @@
       "examDate": "Exam date",
       "minutesPerDay": "Minutes a day",
       "minutesHint": "Empty: {minutes, number} minutes.",
-      "focus": "Go to Exam practice after signing in",
       "optional": "You can leave both empty.",
       "save": "Save",
       "saving": "Saving…",
@@ -3672,5 +3671,12 @@
     "writeUndo": "Undo",
     "writeClearedUndo": "Your text is cleared. You can undo this.",
     "writeRestored": "Your text is back."
+  },
+  "StartPage": {
+    "legend": "Start page",
+    "hint": "Where signing in, the logo and the installed app lead.",
+    "home": "Home",
+    "saved": "Your start page is saved.",
+    "failed": "That could not be saved. Please try again."
   }
 }

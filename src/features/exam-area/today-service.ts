@@ -143,8 +143,8 @@ export class TodayService {
   /** What the settings need, without building or changing the plan of the day. */
   async settings(): Promise<Pick<TodayView, 'profile' | 'weeklyEmail'>> {
     const stored = await this.profiles.find()
-    const { examDate = null, focus = true, minutesPerDay = null } = stored ?? {}
-    return { profile: { examDate, focus, minutesPerDay }, weeklyEmail: this.weeklyEmailOf(stored?.weeklyEmail === true) }
+    const { examDate = null, minutesPerDay = null } = stored ?? {}
+    return { profile: { examDate, minutesPerDay }, weeklyEmail: this.weeklyEmailOf(stored?.weeklyEmail === true) }
   }
 
   private weeklyEmailOf(on: boolean): TodayView['weeklyEmail'] {

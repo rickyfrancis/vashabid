@@ -50,9 +50,10 @@ export const ExamProfiles: CollectionConfig = {
       min: MIN_MINUTES_PER_DAY,
     },
     {
+      // No longer used (#213): the account's start page took its place. The column stays for now.
       name: 'focus',
       type: 'checkbox',
-      admin: { description: 'Signing in leads to the exam area.' },
+      admin: { hidden: true },
       defaultValue: true,
       label: 'Start with the exam area',
     },

@@ -7,7 +7,7 @@ import { parseExamProfile, type ExamProfileErrors } from './profile-input'
 import { todayServiceFor } from './today.server'
 
 export type ExamProfileFormState =
-  | { errors: ExamProfileErrors; status: 'invalid'; values: { examDate: string; focus: boolean; minutesPerDay: string } }
+  | { errors: ExamProfileErrors; status: 'invalid'; values: { examDate: string; minutesPerDay: string } }
   | { status: 'idle' | 'saved' }
 
 const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/(overview)', 'page')
@@ -16,7 +16,7 @@ export async function saveExamProfile(_previous: ExamProfileFormState, form: For
   const session = await requireExam('dtz-b1')
   const parsed = parseExamProfile(form)
   if ('errors' in parsed) {
-    const values = { examDate: String(form.get('examDate') ?? ''), focus: form.get('focus') !== null, minutesPerDay: String(form.get('minutesPerDay') ?? '') }
+    const values = { examDate: String(form.get('examDate') ?? ''), minutesPerDay: String(form.get('minutesPerDay') ?? '') }
     return { errors: parsed.errors, status: 'invalid', values }
   }
   await todayServiceFor(session).saveProfile(parsed.profile)

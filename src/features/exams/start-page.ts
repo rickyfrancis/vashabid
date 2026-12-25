@@ -1,6 +1,6 @@
 import type { User } from '@payload-types'
 
-import { hasExam } from '@/features/account-features/features'
+import { examsOf, hasExam } from '@/features/account-features/features'
 import type { Locale } from '@/features/i18n/types'
 import { examKeys, exams, isExamKey, type ExamKey } from './registry'
 
@@ -31,3 +31,6 @@ export function landingPage(user: StartUser, locale: Locale): string {
   const href = startPageHref(user)
   return href === '/' ? `/${locale}` : `/${locale}${href}`
 }
+
+/** What the choice of a start page shows: the one that counts and the exams to choose from. */
+export const startChoiceOf = (user: StartUser): { chosen: StartPage; granted: ExamKey[] } => ({ chosen: startPageOf(user), granted: examsOf(user) })

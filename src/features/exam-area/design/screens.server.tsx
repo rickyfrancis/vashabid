@@ -22,6 +22,8 @@ import { minutesDone, weekMinutes } from './week'
 import { learningMaterial } from '../study/study.server'
 import { LearningScreen } from '../learning/learning-screens'
 
+import { startChoiceOf } from '@/features/exams/start-page'
+
 /** The three exam pages in the new design (#174), with the data the old pages show: same services, same numbers. */
 
 export async function newToday(session: Session) {
@@ -36,13 +38,13 @@ export async function newToday(session: Session) {
     new PayloadExamProfiles(user).practised(),
     getDesignPreferences(),
   ])
-  return <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
+  return <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} startPage={startChoiceOf(user)} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
 }
 
 /** Not the plan of the day: Practise and Progress must neither build nor change it. */
 async function settingsFor(session: Session) {
   const [{ profile, weeklyEmail }, preferences] = await Promise.all([todayServiceFor(session).settings(), getDesignPreferences()])
-  return <SettingsSheet preferences={preferences} profile={profile} weeklyEmail={weeklyEmail} />
+  return <SettingsSheet preferences={preferences} profile={profile} startPage={startChoiceOf(session.user)} weeklyEmail={weeklyEmail} />
 }
 
 export async function newPractise(session: Session) {
