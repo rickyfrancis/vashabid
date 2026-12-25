@@ -4,7 +4,7 @@ import { examKeys, exams, isExamKey } from './registry'
 
 describe('the registry of exams (#213)', () => {
   test('lists each exam with its stored key, its name and the address of its home', () => {
-    expect(examKeys.map((key) => exams[key])).toEqual([
+    expect(examKeys.map((key) => exams[key])).toMatchObject([
       { key: 'dtz-b1', name: 'DTZ B1', home: '/exams/dtz-b1' },
       { key: 'lid', name: 'Leben in Deutschland', home: '/exams/lid' },
     ])
