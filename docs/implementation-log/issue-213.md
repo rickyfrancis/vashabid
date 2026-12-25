@@ -1,0 +1,40 @@
+# Issue 213: start page setting and access per exam
+
+## What was achieved
+
+- One registry of exams (`src/features/exams/registry.ts`): key, German name and home address. Grants, gates, settings,
+  navigation and the weekly email read it.
+- Access per exam. Accounts have an "Exams" field only admins read and change; the `exam` feature value is gone, `ai`
+  stays. Every page, server action and route handler of an exam asks for that exam: "Leben in Deutschland" for `lid`,
+  everything else under `/exam` for `dtz-b1`. An account with one exam finds no page, tab, plan entry, readiness area or
+  email line of the other.
+- A start page: the regular home (default) or the home of a granted exam. Signing in, an invitation, a password reset,
+  `/login` when signed in, the installed app's `/start`, the logo and the home links lead there. It is chosen in Settings
+  and in the exam's settings, where the "start with the exam area" checkbox was.
+- The service worker takes every start page as the installed app's home.
+
+## How
+
+- Gates are named after what they guard (`requireExam`, `examSession`, `examGate`, `examPageGate`). A source test walks
+  the exam's files and fails on a page, route or action file that asks for no exam.
+- `startPageOf` answers which start page counts, so a taken exam needs no data change: the account is led home.
+- The exam profile's focus column is no longer read or written. It stays in the database and is hidden in the admin area.
+- The privacy page names the two new things the site keeps for an account. The account download holds them.
+
+## Tests added
+
+- Registry, grants, start page resolution, saving the choice and the choice component (unit).
+- Gates for accounts with each exam, both and none (unit), and the same in the browser with the start page paths and axe
+  on Settings in four themes, light and dark, at 360 px (`tests/e2e/exam-access.spec.ts`).
+
+## What can be learned
+
+- A gate on the pages is not the whole of access: the plan, readiness and the weekly email showed things of an exam
+  without going through any of its pages.
+- The muted text colour was just under AA contrast (4.43) on the tinted background. It showed only when a test ran axe
+  over the whole Settings page.
+
+## Known follow-ups
+
+- The database migration (`users_exams`, `users.start_page`, moving the accounts of the `exam` feature) is generated
+  last, after every earlier migration is on `main`.
