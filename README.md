@@ -274,8 +274,8 @@ Two settings make a site private. Both are off by default, and nothing changes t
   `customRequestHeaders` and an empty value. The site needs it from nobody.
 - A monitor that asks for `/en` gets a redirect to `/en/login`; let it ask for that page.
 
-**Features for one account**: an admin can switch on the exam area and AI for single accounts, under "Features" on the
-account. Nobody has one until then, admins included, and nobody else can see or change them.
+**Exams and features for one account**: an admin grants single accounts their exams under "Exams" on the account, and
+switches on AI under "Features". Nobody has either until then, admins included, and nobody else can see or change them.
 
 ### Security headers
 

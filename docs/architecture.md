@@ -270,6 +270,13 @@ with email settings (`src/lib/email`); without them its pages are not found and 
 - **Features** are a field of `users` that only admins can read and change. They are not in the session token: ask
   `hasFeature(user, feature)` with the user of `getSession()` or `req.user`, who is read from the database on every
   request. A page or an action of a feature starts with `requireFeature(feature)`.
+- **Exams** (#213) are listed once, in `src/features/exams/registry.ts`, and granted per account (`users.exams`, read and
+  changed like the features). A page or an action of an exam starts with `requireExam(key)`, a route with
+  `examSession(key)`, a layout with `examGate(key)` or `examPageGate(key, …)`; "Leben in Deutschland" pages ask for `lid`,
+  everything else under `/exam` for `dtz-b1`. `access.test.ts` walks the files and fails on one that asks for neither.
+- **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
+  home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
+  The service worker keeps the last page it saw among the homes (`HOME` in `public/sw.js`), so a new exam home must match.
 
 ### Learner profiles
 
@@ -904,7 +911,7 @@ the page's data from one view-model function, `ProgressService.getProgress`
 `/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
 in `src/features/voice-samples`.
 
-- **Who**: `access.ts` says whose account has the page (the exam feature). For everybody else it is the normal not-found
+- **Who**: `access.ts` says whose account has the page (the DTZ). For everybody else it is the normal not-found
   page, and the sound answers 404. Admins get the sound too, by its address. When an admin switches the feature off, the
   page stays with the list and Delete as long as the account has samples: deleting needs only their learner.
 - **The agreement** is stored with the time it was given, and stands as long as there are samples. Deleting the last one
