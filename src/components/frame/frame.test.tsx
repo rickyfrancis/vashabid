@@ -132,6 +132,21 @@ describe('FrameShell', () => {
     expect(current.map((link) => link.textContent?.trim())).toEqual([name])
   })
 
+  it('says on an exam’s pages which exam this is, with a switcher and the way to the site (#216)', () => {
+    show(exam, '/exams/lid/cards')
+    const bar = within(screen.getByTestId('exam-bar'))
+    expect(bar.getByText('Leben in Deutschland')).toHaveAttribute('lang', 'de')
+    expect(bar.getByRole('button', { name: 'Switch exam' })).toBeInTheDocument()
+    expect(bar.getByRole('link', { name: 'All of Vashabid' })).toHaveAttribute('href', '/')
+    // Before the page, not inside it, where the player would take it away.
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByTestId('exam-bar'))
+  })
+
+  it.each([['/words', exam], ['/exams', exam], ['/exams/dtz-b1', plain]] as const)('has no such bar on %s (#216)', (at, user) => {
+    show(user, at)
+    expect(screen.queryByTestId('exam-bar')).toBeNull()
+  })
+
   it('opens the account sheet with the account, settings, language, appearance and sign out', () => {
     show(plain)
     expect(screen.queryByTestId('theme-picker')).toBeNull()

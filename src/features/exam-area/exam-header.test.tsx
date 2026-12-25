@@ -68,6 +68,14 @@ describe('the navigation of the exam area (#136)', () => {
     expect(screen.queryByTestId('site-header')).toBeNull()
   })
 
+  test('says which exam this is and switches to the others, where the header stands (#216)', () => {
+    show('/exams/lid', session(['dtz-b1', 'lid']))
+
+    const header = within(screen.getByTestId('exam-header'))
+    expect(header.getByText('Leben in Deutschland')).toHaveAttribute('lang', 'de')
+    expect(header.getByRole('button', { name: 'Switch exam' })).toBeInTheDocument()
+  })
+
   test('holds the tabs of "Leben in Deutschland" on its pages (#216)', () => {
     show('/exams/lid/cards', session(['dtz-b1', 'lid']))
 

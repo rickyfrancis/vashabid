@@ -1923,7 +1923,9 @@
       "saved": "Saved.",
       "tooMany": "Choose at most {max, number}.",
       "failed": "That could not be saved. Please try again."
-    }
+    },
+    "switchExam": "Switch exam",
+    "allExams": "All exams"
   },
   "ExamSpeaking": {
     "metadataTitle": "Speaking for two",
