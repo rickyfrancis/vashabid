@@ -94,9 +94,9 @@ export const ImportConflicts: CollectionConfig = {
       },
       label: 'Edited document',
       relationTo: [...importedCollections],
-      // Required for a collection's conflict; a global's links no document.
-      validate: (value: unknown, { siblingData }: { siblingData: { collection?: unknown } }) =>
-        value || Object.hasOwn(importedGlobalRules, String(siblingData?.collection))
+      // Required for a collection's conflict; a global's links no document. A withdrawn one may have outlived its document.
+      validate: (value: unknown, { siblingData }: { siblingData: { collection?: unknown; status?: unknown } }) =>
+        value || siblingData?.status === 'withdrawn' || Object.hasOwn(importedGlobalRules, String(siblingData?.collection))
           ? true
           : 'An import conflict on a collection links its document.',
     },

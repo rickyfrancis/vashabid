@@ -639,6 +639,43 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
     })
   })
 
+  describe('the exam of a document (#214)', () => {
+    test.each([false, true])('cannot be changed once the import wrote it (draft: %s)', async (draft) => {
+      await load()
+      const { id } = await stored('exam-tasks', 'beispiel-lesen-3')
+      await expect(edit(id, { exam: 'lid' }, 'exam-tasks', draft)).rejects.toThrow('Exam')
+      expect((await stored('exam-tasks', 'beispiel-lesen-3', true)).exam).toBe('dtz-b1')
+      // Other corrections still save, and the next import creates no second copy.
+      await edit(id, { exam: 'dtz-b1', title: 'Corrected' }, 'exam-tasks', draft)
+      expect(counts(await load())['exam-tasks']).toMatchObject({ created: 0 })
+    })
+
+    test('can be set and changed on a document written in the admin area', async () => {
+      const phrase = await payload.create({
+        collection: 'exam-phrases',
+        data: { english: 'Hello', example: 'Hallo!', german: 'Hallo', purpose: 'open-letter', register: 'both' } as never,
+        overrideAccess: true,
+      })
+      expect(phrase.exam).toBe('dtz-b1')
+      const changed = await payload.update({ collection: 'exam-phrases', data: { exam: 'lid' }, id: phrase.id, overrideAccess: true })
+      expect(changed.exam).toBe('lid')
+    })
+
+    test('the conflict of a deleted document does not stay open once it is imported again', async () => {
+      await load()
+      const { id } = await stored('exam-tasks', 'beispiel-lesen-3')
+      await edit(id, { title: 'Edited here' })
+      copy.change('tasks/beispiel-lesen-3.json', (task) => (task.title = 'From the folder'))
+      expect(counts(await load())['exam-tasks']).toMatchObject({ conflicts: 1 })
+      await payload.delete({ collection: 'exam-tasks', id, overrideAccess: true })
+
+      await load()
+      await load()
+      const { totalDocs } = await payload.count({ collection: 'import-conflicts', overrideAccess: true, where: { status: { equals: 'open' } } })
+      expect(totalDocs).toBe(0)
+    })
+  })
+
   describe('a bundle of another exam (#214)', () => {
     const otherExam = () => {
       const other = bundleCopy()

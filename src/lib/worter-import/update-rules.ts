@@ -116,6 +116,15 @@ export interface StoredConflict {
   incomingFingerprint: string
 }
 
+type LinkedConflict = StoredConflict & { document?: { value?: unknown } | null }
+
+/** The id of the document a conflict is on; null once that document is gone. */
+function documentOf({ document }: LinkedConflict): null | number {
+  const value = document?.value
+  if (value === null || value === undefined) return null
+  return Number(typeof value === 'object' ? (value as { id: unknown }).id : value)
+}
+
 /** Open import conflicts of a collection (or global), by import key; `documents`: only those on these documents. */
 export async function openConflicts(
   payload: Payload,
@@ -129,12 +138,11 @@ export async function openConflicts(
     pagination: false,
     where: { and: [{ collection: { equals: collection } }, { status: { equals: 'open' } }] },
   })
-  const conflicts = result.docs as unknown as (StoredConflict & { document?: { value?: unknown } | null })[]
-  return new Map(
-    conflicts
-      .filter((conflict) => !documents || documents.has(Number(conflict.document?.value)))
-      .map((conflict) => [conflict.importKey, conflict]),
-  )
+  const conflicts = result.docs as unknown as LinkedConflict[]
+  const own = (conflict: LinkedConflict) => !documents || documents.has(documentOf(conflict) ?? NaN)
+  // A conflict whose document was deleted counts by its key alone; one on a document of the key comes after, and wins.
+  const orphans = documents ? conflicts.filter((conflict) => documentOf(conflict) === null) : []
+  return new Map([...orphans, ...conflicts.filter(own)].map((conflict) => [conflict.importKey, conflict]))
 }
 
 /** The documents of one exam (#214); every document for a collection without one. */
@@ -371,22 +379,21 @@ export async function openConflictOf(
   /** The document asked about: it tells apart the same key in two exams (#214). */
   documentID?: number,
 ): Promise<StoredConflict | undefined> {
+  const perExam = hasExam(collection) && documentID !== undefined
   const { docs } = await payload.find({
     collection: 'import-conflicts',
     depth: 0,
-    limit: 1,
+    ...(perExam ? { pagination: false } : { limit: 1 }),
     overrideAccess: true,
     req,
     where: {
-      and: [
-        { collection: { equals: collection } },
-        { importKey: { equals: importKey } },
-        { status: { equals: 'open' } },
-        ...(hasExam(collection) && documentID !== undefined ? [{ document: { equals: { relationTo: collection, value: documentID } } }] : []),
-      ],
+      and: [{ collection: { equals: collection } }, { importKey: { equals: importKey } }, { status: { equals: 'open' } }],
     },
   })
-  return docs[0] as unknown as StoredConflict | undefined
+  const conflicts = docs as unknown as LinkedConflict[]
+  if (!perExam) return conflicts[0]
+  // Two exams may hold the key: this document's conflict, else one whose document is gone.
+  return conflicts.find((conflict) => documentOf(conflict) === documentID) ?? conflicts.find((conflict) => documentOf(conflict) === null)
 }
 
 /** Wörter's values for one document, as the import would write them. */
