@@ -200,7 +200,6 @@ export const Users: CollectionConfig = {
       },
       hasMany: true,
       options: [
-        { label: 'Exam area', value: 'exam' },
         { label: 'AI', value: 'ai' },
       ] satisfies { label: string; value: AccountFeature }[],
     },

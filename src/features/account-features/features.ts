@@ -3,7 +3,7 @@ import type { User } from '@payload-types'
 import { examKeys, type ExamKey } from '@/features/exams/registry'
 
 /** Parts of the site that an admin switches on for one account (#130). Off for everybody until then, admins too. */
-export const accountFeatures = ['exam', 'ai'] as const
+export const accountFeatures = ['ai'] as const
 export type AccountFeature = (typeof accountFeatures)[number]
 
 /**

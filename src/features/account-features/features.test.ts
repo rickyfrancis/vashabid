@@ -11,8 +11,8 @@ const user = { accountStatus: 'active', features: ['ai'], id: 7, role: 'learner'
 
 describe('whether an account has a feature', () => {
   test('is what an admin switched on, and nothing else', () => {
-    expect([...accountFeatures]).toEqual(['exam', 'ai'])
-    expect([hasFeature({ ...user, features: ['ai'] }, 'ai'), hasFeature({ ...user, features: ['ai'] }, 'exam')]).toEqual([true, false])
+    expect([...accountFeatures]).toEqual(['ai'])
+    expect([hasFeature({ ...user, features: ['ai'] }, 'ai'), hasFeature({ ...user, features: [] }, 'ai')]).toEqual([true, false])
   })
 
   test.each([
@@ -22,7 +22,7 @@ describe('whether an account has a feature', () => {
     ['an account without any', { accountStatus: 'active', features: [] }],
     ['an empty list', { accountStatus: 'active', features: null }],
     ['an admin as such', { accountStatus: 'active', features: [], role: 'admin' }],
-    ['a suspended account', { accountStatus: 'suspended', features: ['exam', 'ai'] }],
+    ['a suspended account', { accountStatus: 'suspended', features: ['ai'] }],
   ])('is no for %s', (_whom, account) => {
     for (const feature of accountFeatures) expect(hasFeature(account as never, feature)).toBe(false)
   })
@@ -38,7 +38,7 @@ describe('a page of a feature', () => {
   })
 
   test.each([
-    ['an account without it', { profile: null, user: { ...user, features: ['exam'] } }],
+    ['an account without it', { profile: null, user: { ...user, features: [] } }],
     ['a visitor', null],
   ])('is the normal not-found page for %s', async (_whom, session) => {
     getSession.mockResolvedValue(session)

@@ -55,14 +55,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
 
     expect((await set(admin, learner.id, { features: ['ai'] })).status).toBe(200)
     const user = (await session(learner))?.user
-    expect([hasFeature(user, 'ai'), hasFeature(user, 'exam')]).toEqual([true, false])
+    expect(hasFeature(user, 'ai')).toBe(true)
 
     await set(admin, learner.id, { features: [] })
     expect(hasFeature((await session(learner))?.user, 'ai')).toBe(false)
   })
 
   test('are not in the session token', async () => {
-    await set(admin, learner.id, { features: ['exam', 'ai'] })
+    await set(admin, learner.id, { features: ['ai'] })
     const { token } = await payload.login({ collection: 'users', data: { email: learner.email, password: 'a-long-enough-password' } })
 
     expect(Object.keys(JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString()))).not.toContain('features')
@@ -70,7 +70,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
 
   test('are given by no account to itself or another, by any route', async () => {
     const editor = await api.account(`feature-editor-${made}`, 'editor')
-    const features = ['exam', 'ai']
+    const features = ['ai']
 
     await set(learner, learner.id, { displayName: 'Renamed', features })
     await set(editor, editor.id, { features })

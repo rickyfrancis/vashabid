@@ -250,7 +250,7 @@ export interface User {
   /**
    * Parts of the site only this account gets. An admin gets none by being one.
    */
-  features?: ('exam' | 'ai')[] | null;
+  features?: 'ai'[] | null;
   /**
    * The exams only this account may use. An admin gets none by being one.
    */
