@@ -3,26 +3,38 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card } from '@/components/ui'
 import { lidTopicKeys, lidTopics } from '@/features/exam/lid'
+import type { DesignPreferences } from '@/features/design/preferences'
+import { StartPageChoice, type StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import { BackToToday } from '../back-to-today'
 import { SITE_TIME_ZONE } from '../days'
+import { SettingsScope } from '../design/settings-context'
 import { ExamPageFrame } from '../exam-page-frame'
 import { OriginLink } from '../origin-link'
 import { BeginTestForm, LidSettingsForm } from './overview-forms'
 import type { LidOverview } from './service'
+import { LidSettingsSheet, OpenLidSettings } from './settings-sheet'
 import { examPath } from '@/features/exams/paths'
 
 /**
  * The tab "Leben in Deutschland" (#152): how far the learner is, the question cards, a quiz for each topic, a test as the
- * real one, and its date and the learner's federal state.
+ * real one, and its date and the learner's federal state: in the new design (`sheet`) in the exam's settings sheet (#216),
+ * on the older page below, each with the start page.
  */
-export function LidOverviewContent({ locale, overview, takesDtz }: { locale: string; overview: LidOverview; takesDtz: boolean }) {
+export function LidOverviewContent({ locale, overview, sheet, startPage, takesDtz }: {
+  locale: string
+  overview: LidOverview
+  sheet: null | { preferences: DesignPreferences }
+  startPage: Omit<StartPageChoiceProps, 'look'>
+  takesDtz: boolean
+}) {
   const t = useTranslations('ExamLid')
   const format = useFormatter()
   const { known, openTest, questions, settings, tests, topics } = overview
   const hasQuestions = questions > 0
 
-  return (
+  const page = (
     <ExamPageFrame intro={t('intro')} lang="de" title={t('title')}>
+      {sheet ? <LidSettingsSheet date={settings.date} preferences={sheet.preferences} startPage={startPage} state={settings.state} takesDtz={takesDtz} /> : null}
       {takesDtz ? <BackToToday /> : null}
       {hasQuestions ? null : <p className="leading-7 text-muted">{t('noCatalogue')}</p>}
 
@@ -90,7 +102,18 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
         </>
       ) : null}
 
-      <LidSettingsForm date={settings.date} state={settings.state} takesDtz={takesDtz} />
+      {sheet ? (
+        <OpenLidSettings />
+      ) : (
+        <>
+          <LidSettingsForm date={settings.date} state={settings.state} takesDtz={takesDtz} />
+          <div className="rounded-2xl border border-border bg-surface-raised px-4 py-4">
+            <StartPageChoice {...startPage} look="ui" />
+          </div>
+        </>
+      )}
     </ExamPageFrame>
   )
+  // One state for the two buttons of the sheet.
+  return sheet ? <SettingsScope>{page}</SettingsScope> : page
 }

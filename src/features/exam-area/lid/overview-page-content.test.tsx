@@ -1,11 +1,13 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
-import { render, screen } from '@/test/render'
+import { fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../messages/en.json'
 import { LidOverviewContent } from './overview-page-content'
 import type { LidOverview } from './service'
 
+vi.mock('@/features/exams/start-page-actions', () => ({ saveStartPage: vi.fn() }))
+vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
 vi.mock('./actions', () => ({ beginLidTest: vi.fn(), saveLidSettings: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
@@ -27,10 +29,13 @@ const overview: LidOverview = {
 const { query } = vi.hoisted(() => ({ query: { current: '' } }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(query.current) }))
 
-const show = (shown: LidOverview, takesDtz = true) =>
+const startPage = { chosen: 'home' as const, granted: ['dtz-b1' as const, 'lid' as const] }
+const preferences = { mode: 'system', textSize: 'normal', theme: 'coded' } as const
+
+const show = (shown: LidOverview, takesDtz = true, newLook = false) =>
   render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-      <LidOverviewContent locale="en" overview={shown} takesDtz={takesDtz} />
+      <LidOverviewContent locale="en" overview={shown} sheet={newLook ? { preferences } : null} startPage={startPage} takesDtz={takesDtz} />
     </NextIntlClientProvider>,
   )
 
@@ -72,6 +77,37 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
     show(overview)
     expect(document.getElementById('quiz')).toHaveTextContent('Quizzes by topic')
     expect(document.getElementById('test')).toHaveTextContent('Test as the real one')
+  })
+
+  test('on the older page the date, the state and the start page stand below (#216)', () => {
+    show(overview)
+
+    expect(screen.getByLabelText('Your federal state')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Date of your test/)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Start page' })).toBeInTheDocument()
+  })
+
+  test.each([
+    ['the button at the top', 'Settings'],
+    ['the link where the form stood', 'Test date and federal state'],
+  ])('in the new design they are in the settings sheet of this exam, opened by %s (#216)', (_how, name) => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '')
+    }
+    show(overview, true, true)
+    // The form is nowhere on the page itself: only in the sheet, which is closed.
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Your federal state' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name }))
+
+    const sheet = within(screen.getByRole('dialog', { name: 'Settings' }))
+    expect(sheet.getByLabelText('Your federal state')).toBeInTheDocument()
+    expect(sheet.getByLabelText(/Date of your test/)).toBeInTheDocument()
+    expect(sheet.getByRole('group', { name: 'Start page' })).toBeInTheDocument()
+    expect(sheet.getByRole('link', { name: 'Account and settings' })).toHaveAttribute('href', '/settings')
+    // Nothing of the DTZ's settings.
+    expect(sheet.queryByText('Minutes a day')).toBeNull()
   })
 
   test('a running test goes on without a state; a new one is offered otherwise (fix 4)', () => {
