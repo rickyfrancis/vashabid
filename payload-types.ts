@@ -251,6 +251,11 @@ export interface User {
    * Parts of the site only this account gets. An admin gets none by being one.
    */
   features?: ('exam' | 'ai')[] | null;
+  /**
+   * The exams only this account may use. An admin gets none by being one.
+   */
+  exams?: ('dtz-b1' | 'lid')[] | null;
+  startPage: 'home' | 'dtz-b1' | 'lid';
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
   theme?: ('coded' | 'quiet' | 'quiet-blue' | 'native') | null;
@@ -5425,6 +5430,8 @@ export interface UsersSelect<T extends boolean = true> {
   addressConfirmed?: T;
   passwordResetAt?: T;
   features?: T;
+  exams?: T;
+  startPage?: T;
   uiLocale?: T;
   supportMode?: T;
   theme?: T;

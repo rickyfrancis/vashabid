@@ -66,7 +66,7 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
 
   test('with the right password leaves the database as if the account had never been', async () => {
     const before = await everyTable(payload)
-    const learner = await createAccount(payload, 'Leaving Learner', { features: ['exam', 'ai'] })
+    const learner = await createAccount(payload, 'Leaving Learner', { exams: ['dtz-b1', 'lid'], features: ['ai'] })
     await fillAccount(payload, learner, content)
     await payload.login({ collection: 'users', data: { email: learner.email, password: PASSWORD } })
     // The fixture fills every field but those of documents that stay (`emptiedWithAccount`).
