@@ -6,6 +6,7 @@ import { requireExam } from '@/features/account-features/require-feature.server'
 import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
+import { keptFrom } from '../origin'
 import { lidServiceFor } from './service'
 import { examPath, examsHubAppPath } from '@/features/exams/paths'
 
@@ -24,7 +25,7 @@ export async function saveLidSettings(_previous: LidSettingsState, form: FormDat
 }
 
 /** Begins a test as the real one, or goes on with the open one. Without a state there is none. */
-export async function beginLidTest(locale: string): Promise<{ kind: 'failed' | 'no-questions' | 'no-state' }> {
+export async function beginLidTest(locale: string, from: unknown): Promise<{ kind: 'failed' | 'no-questions' | 'no-state' }> {
   const { user } = await requireExam('lid')
   let test: Awaited<ReturnType<ReturnType<typeof lidServiceFor>['beginTest']>>
   try {
@@ -34,5 +35,5 @@ export async function beginLidTest(locale: string): Promise<{ kind: 'failed' | '
     return { kind: 'failed' }
   }
   if (typeof test !== 'number') return { kind: test }
-  return redirect({ href: examPath('lid', 'test', test), locale: isLocale(locale) ? locale : defaultLocale })
+  return redirect({ href: keptFrom(examPath('lid', 'test', test), from), locale: isLocale(locale) ? locale : defaultLocale })
 }

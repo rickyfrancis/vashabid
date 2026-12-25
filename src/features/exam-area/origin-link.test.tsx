@@ -18,6 +18,7 @@ test.each([
   ['/grammar/perfekt', '/grammar/passiv#exercises', '/grammar/passiv?from=exam#exercises'],
   ['/review', '/shadowing', '/shadowing?from=exam'],
   ['/shadowing', '/review', '/review?from=exam'],
+  ['/exams/lid', '/exams/lid/cards', '/exams/lid/cards?from=exam'],
   ['/grammar/perfekt', '/grammar', '/grammar'],
   ['/review', '/words/haus', '/words/haus'],
 ])('on %s, opened from the exam plan, a link to %s leads to %s', (path, href, expected) => {

@@ -24,6 +24,9 @@ const overview: LidOverview = {
   topics: { gesellschaft: 5, staat: 2 },
 }
 
+const { query } = vi.hoisted(() => ({ query: { current: '' } }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(query.current) }))
+
 const show = (shown: LidOverview, takesDtz = true) =>
   render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
@@ -44,6 +47,31 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
     show(overview, takesDtz)
 
     expect(screen.queryByText(/your German test/) !== null).toBe(takesDtz)
+  })
+
+  test.each(['from=today', 'from=exam'])('opened from Today (%s), leads back there and keeps the way on its pages (#216)', (from) => {
+    query.current = from
+    show(overview)
+    query.current = ''
+
+    expect(screen.getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/exams/dtz-b1')
+    expect(screen.getByRole('link', { name: /Question cards/ })).toHaveAttribute('href', `/exams/lid/cards?${from}`)
+    expect(screen.getByRole('link', { name: 'Mensch und Gesellschaft' })).toHaveAttribute('href', `/exams/lid/quiz/gesellschaft?${from}`)
+    expect(screen.getByRole('link', { name: /5 of 9 right/ })).toHaveAttribute('href', `/exams/lid/test/4?${from}`)
+  })
+
+  test.each([['', true], ['from=elsewhere', true], ['from=today', false]])('has no way back to Today with "%s" (DTZ: %s) (#216)', (from, takesDtz) => {
+    query.current = from
+    show(overview, takesDtz)
+    query.current = ''
+
+    expect(screen.queryByRole('link', { name: 'Back to Today' })).toBeNull()
+  })
+
+  test('has the places the tabs "Quiz" and "Test" lead to (#216)', () => {
+    show(overview)
+    expect(document.getElementById('quiz')).toHaveTextContent('Quizzes by topic')
+    expect(document.getElementById('test')).toHaveTextContent('Test as the real one')
   })
 
   test('a running test goes on without a state; a new one is offered otherwise (fix 4)', () => {

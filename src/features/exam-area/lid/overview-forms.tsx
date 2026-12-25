@@ -6,6 +6,7 @@ import { useActionState } from 'react'
 import { Button, Select } from '@/components/ui'
 import { federalStateKeys, federalStates, type FederalState } from '@/features/exam/lid'
 import { FormField } from '../form-field'
+import { useOrigin } from '../origin-link'
 import { beginLidTest, saveLidSettings, type LidSettingsState } from './actions'
 
 /**
@@ -49,7 +50,7 @@ export function LidSettingsForm({ date, state, takesDtz }: { date: null | string
 /** Begins a test, or goes on with the open one; says why there is none. */
 export function BeginTestForm({ isOpen, locale }: { isOpen: boolean; locale: string }) {
   const t = useTranslations('ExamLid')
-  const [state, begin, isPending] = useActionState(beginLidTest.bind(null, locale), null)
+  const [state, begin, isPending] = useActionState(beginLidTest.bind(null, locale, useOrigin()), null)
   const problem = state?.kind === 'no-state' ? 'noState' : state?.kind === 'no-questions' ? 'noQuestions' : state ? 'beginFailed' : null
   return (
     <form action={begin} className="space-y-2">

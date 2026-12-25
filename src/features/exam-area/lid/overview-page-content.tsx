@@ -3,9 +3,10 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card } from '@/components/ui'
 import { lidTopicKeys, lidTopics } from '@/features/exam/lid'
-import { Link } from '@/features/i18n/navigation'
+import { BackToToday } from '../back-to-today'
 import { SITE_TIME_ZONE } from '../days'
 import { ExamPageFrame } from '../exam-page-frame'
+import { OriginLink } from '../origin-link'
 import { BeginTestForm, LidSettingsForm } from './overview-forms'
 import type { LidOverview } from './service'
 import { examPath } from '@/features/exams/paths'
@@ -22,6 +23,7 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
 
   return (
     <ExamPageFrame intro={t('intro')} lang="de" title={t('title')}>
+      {takesDtz ? <BackToToday /> : null}
       {hasQuestions ? null : <p className="leading-7 text-muted">{t('noCatalogue')}</p>}
 
       {hasQuestions ? (
@@ -40,9 +42,9 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
               <ul className="space-y-1">
                 {tests.map(({ finishedAt, id, score }) => (
                   <li key={id}>
-                    <Link className="underline underline-offset-4" href={examPath('lid', 'test', id)}>
+                    <OriginLink className="underline underline-offset-4" href={examPath('lid', 'test', id)}>
                       {format.dateTime(new Date(finishedAt), { day: 'numeric', month: 'short', timeZone: SITE_TIME_ZONE })}: {t('testScore', { right: score.right, total: score.total })}
-                    </Link>
+                    </OriginLink>
                     {' · '}
                     {t(score.passed ? 'passed' : 'notPassed')}
                     {score.naturalisation ? ` · ${t('naturalisation')}` : null}
@@ -54,24 +56,24 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
 
           <section aria-labelledby="lid-learn" className="space-y-3">
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-learn">{t('learnTitle')}</h2>
-            <Link className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href={examPath('lid', 'cards')}>
+            <OriginLink className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href={examPath('lid', 'cards')}>
               <span>
                 <span className="block font-semibold text-foreground underline underline-offset-4">{t('cardsLink')}</span>
                 <span className="block text-sm text-muted">{t('cardsHint')}</span>
               </span>
               <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
-            </Link>
-            <h3 className="pt-2 font-semibold text-foreground">{t('quizTitle')}</h3>
+            </OriginLink>
+            <h3 className="scroll-mt-20 pt-2 font-semibold text-foreground" id="quiz">{t('quizTitle')}</h3>
             <p className="text-sm text-muted">{t('quizHint')}</p>
             <Card className="px-4">
               <ul className="divide-y divide-border">
                 {lidTopicKeys.flatMap((topic) =>
                   topics[topic] ? (
                     <li key={topic}>
-                      <Link className="flex min-h-12 items-center justify-between gap-3 py-3" href={examPath('lid', 'quiz', topic)}>
+                      <OriginLink className="flex min-h-12 items-center justify-between gap-3 py-3" href={examPath('lid', 'quiz', topic)}>
                         <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{lidTopics[topic]}</span>
                         <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
-                      </Link>
+                      </OriginLink>
                     </li>
                   ) : [],
                 )}
@@ -80,7 +82,7 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
             {settings.state === null ? <p className="text-sm text-muted">{t('stateTopicNeedsState')}</p> : null}
           </section>
 
-          <section aria-labelledby="lid-test" className="space-y-2">
+          <section aria-labelledby="lid-test" className="scroll-mt-20 space-y-2" id="test">
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-test">{t('testTitle')}</h2>
             <p className="leading-7 text-muted">{t('testHint')}</p>
             <BeginTestForm isOpen={openTest !== null} locale={locale} />

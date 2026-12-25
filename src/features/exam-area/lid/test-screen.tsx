@@ -8,8 +8,9 @@ import { ResultHeader } from '@/components/player/result-header'
 import { InAnswerBar, InBar, useInPlayer } from '@/components/player/task-player'
 import { buttonStyles } from '@/components/ui'
 import type { LidAnswer } from '@/features/exam/lid'
-import { Link, useRouter } from '@/features/i18n/navigation'
+import { useRouter } from '@/features/i18n/navigation'
 import { askServer } from '../item-tasks/ask-server'
+import { OriginLink } from '../origin-link'
 import { AttemptClock, EndAttempt } from '../item-tasks/attempt-controls'
 import type { AttemptReply } from '../item-tasks/types'
 import { AnswerBar, AttemptSaveState } from '../player/answer-bar'
@@ -140,7 +141,7 @@ function FinishedTest({ hasJustEnded, test }: { hasJustEnded: boolean; test: Fin
           ))}
         </ol>
       </section>
-      <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</Link>
+      <OriginLink className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</OriginLink>
     </div>
   )
 }

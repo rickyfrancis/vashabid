@@ -76,6 +76,14 @@ describe('the page Today (#136)', () => {
     expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
   })
 
+  test('leads into "Leben in Deutschland" with the way back to Today (#216)', () => {
+    show({ basis: { ...today.basis, lid: { first: true } }, entries: [{ href: '/exams/lid', kind: 'lid', minutes: 15, ticked: false }] })
+    // Both "Continue" and the entry itself.
+    const links = screen.getAllByRole('link', { name: /Leben in Deutschland/ })
+    expect(links.length).toBe(2)
+    for (const link of links) expect(link).toHaveAttribute('href', '/exams/lid?from=today')
+  })
+
   test('a reading task is named by its part (#139)', () => {
     const entries = [{ href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
     show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
