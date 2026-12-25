@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
+import { examKeys, exams } from '@/features/exams/registry'
 import { FakeCaches, startWorker } from './test-support/worker-harness'
 
 /** The clock of the harness starts here. */
@@ -320,6 +321,21 @@ describe('the service worker: the start of the installed app', () => {
 
     expect(launch?.status).toBe(302)
     expect(launch?.headers.get('location')).toBe('http://app.test/en/exam')
+  })
+
+  it.each([
+    ...['en', 'bn'].flatMap((locale) => [`/${locale}`, ...examKeys.map((key) => `/${locale}${exams[key].home}`)]),
+    // Where the exams will live (#212).
+    '/en/exams/dtz-b1',
+    '/bn/exams/lid',
+  ])('takes %s for a start page (#213), not the pages read after it', async (home) => {
+    const worker = await ready({ [home]: { body: 'start' }, '/en/words': { body: 'words' }, [`${home}/below`]: { body: 'below' } })
+    await worker.visit(home)
+    await worker.visit('/en/words')
+    await worker.visit(`${home}/below`)
+    worker.online.down = true
+
+    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe(`http://app.test${home}`)
   })
 
   it('shows the offline page when the home was never read', async () => {

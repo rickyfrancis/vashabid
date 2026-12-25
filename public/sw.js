@@ -24,7 +24,8 @@ const PATIENCE_MS = 4_000
 /** A page reached by a link in the app is asked for once more for the cache, this often at most. */
 const FRESH_MS = 10 * 60_000
 const MOST_PAGES = 60
-const HOME = /^\/(?:en|bn)(?:\/exam)?$/
+/** Every page an account can start at: the regular home and each exam's home, at today's addresses and under /exams. */
+const HOME = /^\/(?:en|bn)(?:\/exam(?:\/lid)?|\/exams\/[a-z0-9-]+)?$/
 
 /** Whether the site answers. The browser's own idea of "online" is wrong on a weak or captive network. */
 let reachable = true
