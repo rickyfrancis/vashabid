@@ -9,9 +9,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
+import { createAccount } from '@/features/account/test-support/accounts'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
-import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import type { ExamKey } from './registry'
 
 /** Attempts of two exams by one learner, on a real Postgres (#214): every write names the exam, every read keeps to it. */
@@ -45,12 +45,7 @@ describe.skipIf(!url)('attempts of two exams (real Postgres)', () => {
       hoeren[exam] = (await payload.find({ collection: 'exam-tasks', overrideAccess: true, where: { and: [where, { importKey: { equals: 'beispiel-hoeren-1' } }] } })).docs[0].id
       forms[exam] = (await payload.find({ collection: 'exam-forms', overrideAccess: true, where })).docs[0].id
     }
-    learner = await payload.create({
-      collection: 'users',
-      context: { [SEED_CONTEXT_FLAG]: true },
-      data: { accountStatus: 'active', displayName: 'Learner', email: 'two-exams@example.com', password: 'a-long-enough-password', role: 'learner', supportMode: 'en', uiLocale: 'en' },
-      overrideAccess: true,
-    })
+    learner = await createAccount(payload, 'Two Exams', { exams: ['dtz-b1', 'lid'] })
   }, 240_000)
 
   afterAll(async () => {

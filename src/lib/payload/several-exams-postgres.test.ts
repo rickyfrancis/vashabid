@@ -7,12 +7,12 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
+import { createAccount } from '@/features/account/test-support/accounts'
 import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { loadExampleCatalogue } from '@/lib/lid-import/load'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
-import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 import { releaseSharedImportKeys, setLidAttemptsExam } from './several-exams'
 
 /**
@@ -42,14 +42,7 @@ describe.skipIf(!url)('the migration to several exams (real Postgres)', () => {
       copy.drop()
     }
     await loadExampleCatalogue(payload)
-    learner = (
-      await payload.create({
-        collection: 'users',
-        context: { [SEED_CONTEXT_FLAG]: true },
-        data: { accountStatus: 'active', displayName: 'Learner', email: 'migration@example.com', password: 'a-long-enough-password', role: 'learner', supportMode: 'en', uiLocale: 'en' },
-        overrideAccess: true,
-      })
-    ).id
+    learner = (await createAccount(payload, 'Migrating', { exams: ['dtz-b1', 'lid'] })).id
   }, 240_000)
 
   afterAll(async () => {
