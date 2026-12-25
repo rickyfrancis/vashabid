@@ -102,7 +102,21 @@ describe('the navigation of the exam area (#136)', () => {
     show('/words', session(['dtz-b1', 'lid']))
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
-    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exams/dtz-b1']])
+    // With more than one exam it is to the hub, which lists them (#215).
+    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exams']])
+  })
+
+  test('that link leads straight to the exam of an account with one (#215)', () => {
+    show('/words', session(['dtz-b1']))
+
+    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exams/dtz-b1'])
+  })
+
+  test('the hub belongs to no exam: it stands in the site’s frame (#215)', () => {
+    show('/exams', session(['dtz-b1', 'lid']))
+
+    expect(screen.getByTestId('site-header')).toBeInTheDocument()
+    expect(screen.queryByTestId('exam-header')).toBeNull()
   })
 
   test.each(['/exams/dtz-b1', '/exams/lid'])('the logo leads to the start page %s of an account that chose an exam (#213)', (home) => {

@@ -25,6 +25,21 @@ describe('frameNavigation', () => {
     expect(more.map((item) => item.href)).toEqual(expect.arrayContaining(['/grammar', '/progress']))
   })
 
+  it('leads an account with more than one exam to the hub among the other sections, one with a single exam not (#215)', () => {
+    const hub = (exams: ('dtz-b1' | 'lid')[]) => {
+      const { tabs, more } = frameNavigation({ accountStatus: 'active', exams })
+      return { more: more.filter(({ name }) => name === 'exams'), tabs: tabs.filter(({ name }) => name === 'exams') }
+    }
+
+    expect(hub(['dtz-b1', 'lid'])).toEqual({ more: [{ href: '/exams', name: 'exams' }], tabs: [] })
+    expect([hub(['dtz-b1']), hub(['lid'])]).toEqual([{ more: [], tabs: [] }, { more: [], tabs: [] }])
+  })
+
+  it('marks the hub only on the hub (#215)', () => {
+    expect(isCurrentPage('/exams', '/exams')).toBe(true)
+    expect(isCurrentPage('/exams/lid', '/exams')).toBe(false)
+  })
+
   it('gives other accounts the main sections of the site, at most five as tabs', () => {
     const { tabs, more } = frameNavigation(plainUser)
     expect(tabs.length).toBeLessThanOrEqual(5)
