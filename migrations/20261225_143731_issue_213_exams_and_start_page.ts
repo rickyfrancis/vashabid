@@ -2,7 +2,8 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 /**
  * Exams are granted one by one (#213). Whoever had the `exam` feature gets both exams there are, and the value goes.
- * Every account starts on the regular home.
+ * Every account starts on the regular home, also those that landed on the exam area before: that default is
+ * deliberate, with no exception per account.
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`

@@ -125,6 +125,19 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
     expect(await payload.findByID({ collection: 'users', id: learner.id })).toMatchObject({ accountStatus: 'suspended', features: [], role: 'editor' })
   })
 
+  test('and the exams and the start page (#213) too: a revoked exam stays revoked, a new one stays granted', async () => {
+    await set(admin, learner.id, { exams: ['lid'] })
+    const { release, waiting } = heldWrite(payload)
+    const login = payload.login({ collection: 'users', data: { email: learner.email, password: 'a-long-enough-password' } })
+    await waiting
+
+    await set(admin, learner.id, { exams: ['dtz-b1'], startPage: 'dtz-b1' })
+    release()
+    await login
+
+    expect(await payload.findByID({ collection: 'users', id: learner.id })).toMatchObject({ exams: ['dtz-b1'], startPage: 'dtz-b1' })
+  })
+
   test('and the exams (#213) are granted by admins only, to none by default, and count from the next request', async () => {
     const editor = await api.account(`exam-editor-${made}`, 'editor')
     const exams = ['dtz-b1', 'lid']

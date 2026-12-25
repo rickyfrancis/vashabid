@@ -37,7 +37,8 @@
 ## Migration
 
 `*_issue_213_exams_and_start_page`: every account with the `exam` feature is granted both exams there are, the value
-leaves the features, and every account starts on the regular home. `down` gives the feature back to whoever has any
+leaves the features, and every account starts on the regular home.
+That is deliberate: accounts that landed on the exam area before get no exception, and choose it again. `down` gives the feature back to whoever has any
 exam; which exams they had and their start page are lost. `down` makes the enum anew, as Postgres does not let a
 transaction use a value it has just added.
 

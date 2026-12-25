@@ -235,8 +235,9 @@ with email settings (`src/lib/email`); without them its pages are not found and 
 - **A new password** ends every session and the wrong-password lock. Payload's login and logout write a whole, possibly
   old copy of the user, which could bring the old password back. `passwordResetAt` marks the reset:
   `withoutOldCredentials` drops password and sessions from a copy read before it.
-  The address with its confirmation, the role, the status and the features are only written by an update that changes
-  them: `noteDecisions` notes it, `withoutOldDecisions` puts the current values into every other write.
+  The address with its confirmation, the role, the status, the features, the granted exams and the start page are only
+  written by an update that changes them: `noteDecisions` notes it, `withoutOldDecisions` puts the current values into
+  every other write.
 - **Nobody learns whether an address has an account.** Looking for it starts after the answer (`after`), so the answer is
   the same and takes as long. A slow or broken mail server is nobody's problem either. Sign-up still names an address
   that is taken.
