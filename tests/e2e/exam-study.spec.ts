@@ -269,7 +269,7 @@ test('an account without the exam feature finds no page', async ({ browser }) =>
 test('the old study addresses redirect permanently to the new ones', async ({ request }) => {
   for (const [from, to] of [['', ''], ['/how', '/how'], ['/beispiel-heizung', '/letters/beispiel-heizung']]) {
     for (const locale of ['en', 'bn']) {
-      const answer = await request.get(`${base()}/${locale}/exams/dtz-b1/practise/writing/study${from}`, { maxRedirects: 0 })
+      const answer = await request.get(`${base()}/${locale}/exam/practise/writing/study${from}`, { maxRedirects: 0 })
       expect(answer.status(), from).toBe(308)
       expect(new URL(answer.headers().location, base()).pathname).toBe(`/${locale}/exams/dtz-b1/practise/learning/writing${to}`)
     }

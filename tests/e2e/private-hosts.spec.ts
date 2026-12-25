@@ -14,10 +14,6 @@ const FOR_OTHERS = [
   'exams',
   'exams/dtz-b1',
   'exams/dtz-b1/day',
-  'exams/lid',
-  'exams/lid/cards',
-  'exams/lid/quiz/staat',
-  'exams/lid/test/1',
   'exams/dtz-b1/mock',
   'exams/dtz-b1/mock/1',
   'exams/dtz-b1/mock/1/speaking',
@@ -42,6 +38,10 @@ const FOR_OTHERS = [
   'exams/dtz-b1/words',
   'exams/dtz-b1/words/check',
   'exams/dtz-b1/words/wohnen',
+  'exams/lid',
+  'exams/lid/cards',
+  'exams/lid/quiz/staat',
+  'exams/lid/test/1',
   // Part of the new frame (#173): no page while that area is off, except for admins.
   'sign-out',
   // Each answers 404 (#166) and shows the page that says so.
