@@ -3,7 +3,7 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 /**
  * Exams are granted one by one (#213). Whoever had the `exam` feature gets both exams there are, and the value goes.
  * Every account starts on the regular home, also those that landed on the exam area before: that default is
- * deliberate, with no exception per account.
+ * deliberate, with no exception per account. The exam profile's "start with the exam area" column goes: nothing reads it.
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -29,10 +29,12 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "users_features" ALTER COLUMN "value" SET DATA TYPE text;
   DROP TYPE "public"."enum_users_features";
   CREATE TYPE "public"."enum_users_features" AS ENUM('ai');
-  ALTER TABLE "users_features" ALTER COLUMN "value" SET DATA TYPE "public"."enum_users_features" USING "value"::"public"."enum_users_features";`)
+  ALTER TABLE "users_features" ALTER COLUMN "value" SET DATA TYPE "public"."enum_users_features" USING "value"::"public"."enum_users_features";
+  ALTER TABLE "exam_profiles" DROP COLUMN "focus";`)
 }
 
-/** Whoever has any exam gets the `exam` feature back; which exams they had, and their start page, are lost. */
+/** Whoever has any exam gets the `exam` feature back; which exams they had, their start page
+ * and the old column's choices are lost. */
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   // The type is made anew: a value added to an enum can not be used in the transaction that adds it.
   await db.execute(sql`
@@ -46,6 +48,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   FROM (SELECT DISTINCT "parent_id" FROM "users_exams") AS "had";
 
   DROP TABLE "users_exams" CASCADE;
+  ALTER TABLE "exam_profiles" ADD COLUMN "focus" boolean DEFAULT true;
   ALTER TABLE "users" DROP COLUMN "start_page";
   DROP TYPE "public"."enum_users_exams";
   DROP TYPE "public"."enum_users_start_page";`)

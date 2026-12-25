@@ -50,14 +50,6 @@ export const ExamProfiles: CollectionConfig = {
       min: MIN_MINUTES_PER_DAY,
     },
     {
-      // No longer used (#213): the account's start page took its place. The column stays for now.
-      name: 'focus',
-      type: 'checkbox',
-      admin: { hidden: true },
-      defaultValue: true,
-      label: 'Start with the exam area',
-    },
-    {
       name: 'examPath',
       type: 'checkbox',
       admin: { description: 'New words come from the exam word list, most frequent first, instead of the batch path.' },

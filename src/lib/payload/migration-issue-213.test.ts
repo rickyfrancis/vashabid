@@ -26,6 +26,8 @@ describe.skipIf(!url)('issue 213 migration: exams and the start page (real Postg
   const exams = () => lines(sql`SELECT "parent_id", "value", "order" FROM "users_exams" ORDER BY "parent_id", "order"`)
   const startPages = () => lines(sql`SELECT "id", "start_page" FROM "users" ORDER BY "id"`)
 
+  const startColumn = () => lines(sql`SELECT "column_default" FROM information_schema.columns WHERE "table_name" = 'exam_profiles' AND "column_name" = 'focus'`)
+
   beforeAll(async () => {
     expect(at).toBeGreaterThan(0)
     const parsed = new URL(url!)
@@ -48,6 +50,7 @@ describe.skipIf(!url)('issue 213 migration: exams and the start page (real Postg
       VALUES (1, 'both@example.com', 'learner', 'active'), (2, 'exam@example.com', 'learner', 'suspended'),
         (3, 'ai@example.com', 'learner', 'active'), (4, 'none@example.com', 'learner', 'active')`)
     await db.execute(sql`INSERT INTO "users_features" ("order", "parent_id", "value") VALUES (1, 1, 'exam'), (2, 1, 'ai'), (1, 2, 'exam'), (1, 3, 'ai')`)
+    await db.execute(sql`INSERT INTO "exam_profiles" ("learner_id", "focus", "minutes_per_day") VALUES (1, false, 45)`)
   }, 120_000)
 
   afterAll(async () => {
@@ -63,6 +66,9 @@ describe.skipIf(!url)('issue 213 migration: exams and the start page (real Postg
     expect(await features()).toEqual(['1 ai', '3 ai'])
     expect(await startPages()).toEqual(['1 home', '2 home', '3 home', '4 home'])
     expect((await accounts()).map((row, index) => row.startsWith(before[index]))).toEqual([true, true, true, true])
+    // The old "start with the exam area" column goes (the start page took its place); the rest of the profile stays.
+    expect(await startColumn()).toEqual([])
+    expect(await lines(sql`SELECT "learner_id", "minutes_per_day" FROM "exam_profiles"`)).toEqual(['1 45'])
     await expect(db.execute(sql`INSERT INTO "users_features" ("order", "parent_id", "value") VALUES (9, 4, 'exam')`)).rejects.toThrow()
   })
 
@@ -77,6 +83,8 @@ describe.skipIf(!url)('issue 213 migration: exams and the start page (real Postg
     expect(await features()).toEqual(['1 ai', '1 exam', '2 exam', '3 ai', '3 exam'])
     await expect(exams()).rejects.toThrow()
     await expect(startPages()).rejects.toThrow()
+    expect(await startColumn()).toEqual(['true'])
+    expect(await lines(sql`SELECT "focus" FROM "exam_profiles"`)).toEqual(['true'])
     // The order within an account stays free of doubles, or Payload would read them in no fixed order.
     expect(await lines(sql`SELECT 1 FROM "users_features" GROUP BY "parent_id", "order" HAVING count(*) > 1`)).toEqual([])
 

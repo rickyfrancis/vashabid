@@ -2612,7 +2612,6 @@ export interface ExamProfile {
    * Empty: the usual number.
    */
   minutesPerDay?: number | null;
-  focus?: boolean | null;
   /**
    * New words come from the exam word list, most frequent first, instead of the batch path.
    */
@@ -5713,7 +5712,6 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   learner?: T;
   examDate?: T;
   minutesPerDay?: T;
-  focus?: T;
   examPath?: T;
   lidDate?: T;
   lidState?: T;

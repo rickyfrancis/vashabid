@@ -1457,7 +1457,7 @@ are the exam area, below.
   transcript and title, and don't ask the database for them; `getForm` says `incomplete` and gives no tasks when a part
   misses some or a task is retired or unpublished, because the levels only hold for a whole exam.
   `getTaskWithAnswers` returns everything, for grading and for a learner who has answered.
-  The service asks nobody who they are: a page or an action that uses it starts with `requireFeature('exam')`.
+  The service asks nobody who they are: a page or an action that uses it starts with `requireExam(key)`.
 - **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → a level for each level area → overall result, by § 10
   IntTestV as in force since 1 November 2026. It also takes points a person types in.
 
@@ -1466,11 +1466,10 @@ are the exam area, below.
 The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
 `/exam/practise/reading/<task>` with `/exam/practise/reading/attempt/<attempt>` (#139), `/exam/practise/writing/<task>` (#140) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
-- **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
-  does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
-  so a new one that forgets it fails. One page opens without
-  it: the voice samples, for an account that still has some to delete. `landing.server.ts` decides where signing in and the
-  first questions lead.
+- **Access.** Every page, its `generateMetadata` and every action starts with `requireExam(key)`, because a layout
+  does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without
+  the exam, so a new one that forgets it fails. One page opens without it: the voice samples, for an account that still has
+  some to delete. `landingPage` in `src/features/exams/start-page.ts` decides where signing in and the first questions lead.
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same

@@ -3694,13 +3694,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "focus": {
-          "name": "focus",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
         "exam_path": {
           "name": "exam_path",
           "type": "boolean",
@@ -46222,6 +46215,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "58e9b08d-0419-4a35-b9e7-c983e979b6d9",
+  "id": "a0c9342f-cd1c-4e12-bc74-d5c38eb1deb4",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

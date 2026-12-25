@@ -82,14 +82,6 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await serviceOf(other).today(monday)).profile.examDate).toBeNull()
   })
 
-  test('saving the settings leaves the old start column as it was (#213)', async () => {
-    await serviceOf(learner).today(monday)
-    const own = { collection: 'exam-profiles' as const, where: { learner: { equals: learner.id } } }
-    await payload.update({ ...own, data: { focus: false } })
-    await serviceOf(learner).saveProfile({ examDate: null, minutesPerDay: 30 })
-    expect((await payload.find(own)).docs[0].focus).toBe(false)
-  })
-
   test('the plan stays the same all day, whatever has been done meanwhile', async () => {
     const before = await serviceOf(learner).today(monday)
     there = { ...there, cards: 0, grammar: null }
@@ -480,7 +472,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await api.call('GET', 'exam-profiles', other)).body.docs).toEqual([])
     expect((await api.call('GET', `exam-profiles/${id}`, other)).status).toBe(404)
     expect((await api.call('GET', 'exam-profiles', null)).status).toBe(403)
-    expect((await api.call('PATCH', `exam-profiles/${id}`, learner, { focus: false })).status).toBe(403)
+    expect((await api.call('PATCH', `exam-profiles/${id}`, learner, { minutesPerDay: 15 })).status).toBe(403)
     expect((await api.call('POST', 'exam-profiles', other, {})).status).toBe(403)
   })
 })

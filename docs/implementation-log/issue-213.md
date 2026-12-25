@@ -18,7 +18,7 @@
 - Gates are named after what they guard (`requireExam`, `examSession`, `examGate`, `examPageGate`). A source test walks
   the exam's files and fails on a page, route or action file that asks for no exam.
 - `startPageOf` answers which start page counts, so a taken exam needs no data change: the account is led home.
-- The exam profile's focus column is no longer read or written. It stays in the database and is hidden in the admin area.
+- The exam profile's focus column, the old "start with the exam area", is dropped by the migration.
 - The privacy page names the two new things the site keeps for an account. The account download holds them.
 
 ## Tests added
@@ -34,12 +34,17 @@
 - The muted text colour was just under AA contrast (4.43) on the tinted background. It showed only when a test ran axe
   over the whole Settings page.
 
+## Accepted
+
+- An admin who has an account's form open while the learner chooses a start page, and then saves it, writes the old start
+  page back. The interface language and the theme behave the same way.
+
 ## Migration
 
 `*_issue_213_exams_and_start_page`: every account with the `exam` feature is granted both exams there are, the value
 leaves the features, and every account starts on the regular home.
 That is deliberate: accounts that landed on the exam area before get no exception, and choose it again. `down` gives the feature back to whoever has any
-exam; which exams they had and their start page are lost. `down` makes the enum anew, as Postgres does not let a
+exam; which exams they had and their start page are lost, and the dropped column comes back as true for everybody. `down` makes the enum anew, as Postgres does not let a
 transaction use a value it has just added.
 
 The work was done with Claude Sonnet 5.6.
