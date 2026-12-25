@@ -73,7 +73,7 @@ describe('reading and checking an exam bundle', () => {
 
   test('a link, or anything else that is no regular file, is an error: skipped, its task would be retired', () => {
     const link = (target: string, file: string) => symlinkSync(target, path.join(copy.directory, file))
-    copy.write('elsewhere.json', copy.read('tasks/beispiel-hoeren-1.json'))
+    copy.write('elsewhere.txt', copy.read('tasks/beispiel-hoeren-1.json'))
     copy.remove('tasks/beispiel-hoeren-1.json')
     link('../elsewhere.txt', 'tasks/beispiel-hoeren-1.json')
     link('../nowhere', 'tasks/mehr')
