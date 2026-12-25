@@ -11,24 +11,24 @@ const FRESH_EXPORT = 'export const unstable_dynamicStaleTime = 0'
 
 const routes = [
   'batches/[batch]/reading',
-  'exam/lid/cards',
-  'exam/lid/quiz/[topic]',
-  'exam/lid/test/[attempt]',
-  'exam/mock/forms/[form]/marks',
-  'exam/mock/[mock]/(sitting)',
-  'exam/mock/[mock]/speaking/[task]/record',
-  'exam/mock/[mock]/speaking/(tasks)',
-  'exam/mock/(overview)',
-  'exam/practise/dictation/[task]',
-  'exam/practise/listening/attempt/[attempt]',
-  'exam/practise/listening/[task]',
-  'exam/practise/reading/attempt/[attempt]',
-  'exam/practise/reading/[task]',
-  'exam/practise/speaking/[task]/record',
-  'exam/practise/speaking/[task]/(task)',
-  'exam/practise/writing/[task]',
-  'exam/words/check',
-  'exam/words/[topic]',
+  'exams/lid/cards',
+  'exams/lid/quiz/[topic]',
+  'exams/lid/test/[attempt]',
+  'exams/dtz-b1/mock/forms/[form]/marks',
+  'exams/dtz-b1/mock/[mock]/(sitting)',
+  'exams/dtz-b1/mock/[mock]/speaking/[task]/record',
+  'exams/dtz-b1/mock/[mock]/speaking/(tasks)',
+  'exams/dtz-b1/mock/(overview)',
+  'exams/dtz-b1/practise/dictation/[task]',
+  'exams/dtz-b1/practise/listening/attempt/[attempt]',
+  'exams/dtz-b1/practise/listening/[task]',
+  'exams/dtz-b1/practise/reading/attempt/[attempt]',
+  'exams/dtz-b1/practise/reading/[task]',
+  'exams/dtz-b1/practise/speaking/[task]/record',
+  'exams/dtz-b1/practise/speaking/[task]/(task)',
+  'exams/dtz-b1/practise/writing/[task]',
+  'exams/dtz-b1/words/check',
+  'exams/dtz-b1/words/[topic]',
   'review',
 ] as const
 
@@ -45,10 +45,10 @@ describe('always-fresh', () => {
   })
 
   it('every page of an attempt, a recording, a quiz, a test or a sitting is listed', () => {
-    const exam = readdirSync(join(FRONTEND_BASE, 'exam'), { recursive: true })
+    const exam = readdirSync(join(FRONTEND_BASE, 'exams'), { recursive: true })
       .map(String)
       .filter((file) => file.endsWith('page.tsx') && ['attempt', 'record', 'quiz/', 'test/', '(sitting)'].some((part) => file.includes(part)))
-      .map((file) => `exam/${file.replace('/page.tsx', '')}`)
+      .map((file) => `exams/${file.replace('/page.tsx', '')}`)
 
     expect(routes).toEqual(expect.arrayContaining(exam))
   })
@@ -66,7 +66,7 @@ describe('always-fresh', () => {
 })
 
 describe('the pages of Learning (#206)', () => {
-  it.each(['/en/exam/practise/learning', '/bn/exam/practise/learning/writing', '/en/exam/practise/learning/writing/how', '/en/exam/practise/learning/writing/letters/beispiel-heizung'])('%s may be kept', (pathname) => {
+  it.each(['/en/exams/dtz-b1/practise/learning', '/bn/exams/dtz-b1/practise/learning/writing', '/en/exams/dtz-b1/practise/learning/writing/how', '/en/exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung'])('%s may be kept', (pathname) => {
     expect(isAlwaysFresh(pathname)).toBe(false)
   })
 })

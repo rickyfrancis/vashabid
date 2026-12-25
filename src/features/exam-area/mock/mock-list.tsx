@@ -5,6 +5,7 @@ import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from '../exam-page-frame'
 import { BeginMockForm } from './begin-mock-form'
 import type { MockFormListing } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The practice exams to take as on the day (#151), and the mock that is open. While one is open, no answer key, no marks
@@ -22,7 +23,7 @@ export function MockList({ forms, open, openForm = null }: { forms: MockFormList
         <Card className="space-y-3 p-4">
           <p className="font-semibold text-foreground">{t('openTitle')}</p>
           <p className="leading-7">{t('whileOpen')}</p>
-          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${open}`}>{t('goOn')}</Link>
+          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={examPath('dtz-b1', 'mock', open)}>{t('goOn')}</Link>
         </Card>
       ) : null}
       <section aria-labelledby="forms-title" className="space-y-3">
@@ -39,10 +40,10 @@ export function MockList({ forms, open, openForm = null }: { forms: MockFormList
             ) : null}
             {form.status === 'available' ? (
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/answer-sheet`}>{t('answerSheet')}</a>
-                {open === null || form.number !== openForm ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/questions`}>{t('questions')}</a> : null}
-                {open === null ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}/exam/mock/forms/${form.number}/key`}>{t('key')}</a> : null}
-                {open === null ? <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/forms/${form.number}/marks`}>{t('marks.link')}</Link> : null}
+                <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}${examPath('dtz-b1', 'mock', 'forms', form.number, 'answer-sheet')}`}>{t('answerSheet')}</a>
+                {open === null || form.number !== openForm ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}${examPath('dtz-b1', 'mock', 'forms', form.number, 'questions')}`}>{t('questions')}</a> : null}
+                {open === null ? <a className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/${locale}${examPath('dtz-b1', 'mock', 'forms', form.number, 'key')}`}>{t('key')}</a> : null}
+                {open === null ? <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={examPath('dtz-b1', 'mock', 'forms', form.number, 'marks')}>{t('marks.link')}</Link> : null}
               </div>
             ) : null}
           </Card>

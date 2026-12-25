@@ -62,8 +62,8 @@ let told: { answers: unknown; end?: boolean; played?: boolean }[]
 let recording: Promise<Response>
 let sound: (response: Response) => void
 async function server(url: string, init: RequestInit = {}) {
-  if (/^\/(?:en|bn)\/exam\/practise\/listening\/attempt\/\d+\/audio$/.test(url)) return recording
-  if (!/^\/(?:en|bn)\/exam\/practise\/listening\/attempt\/\d+\/answers$/.test(url)) throw new Error(`asked for ${url}`)
+  if (/^\/(?:en|bn)\/exams\/dtz-b1\/practise\/listening\/attempt\/\d+\/audio$/.test(url)) return recording
+  if (!/^\/(?:en|bn)\/exams\/dtz-b1\/practise\/listening\/attempt\/\d+\/answers$/.test(url)) throw new Error(`asked for ${url}`)
   const body = JSON.parse(String(init.body)) as (typeof told)[number]
   told.push(body)
   return Response.json({ answeredAt: {}, answers: {}, kind: 'open', msLeft: null, now: Date.now() })
@@ -418,8 +418,8 @@ describe.each([['today', ListeningScreen], ['the new design', ListeningPlayer]] 
       expect(within(transcript).getByText('Nachricht auf dem Anrufbeantworter')).toBeInTheDocument()
       expect(within(transcript).getByRole('heading', { name: 'Mitarbeiterin' })).toBeInTheDocument()
       expect(transcript.querySelector('mark[data-proves="1"]')).toHaveTextContent('ab zehn Uhr')
-      expect(screen.getByRole('link', { name: 'Practise its sentences as dictation' })).toHaveAttribute('href', '/exam/practise/dictation/4')
-      expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/listening/5')
+      expect(screen.getByRole('link', { name: 'Practise its sentences as dictation' })).toHaveAttribute('href', '/exams/dtz-b1/practise/dictation/4')
+      expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exams/dtz-b1/practise/listening/5')
     })
 
     test('without the recording, when its audio is gone since, the result is still there', () => {

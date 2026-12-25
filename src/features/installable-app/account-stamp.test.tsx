@@ -22,12 +22,12 @@ describe('who a page was rendered for (#169)', () => {
   })
 
   it('states the start page of the account (#213), for the worker to start the installed app at offline', async () => {
-    const html = renderToStaticMarkup(<AccountStamp home="/bn/exam/lid" marker="0a1b2c" until={Date.UTC(2028, 0, 1)} />)
+    const html = renderToStaticMarkup(<AccountStamp home="/bn/exams/lid" marker="0a1b2c" until={Date.UTC(2028, 0, 1)} />)
     const worker = startWorker(() => new Response(`<html><head>${html}</head><body>page</body></html>`, { headers: { 'content-type': 'text/html' } }))
     await worker.lifecycle('install')
     await worker.fetchOf('/en/words')
 
-    expect((await worker.caches.match('/__owner'))?.json()).resolves.toMatchObject({ home: '/bn/exam/lid' })
+    expect((await worker.caches.match('/__owner'))?.json()).resolves.toMatchObject({ home: '/bn/exams/lid' })
   })
 
   it('lasts as long as the session token does', async () => {

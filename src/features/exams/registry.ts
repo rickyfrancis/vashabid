@@ -11,8 +11,8 @@ export interface Exam {
 }
 
 export const exams: Readonly<Record<ExamKey, Exam>> = {
-  'dtz-b1': { key: 'dtz-b1', name: 'DTZ B1', home: '/exam' },
-  lid: { key: 'lid', name: 'Leben in Deutschland', home: '/exam/lid' },
+  'dtz-b1': { key: 'dtz-b1', name: 'DTZ B1', home: '/exams/dtz-b1' },
+  lid: { key: 'lid', name: 'Leben in Deutschland', home: '/exams/lid' },
 }
 
 export function isExamKey(value: unknown): value is ExamKey {

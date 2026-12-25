@@ -86,9 +86,9 @@ describeBothDesigns('a letter written by hand (#157)', () => {
     fireEvent.change(camera, { target: { files: [file] } })
     await pass()
     const [address, request] = sent.mock.calls[0]
-    expect(address).toMatch(/^\/en\/exam\/practise\/writing\/photos\?letter=3&size=4&take=[\w-]+$/)
+    expect(address).toMatch(/^\/en\/exams\/dtz-b1\/practise\/writing\/photos\?letter=3&size=4&take=[\w-]+$/)
     expect(request).toMatchObject({ body: file, headers: { 'Content-Type': 'application/octet-stream' }, method: 'POST' })
-    expect(screen.getByRole('img', { name: 'Page 1 of your letter' })).toHaveAttribute('src', '/en/exam/practise/writing/photos/11')
+    expect(screen.getByRole('img', { name: 'Page 1 of your letter' })).toHaveAttribute('src', '/en/exams/dtz-b1/practise/writing/photos/11')
     expect(screen.getByText(/They are deleted when you hand in your letter, after 7 days at the latest/)).toBeVisible()
   })
 

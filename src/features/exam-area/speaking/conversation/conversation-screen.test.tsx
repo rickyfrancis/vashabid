@@ -102,7 +102,7 @@ describeBothDesigns('the conversation with the AI partner', () => {
     open(view({ conversation: null, offer: { kind: 'unavailable', reason: 'account' } }))
     expect(screen.getByText(/AI is not switched on for your account/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'I begin' })).toBeNull()
-    expect(screen.getAllByRole('link', { name: 'Practise with a partner' })[0]).toHaveAttribute('href', '/en/exam/practise/speaking/9')
+    expect(screen.getAllByRole('link', { name: 'Practise with a partner' })[0]).toHaveAttribute('href', '/en/exams/dtz-b1/practise/speaking/9')
   })
 
   test('without AI on the site right now says just that, not that the account lacks it (fix 1, 7)', () => {
@@ -159,7 +159,7 @@ describeBothDesigns('the conversation with the AI partner', () => {
     requests.sendTurn.mockResolvedValue({ kind: 'sent', view: view({ conversation: conversation({ turns: [turn(0, 'learner', 'Wollen wir an den See fahren?', { spoken: true }), turn(1, 'partner', null)] }) }) })
     open(view({ conversation: conversation({ recording }) }))
     expect(screen.getByRole('button', { name: 'Record it again' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', '/en/exam/practise/speaking/recordings/41')
+    expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', '/en/exams/dtz-b1/practise/speaking/recordings/41')
     const box = screen.getByRole('textbox', { name: 'Your turn' })
     expect(box).toHaveValue('Wollen wir an den See fahren')
     fireEvent.change(box, { target: { value: 'Wollen wir an den See fahren?' } })

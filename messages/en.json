@@ -1539,6 +1539,13 @@
     "deleteYes": "Yes, delete",
     "deleteNo": "No, keep it"
   },
+  "ExamHub": {
+    "title": "Your exams",
+    "description": "The exams you prepare for.",
+    "examOn": "Exam on {date}",
+    "testOn": "Test on {date}",
+    "noDate": "No date yet"
+  },
   "ExamArea": {
     "area": "Exam practice",
     "restOfSite": "All of Vashabid",
@@ -3452,6 +3459,7 @@
       "shadowing": "Shadowing",
       "search": "Search",
       "translate": "Translate",
+      "exams": "Exams",
       "siteProgress": "Progress"
     },
     "account": {

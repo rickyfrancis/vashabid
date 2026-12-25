@@ -21,7 +21,7 @@ vi.mock('../results/actions', () => ({ deletePaper: vi.fn(), savePaper: vi.fn() 
 vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam',
+  usePathname: () => '/exams/dtz-b1',
 }))
 
 const shown = <T,>(page: ReactElement, read: (container: HTMLElement) => T): T => {
@@ -55,7 +55,7 @@ const today: TodayView = {
   leftOut: [],
   entries: [
     { href: '/review', kind: 'review', minutes: 3, ticked: true },
-    { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
+    { href: '/exams/dtz-b1/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 45,
   mock: false,

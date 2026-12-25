@@ -1,3 +1,4 @@
+import { examPath } from '@/features/exams/paths'
 import { askPage } from '../ask-page'
 import type { HandInResult, SaveResult, SentLetter, WritingRequest, WritingView } from './types'
 
@@ -48,9 +49,9 @@ export interface LetterConnection {
 export const mockConnection = (account: number, mock: number, task: number): LetterConnection => {
   const route = `${mock}/letter`
   return {
-    handIn: (sent) => ask({ account, sent, task, what: 'hand-in' }, route, 'exam/mock'),
-    load: () => ask({ account, task, what: 'read' }, route, 'exam/mock'),
+    handIn: (sent) => ask({ account, sent, task, what: 'hand-in' }, route, examPath('dtz-b1', 'mock')),
+    load: () => ask({ account, task, what: 'read' }, route, examPath('dtz-b1', 'mock')),
     mock,
-    save: (sent) => ask({ account, sent, what: 'save' }, route, 'exam/mock'),
+    save: (sent) => ask({ account, sent, what: 'save' }, route, examPath('dtz-b1', 'mock')),
   }
 }

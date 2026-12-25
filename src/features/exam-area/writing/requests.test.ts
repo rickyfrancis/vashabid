@@ -8,7 +8,7 @@ const problem = (work: Promise<unknown>) => work.then(() => 'none', (error: unkn
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetching.mockReset())
-  window.history.replaceState(null, '', '/bn/exam/practise/writing/9')
+  window.history.replaceState(null, '', '/bn/exams/dtz-b1/practise/writing/9')
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -19,7 +19,7 @@ test('asks in the language of the page', async () => {
   fetching.mockResolvedValue(Response.json({ kind: 'saved' }))
   expect(await saveLetter(5, sent)).toEqual({ kind: 'saved' })
   const [url, init] = fetching.mock.calls[0]
-  expect(url).toBe('/bn/exam/practise/writing/requests')
+  expect(url).toBe('/bn/exams/dtz-b1/practise/writing/requests')
   expect(JSON.parse(String(init!.body))).toEqual({ account: 5, sent, what: 'save' })
 })
 

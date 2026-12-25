@@ -274,7 +274,18 @@ with email settings (`src/lib/email`); without them its pages are not found and 
 - **Exams** (#213) are listed once, in `src/features/exams/registry.ts`, and granted per account (`users.exams`, read and
   changed like the features). A page or an action of an exam starts with `requireExam(key)`, a route with
   `examSession(key)`, a layout with `examGate(key)` or `examPageGate(key, …)`; "Leben in Deutschland" pages ask for `lid`,
-  everything else under `/exam` for `dtz-b1`. `access.test.ts` walks the files and fails on one that asks for neither.
+  everything else under `/exams/dtz-b1` for `dtz-b1`. `access.test.ts` walks the files and fails on one that asks for neither.
+- **Exam addresses** (#215): each exam lives at `/exams/<key>`, its `home` in the registry, and `/exams` is the hub of
+  the account's exams. `src/features/exams/paths.ts` builds every address; `literal-paths.test.ts` fails on one spelled
+  out. The addresses of before (`/exam…`) redirect permanently (`redirects.ts`, in `next.config.ts`); offline, the
+  service worker maps them. `public/sw.js` can import neither, so it spells out what it needs.
+  **Temporary, until one release after #216:** a request of a page still open from before the move (it sends a body, or
+  a script of it reads) is rewritten to the new address (`oldExamRewrites`) instead of redirected, which it would read as
+  a session that ended. A visit (`Sec-Fetch-Mode: navigate`) is always redirected. A script's read is told apart by `Sec-Fetch-Dest`, so a
+  browser that sends no `Sec-Fetch-*` headers (Safari before 16.4, or any browser over plain HTTP other than on
+  `localhost`) gets only the saving half: whatever sends a body is rewritten, while an old tab's word lookups and
+  listening audio are redirected and fail until it is reloaded. Then remove the rewrites, and the redirects' `missing`
+  and their copy for visits.
 - **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
   home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
   The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it
@@ -910,7 +921,7 @@ the page's data from one view-model function, `ProgressService.getProgress`
 
 ### Voice samples (#133)
 
-`/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
+`/[locale]/exams/dtz-b1/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
 in `src/features/voice-samples`.
 
 - **Who**: `access.ts` says whose account has the page (the DTZ). For everybody else it is the normal not-found
@@ -1463,8 +1474,8 @@ are the exam area, below.
 
 ## Exam area
 
-The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
-`/exam/practise/reading/<task>` with `/exam/practise/reading/attempt/<attempt>` (#139), `/exam/practise/writing/<task>` (#140) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
+The learner pages of exam practice (#136): `/exams/dtz-b1` (Today), `/exams/dtz-b1/practise`, `/exams/dtz-b1/practise/speaking/<task>`,
+`/exams/dtz-b1/practise/reading/<task>` with `/exams/dtz-b1/practise/reading/attempt/<attempt>` (#139), `/exams/dtz-b1/practise/writing/<task>` (#140) and `/exams/dtz-b1/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
 - **Access.** Every page, its `generateMetadata` and every action starts with `requireExam(key)`, because a layout
   does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without
@@ -1543,7 +1554,7 @@ The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/
   - *Tests in the browser* load `tests/e2e/support/anthropic-stand-in.mjs` into the production server. It answers instead of
     api.anthropic.com, as the fake provider is refused in production.
 - **Speaking alone** (`speaking/practice/`, #149). A task of *Sprechen* Teil 1 or 2 answered alone at
-  `/exam/practise/speaking/<task>/record`: the questions one at a time, each answer recorded, written down by our own speech
+  `/exams/dtz-b1/practise/speaking/<task>/record`: the questions one at a time, each answer recorded, written down by our own speech
   service (`src/lib/speech`, `services/speech`, ADR 0011), corrected by the learner, then feedback. A **spoken answer** is a row
   of `exam-speaking-answers` (one per round), each recording a row of `exam-recordings` (`kind` `step`, or `again` for a better
   sentence said again).

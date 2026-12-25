@@ -224,7 +224,7 @@ PRIVATE_HOSTS=admin.example.internal
 | `/admin` | Admin area | 404, the site's not-found page |
 | `/api` | API | 404 |
 | Uploaded images (`/api/media/file/…`) | Yes | Yes |
-| Voice samples (`/en/exam/voice-samples/audio/…`), for their learner and admins | Yes | Yes |
+| Voice samples (`/en/exams/dtz-b1/voice-samples/audio/…`), for their learner and admins | Yes | Yes |
 | The site: sign-up, login, settings, review, feedback | Yes | Yes |
 
 - **Unset or empty**, the admin area and the API answer on every host.

@@ -14,6 +14,7 @@ import { useArrival } from '../speaking/use-arrival'
 import { rateMockSprechen, type SprechenSheetState } from './actions'
 import { spokenPartMax } from './rules'
 import type { SprechenAlone } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * Sprechen of a mock exam (#151), with a partner or alone. With a partner: the form's parts 1, 2 and 3 in order, about
@@ -133,7 +134,7 @@ function AloneParts({ alone, mock, onPartner }: { alone: SprechenAlone; mock: nu
             <Card className="space-y-2 p-5">
               <p className="font-semibold text-foreground" lang="de">{examParts[part].label}</p>
               <p className="text-sm text-muted">{t(`states.${state}`, { max: spokenPartMax[part], points: points ?? 0 })}</p>
-              <a className={buttonStyles({ className: 'w-full', variant: state === 'not-begun' ? 'primary' : 'secondary' })} href={`/${locale}/exam/mock/${mock}/speaking/${task}/record`}>
+              <a className={buttonStyles({ className: 'w-full', variant: state === 'not-begun' ? 'primary' : 'secondary' })} href={`/${locale}${examPath('dtz-b1', 'mock', mock, 'speaking', task, 'record')}`}>
                 {t('record', { part: examParts[part].label })}
               </a>
             </Card>

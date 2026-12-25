@@ -9,7 +9,7 @@ import { ProgressScreen } from './progress-screen'
 vi.mock('../results/actions', () => ({ deletePaper: vi.fn(), savePaper: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam/results',
+  usePathname: () => '/exams/dtz-b1/results',
 }))
 const lesen = (day: string, points: number): Evidence => ({ area: 'lesen', day, first: true, kind: 'practice', max: 25, points })
 const areas = readiness([lesen('2026-05-20', 20), lesen('2026-05-21', 18)], { areas: ['lesen', 'sprechen'], today: '2026-06-01' })
@@ -59,7 +59,7 @@ describe('ProgressScreen', () => {
     const title = screen.getByText('Modelltest 1')
     expect(title.getAttribute('lang')).toBe('de')
     const link = screen.getByRole('link', { name: /Result and answers/ })
-    expect(link.getAttribute('href')).toBe('/exam/mock/5')
+    expect(link.getAttribute('href')).toBe('/exams/dtz-b1/mock/5')
     expect(
       screen.queryByText('You have not done a mock exam or entered the points of a practice exam yet.'),
     ).toBeNull()

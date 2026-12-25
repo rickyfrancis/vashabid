@@ -110,10 +110,10 @@ describe('FrameShell', () => {
   })
 
   it('marks the current tab of an exam account', () => {
-    show(exam, '/exam/practise/reading/1')
+    show(exam, '/exams/dtz-b1/practise/reading/1')
     const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
     expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/exam', '/exam/practise', '/exam/words', '/exam/lid', '/exam/results',
+      '/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/lid', '/exams/dtz-b1/results',
     ])
     expect(tabs.getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
     expect(tabs.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
@@ -185,7 +185,7 @@ describe('FrameShell', () => {
   })
 
   it('lists each place once in an exam account’s sidebar', () => {
-    show(exam, '/exam')
+    show(exam, '/exams/dtz-b1')
     const sidebar = document.querySelector<HTMLElement>('.ds-sidenav')!
     const names = within(sidebar).getAllByRole('link', { hidden: true }).map((link) => link.textContent)
     expect(names.filter((name) => name === 'Progress')).toHaveLength(1)
@@ -193,7 +193,7 @@ describe('FrameShell', () => {
   })
 
   it('keeps every section of the old header reachable for an exam account', () => {
-    show(exam, '/exam')
+    show(exam, '/exams/dtz-b1')
     const hrefs = screen.getAllByRole('link', { hidden: true }).map((link) => link.getAttribute('href'))
     for (const href of ['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/en/shadowing', '/search', '/translate', '/review', '/settings']) {
       expect(hrefs).toContain(href)
@@ -258,9 +258,9 @@ describe('what round 1 of the review asked of the frame', () => {
 
 describe('the logo (#170)', () => {
   it('leads an account whose goal is the exam to the exam overview, and says so', () => {
-    show(exam, '/grammar', { home: '/exam' })
+    show(exam, '/grammar', { home: '/exams/dtz-b1' })
     const logos = screen.getAllByRole('link', { name: `Vashabid. ${messages.Navigation.examHome}` })
-    expect(logos.map((link) => link.getAttribute('href'))).toEqual(['/exam', '/exam'])
+    expect(logos.map((link) => link.getAttribute('href'))).toEqual(['/exams/dtz-b1', '/exams/dtz-b1'])
   })
 
   it('leads everybody else to the start page', () => {

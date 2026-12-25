@@ -53,18 +53,18 @@ describe('the installable app around the pages', () => {
 
   it('tells the worker the start page, and again when the learner chooses another (#213)', async () => {
     const { active } = fakeWorker()
-    const view = show({ home: '/en/exam' })
+    const view = show({ home: '/en/exams/dtz-b1' })
     await act(async () => {})
     view.rerender(
       <NextIntlClientProvider locale="en" messages={en}>
-        <AppRuntime account="a1" home="/en/exam/lid" outbox={new Outbox(memoryStore(), {})}>
+        <AppRuntime account="a1" home="/en/exams/lid" outbox={new Outbox(memoryStore(), {})}>
           page
         </AppRuntime>
       </NextIntlClientProvider>,
     )
     await act(async () => {})
 
-    expect(active.postMessage.mock.calls.map(([message]) => message.home)).toEqual(['/en/exam', '/en/exam/lid'])
+    expect(active.postMessage.mock.calls.map(([message]) => message.home)).toEqual(['/en/exams/dtz-b1', '/en/exams/lid'])
   })
 
   it('shows a calm banner while offline, and takes it away when back online', async () => {

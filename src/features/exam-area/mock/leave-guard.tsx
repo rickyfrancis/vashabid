@@ -6,6 +6,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Button } from '@/components/ui'
 import { askBeforeLeaving } from '@/lib/leave-question'
 import { leavePage } from './leave-page'
+import { examPath } from '@/features/exams/paths'
 
 /** What the history holds for the entry that catches Back while a recording plays. */
 const GUARD = 'vashabidRecordingGuard'
@@ -86,7 +87,7 @@ function guardPage(locale: string) {
   /** Back once more; where the page's entry is the first of the tab, there is none, and it leaves for the exam overview. */
   const goBack = () => {
     if (hasEntryBefore) history.back()
-    else leavePage(`/${locale}/exam`)
+    else leavePage(`/${locale}${examPath('dtz-b1')}`)
   }
   /** Leaves with `leave` from the page's own entry, so that Back afterwards leaves the page in one press. */
   const offTheGuard = (leave: () => void) => {

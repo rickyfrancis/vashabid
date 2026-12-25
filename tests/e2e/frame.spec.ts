@@ -266,9 +266,9 @@ test.describe('the app frame (#172)', () => {
       }
       await check('/bn')
       await signInNewLearner(browser, page, 'exam', ['dtz-b1', 'lid'])
-      await check('/en/exam')
+      await check('/en/exams/dtz-b1')
       await check('/en')
-      await expect(page.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/en/exam')
+      await expect(page.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/en/exams/dtz-b1')
       await check('/bn')
       expect(found).toEqual([])
     })

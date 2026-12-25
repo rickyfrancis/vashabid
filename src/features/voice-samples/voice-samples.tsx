@@ -16,6 +16,7 @@ import { MAX_SAMPLE_SECONDS, voiceSampleSteps, type VoiceSampleStep } from './st
 import type { SentSample } from './types'
 import { useOwnPolicy } from './use-own-policy'
 import { useRecording, type MicrophoneFailure } from './use-recording'
+import { examPath } from '@/features/exams/paths'
 
 /** Sending the same recording again would not help. */
 const needsAnother: ReadonlySet<null | string> = new Set<SendFailure>(['not-audio', 'too-large', 'too-long'])
@@ -420,7 +421,7 @@ function SentSamples({
                     time: clockTime(sample.seconds),
                   })}
                 </p>
-                {replace ? <SentSound address={`/${locale}/exam/voice-samples/audio/${sample.id}`} label={t('playLabel', { title })} /> : null}
+                {replace ? <SentSound address={`/${locale}${examPath('dtz-b1', 'voice-samples', 'audio', sample.id)}`} label={t('playLabel', { title })} /> : null}
                 {asked === sample.id ? (
                   <Choice>
                     <p className="font-semibold text-foreground">{t('deleteQuestion')}</p>

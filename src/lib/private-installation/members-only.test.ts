@@ -67,7 +67,7 @@ describe('on a site for members only', () => {
       }
       expect([page, data, action, form].map(passes)).toEqual([false, false, false, false])
       // The learner's data and the sound of their samples are files to download, not pages to come back to.
-      const offeredOn = /^(?:settings(?=\/data$)|exam\/voice-samples(?=\/audio))/.exec(address)?.[0]
+      const offeredOn = /^(?:settings(?=\/data$)|exams\/dtz-b1\/voice-samples(?=\/audio))/.exec(address)?.[0]
       const back = offeredOn ? `/${locale}/${offeredOn}` : `${path}?a=b`
       const login = `http://localhost:3000/${locale}/login?next=${encodeURIComponent(back)}`
       expect([page.status, page.headers.get('location')]).toEqual([307, login])

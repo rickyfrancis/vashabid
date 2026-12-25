@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { POST } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/answers/route'
-import { POST as LETTER } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/letter/route'
-import { GET } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/recording/[task]/route'
-import { POST as RATE } from '../../../../app/(frontend)/[locale]/exam/mock/[mock]/letter-to-rate/route'
-import { GET as PRINT } from '../../../../app/(frontend)/[locale]/exam/mock/forms/[form]/[file]/route'
+import { POST } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/mock/[mock]/answers/route'
+import { POST as LETTER } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/mock/[mock]/letter/route'
+import { GET } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/mock/[mock]/recording/[task]/route'
+import { POST as RATE } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/mock/[mock]/letter-to-rate/route'
+import { GET as PRINT } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/mock/forms/[form]/[file]/route'
 import { beginMock } from './actions'
 
 const { getSession, service } = vi.hoisted(() => ({

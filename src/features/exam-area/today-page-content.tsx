@@ -7,6 +7,7 @@ import { MockSuggestion } from './mock-suggestion'
 import { TodayPlan } from './today-plan'
 import type { StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import type { TodayView } from './today-service'
+import { examPath } from '@/features/exams/paths'
 
 export function TodayPageContent({ startPage, today }: { startPage: Omit<StartPageChoiceProps, 'look'>; today: TodayView }) {
   const t = useTranslations('ExamArea.today')
@@ -16,7 +17,7 @@ export function TodayPageContent({ startPage, today }: { startPage: Omit<StartPa
       <TodayPlan today={today} />
       <ExamProfileForm profile={today.profile} startPage={startPage} weeklyEmail={today.weeklyEmail} />
       <p>
-        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href="/exam/day">{t('dayLink')}</Link>
+        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={examPath('dtz-b1', 'day')}>{t('dayLink')}</Link>
       </p>
     </ExamPageFrame>
   )

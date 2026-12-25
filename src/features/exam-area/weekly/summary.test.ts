@@ -10,7 +10,7 @@ const facts: WeekFacts = {
   minutes: 245,
   nextMock: '2026-06-18',
 }
-const links = { exam: 'https://www.example.com/en/exam', unsubscribe: 'https://www.example.com/en/weekly-email?account=7&token=abc' }
+const links = { exam: 'https://www.example.com/en/exams/dtz-b1', unsubscribe: 'https://www.example.com/en/weekly-email?account=7&token=abc' }
 
 describe('the weekly email (#161)', () => {
   test('says the minutes, what was done, readiness per area with its change, the next mock and the links', () => {

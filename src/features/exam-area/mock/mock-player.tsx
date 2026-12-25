@@ -31,8 +31,9 @@ import { ForgetHoeren, forgetPlayed, useRecordings, useSchreiben, type Hoeren, t
 import { sectionNames } from './names'
 import { mockSections, type MockSection } from './rules'
 import type { MockSectionView, MockTask } from './types'
+import { examPath } from '@/features/exams/paths'
 
-const WAY_OUT = '/exam'
+const WAY_OUT = examPath('dtz-b1')
 
 /** The same open section as `MockScreen`, in the player of the new design (#177). */
 export function MockPlayer({ offer, view }: { offer: GradingOffer; view: MockSectionView }) {
@@ -76,7 +77,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<null>({
     ask: (changes, isEnd, signal) =>
       askServer<AttemptReply<null>>(
-        `/${locale}/exam/mock/${view.id}/answers`,
+        `/${locale}${examPath('dtz-b1', 'mock', view.id, 'answers')}`,
         { body: JSON.stringify({ answers: changes, end: isEnd, section: view.section }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
         signal,
       ),

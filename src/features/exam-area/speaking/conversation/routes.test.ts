@@ -13,7 +13,7 @@ vi.mock('./service', () => ({ conversationFor }))
 const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: ['ai'], id: 7, role: 'learner', uiLocale: 'en' }
 const ask = async (account: number, body: object) => {
   const response = await answerConversationRequest(
-    new Request('http://localhost/en/exam/practise/speaking/conversations', {
+    new Request('http://localhost/en/exams/dtz-b1/practise/speaking/conversations', {
       body: JSON.stringify({ account, ...body }),
       headers: { 'Content-Type': 'application/json' },
       method: 'POST',

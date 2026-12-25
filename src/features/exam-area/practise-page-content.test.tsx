@@ -33,9 +33,9 @@ describe('the page Practise (#136)', () => {
       { id: 4, part: 'sprechen-2', timesDone: 2, topic: 'arbeit' },
     ])
 
-    expect(screen.getByRole('link', { name: 'Start: Sprechen Teil 1' })).toHaveAttribute('href', '/exam/practise/speaking/5')
+    expect(screen.getByRole('link', { name: 'Start: Sprechen Teil 1' })).toHaveAttribute('href', '/exams/dtz-b1/practise/speaking/5')
     const photo = screen.getByRole('region', { name: /Sprechen Teil 2/ })
-    expect(within(photo).getByRole('link', { name: 'Start: Sprechen Teil 2' })).toHaveAttribute('href', '/exam/practise/speaking/6')
+    expect(within(photo).getByRole('link', { name: 'Start: Sprechen Teil 2' })).toHaveAttribute('href', '/exams/dtz-b1/practise/speaking/6')
     expect(within(photo).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['EinkaufenNot done yet', 'ArbeitDone on 2 days'])
     expect(within(screen.getByRole('region', { name: /Sprechen Teil 3/ })).getByText('There is no task for this part yet.')).toBeVisible()
   })
@@ -49,7 +49,7 @@ describe('the page Practise (#136)', () => {
     ])
 
     const letters = screen.getByRole('region', { name: /^Schreiben/ })
-    expect(within(letters).getByRole('link', { name: 'Go on: Schreiben' })).toHaveAttribute('href', '/exam/practise/writing/8')
+    expect(within(letters).getByRole('link', { name: 'Go on: Schreiben' })).toHaveAttribute('href', '/exams/dtz-b1/practise/writing/8')
     expect(within(letters).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'WohnenBegun',
       'ArbeitNot done yet',
@@ -93,7 +93,7 @@ describe('the page Practise (#136)', () => {
       ],
     })
     expect(screen.getAllByRole('region', { name: /Lesen Teil/ })).toHaveLength(5)
-    expect(screen.getByRole('link', { name: 'Start: Lesen Teil 2' })).toHaveAttribute('href', '/exam/practise/reading/21')
+    expect(screen.getByRole('link', { name: 'Start: Lesen Teil 2' })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/21')
     const ads = screen.getByRole('region', { name: /Lesen Teil 2/ })
     expect(within(ads).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['FreizeitNot done yet', 'WohnenDone on 1 day'])
     expect(within(screen.getByRole('region', { name: /Lesen Teil 4/ })).getByText('There is no task for this part yet.')).toBeVisible()
@@ -101,14 +101,14 @@ describe('the page Practise (#136)', () => {
 
   test('a reading task that is begun is the first thing to go on with', () => {
     show([], 'en', [], { ...noReading, open: [{ answered: 0, attempt: 77, part: 'lesen-4', total: 3 }], tasks: [{ id: 21, part: 'lesen-4', timesDone: 0, topic: 'medien' }] })
-    expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/attempt/77')
+    expect(screen.getByRole('link', { name: 'Go on: Lesen Teil 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/attempt/77')
   })
 
   test('what was wrong and is due has a list of its own', () => {
     const task = { id: 21, part: 'lesen-4', topic: 'medien' } as const
     show([], 'en', [], { ...noReading, again: [{ ...task, items: 2 }], tasks: [{ ...task, timesDone: 1 }] })
     const again = screen.getByRole('list', { name: 'Do again what was wrong' })
-    expect(within(again).getByRole('link', { name: /Lesen Teil 4/ })).toHaveAttribute('href', '/exam/practise/reading/21')
+    expect(within(again).getByRole('link', { name: /Lesen Teil 4/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/21')
     expect(within(again).getByText('2 questions')).toBeVisible()
   })
 
@@ -131,11 +131,11 @@ describe('the page Practise (#136)', () => {
     })
     const listening = screen.getByRole('region', { name: 'Listening (Hören)' })
     expect(within(listening).getAllByRole('region', { name: /Hören Teil/ })).toHaveLength(4)
-    expect(within(listening).getByRole('link', { name: 'Start: Hören Teil 1' })).toHaveAttribute('href', '/exam/practise/listening/32')
-    expect(within(listening).getByRole('link', { name: 'Go on: Hören Teil 1' })).toHaveAttribute('href', '/exam/practise/listening/attempt/78')
-    expect(within(within(listening).getByRole('list', { name: 'Do again what was wrong' })).getByRole('link', { name: /Hören Teil 3/ })).toHaveAttribute('href', '/exam/practise/listening/31')
+    expect(within(listening).getByRole('link', { name: 'Start: Hören Teil 1' })).toHaveAttribute('href', '/exams/dtz-b1/practise/listening/32')
+    expect(within(listening).getByRole('link', { name: 'Go on: Hören Teil 1' })).toHaveAttribute('href', '/exams/dtz-b1/practise/listening/attempt/78')
+    expect(within(within(listening).getByRole('list', { name: 'Do again what was wrong' })).getByRole('link', { name: /Hören Teil 3/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/listening/31')
     expect(screen.queryByRole('region', { name: /Lesen Teil/ })).toBeNull()
-    expect(within(listening).getByRole('link', { name: 'Dictation (Hören Teil 1 and 2)' })).toHaveAttribute('href', '/exam/practise/dictation')
+    expect(within(listening).getByRole('link', { name: 'Dictation (Hören Teil 1 and 2)' })).toHaveAttribute('href', '/exams/dtz-b1/practise/dictation')
   })
 
   test.each([
@@ -153,7 +153,7 @@ describe('the page Practise (#136)', () => {
   ] as const)('the voice samples open as a page of their own, or the browser would not give them the microphone (%s)', (locale, name) => {
     show([], locale)
     const link = screen.getByRole('link', { name })
-    expect(link).toHaveAttribute('href', `/${locale}/exam/voice-samples`)
+    expect(link).toHaveAttribute('href', `/${locale}/exams/dtz-b1/voice-samples`)
     expect(link).not.toHaveAttribute('data-router-link')
   })
 })
@@ -168,10 +168,10 @@ describe('mock exams on the page Practise (#151)', () => {
 
   test('lead to the list, or on with the one that is open', () => {
     const { unmount } = at(null)
-    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', expect.stringMatching(/\/exam\/mock$/))
+    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', expect.stringMatching(/\/exams\/dtz-b1\/mock$/))
     unmount()
     at(5, 'bn')
-    expect(screen.getByRole('link', { name: 'মক পরীক্ষা চালিয়ে যান' })).toHaveAttribute('href', expect.stringMatching(/\/exam\/mock\/5$/))
+    expect(screen.getByRole('link', { name: 'মক পরীক্ষা চালিয়ে যান' })).toHaveAttribute('href', expect.stringMatching(/\/exams\/dtz-b1\/mock\/5$/))
   })
 })
 
@@ -184,11 +184,11 @@ describe('the way to Learning (#206), in the older page', () => {
     )
     const nav = screen.getByRole('navigation', { name: 'Practise or Learning' })
     expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/exam/practise')
-    expect(within(nav).getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exam/practise/learning')
+    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
+    expect(within(nav).getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning')
     expect(within(nav).getByRole('link', { name: 'Learning' })).not.toHaveAttribute('aria-current')
     const link = screen.getByRole('link', { name: /Learning: Schreiben/ })
-    expect(link).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(link).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing')
     expect(link).toHaveTextContent('2 of 5 studied')
     expect(within(link).getByText('Schreiben')).toHaveAttribute('lang', 'de')
   })

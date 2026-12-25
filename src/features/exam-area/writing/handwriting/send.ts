@@ -1,5 +1,6 @@
 import type { PhotoRefusal, PhotoResult } from '../types'
 import { MAX_PHOTO_BYTES } from './limits'
+import { examPath } from '@/features/exams/paths'
 
 /** Why a photo was not taken. `lost-connection` and the like: it can be sent again. */
 export type PhotoSendFailure = 'lost-connection' | 'send-failed' | 'signed-out' | 'still-sending' | 'too-many' | PhotoRefusal
@@ -15,7 +16,7 @@ export async function sendPhoto({ letter, locale, photo, take }: { letter: numbe
   let response: Response
   let result: null | PhotoResult | { kind: 'refused'; reason: 'failed' | 'incomplete' | 'still-sending' | 'too-many' }
   try {
-    response = await fetch(`/${locale}/exam/practise/writing/photos?${facts}`, {
+    response = await fetch(`/${locale}${examPath('dtz-b1', 'practise', 'writing', 'photos')}?${facts}`, {
       body: photo,
       headers: { 'Content-Type': 'application/octet-stream' },
       method: 'POST',

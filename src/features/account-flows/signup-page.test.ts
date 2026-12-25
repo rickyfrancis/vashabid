@@ -15,5 +15,5 @@ test('somebody signed in who opens sign-up is led to their start page (#213)', a
   getSession.mockResolvedValue({ user: { accountStatus: 'active', exams: ['lid'], startPage: 'lid' } })
 
   await expect(SignupPage({ params: Promise.resolve({ locale: 'bn' }) })).rejects.toThrow('redirected')
-  expect(redirect).toHaveBeenCalledWith('/bn/exam/lid')
+  expect(redirect).toHaveBeenCalledWith('/bn/exams/lid')
 })

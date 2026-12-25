@@ -13,6 +13,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { AccountMenu } from '@/features/auth/account-menu'
 import { examsOf } from '@/features/account-features/features'
+import { examsHubPath } from '@/features/exams/paths'
 import { exams } from '@/features/exams/registry'
 import type { Session } from '@/features/auth/types'
 import { LanguageSwitcher } from '@/features/i18n/language-switcher'
@@ -34,7 +35,9 @@ const navLinkStyles =
 
 export function Header({ home: startHref = '/', session }: { home?: string; session: Session | null }) {
   const home = useTranslations('Home')
-  const [firstExam] = examsOf(session?.user)
+  // The one exam of the account, or the hub where there are more (#215).
+  const [firstExam, secondExam] = examsOf(session?.user)
+  const examLink = secondExam ? examsHubPath : firstExam && exams[firstExam].home
   const navigation = useTranslations('Navigation')
 
   return (
@@ -67,8 +70,8 @@ export function Header({ home: startHref = '/', session }: { home?: string; sess
               aria-label={navigation('primary')}
               className="mt-4 flex flex-wrap gap-2"
             >
-              {firstExam ? (
-                <Link className={navLinkStyles} href={exams[firstExam].home}>
+              {examLink ? (
+                <Link className={navLinkStyles} href={examLink}>
                   <GraduationCap aria-hidden="true" size={17} strokeWidth={1.8} />
                   {navigation('exam')}
                 </Link>

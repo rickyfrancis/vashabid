@@ -5,6 +5,7 @@ import { examTopics } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from '../exam-page-frame'
 import type { TopicKey, TopicWord } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** One exam topic's list words (#145), the most frequent first, with their meaning and where the learner stands. */
 export function TopicPageContent({ topic, words }: { topic: TopicKey; words: TopicWord[] }) {
@@ -19,11 +20,11 @@ export function TopicPageContent({ topic, words }: { topic: TopicKey; words: Top
     >
       <div className="flex flex-wrap gap-3">
         {words.length > 0 ? (
-          <Link className={buttonStyles({ size: 'lg' })} href={`/exam/words/check?from=${topic}`}>
+          <Link className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'words', 'check')}?from=${topic}`}>
             {t('checkTopic')}
           </Link>
         ) : null}
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/words">
+        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'words')}>
           {t('allTopics')}
         </Link>
       </div>

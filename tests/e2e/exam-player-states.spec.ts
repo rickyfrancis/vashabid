@@ -74,7 +74,7 @@ async function pictured(page: Page, name: string) {
 const nothingArrives = (page: Page) => page.route('**/*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()))
 
 async function practise(page: Page, part: 'listening' | 'reading', key: string) {
-  await page.goto(`/en/exam/practise/${part}/${tasks[key]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/${part}/${tasks[key]}`)
   await page.getByRole('button', { exact: true, name: en.ExamReading.begin.practice }).click()
   await expect(page).toHaveURL(/\/attempt\/\d+$/)
 }
@@ -112,7 +112,7 @@ test('offline: reading says that the answer is not sent', async ({ browser }) =>
 test('time-up: the mock says so while it hands in', async ({ browser }) => {
   const page = await signedIn(browser)
   await page.clock.install()
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: en.ExamMock.beginYes }).click()
@@ -138,7 +138,7 @@ test('mock and listening without a connection', async ({ browser }) => {
 
 test('writing without a connection', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto(`/en/exam/practise/writing/${tasks['beispiel-schreiben']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/writing/${tasks['beispiel-schreiben']}`)
   await page.getByRole('button', { name: en.ExamWriting.start.practice }).click()
   const letter = page.getByRole('textbox', { name: en.ExamWriting.write.label })
   await expect(letter).toBeEditable()
@@ -153,7 +153,7 @@ test('writing without a connection', async ({ browser }) => {
 test('speaking: a step whose time is up, and a finished task that could not be kept', async ({ browser }) => {
   const page = await signedIn(browser)
   await page.clock.install()
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}`)
   await page.getByRole('button', { name: en.ExamSpeaking.begin }).press('Enter')
   await page.getByRole('button', { name: en.ExamSpeaking.start }).press('Enter')
   await page.clock.fastForward('30:00')
@@ -185,7 +185,7 @@ test('dictation, a Leben in Deutschland quiz and words when a request fails', as
   await seen(page, 'dictation error')
   await page.unroute('**/*')
 
-  await page.goto('/en/exam/lid/quiz/staat')
+  await page.goto('/en/exams/lid/quiz/staat')
   await nothingArrives(page)
   await page.getByRole('radiogroup').first().getByRole('radio').first().check()
   await page.getByRole('button', { exact: true, name: en.ExamLid.check }).press('Enter')
@@ -193,7 +193,7 @@ test('dictation, a Leben in Deutschland quiz and words when a request fails', as
   await seen(page, 'quiz error')
   await page.unroute('**/*')
 
-  await page.goto('/en/exam/words/check')
+  await page.goto('/en/exams/dtz-b1/words/check')
   await nothingArrives(page)
   await page.getByRole('button', { name: en.ExamArea.words.goOn }).press('Enter')
   await expect(page.getByRole('alert').filter({ hasText: en.ExamArea.words.error })).toBeVisible()
@@ -203,12 +203,12 @@ test('dictation, a Leben in Deutschland quiz and words when a request fails', as
 
 test('a Leben in Deutschland test without a connection, and with its time up', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('combobox', { name: en.ExamLid.state }).selectOption({ label: 'Bayern' })
   await page.getByRole('button', { exact: true, name: en.ExamLid.save }).click()
   await expect(page.getByText(en.ExamLid.saved)).toBeVisible()
   await page.clock.install()
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('button', { name: en.ExamLid.beginTest }).click()
   await expect(page).toHaveURL(/\/lid\/test\/\d+$/)
   // All of the page has arrived, its title with it, before the connection goes.

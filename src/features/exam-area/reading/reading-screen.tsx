@@ -18,6 +18,7 @@ import { useAttempt } from '../item-tasks/use-attempt'
 import { passageOf, ReadingTexts } from './reading-text'
 import type { ReadingAttemptView, ReadingResult } from './types'
 import { WordPanel } from './word-panel'
+import { examPath } from '@/features/exams/paths'
 
 type Open = Extract<ReadingAttemptView, { kind: 'open' }>
 type Finished = Extract<ReadingAttemptView, { kind: 'finished' }>
@@ -36,7 +37,7 @@ export function ReadingScreen(page: ReadingResult) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground" lang="de">{examParts[attempt.part].label}</h1>
-        <Link className={buttonStyles({ size: 'md', variant: 'ghost' })} href="/exam/practise">
+        <Link className={buttonStyles({ size: 'md', variant: 'ghost' })} href={examPath('dtz-b1', 'practise')}>
           <X aria-hidden="true" size={16} />
           {t('leave')}
         </Link>
@@ -65,7 +66,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<ReadingResult>({
     ask: (changes, end, signal) =>
       askServer<AttemptReply<ReadingResult>>(
-        `/${locale}/exam/practise/reading/attempt/${attempt.id}/answers`,
+        `/${locale}${examPath('dtz-b1', 'practise', 'reading', 'attempt', attempt.id, 'answers')}`,
         { body: JSON.stringify({ answers: changes, end }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
         signal,
       ),
@@ -156,8 +157,8 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
           <CheckedItemCard checked={each} item={item} key={item.index} late={late[item.index]} onShowInText={proven.has(item.number) ? () => showPassage(item.number) : undefined} targets={targets} />
         ))}
         <div className="grid gap-2">
-          {nextTaskId === null ? null : <Link className={buttonStyles({ size: 'lg' })} href={`/exam/practise/reading/${nextTaskId}`}>{t('nextTask')}</Link>}
-          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/practise">{t('toPractise')}</Link>
+          {nextTaskId === null ? null : <Link className={buttonStyles({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'reading', nextTaskId)}>{t('nextTask')}</Link>}
+          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>
         </div>
       </TextBesideItems>
     </>

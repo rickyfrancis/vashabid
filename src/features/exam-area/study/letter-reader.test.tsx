@@ -186,8 +186,8 @@ describe('a study letter (#195)', () => {
   test('has previous and next with the place in the set', async () => {
     await show('en', false, 'kurs')
     const pager = screen.getByRole('navigation', { name: 'Letters, 2 of 3' })
-    expect(within(pager).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/exam/practise/learning/writing/letters/heizung')
-    expect(within(pager).getByRole('link', { name: /Next/ })).toHaveAttribute('href', '/exam/practise/learning/writing/letters/einladung')
+    expect(within(pager).getByRole('link', { name: /Previous/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing/letters/heizung')
+    expect(within(pager).getByRole('link', { name: /Next/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing/letters/einladung')
     expect(within(pager).getByText('2 / 3')).toBeVisible()
   })
 
@@ -244,7 +244,7 @@ describe('round 2 of the review (#195)', () => {
     const { user } = await show()
     await user.click(screen.getByRole('button', { name: 'Mark as studied' }))
     expect(await screen.findByText('Your session ended.')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/en/login?next=%2Fen%2Fexam%2Fpractise%2Flearning%2Fwriting%2Fletters%2Fheizung')
+    expect(screen.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/en/login?next=%2Fen%2Fexams%2Fdtz-b1%2Fpractise%2Flearning%2Fwriting%2Fletters%2Fheizung')
     expect(screen.getByRole('button', { name: 'Mark as studied' })).toBeVisible()
   })
 

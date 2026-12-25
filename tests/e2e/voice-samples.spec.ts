@@ -8,7 +8,7 @@ import { policyErrors } from './support/policy-errors'
 
 const ADMIN = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 const PASSWORD = 'a-long-enough-password'
-const PAGE = '/en/exam/voice-samples'
+const PAGE = '/en/exams/dtz-b1/voice-samples'
 /** The site on an address without HTTPS, where browsers offer no microphone. */
 const PLAIN_HTTP_HOST = 'vashabid.example'
 const PHONE = { height: 740, width: 375 }
@@ -126,8 +126,8 @@ test('on a phone, a learner makes the three recordings, leaves in between, and r
   const learner = await account('guided')
   await logIn(page, learner)
 
-  await page.goto('/exam/voice-samples')
-  await expect(page).toHaveURL(/\/en\/exam\/voice-samples$/)
+  await page.goto('/exams/dtz-b1/voice-samples')
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/voice-samples$/)
   await expect(page.getByText(/stored on this site's own server/)).toBeVisible()
   await page.getByRole('button', { name: 'Go to the first recording' }).click()
   await expect(page.getByTestId('voice-sample-agree')).toBeVisible()
@@ -367,7 +367,7 @@ test('for a visitor, an account without the feature and another learner there is
 
 test('the Bangla page guides in Bangla, with the German texts as they are', async ({ page }) => {
   await logIn(page, await account('bangla'))
-  await page.goto('/bn/exam/voice-samples')
+  await page.goto('/bn/exams/dtz-b1/voice-samples')
   await expect(page.getByRole('heading', { level: 1, name: 'তিনটি ছোট রেকর্ডিং' })).toBeVisible()
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'প্রথম রেকর্ডিংয়ে যান' }).click()
@@ -401,7 +401,7 @@ test.describe('on a public host of a private installation', () => {
     const asked: string[] = []
     page.on('request', (request) => asked.push(new URL(request.url()).pathname))
 
-    await page.goto('/exam/voice-samples')
+    await page.goto('/exams/dtz-b1/voice-samples')
     await page.locator('input[name="email"]').fill(learner.email)
     await page.locator('input[name="password"]').fill(PASSWORD)
     await page.getByTestId('login-submit').click()

@@ -23,7 +23,7 @@ function show(state: LoginFormState = { status: 'idle' }, props: Partial<React.C
   actionState.current = state
   return render(
     <NextIntlClientProvider locale={locale} messages={{ bn, en }[locale]}>
-      <SignInForm offersReset next="/en/exam" {...props} />
+      <SignInForm offersReset next="/en/exams/dtz-b1" {...props} />
     </NextIntlClientProvider>,
   )
 }
@@ -47,7 +47,7 @@ describe('SignInForm', () => {
 
   test('keeps the return address', () => {
     const { container } = show()
-    expect(container.querySelector('input[name="next"]')?.getAttribute('value')).toBe('/en/exam')
+    expect(container.querySelector('input[name="next"]')?.getAttribute('value')).toBe('/en/exams/dtz-b1')
   })
 
   test('links each error to its field and sums them up on top', () => {

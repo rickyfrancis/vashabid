@@ -1,9 +1,10 @@
 import { examsOf, hasExam } from '@/features/account-features/features'
+import { examPath, examsHubPath } from '@/features/exams/paths'
 
 type NavUser = Parameters<typeof examsOf>[0]
 
 export type NavName =
-  | 'batches' | 'browseWords' | 'grammar' | 'home' | 'lid' | 'phrases' | 'practise' | 'progress' | 'review'
+  | 'batches' | 'browseWords' | 'exams' | 'grammar' | 'home' | 'lid' | 'phrases' | 'practise' | 'progress' | 'review'
   | 'scenarios' | 'search' | 'siteProgress' | 'shadowing' | 'today' | 'translate' | 'words'
 
 export interface NavItem {
@@ -31,16 +32,18 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
     item('/search', 'search'),
     item('/translate', 'translate'),
   ]
-  const lid = hasExam(user, 'lid') ? [item('/exam/lid', 'lid')] : []
+  // With more than one exam the hub, which lists them, is among the other sections (#215).
+  const hub = examsOf(user).length > 1 ? [item(examsHubPath, 'exams')] : []
+  const lid = hasExam(user, 'lid') ? [item(examPath('lid'), 'lid')] : []
   if (hasExam(user, 'dtz-b1')) {
     return {
-      more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review')],
+      more: [item('/', 'home'), ...hub, item('/words', 'browseWords'), ...sections, item('/review', 'review')],
       tabs: [
-        item('/exam', 'today'),
-        item('/exam/practise', 'practise'),
-        item('/exam/words', 'words'),
+        item(examPath('dtz-b1'), 'today'),
+        item(examPath('dtz-b1', 'practise'), 'practise'),
+        item(examPath('dtz-b1', 'words'), 'words'),
         ...lid,
-        item('/exam/results', 'progress'),
+        item(examPath('dtz-b1', 'results'), 'progress'),
       ],
     }
   }
@@ -55,6 +58,6 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
 
 /** Whether `href` is the page shown or a section above it. The exam start only counts for itself: its tabs are below it. */
 export function isCurrentPage(pathname: string, href: string): boolean {
-  if (href === '/' || href === '/exam') return pathname === href
+  if (href === '/' || href === examsHubPath || href === examPath('dtz-b1')) return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }

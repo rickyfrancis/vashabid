@@ -9,6 +9,7 @@ import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
 import { latinDigits } from '../latin-digits'
 import { mockServiceFor } from './service'
+import { examAppPath, examPath } from '@/features/exams/paths'
 
 /** Begins a mock exam of a form, or goes on with the one that is open. */
 export async function beginMock(form: number, locale: string): Promise<{ kind: 'failed' | 'unavailable' }> {
@@ -21,7 +22,7 @@ export async function beginMock(form: number, locale: string): Promise<{ kind: '
     return { kind: 'failed' }
   }
   if (begun.kind === 'unavailable') return { kind: 'unavailable' }
-  return redirect({ href: `/exam/mock/${begun.mock}`, locale: isLocale(locale) ? locale : defaultLocale })
+  return redirect({ href: examPath('dtz-b1', 'mock', begun.mock), locale: isLocale(locale) ? locale : defaultLocale })
 }
 
 export type PointsFormState = { status: 'idle' | 'invalid' | 'saved' }
@@ -36,8 +37,8 @@ export async function typeMockPoints(mock: number, area: 'schreiben', _previous:
   const points = typed === '' ? null : /^\d{1,3}(?:[.,]\d)?$/.test(typed) ? Number(typed.replace(',', '.')) : Number.NaN
   if (Number.isNaN(points)) return { status: 'invalid' }
   if (!(await mockServiceFor(user).typePoints(mock, area, points))) return { status: 'invalid' }
-  revalidatePath('/(frontend)/[locale]/exam/mock/[mock]/(sitting)', 'page')
-  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
+  revalidatePath(examAppPath('dtz-b1', 'mock', '[mock]', '(sitting)'), 'page')
+  revalidatePath(examAppPath('dtz-b1', 'results'), 'page')
   return { status: 'saved' }
 }
 
@@ -52,7 +53,7 @@ export async function gradeMockLetterAgain(mock: number): Promise<GradeAgainStat
     console.error(`A letter of a mock exam could not be sent to be graded again (${kindOf(error)}).`)
     return { status: 'failed' }
   }
-  revalidatePath('/(frontend)/[locale]/exam/mock/[mock]/(sitting)', 'page')
+  revalidatePath(examAppPath('dtz-b1', 'mock', '[mock]', '(sitting)'), 'page')
   return { status: 'idle' }
 }
 
@@ -68,8 +69,8 @@ export async function typeSheetMarks(form: number, locale: string, _previous: { 
     return { kind: 'failed' }
   }
   if (typed.kind !== 'typed') return { kind: 'failed' }
-  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
-  return redirect({ href: `/exam/mock/${typed.mock}`, locale: isLocale(locale) ? locale : defaultLocale })
+  revalidatePath(examAppPath('dtz-b1', 'results'), 'page')
+  return redirect({ href: examPath('dtz-b1', 'mock', typed.mock), locale: isLocale(locale) ? locale : defaultLocale })
 }
 
 /** `values`: what was typed, so that a sheet that is refused keeps it. */
@@ -86,6 +87,6 @@ export async function rateMockSprechen(mock: number, locale: string, _previous: 
     }),
   )
   if (!(await mockServiceFor(user).rateSprechen(mock, sheet))) return { status: 'invalid', values }
-  revalidatePath('/(frontend)/[locale]/exam/results', 'page')
-  return redirect({ href: `/exam/mock/${mock}`, locale: isLocale(locale) ? locale : defaultLocale })
+  revalidatePath(examAppPath('dtz-b1', 'results'), 'page')
+  return redirect({ href: examPath('dtz-b1', 'mock', mock), locale: isLocale(locale) ? locale : defaultLocale })
 }

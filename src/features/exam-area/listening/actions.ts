@@ -7,6 +7,7 @@ import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
 import { listeningServiceFor } from './service'
+import { examPath } from '@/features/exams/paths'
 
 /** Begins a listening task, or goes on with its open attempt. The task is only shown there. */
 export async function beginListening(task: number, mode: string, locale: string): Promise<{ kind: 'failed' }> {
@@ -19,5 +20,5 @@ export async function beginListening(task: number, mode: string, locale: string)
     return { kind: 'failed' }
   }
   if (attempt === null) notFound()
-  return redirect({ href: `/exam/practise/listening/attempt/${attempt}`, locale: isLocale(locale) ? locale : defaultLocale })
+  return redirect({ href: examPath('dtz-b1', 'practise', 'listening', 'attempt', attempt), locale: isLocale(locale) ? locale : defaultLocale })
 }

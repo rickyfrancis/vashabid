@@ -21,10 +21,10 @@ describe('the plan for a day (#136)', () => {
     expect(planDay({ basis: everything, day, minutes: 120, shortDay: false }).map(({ href, kind }) => [kind, href])).toEqual([
       ['review', '/review'],
       ['grammar', '/grammar/adjective-endings'],
-      ['lesen', '/exam/practise/reading/21'],
-      ['hoeren', '/exam/practise/listening/31'],
-      ['speaking', '/exam/practise/speaking/9'],
-      ['writing', '/exam/practise/writing/4'],
+      ['lesen', '/exams/dtz-b1/practise/reading/21'],
+      ['hoeren', '/exams/dtz-b1/practise/listening/31'],
+      ['speaking', '/exams/dtz-b1/practise/speaking/9'],
+      ['writing', '/exams/dtz-b1/practise/writing/4'],
       ['shadowing', '/shadowing'],
       ['reading', '/batches/3/reading'],
     ])
@@ -190,7 +190,7 @@ describe('the plan for a day (#136)', () => {
     test('has an entry of its own, at most 15 minutes, however much time there is', () => {
       for (const date of fiveDays) {
         const plan = planDay({ basis: withLid(false), day: date, minutes: 600, shortDay: false })
-        expect(plan.find(({ kind }) => kind === 'lid')).toEqual({ href: '/exam/lid', kind: 'lid', minutes: 15 })
+        expect(plan.find(({ kind }) => kind === 'lid')).toEqual({ href: '/exams/lid', kind: 'lid', minutes: 15 })
       }
     })
 

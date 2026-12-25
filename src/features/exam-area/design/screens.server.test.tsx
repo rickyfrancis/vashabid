@@ -58,7 +58,7 @@ describe('the pages of the new design', () => {
     const props = await propsOf(newToday(session))
     expect(props.today).toBe(today)
     expect(props.readiness).toEqual(['areas'])
-    expect(props.continueTo).toMatchObject({ href: '/exam/mock/7' })
+    expect(props.continueTo).toMatchObject({ href: '/exams/dtz-b1/mock/7' })
     expect(props.week.at(-2)).toEqual({ day: '2026-05-31', minutes: 12 })
   })
 

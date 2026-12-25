@@ -14,8 +14,8 @@ beforeEach(() => void getSession.mockResolvedValue({ user }))
 
 describe('where the installed app starts (#169)', () => {
   it.each([
-    ['the DTZ', user, '/bn/exam'],
-    ['"Leben in Deutschland"', { ...user, startPage: 'lid' }, '/bn/exam/lid'],
+    ['the DTZ', user, '/bn/exams/dtz-b1'],
+    ['"Leben in Deutschland"', { ...user, startPage: 'lid' }, '/bn/exams/lid'],
     ['the regular home', { ...user, startPage: 'home' }, '/bn'],
     ['the home once the exam is taken away (#213)', { ...user, exams: ['lid'] }, '/bn'],
   ])('leads to the start page of the account, %s, in the language it last used', async (_what, account, arrives) => {

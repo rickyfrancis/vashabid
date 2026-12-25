@@ -18,6 +18,7 @@ import type { ListedWritingTask } from '../writing/types'
 import { partsWithMaterial, type WritingMaterial } from '../learning/parts'
 import { writingHref } from '../study/progress'
 import { areaClass, AreaTile, type DesignArea } from './areas'
+import { examPath } from '@/features/exams/paths'
 
 /** The makers' page with their practice exams: linked to, never copied. */
 const OFFICIAL_PRACTICE =
@@ -73,7 +74,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
     `${t(`writingStatus.${status}`)}${points === null ? '' : ` · ${t(pointsBy === 'person' ? 'writingPointsByPerson' : 'writingPoints', { max, points })}`}`
   const itemRows = (area: 'hoeren' | 'lesen', parts: readonly Exclude<ExamPart, 'schreiben'>[], overview: ItemTaskOverview, kind: 'listening' | 'reading') =>
     parts.map((part) =>
-      rowOf(area, examParts[part].label, t(`parts.${part}`), overview.tasks.filter((task) => task.part === part), (id) => `/exam/practise/${kind}/${id}`, timesDone),
+      rowOf(area, examParts[part].label, t(`parts.${part}`), overview.tasks.filter((task) => task.part === part), (id) => examPath('dtz-b1', 'practise', kind, id), timesDone),
     )
   const sections: { area: Exclude<Filter, 'all'>; open: { attempt: number; kind: string; part: ExamPart }[]; rows: Row[] }[] = [
     { area: 'lesen', open: reading.open.map((each) => ({ ...each, kind: 'reading' })), rows: itemRows('lesen', readingParts, reading, 'reading') },
@@ -85,16 +86,16 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
         ? [{
             area: 'schreiben', done: letters.filter(({ status }) => status === 'done').length,
             // The first is the one to go on with or to do next; a retired one that is done is not offered again.
-            href: letters[0].isRetired && letters[0].status === 'done' ? null : `/exam/practise/writing/${letters[0].id}`,
+            href: letters[0].isRetired && letters[0].status === 'done' ? null : examPath('dtz-b1', 'practise', 'writing', letters[0].id),
             label: examParts.schreiben.label, name: t('writingPart'), total: letters.length,
-            tasks: letters.map((letter) => ({ detail: letterDetail(letter), href: `/exam/practise/writing/${letter.id}`, id: letter.id, topic: letter.topic })),
+            tasks: letters.map((letter) => ({ detail: letterDetail(letter), href: examPath('dtz-b1', 'practise', 'writing', letter.id), id: letter.id, topic: letter.topic })),
           }]
         : [],
     },
     {
       area: 'sprechen',
       open: [],
-      rows: speakingParts.map((part) => rowOf('sprechen', examParts[part].label, t(`parts.${part}`), tasks.filter((task) => task.part === part), (id) => `/exam/practise/speaking/${id}`, timesDone)),
+      rows: speakingParts.map((part) => rowOf('sprechen', examParts[part].label, t(`parts.${part}`), tasks.filter((task) => task.part === part), (id) => examPath('dtz-b1', 'practise', 'speaking', id), timesDone)),
     },
   ]
 
@@ -110,7 +111,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
       </div>
 
       {filter === 'all' ? (
-        <Link className={buttonClass({ block: true, size: 'lg', variant: mock === null ? 'secondary' : 'primary' })} href={mock === null ? '/exam/mock' : `/exam/mock/${mock}`}>
+        <Link className={buttonClass({ block: true, size: 'lg', variant: mock === null ? 'secondary' : 'primary' })} href={mock === null ? examPath('dtz-b1', 'mock') : examPath('dtz-b1', 'mock', mock)}>
           {t(mock === null ? 'mockLink' : 'mockGoOn')}
         </Link>
       ) : null}
@@ -123,7 +124,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
             <ul aria-labelledby={`ed-again-${kind}`} className="ds-list">
               {overview.again.map(({ id, items, part, topic }) => (
                 <li className={`ds-list-item ${areaClass(area)}`} key={id}>
-                  <Link className="ds-row" href={`/exam/practise/${kind}/${id}`}>
+                  <Link className="ds-row" href={examPath('dtz-b1', 'practise', kind, id)}>
                     <AreaTile area={area} />
                     <span className="ds-row-text">
                       <span className="ds-row-title" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
@@ -144,7 +145,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
             <ul className="ds-list">
               {open.map(({ attempt, kind, part }) => (
                 <li className={`ds-list-item ${areaClass(area)}`} key={attempt}>
-                  <Link className="ds-row" href={`/exam/practise/${kind}/attempt/${attempt}`}>
+                  <Link className="ds-row" href={examPath('dtz-b1', 'practise', kind, 'attempt', attempt)}>
                     <AreaTile area={area} />
                     <span className="ds-row-text"><span className="ds-row-title">{h('open')}: <span lang="de">{examParts[part].label}</span></span></span>
                     <span className="ds-row-trail"><ChevronRight aria-hidden="true" className="ds-icon ds-chevron" /></span>
@@ -207,7 +208,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
               </ul>
             </details>
           ))}
-          {area === 'hoeren' && listening.tasks.length > 0 ? <Link className={buttonClass({ block: true, variant: 'secondary' })} href="/exam/practise/dictation">{h('dictation')}</Link> : null}
+          {area === 'hoeren' && listening.tasks.length > 0 ? <Link className={buttonClass({ block: true, variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'dictation')}>{h('dictation')}</Link> : null}
         </section>
       ))}
 
@@ -221,7 +222,7 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
               <span className="ds-sr-only"> ({t('opensInNewTab')})</span>
             </a>
             {/* Not a `Link`: only a page that is loaded by its own address may ask for the microphone (`recordingPages`). */}
-            <a className={buttonClass({ variant: 'secondary' })} href={`/${locale}/exam/voice-samples`}>{t('voiceLink')}</a>
+            <a className={buttonClass({ variant: 'secondary' })} href={`/${locale}${examPath('dtz-b1', 'voice-samples')}`}>{t('voiceLink')}</a>
           </Card>
         </section>
       ) : null}

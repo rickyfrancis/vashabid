@@ -54,7 +54,7 @@ describe('PersonalHomeContent', () => {
 
   it('leads an exam account to Today', () => {
     wrap(<PersonalHomeContent home={home({ continue: { kind: 'today' } })} name="T" />)
-    expect(screen.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/exam')
+    expect(screen.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/exams/dtz-b1')
   })
 
   it('keeps its way on and its sections when the figures are missing, and claims nothing about them', () => {

@@ -36,6 +36,10 @@ An exam an admin gave a single account, by its key (`dtz-b1`, `lid`). An account
 link to it.
 _Avoid_: exam feature, subscription
 
+**Exams hub**:
+The page at `/exams` that lists the granted exams of an account, each with its next date, leading to its home.
+_Avoid_: exam overview, dashboard
+
 **Start page**:
 Where signing in, the logo and the installed app lead: the regular home (the default) or the home of a granted exam,
 as the learner chose. One the account may no longer use counts as the regular home.

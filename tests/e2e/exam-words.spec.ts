@@ -59,11 +59,11 @@ async function fitsTheScreen(page: Page) {
 test('the quick check marks words as known, and the next review brings list words in path order', async ({ browser, page }) => {
   test.slow()
   await signIn(page, await account(browser, 'exam-words', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 
   // Words in the exam navigation leads to the exam word list, with the review one tap away.
   await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Words' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/words$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/words$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Words' })).toBeVisible()
   await expect(page.getByText('Learnt 0 of 22 words, 0 of them known words')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Review your words' })).toHaveAttribute('href', '/en/review')
@@ -134,7 +134,7 @@ test('the quick check marks words as known, and the next review brings list word
 
 test('without the exam path the review keeps the batch path', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-words-off', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await page.goto('/en/settings')
   await page.getByRole('checkbox', { name: BATCH_PATH }).check()
   await page.getByTestId('learning-options-save').click()
@@ -147,7 +147,7 @@ test('without the exam path the review keeps the batch path', async ({ browser, 
 
 test('nobody without the exam feature finds the Words page', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-words-none', []))
-  for (const path of ['/en/exam/words', '/en/exam/words/wohnen', '/en/exam/words/check']) {
+  for (const path of ['/en/exams/dtz-b1/words', '/en/exams/dtz-b1/words/wohnen', '/en/exams/dtz-b1/words/check']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   }

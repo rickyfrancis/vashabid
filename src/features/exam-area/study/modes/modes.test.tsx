@@ -321,7 +321,7 @@ describe('write', () => {
   test('links to letter practice for a grade', async () => {
     await show()
     await mode('Write')
-    expect(screen.getByRole('link', { name: 'Letter practice' })).toHaveAttribute('href', '/exam/practise')
+    expect(screen.getByRole('link', { name: 'Letter practice' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
   })
 
   test('another account on the same device does not see the draft', async () => {

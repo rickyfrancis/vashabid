@@ -54,12 +54,12 @@ async function fitsTheScreen(page: Page) {
 test('the exam is home: after signing in and from the logo; an account without the exam sees no change', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'flows-home', ['dtz-b1', 'lid']))
   // Signing in leads there already (#136); the exam stays home from the logo too.
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
   await page.goto('/en/words')
   await page.getByTestId('site-header').getByRole('link', { name: 'Exam overview' }).click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 
   const other = await browser.newPage()
   await signIn(other, await account(browser, 'flows-plain', []))
@@ -73,7 +73,7 @@ test('the exam is home: after signing in and from the logo; an account without t
 
 test('word review and shadowing opened from the plan stand in the exam frame, with the way back; nobody else gets it', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'flows-frame', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 
   for (const where of ['/en/review?from=exam', '/en/shadowing?from=exam']) {
     await page.goto(where)
@@ -81,7 +81,7 @@ test('word review and shadowing opened from the plan stand in the exam frame, wi
     await expect(page.getByTestId('site-header')).toHaveCount(0)
     await fitsTheScreen(page)
     await page.getByTestId('back-to-exam').click()
-    await expect(page).toHaveURL(/\/en\/exam$/)
+    await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   }
 
   // The same pages elsewhere, and a value that is not on the list, stay as they are.
@@ -103,7 +103,7 @@ test('word review and shadowing opened from the plan stand in the exam frame, wi
 test('the plan ticks an entry when its task is finished, not when it is opened, and keeps a tick taken back by hand', async ({ browser, page }) => {
   test.slow()
   await signIn(page, await account(browser, 'flows-tick', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   const plan = page.getByRole('list', { name: 'Your plan for today' })
   const entry = plan.getByRole('listitem').filter({ has: page.getByRole('link', { name: /^Speaking for two/ }) })
   await expect(entry).toBeVisible()
@@ -111,10 +111,10 @@ test('the plan ticks an entry when its task is finished, not when it is opened, 
 
   // Opening it ticks nothing.
   await entry.getByRole('link').click()
-  await expect(page).toHaveURL(/\/exam\/practise\/speaking\/\d+$/)
+  await expect(page).toHaveURL(/\/exams\/dtz-b1\/practise\/speaking\/\d+$/)
   await page.getByLabel('Name of A').fill('Mina')
   await page.getByRole('button', { exact: true, name: 'Begin' }).click()
-  await page.goto('/en/exam')
+  await page.goto('/en/exams/dtz-b1')
   await expect(box).not.toBeChecked()
 
   // Finishing it does.
@@ -129,7 +129,7 @@ test('the plan ticks an entry when its task is finished, not when it is opened, 
   }
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText('It is noted as done for today.')).toBeVisible()
-  await page.goto('/en/exam')
+  await page.goto('/en/exams/dtz-b1')
   await expect(box).toBeChecked()
 
   // Taken back by hand, and finished again: it stays as the learner left it.
@@ -149,7 +149,7 @@ test('the plan ticks an entry when its task is finished, not when it is opened, 
   }
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText('It is noted as done for today.')).toBeVisible()
-  await page.goto('/en/exam')
+  await page.goto('/en/exams/dtz-b1')
   await expect(box).not.toBeChecked()
 })
 
@@ -175,13 +175,13 @@ test.describe('without a speech service', () => {
     const context = await browser.newContext({ baseURL })
     const page = await context.newPage()
     await signIn(page, email)
-    await expect(page).toHaveURL(/\/en\/exam$/)
+    await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 
     const sent: string[] = []
     page.on('request', (request) => {
       if (request.method() === 'POST' && /recordings/.test(request.url())) sent.push(request.url())
     })
-    await page.goto(`/en/exam/practise/speaking/${id}/record`)
+    await page.goto(`/en/exams/dtz-b1/practise/speaking/${id}/record`)
     await expect(page.getByText(/Writing down what you say is not available/)).toBeVisible()
     await fitsTheScreen(page)
 

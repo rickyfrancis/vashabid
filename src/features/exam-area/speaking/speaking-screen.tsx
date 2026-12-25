@@ -20,6 +20,7 @@ import type { SpeakingTaskView } from './types'
 import { useArrival } from './use-arrival'
 import { useScreenOn } from './use-screen-on'
 import { useSpeakingRun } from './use-speaking-run'
+import { examPath } from '@/features/exams/paths'
 
 export type Names = Record<Exclude<Speaker, 'both'>, string>
 
@@ -70,7 +71,7 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
       {inPlayer ? null : (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-muted" lang="de">{examParts[task.part].label}</p>
-          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={mock ? `/exam/mock/${mock.id}` : '/exam/practise'}>
+          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={mock ? examPath('dtz-b1', 'mock', mock.id) : examPath('dtz-b1', 'practise')}>
             <X aria-hidden="true" size={16} />
             {t('leave')}
           </Link>
@@ -86,7 +87,7 @@ export function SpeakingScreen({ mock, nextTaskId, task }: { mock?: InMock; next
       {/* In a mock exam the way alone is on the mock's own page. */}
       {!run && !mock ? (
         // A plain link: the browser loads that page and with it its leave to use the microphone.
-        <a className="block text-center font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/${locale}/exam/practise/speaking/${task.id}/record`}>
+        <a className="block text-center font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/${locale}${examPath('dtz-b1', 'practise', 'speaking', task.id, 'record')}`}>
           {task.part === 'sprechen-3' ? alone('withAiPartner') : alone('alone')}
         </a>
       ) : null}
@@ -322,7 +323,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
       ) : null}
       <div className="grid gap-2">
         {nextTaskId === null ? null : (
-          <Link aria-disabled={waits} className={buttonStyles({ size: 'lg' })} href={`/exam/practise/speaking/${nextTaskId}`}>{t('nextTask')}</Link>
+          <Link aria-disabled={waits} className={buttonStyles({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'speaking', nextTaskId)}>{t('nextTask')}</Link>
         )}
         <Button aria-disabled={waits} onClick={onAgain} size="lg" variant="secondary">
           <ArrowLeftRight aria-hidden="true" size={18} />
@@ -332,7 +333,7 @@ function Finished({ kept, nextTaskId, onAgain, onBack, onKeep }: {
           <ChevronLeft aria-hidden="true" size={18} />
           {t('back')}
         </Button>
-        <Link aria-disabled={waits} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
+        <Link aria-disabled={waits} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>
       </div>
     </Card>
   )

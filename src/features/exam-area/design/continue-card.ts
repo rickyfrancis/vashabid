@@ -1,4 +1,5 @@
 import type { ExamPart } from '@/features/exam/parts'
+import { examPath } from '@/features/exams/paths'
 
 /** The area a part belongs to, for the colour of its card. */
 export type ContinueArea = 'hoeren' | 'lesen'
@@ -26,10 +27,10 @@ const named = (part: ExamPart) => part as NamedPart
  * one. Writing and speaking keep their drafts on their own pages and are in the plan.
  */
 export function continueOf({ listening, mock, reading }: { listening: Open; mock: null | number; reading: Open }): Continue | null {
-  if (mock !== null) return { answered: 0, area: null, href: `/exam/mock/${mock}`, part: null, total: 0 }
+  if (mock !== null) return { answered: 0, area: null, href: examPath('dtz-b1', 'mock', mock), part: null, total: 0 }
   const [read] = reading.open
-  if (read) return { answered: read.answered, area: 'lesen', href: `/exam/practise/reading/attempt/${read.attempt}`, part: named(read.part), total: read.total }
+  if (read) return { answered: read.answered, area: 'lesen', href: examPath('dtz-b1', 'practise', 'reading', 'attempt', read.attempt), part: named(read.part), total: read.total }
   const [heard] = listening.open
-  if (heard) return { answered: heard.answered, area: 'hoeren', href: `/exam/practise/listening/attempt/${heard.attempt}`, part: named(heard.part), total: heard.total }
+  if (heard) return { answered: heard.answered, area: 'hoeren', href: examPath('dtz-b1', 'practise', 'listening', 'attempt', heard.attempt), part: named(heard.part), total: heard.total }
   return null
 }

@@ -209,11 +209,11 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     const letter = { mode: 'practice', round: 1, task: listening, version: 1 }
     await make('exam-submissions', { ...letter, handedInAt: at, state: 'done' })
     await make('exam-submissions', { ...letter, round: 2, state: 'draft', task: reading })
-    expect((await source.finished(today)).filter(({ kind }) => kind === 'writing')).toEqual([{ href: `/exam/practise/writing/${listening}`, kind: 'writing' }])
+    expect((await source.finished(today)).filter(({ kind }) => kind === 'writing')).toEqual([{ href: `/exams/dtz-b1/practise/writing/${listening}`, kind: 'writing' }])
 
     expect(await source.finished(today)).toEqual(expect.arrayContaining([
-      { href: `/exam/practise/reading/${reading}`, kind: 'lesen' },
-      { href: `/exam/practise/speaking/${speakingIds['frei-1']}`, kind: 'speaking' },
+      { href: `/exams/dtz-b1/practise/reading/${reading}`, kind: 'lesen' },
+      { href: `/exams/dtz-b1/practise/speaking/${speakingIds['frei-1']}`, kind: 'speaking' },
     ]))
     expect((await source.finished(today)).filter(({ kind }) => kind === 'hoeren')).toEqual([])
     // The mark is as old as this run.

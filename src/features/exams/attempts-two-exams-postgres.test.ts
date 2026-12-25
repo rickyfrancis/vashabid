@@ -177,8 +177,8 @@ describe.skipIf(!url)('attempts of two exams (real Postgres)', () => {
       await new PayloadExamAttempts(learner, get, exam).saveSpeaking(tasks[exam], '2026-06-01')
     }
     expect((await finishedOn(learner, '2026-06-01', get)).map(({ href }) => href)).toEqual([
-      `/exam/practise/listening/${hoeren['dtz-b1']}`,
-      `/exam/practise/speaking/${tasks['dtz-b1']}`,
+      `/exams/dtz-b1/practise/listening/${hoeren['dtz-b1']}`,
+      `/exams/dtz-b1/practise/speaking/${tasks['dtz-b1']}`,
     ])
   })
 
@@ -193,7 +193,7 @@ describe.skipIf(!url)('attempts of two exams (real Postgres)', () => {
       await run(sql`INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "handed_in_at", "updated_at", "created_at")
         VALUES (${learner.id}, ${task}, 1, 1, 'practice', 'done', '{}'::jsonb, 'Text', 'r', ${now.toISOString()}::timestamptz, now(), now())`)
     }
-    expect((await finishedOn(learner, '2026-06-01', get)).map(({ href }) => href)).toEqual([`/exam/practise/writing/${own}`])
+    expect((await finishedOn(learner, '2026-06-01', get)).map(({ href }) => href)).toEqual([`/exams/dtz-b1/practise/writing/${own}`])
     await run(sql`DELETE FROM "exam_submissions"`)
   })
 

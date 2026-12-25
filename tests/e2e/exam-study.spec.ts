@@ -4,7 +4,7 @@ import { accounts, asAdmin, commaStays, fine, look, shift, signedIn, themes, tok
 
 /** The study section for Schreiben (#195) on a narrow phone: list, strategy page and a study letter, with its aids. */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
-const learning = '/en/exam/practise/learning'
+const learning = '/en/exams/dtz-b1/practise/learning'
 /** Learning → Schreiben (#206). */
 const study = `${learning}/writing`
 /** The invented letter of the example bundle, which the seed brings (#193). */
@@ -21,7 +21,7 @@ const badges = (page: Page) => page.getByRole('button', { name: /^Highlight poin
 
 test('a learner goes from Practise to Learning, reads a letter and marks it studied', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await expect(page.getByRole('link', { name: /Learning: Schreiben/ })).toContainText('0 of 1 studied')
   const sides = page.getByRole('navigation', { name: 'Practise or Learning' })
   await sides.getByRole('link', { name: 'Learning' }).click()
@@ -98,7 +98,7 @@ test('a learner goes from Practise to Learning, reads a letter and marks it stud
   await expect(page.getByRole('button', { name: 'Studied. Tap to undo.' })).toBeVisible()
   await page.goto(study)
   await expect(page.getByRole('link', { name: /Die Heizung ist kalt/ })).toContainText('Studied')
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await expect(page.getByRole('link', { name: /Learning: Schreiben/ })).toContainText('1 of 1 studied')
   await page.context().close()
 })
@@ -221,7 +221,7 @@ test('a wide screen has no violation either', async ({ browser }) => {
 test('Practise, Learning, the list and the strategy page fit and have no violation at 360 px', async ({ browser }) => {
   test.slow()
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
-  for (const address of ['/en/exam/practise', learning, '/bn/exam/practise/learning', study, `${study}/how`, `/bn${study.slice(3)}`, `/bn${study.slice(3)}/how`]) {
+  for (const address of ['/en/exams/dtz-b1/practise', learning, '/bn/exams/dtz-b1/practise/learning', study, `${study}/how`, `/bn${study.slice(3)}`, `/bn${study.slice(3)}/how`]) {
     await page.goto(address)
     await fine(page, address)
   }
@@ -245,7 +245,7 @@ test('Practise and Learning in the redesigned look fit and have no violation at 
   await preview(true)
   try {
     for (const prefix of ['/en', '/bn']) {
-      for (const address of [`${prefix}/exam/practise`, `${prefix}/exam/practise/learning`]) {
+      for (const address of [`${prefix}/exams/dtz-b1/practise`, `${prefix}/exams/dtz-b1/practise/learning`]) {
         await page.goto(address)
         await expect(page.locator('.ds-seg-links a[aria-current="page"]')).toBeVisible()
         expect((await page.locator('.ds-seg-links a').first().boundingBox())!.height, address).toBeGreaterThanOrEqual(44)
@@ -271,7 +271,7 @@ test('the old study addresses redirect permanently to the new ones', async ({ re
     for (const locale of ['en', 'bn']) {
       const answer = await request.get(`${base()}/${locale}/exam/practise/writing/study${from}`, { maxRedirects: 0 })
       expect(answer.status(), from).toBe(308)
-      expect(new URL(answer.headers().location, base()).pathname).toBe(`/${locale}/exam/practise/learning/writing${to}`)
+      expect(new URL(answer.headers().location, base()).pathname).toBe(`/${locale}/exams/dtz-b1/practise/learning/writing${to}`)
     }
   }
 })

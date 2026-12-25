@@ -4,6 +4,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { PayloadExamProfiles } from './profile-repository'
 import { tickFinishedTask, type PlanTarget } from './today-service'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * Ticks the plan entry of today that leads to a task, now that its result is saved (#170). It never fails: the result is
@@ -20,4 +21,4 @@ export async function tickFinished(learner: ActingLearner, target: PlanTarget, n
 /** For a service of tasks with items: it tells which task of which kind is finished. */
 export const tickWhenFinished =
   (learner: ActingLearner, kind: 'hoeren' | 'lesen', where: 'listening' | 'reading') => (task: number, now: Date) =>
-    tickFinished(learner, { href: `/exam/practise/${where}/${task}`, kind }, now)
+    tickFinished(learner, { href: examPath('dtz-b1', 'practise', where, task), kind }, now)

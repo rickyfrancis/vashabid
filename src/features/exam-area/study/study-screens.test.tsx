@@ -24,22 +24,22 @@ describe('the pages under Learning → Schreiben (#206)', () => {
   test('Schreiben leads back to Learning and holds the strategy page and the letters with what has been studied', () => {
     show(<StudyListScreen letters={letters} strategy={page} studied={['heizung']} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exam/practise/learning')
-    expect(screen.getByRole('link', { name: /How the writing part works/ })).toHaveAttribute('href', '/exam/practise/learning/writing/how')
+    expect(screen.getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning')
+    expect(screen.getByRole('link', { name: /How the writing part works/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing/how')
     expect(screen.getByRole('heading', { level: 2, name: 'Letters' })).toHaveAttribute('id', 'letters')
     expect(screen.getByText('1 of 2 studied')).toBeVisible()
-    expect(screen.getByRole('link', { name: /Die Heizung ist kalt/ })).toHaveAttribute('href', '/exam/practise/learning/writing/letters/heizung')
+    expect(screen.getByRole('link', { name: /Die Heizung ist kalt/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing/letters/heizung')
   })
 
   test('the strategy page leads back to Schreiben', () => {
     show(<StrategyScreen pages={[page]} />)
     const back = screen.getByRole('link', { name: 'Schreiben' })
-    expect(back).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(back).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing')
     expect(within(back).getByText('Schreiben')).toHaveAttribute('lang', 'de')
   })
 
   test('a letter leads back to the Letters on the Schreiben page', () => {
     show(<StudyLetterScreen account={7} letters={letters} studied={false} view={{ letter: { title: 'Die Heizung ist kalt' } as never, phrases: {} }} />)
-    expect(screen.getByRole('link', { name: 'Letters' })).toHaveAttribute('href', '/exam/practise/learning/writing#letters')
+    expect(screen.getByRole('link', { name: 'Letters' })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing#letters')
   })
 })

@@ -10,7 +10,7 @@ import type { MockFormListing } from './types'
 vi.mock('./actions', () => ({ beginMock: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam/mock',
+  usePathname: () => '/exams/dtz-b1/mock',
 }))
 
 const forms: MockFormListing[] = [
@@ -42,7 +42,7 @@ describe('the list of mock exams (#151)', () => {
 
   test('while a mock is open: the way on with it; no begin, no answer key, no marks, and not the questions of its form', () => {
     show(8, 'en', 1)
-    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exam/mock/8')
+    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exams/dtz-b1/mock/8')
     expect(screen.getByText('While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Begin/ })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Answer key' })).toBeNull()

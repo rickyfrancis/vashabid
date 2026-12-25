@@ -10,6 +10,7 @@ import { LetterToRate } from './letter-to-rate'
 import { PointsForm } from './points-form'
 import { ALONE_MAX, spokenPartMax } from './rules'
 import type { MockResultView, SprechenAlone } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * A closed mock exam (#151): the result in the official form, what is still open, then every item with the answer given,
@@ -59,12 +60,12 @@ export function MockResult({ Item = CheckedItemCard, result, withTitle = true }:
       {result.hasSprechen && result.sprechen === null ? (
         <Card className="space-y-3 p-4">
           <p className="leading-7">{speaking('openIntro')}</p>
-          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/mock/${id}/speaking`}>{speaking('open')}</Link>
+          <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={examPath('dtz-b1', 'mock', id, 'speaking')}>{speaking('open')}</Link>
         </Card>
       ) : null}
       {/* Sprechen's points come from the sheet of its criteria only, as the issue asks: no total typed in instead. */}
       {result.hasSprechen && result.sprechen !== null ? (
-        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/${id}/speaking`}>{t('sprechenAgain')}</Link>
+        <Link className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={examPath('dtz-b1', 'mock', id, 'speaking')}>{t('sprechenAgain')}</Link>
       ) : null}
       {result.alone?.parts.some(({ state }) => state !== 'not-begun') ? <AloneSummary alone={result.alone} hasPoints={result.sprechen !== null} /> : null}
 
@@ -107,7 +108,7 @@ export function MockResult({ Item = CheckedItemCard, result, withTitle = true }:
       ) : null}
 
       <div className="grid gap-2">
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/results">{t('toResults')}</Link>
+        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'results')}>{t('toResults')}</Link>
       </div>
     </div>
   )

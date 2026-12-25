@@ -8,6 +8,7 @@ import { kindOf } from '@/lib/error-kind'
 import type { SetStudiedOutcome } from './marks'
 import type { PractisePhraseOutcome } from './practise-phrase'
 import { practisePhraseService, studyMarkService } from './study.server'
+import { examAppPath } from '@/features/exams/paths'
 
 /** Asked first by both actions: a request after the session ended gets an answer to show, anybody else the not-found page. */
 async function sessionOf() {
@@ -24,8 +25,8 @@ export async function setStudied(key: string, studied: boolean): Promise<'signed
   try {
     const outcome = await studyMarkService().setStudied({ key, studied: studied === true }, actingUser(session))
     if (outcome !== 'error') {
-      revalidatePath('/(frontend)/[locale]/exam/practise/learning', 'layout')
-      revalidatePath('/(frontend)/[locale]/exam/practise/(overview)', 'page')
+      revalidatePath(examAppPath('dtz-b1', 'practise', 'learning'), 'layout')
+      revalidatePath(examAppPath('dtz-b1', 'practise', '(overview)'), 'page')
     }
     return outcome
   } catch (error) {

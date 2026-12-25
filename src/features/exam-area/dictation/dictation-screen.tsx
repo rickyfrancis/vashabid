@@ -17,6 +17,7 @@ import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import type { CheckedWord } from './check'
 import type { CheckReply } from './routes.server'
 import type { CheckedSentence, DictationView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * Dictation of a checked listening task (#146): each sentence with its clip, to play as often as one likes and slower,
@@ -43,8 +44,8 @@ export function DictationScreen({ view }: { view: DictationView }) {
       ))}
       <InAnswerBar>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">{t('allDictations')}</Link>
-          <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href="/exam/practise">{t('toPractise')}</Link>
+          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'dictation')}>{t('allDictations')}</Link>
+          <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>
         </div>
       </InAnswerBar>
     </div>
@@ -65,7 +66,7 @@ function Sentence({ checked: before, index, number, onChecked, seconds, task }: 
 
   async function check() {
     setState('checking')
-    const reply = await askServer<CheckReply>(`/${locale}/exam/practise/dictation/${task}/check`, {
+    const reply = await askServer<CheckReply>(`/${locale}${examPath('dtz-b1', 'practise', 'dictation', task, 'check')}`, {
       body: JSON.stringify({ given, sentence: index }),
       headers: { 'Content-Type': 'application/json' },
       method: 'POST',
@@ -81,7 +82,7 @@ function Sentence({ checked: before, index, number, onChecked, seconds, task }: 
   return (
     <section aria-labelledby={titleId} className={inPlayer ? 'ds-pl-question' : 'space-y-3 rounded-2xl border border-border bg-surface-raised p-4'}>
       <h2 className="font-semibold text-foreground" id={titleId}>{t('sentence', { number })}</h2>
-      <Recording seconds={seconds} url={`/${locale}/exam/practise/dictation/${task}/clip/${index}`} />
+      <Recording seconds={seconds} url={`/${locale}${examPath('dtz-b1', 'practise', 'dictation', task, 'clip', index)}`} />
       <form
         className="space-y-2"
         onSubmit={(event) => {

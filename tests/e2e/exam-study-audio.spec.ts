@@ -7,7 +7,7 @@ import { accounts, asAdmin, axe, fine, overflow, signedIn, tokenColour } from '.
  * greeting, the two sentences of point 1 and one A2 sentence. The other sentences have none, so they have no button.
  */
 const base = () => process.env.PLAYWRIGHT_TEST_BASE_URL ?? `http://localhost:${process.env.PORT ?? 3103}`
-const letter = '/en/exam/practise/learning/writing/letters/beispiel-heizung'
+const letter = '/en/exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung'
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
 test.afterAll(async ({ browser }) => {

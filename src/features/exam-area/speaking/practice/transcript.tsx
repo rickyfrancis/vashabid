@@ -7,6 +7,7 @@ import { Button } from '@/components/ui'
 import { problemOf, RequestProblem, type Problem } from '../../writing/request-problem'
 import { correctTranscript } from './requests'
 import type { RecordingView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 const newRevision = () => `rev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 
@@ -52,7 +53,7 @@ export function TranscriptEditor({ account, onSaved, recording }: { account: num
   return (
     <div className="space-y-3">
       {recording.hasSound ? (
-        <audio aria-label={t('yourRecording')} className="w-full" controls preload="none" src={`/${locale}/exam/practise/speaking/recordings/${recording.id}`} />
+        <audio aria-label={t('yourRecording')} className="w-full" controls preload="none" src={`/${locale}${examPath('dtz-b1', 'practise', 'speaking', 'recordings', recording.id)}`} />
       ) : (
         <p className="text-sm text-muted">{t('soundGone')}</p>
       )}

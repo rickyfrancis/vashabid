@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { learningHref } from '../study/progress'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The switch at the top of Practise (#206): two pages, so two links, and a link or the back button reaches either.
@@ -12,7 +13,7 @@ export function PractiseSwitch({ current, older = false }: { current: 'learning'
   const t = useTranslations('ExamLearning')
   const p = useTranslations('ExamArea.practise')
   const sides = [
-    { href: '/exam/practise', label: p('title'), value: 'practise' },
+    { href: examPath('dtz-b1', 'practise'), label: p('title'), value: 'practise' },
     { href: learningHref, label: t('title'), value: 'learning' },
   ]
   return (

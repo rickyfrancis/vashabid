@@ -51,7 +51,7 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 async function fitsTheScreen(page: Page) {
@@ -81,7 +81,7 @@ test.describe('with AI', () => {
     const page = await context.newPage()
     const email = await account(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     await signIn(page, email)
-    await page.goto('/en/exam/practise')
+    await page.goto('/en/exams/dtz-b1/practise')
     await page.getByRole('link', { name: 'Start: Schreiben' }).click()
     await page.getByRole('button', { name: 'Plan and write' }).click()
     // Read first: until then the letter can't be changed.
@@ -265,7 +265,7 @@ test.describe('with AI', () => {
     expect(exported.text).toContain('Wortstellung nach weil')
     expect((await page.request.get('/api/exam-submissions/ratings.csv')).status()).toBe(403)
 
-    await page.goto('/en/exam/results')
+    await page.goto('/en/exams/dtz-b1/results')
     await expect(page.getByRole('region', { name: 'Your letters (Schreiben)' })).toContainText("7 of 20A person's points")
     await context.close()
   })
@@ -285,7 +285,7 @@ test.describe('with AI', () => {
     await shot(page, 'signed-out')
     // The page itself is gone too: this browser still has the text.
     await signIn(page, email)
-    await page.goto('/en/exam/practise')
+    await page.goto('/en/exams/dtz-b1/practise')
     await page.getByRole('link', { name: 'Go on: Schreiben' }).click()
     await expect(letter(page)).toHaveValue('Nach dem Ende der Sitzung geschrieben.')
     await expect(page.getByText('Saved.')).toBeVisible()
@@ -315,7 +315,7 @@ test.describe('with AI', () => {
 test('without AI the learner keeps the text and gets a checklist and the model letter, as in the exam and in Bangla', async ({ browser, baseURL, page }) => {
   await signIn(page, await account(browser, baseURL!, ['dtz-b1', 'lid']))
   await expect(page.getByRole('list', { name: 'Your plan for today' }).getByRole('link', { name: 'Write a letter' })).toBeVisible()
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await fitsTheScreen(page)
   await shot(page, 'begin')
@@ -348,7 +348,7 @@ test('the text stays on the page when a save hangs, the session ends or the exam
   test.setTimeout(90_000)
   const email = await account(browser, baseURL!, ['dtz-b1', 'lid'])
   await signIn(page, email)
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await page.getByRole('button', { name: 'Plan and write' }).click()
 
@@ -388,7 +388,7 @@ test('the text stays on the page when a save hangs, the session ends or the exam
 
 async function begin(page: Page, email: string) {
   await signIn(page, email)
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await page.getByRole('button', { name: 'Plan and write' }).click()
   await expect(letter(page)).toBeEditable()
@@ -420,7 +420,7 @@ test('the back button shows the letter as it is now, not as it was', async ({ br
     await expect(letter(other)).toBeEditable()
     await letter(other).fill(text)
     await expect(other.getByText('Saved.')).toBeVisible()
-    await other.goto('/en/exam')
+    await other.goto('/en/exams/dtz-b1')
     await page.goBack()
     await expect(letter(page)).toHaveValue(text)
     await letter(page).fill(`${text} Und weiter.`)
@@ -484,7 +484,7 @@ test('with the keyboard of a phone open, the text and the button to hand in can 
   await page.setViewportSize({ height: 400, width: 360 })
   const email = await account(browser, baseURL!, ['dtz-b1', 'lid'])
   await signIn(page, email)
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await page.getByRole('button', { name: 'Write as in the exam' }).click()
   await expect(letter(page)).toBeEditable()

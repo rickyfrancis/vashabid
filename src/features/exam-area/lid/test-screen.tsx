@@ -19,6 +19,7 @@ import { CheckedAnswer, LidQuestionField } from './question-field'
 import type { FinishedLidTest } from './routes.server'
 import { linesFor } from './rules'
 import type { LidTestView } from './service'
+import { examPath } from '@/features/exams/paths'
 
 type Open = Extract<LidTestView, { kind: 'open' }>
 
@@ -39,7 +40,7 @@ function OpenTest({ onResult, test }: { onResult: (result: FinishedLidTest) => v
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<FinishedLidTest>({
     ask: (changes, isEnd, signal) =>
       askServer<AttemptReply<FinishedLidTest>>(
-        `/${locale}/exam/lid/test/${test.id}/answers`,
+        `/${locale}${examPath('lid', 'test', test.id, 'answers')}`,
         { body: JSON.stringify({ answers: changes, end: isEnd }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
         signal,
       ),
@@ -139,7 +140,7 @@ function FinishedTest({ hasJustEnded, test }: { hasJustEnded: boolean; test: Fin
           ))}
         </ol>
       </section>
-      <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/lid">{t('back')}</Link>
+      <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</Link>
     </div>
   )
 }

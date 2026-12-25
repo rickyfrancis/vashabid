@@ -9,6 +9,7 @@ import { useInPlayer } from '@/components/player/task-player'
 import { lidAnswers, type LidAnswer } from '@/features/exam/lid'
 import { cn } from '@/lib/cn'
 import type { CheckedQuestion, QuestionView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * A catalogue question as the test has it (#152): German, with its picture and four options to choose one of. Once it is
@@ -32,7 +33,7 @@ export function LidQuestionField({ answer, checked, disabled, number, onAnswer, 
   const picture = question.picture ? (
         <figure className="space-y-1">
           {/* eslint-disable-next-line @next/next/no-img-element -- a private picture from a route of its own, not for the image optimiser */}
-          <img alt={question.picture.alt} className="mx-auto max-h-72 w-auto max-w-full rounded-lg bg-white" lang="de" src={`/${locale}/exam/lid/picture/${question.id}`} />
+          <img alt={question.picture.alt} className="mx-auto max-h-72 w-auto max-w-full rounded-lg bg-white" lang="de" src={`/${locale}${examPath('lid', 'picture', question.id)}`} />
           {question.picture.credit ? <figcaption className="text-center text-xs text-muted">{t('pictureCredit', { credit: question.picture.credit })}</figcaption> : null}
         </figure>
   ) : null

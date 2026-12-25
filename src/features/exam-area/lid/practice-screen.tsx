@@ -15,6 +15,7 @@ import { CheckedAnswer, LidQuestionField } from './question-field'
 import type { LidAnswerReply } from './routes.server'
 import type { QuestionCardView } from './service'
 import type { CheckedQuestion, QuestionView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 type Practice = { cards: QuestionCardView[]; kind: 'cards' } | { kind: 'quiz'; questions: QuestionView[]; topic?: string }
 type Problem = 'checkFailed' | 'duringTest' | 'gone' | 'notSaved' | 'signedOut' | 'switchedOff'
@@ -53,7 +54,7 @@ export function LidPractice(practice: Practice) {
   }, [index])
 
   const ask = (body: object) =>
-    askServer<LidAnswerReply>(`/${locale}/exam/lid/answer`, { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, method: 'POST' }).catch(
+    askServer<LidAnswerReply>(`/${locale}${examPath('lid', 'answer')}`, { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' }, method: 'POST' }).catch(
       () => ({ kind: 'failed' }) as const,
     )
 
@@ -107,7 +108,7 @@ export function LidPractice(practice: Practice) {
         <div className="space-y-2" role="alert">
           <p className="font-semibold text-error dark:text-accent-300">{t(problem)}</p>
           {problem === 'signedOut' ? <SignInInNewTab /> : null}
-          {problem === 'duringTest' ? <Link className="font-semibold underline underline-offset-4" href="/exam/lid">{t('back')}</Link> : null}
+          {problem === 'duringTest' ? <Link className="font-semibold underline underline-offset-4" href={examPath('lid')}>{t('back')}</Link> : null}
         </div>
       ) : null}
       <InAnswerBar>
@@ -155,9 +156,9 @@ function Finished({ heading, practice, right, total }: { heading: React.RefObjec
       <div className="flex flex-wrap gap-2">
         {practice.kind === 'quiz' && practice.topic ? (
           // Loaded anew, for a new round.
-          <a className={buttonStyles({ size: 'lg' })} href={`/${locale}/exam/lid/quiz/${practice.topic}`}>{t('again')}</a>
+          <a className={buttonStyles({ size: 'lg' })} href={`/${locale}${examPath('lid', 'quiz', practice.topic)}`}>{t('again')}</a>
         ) : null}
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/lid">{t('back')}</Link>
+        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</Link>
       </div>
     </div>
   )

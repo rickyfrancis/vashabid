@@ -30,7 +30,7 @@ describe('the plan of the day ticks what is finished (#170)', () => {
 
     finishSpeaking.mockResolvedValue(true)
     await finishSpeakingTask(12)
-    expect(tickFinished).toHaveBeenCalledExactlyOnceWith(learner, { href: '/exam/practise/speaking/12', kind: 'speaking' })
+    expect(tickFinished).toHaveBeenCalledExactlyOnceWith(learner, { href: '/exams/dtz-b1/practise/speaking/12', kind: 'speaking' })
   })
 
   test('a test "Leben in Deutschland" that is handed in ticks its entry; saving answers does not', async () => {
@@ -58,6 +58,6 @@ describe('the plan of the day ticks what is finished (#170)', () => {
 
     checkedTest.mockResolvedValue({ checked: [{ given: null }, { given: 'b' }], kind: 'finished', timeUp: false })
     await send({ answers: {}, end: true })
-    expect(tickFinished).toHaveBeenCalledExactlyOnceWith({ id: 7 }, { href: '/exam/lid', kind: 'lid' }, expect.any(Date))
+    expect(tickFinished).toHaveBeenCalledExactlyOnceWith({ id: 7 }, { href: '/exams/lid', kind: 'lid' }, expect.any(Date))
   })
 })

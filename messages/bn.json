@@ -1539,6 +1539,13 @@
     "deleteYes": "হ্যাঁ, মুছুন",
     "deleteNo": "না, থাক"
   },
+  "ExamHub": {
+    "title": "আপনার পরীক্ষাগুলো",
+    "description": "যেসব পরীক্ষার প্রস্তুতি আপনি নিচ্ছেন।",
+    "examOn": "পরীক্ষা {date}",
+    "testOn": "টেস্ট {date}",
+    "noDate": "এখনও তারিখ নেই"
+  },
   "ExamArea": {
     "area": "পরীক্ষার প্রস্তুতি",
     "restOfSite": "পুরো ভাষাবিদ",
@@ -3452,6 +3459,7 @@
       "shadowing": "শ্যাডোয়িং",
       "search": "খুঁজুন",
       "translate": "অনুবাদক",
+      "exams": "পরীক্ষা",
       "siteProgress": "অগ্রগতি"
     },
     "account": {

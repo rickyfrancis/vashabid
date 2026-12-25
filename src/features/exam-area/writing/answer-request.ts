@@ -8,6 +8,7 @@ import { mockServiceFor } from '../mock/service'
 import { answerPageRequest, badRequest } from '../page-requests'
 import { writingServiceFor, type WritingService } from './service'
 import type { WritingRequest } from './types'
+import { examPath } from '@/features/exams/paths'
 
 type Answers = { [What in WritingRequest['what']]: (service: WritingService, asked: Extract<WritingRequest, { what: What }>, user: SessionUser) => Promise<unknown> }
 
@@ -39,7 +40,7 @@ const answers: Answers = {
   'hand-in': async (service, { sent, task }, user) => {
     const handedIn = await service.handIn(sent)
     // The letter counts for the plan of the day once it is kept (#170).
-    if (handedIn.kind === 'handed-in') await tickFinished(user, { href: `/exam/practise/writing/${task}`, kind: 'writing' })
+    if (handedIn.kind === 'handed-in') await tickFinished(user, { href: examPath('dtz-b1', 'practise', 'writing', task), kind: 'writing' })
     return { ...handedIn, view: await service.open(task) }
   },
   /** A correction becomes a card (#147), or gets the topic the learner chose. */

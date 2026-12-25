@@ -8,6 +8,7 @@ import { tickFinished } from '../auto-tick.server'
 import type { AttemptReply } from '../item-tasks/types'
 import { lidServiceFor, type LidTestView } from './service'
 import type { CheckedQuestion } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** More than the answers of a whole test. */
 const MAX_BODY_BYTES = 16_384
@@ -58,7 +59,7 @@ export async function answerLidTest(request: Request, attempt: string): Promise<
     const handedIn = await service.finishTest(id, answers, now)
     const result = await service.test(id, now)
     // Only the hand-in that happens here ticks the plan, before the time ran out and with an answer (#170).
-    if (handedIn && result?.kind === 'finished' && !result.timeUp && result.checked.some(({ given }) => given !== null)) await tickFinished(session.user, { href: '/exam/lid', kind: 'lid' }, now)
+    if (handedIn && result?.kind === 'finished' && !result.timeUp && result.checked.some(({ given }) => given !== null)) await tickFinished(session.user, { href: examPath('lid'), kind: 'lid' }, now)
     return privateJson((result?.kind === 'finished' ? { kind: 'result', result } : { kind: 'gone' }) satisfies AttemptReply<FinishedLidTest>)
   } catch (error) {
     console.error(`Answers to a test "Leben in Deutschland" could not be kept (${kindOf(error)}).`)

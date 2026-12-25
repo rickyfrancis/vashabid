@@ -29,8 +29,8 @@ const view: DictationView = {
 let checks: { given: string; sentence: number }[]
 let reply: () => Promise<Response>
 async function server(url: string, init: RequestInit = {}) {
-  if (/\/exam\/practise\/dictation\/4\/clip\/\d$/.test(url)) return new Response(new Blob(['ID3 clip']))
-  if (!/^\/(?:en|bn)\/exam\/practise\/dictation\/4\/check$/.test(url)) throw new Error(`asked for ${url}`)
+  if (/\/exams\/dtz-b1\/practise\/dictation\/4\/clip\/\d$/.test(url)) return new Response(new Blob(['ID3 clip']))
+  if (!/^\/(?:en|bn)\/exams\/dtz-b1\/practise\/dictation\/4\/check$/.test(url)) throw new Error(`asked for ${url}`)
   const sent = JSON.parse(String(init.body)) as { given: string; sentence: number }
   checks.push(sent)
   return reply()
@@ -132,7 +132,7 @@ describeBothDesigns('dictation (#146)', () => {
     fireEvent.click(within(second).getByRole('button', { name: 'Check' }))
     await settle()
     expect(checks).toEqual([{ given: 'Gleis 5', sentence: 2 }])
-    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain('/en/exam/practise/dictation/4/clip/2')
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toContain('/en/exams/dtz-b1/practise/dictation/4/clip/2')
   })
 
   test('a sentence checked before shows how it was', () => {
@@ -176,7 +176,7 @@ describe('the list of dictations (#146)', () => {
   test('holds every checked task of Hören 1 and 2, with how many sentences were right', () => {
     list(tasks)
     const link = screen.getByRole('link', { name: /Hören Teil 1/ })
-    expect(link).toHaveAttribute('href', '/exam/practise/dictation/4')
+    expect(link).toHaveAttribute('href', '/exams/dtz-b1/practise/dictation/4')
     expect(link).toHaveTextContent('1 of 2 sentences right')
   })
 

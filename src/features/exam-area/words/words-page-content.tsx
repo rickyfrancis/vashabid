@@ -7,6 +7,7 @@ import { Link } from '@/features/i18n/navigation'
 import { ExamPageFrame } from '../exam-page-frame'
 import { ExamPathForm } from './exam-path-form'
 import type { ExamWordsOverview, TopicKey } from './types'
+import { examPath as examAddress } from '@/features/exams/paths'
 
 /** An exam topic's name: German, as the exam has it; "Other topics" in the interface's language. */
 export function TopicName({ topic }: { topic: TopicKey }) {
@@ -25,7 +26,7 @@ export function WordsPageContent({ examPath, overview }: { examPath: boolean; ov
           {t('review')}
         </Link>
         {overview ? (
-          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/words/check">
+          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examAddress('dtz-b1', 'words', 'check')}>
             {t('checkPath')}
           </Link>
         ) : null}
@@ -44,7 +45,7 @@ export function WordsPageContent({ examPath, overview }: { examPath: boolean; ov
               <ul className="divide-y divide-border">
                 {overview.topics.map(({ known, learnt, topic, total }) => (
                   <li key={topic}>
-                    <Link className="flex min-h-14 items-center justify-between gap-3 py-3" href={`/exam/words/${topic}`}>
+                    <Link className="flex min-h-14 items-center justify-between gap-3 py-3" href={examAddress('dtz-b1', 'words', topic)}>
                       <span className="min-w-0">
                         <span className="block font-semibold text-foreground underline underline-offset-4">
                           <TopicName topic={topic} />

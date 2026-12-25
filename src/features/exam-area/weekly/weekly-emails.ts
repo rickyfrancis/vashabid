@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
+import { examPath } from '@/features/exams/paths'
 import type { Payload } from 'payload'
 
 import { EmailLimits } from '@/features/account-links/limits'
@@ -100,7 +101,7 @@ export class WeeklyEmails {
         const address = String(row.email)
         const locale = typeof row.ui_locale === 'string' && isLocale(row.ui_locale) ? row.ui_locale : 'en'
         const links = {
-          exam: `${settings.siteUrl}/${locale}/exam`,
+          exam: `${settings.siteUrl}/${locale}${examPath('dtz-b1')}`,
           unsubscribe: `${settings.siteUrl}/${locale}/weekly-email?account=${account}&token=${tokenOf(account, this.secret)}`,
         }
         await this.send({

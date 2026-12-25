@@ -24,7 +24,7 @@ async function logIn(page: Page, email: string) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 async function signIn(browser: Browser, page: Page, name: string) {
@@ -114,7 +114,7 @@ for (const part of [1, 2, 3, 4, 5]) {
     const { items, texts, title } = exampleTask(part) as { items: Item[]; texts: { heading: string }[]; title: string }
     await signIn(browser, page, `reading-${part}`)
     const received = listen(page)
-    await page.goto(`/en/exam/practise/reading/${tasks[part]}`)
+    await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[part]}`)
     await fitsTheScreen(page)
     await page.getByRole('button', { name: 'Practise' }).click()
     await expect(page).toHaveURL(/\/reading\/attempt\/\d+$/)
@@ -169,7 +169,7 @@ for (const part of [1, 2, 3, 4, 5]) {
 
 test('a word of the text can be tapped in practice', async ({ browser, page }) => {
   await signIn(browser, page, 'reading-words')
-  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[4]}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   const word = page.getByRole('region', { name: 'Text' }).getByRole('button').first()
   await word.click()
@@ -188,7 +188,7 @@ const secondsOn = async (page: Page) => {
 
 test('under exam conditions a reload and a lost connection cost no answer, and the clock goes on', async ({ browser, context, page }) => {
   await signIn(browser, page, 'reading-exam')
-  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[4]}`)
   await page.getByRole('button', { name: 'As in the exam' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   expect(await secondsOn(page)).toBeGreaterThan(400)
@@ -219,7 +219,7 @@ test('under exam conditions a reload and a lost connection cost no answer, and t
 
 test('when the time is over, the attempt is handed in by itself', async ({ browser, page }) => {
   await signIn(browser, page, 'reading-time')
-  await page.goto(`/en/exam/practise/reading/${tasks[3]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[3]}`)
   await page.getByRole('button', { name: 'As in the exam' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('radio', { name: 'falsch' }).check()
@@ -241,7 +241,7 @@ const hang = (page: Page) => page.route(ANSWERS, () => {})
 test('requests that hang cost no answer, and one that misses the end is shown as not counted', async ({ browser, page }) => {
   test.setTimeout(120_000)
   await signIn(browser, page, 'reading-hang')
-  await page.goto(`/en/exam/practise/reading/${tasks[3]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[3]}`)
   await page.getByRole('button', { name: 'As in the exam' }).click()
   await expect(page.getByText('Your answers are saved.')).toBeVisible()
   const wrong = page.getByRole('radio', { name: 'falsch' })
@@ -274,7 +274,7 @@ test('requests that hang cost no answer, and one that misses the end is shown as
 
 test('when the session ends, the page keeps the answers and goes on after signing in elsewhere', async ({ browser, context, page }) => {
   const email = await signIn(browser, page, 'reading-session')
-  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[4]}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   const answerOf = (index: number, name: string) => page.getByRole('group', { name: exampleTask(4).items[index].prompt }).getByRole('radio', { name })
   await answerOf(0, 'richtig').check()
@@ -298,7 +298,7 @@ test('when the session ends, the page keeps the answers and goes on after signin
 
 test('what has the focus is in sight below the text, also when the text is made larger', async ({ browser, page }) => {
   await signIn(browser, page, 'reading-focus')
-  await page.goto(`/en/exam/practise/reading/${tasks[1]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[1]}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await page.getByRole('button', { name: 'More text' }).click()
   const top = async () => (await page.getByRole('region', { name: 'Text' }).boundingBox())!
@@ -325,7 +325,7 @@ for (const [scheme, chosen] of [['light', 'rgb(29, 78, 216)'], ['dark', 'rgb(147
   test(`a chosen answer has the edge that marks it (${scheme})`, async ({ browser, page }) => {
     await page.emulateMedia({ colorScheme: scheme })
     await signIn(browser, page, `reading-edge-${scheme}`)
-    await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+    await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[4]}`)
     await page.getByRole('button', { name: 'Practise' }).click()
     const group = page.getByRole('group', { name: exampleTask(4).items[0].prompt })
 
@@ -339,7 +339,7 @@ for (const [scheme, chosen] of [['light', 'rgb(29, 78, 216)'], ['dark', 'rgb(147
 
 test('an answer given while the first request is still on its way is saved, and there after a reload (#170)', async ({ browser, page }) => {
   await signIn(browser, page, 'reading-first-sync')
-  await page.goto(`/en/exam/practise/reading/${tasks[4]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks[4]}`)
   await page.getByRole('button', { name: 'As in the exam' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   // The request the page sends as it opens is held until the answer is given.

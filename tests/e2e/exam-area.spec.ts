@@ -65,19 +65,19 @@ test('two people do a speaking task of each part on one phone', async ({ browser
   const ids = await asAdmin(browser, speakingTasks)
   try {
     await signIn(page, await account(browser, 'exam-speaking', ['dtz-b1', 'lid']))
-    await expect(page).toHaveURL(/\/en\/exam$/)
+    await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
     await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Practise' }).click()
     await expect(page.getByRole('heading', { name: 'Speaking for two' })).toBeVisible()
     await fitsTheScreen(page)
     // The page it leads to is loaded by its own address, or it would have no microphone.
-    const loads = page.waitForResponse((response) => response.url().endsWith('/en/exam/voice-samples') && response.request().isNavigationRequest())
+    const loads = page.waitForResponse((response) => response.url().endsWith('/en/exams/dtz-b1/voice-samples') && response.request().isNavigationRequest())
     await page.getByRole('link', { name: 'Go to the recordings' }).click()
     expect((await loads).headers()['permissions-policy']).toContain('microphone=(self)')
     await expect(page.getByRole('heading', { level: 1, name: 'Three short recordings' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Exam practice' })).toBeVisible()
 
     for (const [part, steps] of [[1, 4], [2, 4], [3, 1]] as const) {
-      await page.goto('/en/exam/practise')
+      await page.goto('/en/exams/dtz-b1/practise')
       await page.getByRole('link', { name: `Start: Sprechen Teil ${part}` }).click()
       await page.getByLabel('Name of A').fill('Mina')
       await fitsTheScreen(page)
@@ -104,7 +104,7 @@ test('two people do a speaking task of each part on one phone', async ({ browser
     await expect(page.getByText('Done on 1 day').first()).toBeAttached()
 
     // Bangla has the longer words: the screen has to hold them, on the last step too.
-    await page.goto(`/bn/exam/practise/speaking/${ids[0]}`)
+    await page.goto(`/bn/exams/dtz-b1/practise/speaking/${ids[0]}`)
     await fitsTheScreen(page)
     await page.getByRole('button', { exact: true, name: 'শুরু করুন' }).click()
     for (let step = 1; step < 4; step += 1) {
@@ -128,7 +128,7 @@ const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).to
 
 test('a learner sets the exam date, ticks off the plan and enters the points of a practice exam', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-plan', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await expect(page.getByText('Set the date of your exam to see how many days are left.')).toBeVisible()
   await page.getByLabel('Exam date').fill(dayFromNow(10))
   await page.getByLabel('Minutes a day').fill('5')
@@ -175,9 +175,9 @@ test('a learner sets the exam date, ticks off the plan and enters the points of 
 test('an account without the feature finds no exam area and no link to it', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-without', []))
   await expect(page).toHaveURL(/\/en$/)
-  await expect(page.locator('a[href*="/exam"]')).toHaveCount(0)
+  await expect(page.locator('a[href*="/exams/dtz-b1"]')).toHaveCount(0)
   for (const path of ['', '/practise', '/practise/speaking/1', '/results', '/voice-samples']) {
-    expect((await page.goto(`/en/exam${path}`))?.status(), path).toBe(404)
+    expect((await page.goto(`/en/exams/dtz-b1${path}`))?.status(), path).toBe(404)
     await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
     await expect(page.getByRole('main').getByRole('link', { name: 'Go home' }), path).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Exam practice' }), path).toHaveCount(0)
@@ -186,7 +186,7 @@ test('an account without the feature finds no exam area and no link to it', asyn
 
 test('a missing exam task answers 404 and leads back to the exam overview (#166)', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-missing', ['dtz-b1', 'lid']))
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   for (const path of [
     'practise/listening/999999',
     'practise/listening/attempt/999999',
@@ -205,9 +205,9 @@ test('a missing exam task answers 404 and leads back to the exam overview (#166)
     'words/no-such-topic',
     'no-such-page',
   ]) {
-    const response = await page.goto(`/en/exam/${path}`)
+    const response = await page.goto(`/en/exams/dtz-b1/${path}`)
     expect(response?.status(), path).toBe(404)
     await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Back to exam practice' }), path).toHaveAttribute('href', '/en/exam')
+    await expect(page.getByRole('main').getByRole('link', { name: 'Back to exam practice' }), path).toHaveAttribute('href', '/en/exams/dtz-b1')
   }
 })

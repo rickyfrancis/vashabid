@@ -87,8 +87,8 @@ describe('after signing in, an account with a start page (#213)', () => {
   const chose = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, startPage: 'lid' } as const
 
   test.each([
-    ['there', chose, undefined, '/bn/exam/lid'],
-    ['in the DTZ when that is it', { ...chose, startPage: 'dtz-b1' }, undefined, '/bn/exam'],
+    ['there', chose, undefined, '/bn/exams/lid'],
+    ['in the DTZ when that is it', { ...chose, startPage: 'dtz-b1' }, undefined, '/bn/exams/dtz-b1'],
     ['at the page it was on its way to', chose, '/en/words/der-mann', '/en/words/der-mann'],
     ['on the home page when it chose none', { ...chose, startPage: 'home' }, undefined, '/bn'],
     ['on the home page once that exam is taken away', { ...chose, exams: ['dtz-b1'] }, undefined, '/bn'],
@@ -103,7 +103,7 @@ describe('after the first questions, which an invited person comes to first (#21
   const chose = { accountStatus: 'active', exams: ['dtz-b1'], features: [], id: 7, startPage: 'dtz-b1' } as const
 
   test.each([
-    ['the start page', chose, '/bn/exam'],
+    ['the start page', chose, '/bn/exams/dtz-b1'],
     ['the home page without one', { ...chose, startPage: 'home' }, '/bn'],
     ['the home page once that exam is taken away', { ...chose, exams: [] }, '/bn'],
   ] as const)('a person arrives at %s', async (_where, user, arrives) => {

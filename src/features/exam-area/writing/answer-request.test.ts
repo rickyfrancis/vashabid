@@ -124,5 +124,5 @@ test("handing a letter in ticks the plan entry of its task, and nothing else doe
 
   service.handIn.mockResolvedValue({ kind: 'handed-in' })
   await ask({ sent: { id: 1 }, task: 9, what: 'hand-in' })
-  expect(tickFinished).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 7 }), { href: '/exam/practise/writing/9', kind: 'writing' })
+  expect(tickFinished).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 7 }), { href: '/exams/dtz-b1/practise/writing/9', kind: 'writing' })
 })

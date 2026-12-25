@@ -9,6 +9,7 @@ import { Link } from '@/features/i18n/navigation'
 import { SupportSnippet } from '@/features/words/support-snippet'
 import { askServer } from '../item-tasks/ask-server'
 import type { TappedWord } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The meaning of a tapped word, under the thumb. The text stays where it is. The focus comes here, as the panel stands far
@@ -32,7 +33,7 @@ export function WordPanel({ onClose, slug }: { onClose: () => void; slug: string
 
   useEffect(() => {
     const gone = new AbortController()
-    askServer<null | TappedWord>(`/${locale}/exam/practise/reading/words/${encodeURIComponent(slug)}`, {}, gone.signal).then(
+    askServer<null | TappedWord>(`/${locale}${examPath('dtz-b1', 'practise', 'reading', 'words', encodeURIComponent(slug))}`, {}, gone.signal).then(
       (found) => setWord(found && 'headword' in found ? found : 'failed'),
       () => gone.signal.aborted || setWord('failed'),
     )

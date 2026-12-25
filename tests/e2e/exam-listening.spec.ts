@@ -38,7 +38,7 @@ async function signIn(browser: Browser, page: Page, name: string) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 /**
@@ -119,7 +119,7 @@ for (const part of [1, 2, 3, 4]) {
     const { items, title, transcript } = exampleTask(part) as { items: Item[]; title: string; transcript: { turns: { text: string }[] } }
     await signIn(browser, page, `listening-${part}`)
     const received = listen(page)
-    await page.goto(`/en/exam/practise/listening/${tasks[part]}`)
+    await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks[part]}`)
     await page.getByRole('button', { name: 'Practise' }).click()
     await expect(page).toHaveURL(/\/listening\/attempt\/\d+$/)
     await expect(page.getByRole('heading', { level: 1, name: `Hören Teil ${part}` })).toBeVisible()
@@ -155,7 +155,7 @@ for (const part of [1, 2, 3, 4]) {
 
 test('under exam conditions: time to read, the recording once, and not again after a reload while it plays', async ({ browser, page }) => {
   await signIn(browser, page, 'listening-exam')
-  await page.goto(`/en/exam/practise/listening/${tasks[1]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks[1]}`)
   await expect(page.getByText(/^0:10 to read, the recording once/)).toBeVisible()
   await page.getByRole('button', { name: 'As in the exam' }).click()
   await expect(page.getByText(/^Read the questions: 0:\d\d$/)).toBeVisible()
@@ -174,7 +174,7 @@ test('under exam conditions: time to read, the recording once, and not again aft
   await page.reload()
   await expect(page.getByText('The recording has been played. Answer now.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(0)
-  expect((await page.request.get(`/en/exam/practise/listening/attempt/${attempt}/audio`)).status()).toBe(404)
+  expect((await page.request.get(`/en/exams/dtz-b1/practise/listening/attempt/${attempt}/audio`)).status()).toBe(404)
   await fitsTheScreen(page)
 
   const [item] = exampleTask(1).items as Item[]
@@ -187,10 +187,10 @@ test('under exam conditions: time to read, the recording once, and not again aft
 test('a checked task of Hören 1 gives its sentences for dictation, each with its clip, checked word by word', async ({ browser, page }) => {
   const [sentence] = manifest.tasks['beispiel-hoeren-1'].sentences.map(({ text }) => text)
   await signIn(browser, page, 'dictation')
-  await page.goto('/en/exam/practise/dictation')
+  await page.goto('/en/exams/dtz-b1/practise/dictation')
   await expect(page.getByText(/^Nothing for dictation yet/)).toBeVisible()
 
-  await page.goto(`/en/exam/practise/listening/${tasks[1]}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks[1]}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await page.getByRole('button', { name: 'Check answers' }).click()
   await page.getByRole('button', { name: 'Yes, check' }).click()
@@ -209,6 +209,6 @@ test('a checked task of Hören 1 gives its sentences for dictation, each with it
   await fitsTheScreen(page)
   await page.screenshot({ fullPage: true, path: 'test-results/dictation.png' })
 
-  await page.goto('/en/exam/practise/dictation')
+  await page.goto('/en/exams/dtz-b1/practise/dictation')
   await expect(page.getByRole('link', { name: /Hören Teil 1/ })).toContainText('1 of 2 sentences right')
 })

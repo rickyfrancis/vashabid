@@ -6,7 +6,7 @@ import { PractiseScreen } from './practise-screen'
 
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam/practise',
+  usePathname: () => '/exams/dtz-b1/practise',
 }))
 
 const task = (id: number, part: string, timesDone: number) => ({ id, part, topic: 'arbeit', timesDone })
@@ -43,10 +43,10 @@ describe('PractiseScreen', () => {
   test('counts each reading part and links to the first of its tasks', () => {
     show()
     const part1 = screen.getByRole('link', { name: /Lesen Teil 1/ })
-    expect(part1).toHaveAttribute('href', '/exam/practise/reading/1')
+    expect(part1).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/1')
     expect(within(rowOf(part1)).getByText('1 of 2 done')).toBeDefined()
     const part2 = screen.getByRole('link', { name: /Lesen Teil 2/ })
-    expect(part2).toHaveAttribute('href', '/exam/practise/reading/3')
+    expect(part2).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/3')
     expect(within(rowOf(part2)).getByText('0 of 1 done')).toBeDefined()
   })
 
@@ -65,23 +65,23 @@ describe('PractiseScreen', () => {
     show({ reading: { ...base.reading, open: [{ answered: 1, attempt: 7, part: 'lesen-2', total: 3 }] } })
     expect(screen.getByRole('link', { name: /Unfinished.*Lesen Teil 2/ })).toHaveAttribute(
       'href',
-      '/exam/practise/reading/attempt/7',
+      '/exams/dtz-b1/practise/reading/attempt/7',
     )
   })
 
   test('links to the mock exam', () => {
     const { unmount } = show({ mock: 12 })
-    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exam/mock/12')
+    expect(screen.getByRole('link', { name: 'Go on with the mock exam' })).toHaveAttribute('href', '/exams/dtz-b1/mock/12')
     unmount()
     show({ mock: null })
-    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', '/exam/mock')
+    expect(screen.getByRole('link', { name: 'To the mock exams' })).toHaveAttribute('href', '/exams/dtz-b1/mock')
   })
 
   test('offers what was wrong to do again', () => {
     show({ reading: { ...base.reading, again: [{ id: 4, part: 'lesen-3', topic: 'arbeit', items: 2 }] } })
     const again = screen.getByRole('list', { name: 'Do again what was wrong' })
     const link = within(again).getByRole('link', { name: /Lesen Teil 3: Arbeit/ })
-    expect(link).toHaveAttribute('href', '/exam/practise/reading/4')
+    expect(link).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/4')
     expect(link).toHaveTextContent('2 questions')
   })
 
@@ -89,13 +89,13 @@ describe('PractiseScreen', () => {
     const { container } = show()
     expect(screen.getAllByText('All tasks (2)').length).toBeGreaterThan(0)
     const textOf = (href: string) => [...container.querySelectorAll(`a[href="${href}"]`)].map((link) => link.textContent).join(' ')
-    expect(textOf('/exam/practise/reading/1')).toContain('Done on 1 day')
-    expect(textOf('/exam/practise/reading/2')).toContain('Not done yet')
+    expect(textOf('/exams/dtz-b1/practise/reading/1')).toContain('Done on 1 day')
+    expect(textOf('/exams/dtz-b1/practise/reading/2')).toContain('Not done yet')
   })
 
   test('keeps each letter with its status and points', () => {
     const { container } = show({ letters: [{ id: 31, topic: 'arbeit', status: 'done', isRetired: false, points: 14, pointsBy: 'person' }] })
-    const links = [...container.querySelectorAll('a[href="/exam/practise/writing/31"]')]
+    const links = [...container.querySelectorAll('a[href="/exams/dtz-b1/practise/writing/31"]')]
     expect(links.map((link) => link.textContent).join(' ')).toContain('14 of 20 points from a person')
   })
 
@@ -109,7 +109,7 @@ describe('PractiseScreen', () => {
 
   test('a part row leads to the first of its tasks, as the old page: the begun one first (G9)', () => {
     show({ reading: { ...base.reading, tasks: [task(5, 'lesen-1', 1), task(6, 'lesen-1', 0)] } })
-    expect(screen.getByRole('link', { name: /Lesen Teil 1/ })).toHaveAttribute('href', '/exam/practise/reading/5')
+    expect(screen.getByRole('link', { name: /Lesen Teil 1/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/5')
   })
 
   test('a retired letter that is done has no row to open (G9)', () => {
@@ -129,15 +129,15 @@ describe('the way to Learning (#206)', () => {
     show()
     const nav = screen.getByRole('navigation', { name: 'Practise or Learning' })
     expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
-    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/exam/practise')
-    expect(within(nav).getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exam/practise/learning')
+    expect(within(nav).getByRole('link', { name: 'Practise' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
+    expect(within(nav).getByRole('link', { name: 'Learning' })).toHaveAttribute('href', '/exams/dtz-b1/practise/learning')
     expect(within(nav).getByRole('link', { name: 'Learning' })).not.toHaveAttribute('aria-current')
   })
 
   test('has a short link to Learning for Schreiben with what has been studied', () => {
     show({ study: { letters: { studied: 1, total: 3 }, strategy: true } })
     const link = screen.getByRole('link', { name: /Learning: Schreiben/ })
-    expect(link).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(link).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing')
     expect(link).toHaveTextContent('1 of 3 studied')
     expect(within(link).getByText('Schreiben')).toHaveAttribute('lang', 'de')
     fireEvent.click(screen.getByRole('radio', { name: 'Sprechen' }))

@@ -63,7 +63,7 @@ describeBothDesigns('question cards "Leben in Deutschland" (#152)', () => {
     expect(options.closest('[lang="de"]')).not.toBeNull()
     expect(within(options).getAllByRole('radio')).toHaveLength(4)
     const picture = screen.getByRole('img', { name: 'Ein gelber Kasten an der Straße.' })
-    expect(picture).toHaveAttribute('src', '/en/exam/lid/picture/1')
+    expect(picture).toHaveAttribute('src', '/en/exams/lid/picture/1')
     expect(screen.getByText(/Vashabid/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
   })
@@ -80,8 +80,8 @@ describeBothDesigns('question cards "Leben in Deutschland" (#152)', () => {
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I know this' })))
     expect(sent()).toEqual([
-      ['/en/exam/lid/answer', { card: 11, given: 'b' }],
-      ['/en/exam/lid/answer', { card: 11, given: 'b', rating: 'known', reps: 0 }],
+      ['/en/exams/lid/answer', { card: 11, given: 'b' }],
+      ['/en/exams/lid/answer', { card: 11, given: 'b', rating: 'known', reps: 0 }],
     ])
     expect(screen.getByRole('heading', { name: /Card 2 of 2/ })).toHaveFocus()
     expect(screen.queryByRole('button', { name: 'I know this' })).toBeNull()
@@ -113,7 +113,7 @@ describeBothDesigns('question cards "Leben in Deutschland" (#152)', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check' })))
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('You have a test running. Nothing is checked until you hand it in or its time is up')
-    expect(within(alert).getByRole('link', { name: 'Back to the overview' })).toHaveAttribute('href', '/exam/lid')
+    expect(within(alert).getByRole('link', { name: 'Back to the overview' })).toHaveAttribute('href', '/exams/lid')
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
     expect(screen.queryByText(/Right answer/)).toBeNull()
     expect(screen.getByRole('radio', { name: /Option zwei/ })).toBeChecked()
@@ -144,8 +144,8 @@ describeBothDesigns('a quiz by topic (#152)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'See the result' }))
     expect(screen.getByRole('heading', { name: '1 of 2 right' })).toHaveFocus()
     expect(sent()).toEqual([
-      ['/en/exam/lid/answer', { given: 'a', question: 1 }],
-      ['/en/exam/lid/answer', { given: 'b', question: 2 }],
+      ['/en/exams/lid/answer', { given: 'a', question: 1 }],
+      ['/en/exams/lid/answer', { given: 'b', question: 2 }],
     ])
   })
 })

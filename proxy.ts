@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import createMiddleware from 'next-intl/middleware'
+import { examPath } from '@/features/exams/paths'
 import { routing } from '@/features/i18n/routing'
 import { isPrivateHost, isUploadedImage, plainNotFound } from '@/lib/private-hosts'
 import { isMembersOnly } from '@/lib/private-installation'
@@ -68,7 +69,7 @@ function answer(request: NextRequest): Response {
   return withPagePolicy('site', request, NOT_LOCALIZED.test(pathname) ? passOn : localize)
 }
 
-const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/(?:settings/data|exam/voice-samples/audio(?:/[^/]*)?)$`)
+const DOWNLOAD = new RegExp(`^/(?:${routing.locales.join('|')})/(?:settings/data|${examPath('dtz-b1', 'voice-samples', 'audio').slice(1)}(?:/[^/]*)?)$`)
 
 /** The pages a link from an email opens (#107, #161): whoever has their address can use the link. */
 const HOLDS_TOKEN = /\/(?:reset-password|confirm-address|invitation|weekly-email)\/?$/

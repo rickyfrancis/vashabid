@@ -21,7 +21,7 @@ const sizes = [
 
 const visitorPages = ['/', '/sources', '/privacy', '/legal-notice', '/terms', '/login', '/signup', '/forgot-password', '/reset-password', '/invitation', '/confirm-address']
 const signedInPages = ['/', '/settings', '/sign-out', '/onboarding']
-const examPages = ['/exam', '/exam/practise', '/exam/results']
+const examPages = ['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/results']
 
 const focusables = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -208,7 +208,7 @@ test.describe('an accessibility sweep (#184)', () => {
   test('with reduced motion asked for, nothing moves: not a pane, not what lies behind it', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await signIn(page, examEmail)
-    for (const path of ['/en/exam', '/en/exam/practise', '/en/exam/results', '/en/settings', '/en']) {
+    for (const path of ['/en/exams/dtz-b1', '/en/exams/dtz-b1/practise', '/en/exams/dtz-b1/results', '/en/settings', '/en']) {
       await page.goto(path)
       await expect(page.locator('main h1').first()).toBeVisible()
       expect(await moving(page), path).toEqual([])
@@ -223,7 +223,7 @@ test.describe('an accessibility sweep (#184)', () => {
     try {
       const page = await browser.newPage({ baseURL, viewport: { height: 600, width: 1536 } })
       await signIn(page, examEmail)
-      await page.goto('/en/exam/practise')
+      await page.goto('/en/exams/dtz-b1/practise')
       const footer = page.getByTestId('site-footer')
       await expect(footer).toBeAttached()
       expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), 'the page scrolls').toBe(true)
@@ -298,7 +298,7 @@ test.describe('an accessibility sweep (#184)', () => {
 
     test('error: the frame stays, with a way to try again', async ({ page }) => {
       await signIn(page, examEmail)
-      await page.goto('/en/exam')
+      await page.goto('/en/exams/dtz-b1')
       await expect(page.locator('.ed-plan-row').first()).toBeVisible()
       await page.waitForLoadState('networkidle')
       // A tick draws the week chart again, which now cannot find its highest bar (one and seven days).

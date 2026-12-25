@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 
 const h = vi.hoisted(() => ({
-  path: { current: '/exam' },
+  path: { current: '/exams/dtz-b1' },
   prefetch: vi.fn(),
 }))
 
@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-const TABS = ['/exam', '/exam/practise', '/shadowing']
+const TABS = ['/exams/dtz-b1', '/exams/dtz-b1/practise', '/shadowing']
 
 type FrameNavigationProps = { tabs: string[] }
 type FrameNavigation = (props: FrameNavigationProps) => ReactElement | null
@@ -59,7 +59,7 @@ function makeLink(
 describe('FrameNavigation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    h.path.current = '/exam'
+    h.path.current = '/exams/dtz-b1'
     h.prefetch.mockReset()
     Object.defineProperty(document, 'readyState', {
       configurable: true,
@@ -79,7 +79,7 @@ describe('FrameNavigation', () => {
   })
 
   it('prefetches every tab except the current path and /shadowing once the document is idle', async () => {
-    h.path.current = '/exam/practise'
+    h.path.current = '/exams/dtz-b1/practise'
     const FrameNavigation = await loadFrameNavigation()
 
     render(<FrameNavigation tabs={TABS} />)
@@ -91,8 +91,8 @@ describe('FrameNavigation', () => {
     })
 
     expect(h.prefetch).toHaveBeenCalledTimes(1)
-    expect(h.prefetch).toHaveBeenCalledWith('/exam', { kind: 'full' })
-    expect(h.prefetch).not.toHaveBeenCalledWith('/exam/practise', {
+    expect(h.prefetch).toHaveBeenCalledWith('/exams/dtz-b1', { kind: 'full' })
+    expect(h.prefetch).not.toHaveBeenCalledWith('/exams/dtz-b1/practise', {
       kind: 'full',
     })
     expect(h.prefetch).not.toHaveBeenCalledWith('/shadowing', {
@@ -101,7 +101,7 @@ describe('FrameNavigation', () => {
   })
 
   it('does not prefetch again on a remount within 5 minutes, but does after 5 minutes plus a visibility change', async () => {
-    h.path.current = '/exam/practise'
+    h.path.current = '/exams/dtz-b1/practise'
     const FrameNavigation = await loadFrameNavigation()
 
     const first = render(<FrameNavigation tabs={TABS} />)
@@ -131,7 +131,7 @@ describe('FrameNavigation', () => {
     })
 
     expect(h.prefetch).toHaveBeenCalledTimes(2)
-    expect(h.prefetch).toHaveBeenLastCalledWith('/exam', { kind: 'full' })
+    expect(h.prefetch).toHaveBeenLastCalledWith('/exams/dtz-b1', { kind: 'full' })
   })
 
   it('flags the window as keep-screen while idle and clears it on unmount', async () => {
@@ -156,7 +156,7 @@ describe('FrameNavigation', () => {
   })
 
   it('marks a navigation link as busy until the pathname changes', async () => {
-    h.path.current = '/exam'
+    h.path.current = '/exams/dtz-b1'
     const FrameNavigation = await loadFrameNavigation()
 
     const view = render(<FrameNavigation tabs={TABS} />)
@@ -209,7 +209,7 @@ describe('FrameNavigation', () => {
   it('takes the busy mark off a step that never arrives, on popstate', async () => {
     const FrameNavigation = await loadFrameNavigation()
     render(<FrameNavigation tabs={TABS} />)
-    const link = makeLink('/exam/practise', { preventDefault: true })
+    const link = makeLink('/exams/dtz-b1/practise', { preventDefault: true })
     fireEvent.click(link)
     expect(link.hasAttribute('data-busy')).toBe(true)
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -219,7 +219,7 @@ describe('FrameNavigation', () => {
   it('takes the busy mark off a step that never arrives, once the browser is offline', async () => {
     const FrameNavigation = await loadFrameNavigation()
     render(<FrameNavigation tabs={TABS} />)
-    const link = makeLink('/exam/practise', { preventDefault: true })
+    const link = makeLink('/exams/dtz-b1/practise', { preventDefault: true })
     fireEvent.click(link)
     expect(link.hasAttribute('data-busy')).toBe(true)
     window.dispatchEvent(new Event('offline'))
@@ -229,7 +229,7 @@ describe('FrameNavigation', () => {
   it('takes the busy mark off a step that never arrives, after 10 s without arriving', async () => {
     const FrameNavigation = await loadFrameNavigation()
     render(<FrameNavigation tabs={TABS} />)
-    const link = makeLink('/exam/practise', { preventDefault: true })
+    const link = makeLink('/exams/dtz-b1/practise', { preventDefault: true })
     fireEvent.click(link)
     expect(link.hasAttribute('data-busy')).toBe(true)
     act(() => vi.advanceTimersByTime(10_000))
@@ -239,8 +239,8 @@ describe('FrameNavigation', () => {
   it('marks only the link tapped last', async () => {
     const FrameNavigation = await loadFrameNavigation()
     render(<FrameNavigation tabs={TABS} />)
-    const first = makeLink('/exam/practise', { preventDefault: true })
-    const second = makeLink('/exam/results', { preventDefault: true })
+    const first = makeLink('/exams/dtz-b1/practise', { preventDefault: true })
+    const second = makeLink('/exams/dtz-b1/results', { preventDefault: true })
     fireEvent.click(first)
     fireEvent.click(second)
     expect(first.hasAttribute('data-busy')).toBe(false)
@@ -254,9 +254,9 @@ describe('FrameNavigation', () => {
     act(() => vi.advanceTimersByTime(3_000))
     expect(h.prefetch).toHaveBeenCalledTimes(1)
     fetchedAhead.clear()
-    h.path.current = '/exam/results'
+    h.path.current = '/exams/dtz-b1/results'
     view.rerender(<FrameNavigation tabs={TABS} />)
     act(() => vi.advanceTimersByTime(3_000))
-    expect(h.prefetch.mock.calls.map(([href]) => href).slice(1)).toEqual(['/exam', '/exam/practise'])
+    expect(h.prefetch.mock.calls.map(([href]) => href).slice(1)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise'])
   })
 })

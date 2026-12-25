@@ -19,6 +19,7 @@ import type { StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import { SettingsSheet } from './settings-sheet'
 import { DaysCard, StatusColumn } from './status-column'
 import type { WeekDay } from './week'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * Today in the new design (#174): the count-down and minutes, Continue on top where a task is unfinished, readiness per
@@ -50,14 +51,14 @@ export function TodayScreen({ continueTo, preferences, readiness, startPage, tod
             <section aria-labelledby="ed-ready-title" className="ed-stack ed-xl-hidden" role="region">
               <div className="ed-section-head">
                 <h2 className="ds-t-section" id="ed-ready-title">{r('title')}</h2>
-                <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+                <Link className="ed-quiet-link" href={examPath('dtz-b1', 'results')}>{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
               </div>
               <Card><ReadinessMeters areas={readiness} /></Card>
             </section>
             <PlanList offerNext={!continueTo} today={today} />
             {today.mock ? <MockNote /> : null}
             <div className="ed-xl-hidden"><Card><TodayWeekChart today={today} week={week} /></Card></div>
-            <Link className="ed-quiet-link" href="/exam/day">{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+            <Link className="ed-quiet-link" href={examPath('dtz-b1', 'day')}>{d('dayLink')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
           </AppFrame>
         </div>
       </PlanStateScope>

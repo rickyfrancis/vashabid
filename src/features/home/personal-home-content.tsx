@@ -5,6 +5,7 @@ import { Card, ListGroup, ListRow, buttonClass } from '@/components/ds'
 import { navIcons } from '@/components/frame/nav-icons'
 import { Link } from '@/features/i18n/navigation'
 import type { PersonalHome } from './personal-home'
+import { examPath } from '@/features/exams/paths'
 
 const sections = [
   { href: '/words', name: 'browseWords' },
@@ -24,7 +25,7 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
     next.kind === 'review'
       ? { action: t('continueAction'), href: '/review', text: t('continueReview', { count: next.count }) }
       : next.kind === 'today'
-        ? { action: t('continueToday'), href: '/exam', text: t('todayText') }
+        ? { action: t('continueToday'), href: examPath('dtz-b1'), text: t('todayText') }
         : { action: t('continueBrowse'), href: '/batches', text: figures ? t('continueNewWords') : t('continueUnknown') }
 
   return (

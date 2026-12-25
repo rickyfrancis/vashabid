@@ -10,6 +10,7 @@ import { countWords, MAX_TEXT_LENGTH } from '../../writing/letter'
 import { closingSection, openingSection, pointSection } from '../sections'
 import type { Draft } from './draft'
 import type { DraftStore } from './use-draft'
+import { examPath } from '@/features/exams/paths'
 
 /** The letter point by point, as plain sentences, for the comparison. */
 function ModelLetter({ letter }: { letter: StudyLetter }) {
@@ -133,7 +134,7 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
         </div>
       ) : null}
       <p className="ds-t-meta">
-        {t('writeGrade')} <Link href="/exam/practise">{t('writeGradeLink')}</Link>
+        {t('writeGrade')} <Link href={examPath('dtz-b1', 'practise')}>{t('writeGradeLink')}</Link>
       </p>
     </section>
   )

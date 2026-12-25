@@ -42,7 +42,7 @@ function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', home 
   )
 }
 const linksIn = (element: HTMLElement) => within(element).getAllByRole('link').map((link) => [link.textContent?.trim(), link.getAttribute('href')])
-const linksToExam = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/exam'))
+const linksToExam = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/exams'))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -54,15 +54,15 @@ describe('the navigation of the exam area (#136)', () => {
     ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
     ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],
   ] as const)('holds five links and one to the rest of the site (%s)', (locale, label, names, rest) => {
-    show('/exam', session(['dtz-b1', 'lid']), locale)
+    show('/exams/dtz-b1', session(['dtz-b1', 'lid']), locale)
 
     expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
-      [names[0], '/exam'],
-      [names[1], '/exam/practise'],
-      [names[2], '/exam/words'],
+      [names[0], '/exams/dtz-b1'],
+      [names[1], '/exams/dtz-b1/practise'],
+      [names[2], '/exams/dtz-b1/words'],
       // "Leben in Deutschland" (#152): short on the bar, whole for a screen reader, German in both languages.
-      ['LiD Leben in Deutschland', '/exam/lid'],
-      [names[3], '/exam/results'],
+      ['LiD Leben in Deutschland', '/exams/lid'],
+      [names[3], '/exams/dtz-b1/results'],
     ])
     expect(screen.getByRole('link', { name: rest })).toHaveAttribute('href', '/')
     // It stands in the place of the site's own header.
@@ -70,8 +70,8 @@ describe('the navigation of the exam area (#136)', () => {
   })
 
   test.each([
-    ['dtz-b1', ['/exam', '/exam/practise', '/exam/words', '/exam/results']],
-    ['lid', ['/exam/lid']],
+    ['dtz-b1', ['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results']],
+    ['lid', ['/exams/lid']],
   ] as const)('leads an account with only %s to nothing of the other exam (#213)', (exam, hrefs) => {
     show(exams[exam].home, session([exam]))
 
@@ -81,16 +81,16 @@ describe('the navigation of the exam area (#136)', () => {
   test('the link from the rest of the site leads to "Leben in Deutschland" for an account with only that (#213)', () => {
     show('/words', session(['lid']))
 
-    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exam/lid'])
+    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exams/lid'])
   })
 
   test.each([
-    ['/exam', 'Today'],
-    ['/exam/practise', 'Practise'],
-    ['/exam/practise/speaking/12', 'Practise'],
-    ['/exam/words/wohnen', 'Words'],
-    ['/exam/results', 'Results'],
-    ['/exam/lid/quiz/staat', 'LiD Leben in Deutschland'],
+    ['/exams/dtz-b1', 'Today'],
+    ['/exams/dtz-b1/practise', 'Practise'],
+    ['/exams/dtz-b1/practise/speaking/12', 'Practise'],
+    ['/exams/dtz-b1/words/wohnen', 'Words'],
+    ['/exams/dtz-b1/results', 'Results'],
+    ['/exams/lid/quiz/staat', 'LiD Leben in Deutschland'],
   ])('marks where one is: %s', (at, name) => {
     show(at, session(['dtz-b1', 'lid']))
 
@@ -102,10 +102,24 @@ describe('the navigation of the exam area (#136)', () => {
     show('/words', session(['dtz-b1', 'lid']))
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
-    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
+    // With more than one exam it is to the hub, which lists them (#215).
+    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exams']])
   })
 
-  test.each(['/exam', '/exam/lid'])('the logo leads to the start page %s of an account that chose an exam (#213)', (home) => {
+  test('that link leads straight to the exam of an account with one (#215)', () => {
+    show('/words', session(['dtz-b1']))
+
+    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exams/dtz-b1'])
+  })
+
+  test('the hub belongs to no exam: it stands in the site’s frame (#215)', () => {
+    show('/exams', session(['dtz-b1', 'lid']))
+
+    expect(screen.getByTestId('site-header')).toBeInTheDocument()
+    expect(screen.queryByTestId('exam-header')).toBeNull()
+  })
+
+  test.each(['/exams/dtz-b1', '/exams/lid'])('the logo leads to the start page %s of an account that chose an exam (#213)', (home) => {
     show('/words', session(['dtz-b1', 'lid']), 'en', home)
     expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', home)
   })
@@ -139,7 +153,7 @@ describe('the navigation of the exam area (#136)', () => {
     ['a visitor', null],
     ['an account without any exam', session([])],
   ])('%s sees the normal site everywhere, and no link', (_who, who) => {
-    for (const at of ['/words', '/exam']) {
+    for (const at of ['/words', '/exams/dtz-b1']) {
       document.body.innerHTML = ''
       show(at, who)
       expect(screen.getByTestId('site-header')).toBeInTheDocument()
