@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 
@@ -184,6 +185,40 @@ describe.skipIf(!url)('attempts of two exams (real Postgres)', () => {
       `/exam/practise/listening/${hoeren['dtz-b1']}`,
       `/exam/practise/speaking/${tasks['dtz-b1']}`,
     ])
+  })
+
+  const taskOf = async (exam: ExamKey, key: string) =>
+    (await payload.find({ collection: 'exam-tasks', overrideAccess: true, where: { and: [{ exam: { equals: exam } }, { importKey: { equals: key } }] } })).docs[0].id
+  const run = (query: ReturnType<typeof sql>) => (payload.db as unknown as { drizzle: { execute(q: unknown): Promise<unknown> } }).drizzle.execute(query)
+
+  test('a letter ticks off the day only where its task is of the exam', async () => {
+    const { finishedOn } = await import('@/features/exam-area/finished-today.server')
+    const own = await taskOf('dtz-b1', 'beispiel-schreiben')
+    for (const task of [await taskOf('lid', 'beispiel-schreiben'), own]) {
+      await run(sql`INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "handed_in_at", "updated_at", "created_at")
+        VALUES (${learner.id}, ${task}, 1, 1, 'practice', 'done', '{}'::jsonb, 'Text', 'r', ${now.toISOString()}::timestamptz, now(), now())`)
+    }
+    expect((await finishedOn(learner, '2026-06-01', get)).map(({ href }) => href)).toEqual([`/exam/practise/writing/${own}`])
+    await run(sql`DELETE FROM "exam_submissions"`)
+  })
+
+  test('the speaking tasks of a closed mock are those of the exam', async () => {
+    const { SpokenAnswerRepository } = await import('@/features/exam-area/speaking/practice/repository')
+    const { PayloadMocks } = await import('@/features/exam-area/mock/repository')
+    const task = tasks['dtz-b1']
+    const { mock } = await new PayloadMocks(learner, get).typeSheet({ answers: {}, form: forms['dtz-b1'], now, points: 0, results: {}, tasks: [{ id: task, items: 0, part: 'sprechen-1' }] })
+    expect((await new SpokenAnswerRepository(learner, get).tasksOfClosedMock(mock)).map(({ id }) => id)).toEqual([task])
+    expect(await new SpokenAnswerRepository(learner, get, 'lid').tasksOfClosedMock(mock)).toEqual([])
+  })
+
+  test('an exam phrase is found by its key in its exam', async () => {
+    const { findPhraseId } = await import('@/features/exam-area/study/study.server')
+    const { docs } = await payload.find({ collection: 'exam-phrases', overrideAccess: true, sort: 'id', where: { exam: { equals: 'lid' } } })
+    const key = docs[0].importKey!
+    const own = await findPhraseId(key, 'dtz-b1', get)
+    expect(await findPhraseId(key, 'lid', get)).toBe(docs[0].id)
+    expect(own).not.toBeNull()
+    expect(own).not.toBe(docs[0].id)
   })
 
   test('dictation is kept and read with its exam', async () => {

@@ -218,6 +218,23 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
     expect((await of(other).mistakes(new Date('2026-05-01T00:00:00.000Z'))).criteria).toEqual([])
   })
 
+  test('letters and spoken parts count only where their task is of the exam', async () => {
+    await letter(learner, { when: '2026-06-01T10:00:00.000Z' })
+    await answer(learner, 1, '2026-06-01T10:00:00.000Z')
+    const since = new Date('2026-05-01T00:00:00.000Z')
+    const counted = async () => (await of(learner).evidence()).map(({ area }) => area).sort()
+    expect(await counted()).toEqual(['schreiben', 'sprechen'])
+    expect(new Set((await of(learner).mistakes(since)).criteria.map(({ area }) => area))).toEqual(new Set(['schreiben', 'sprechen']))
+
+    await run(sql`UPDATE "exam_tasks" SET "exam" = 'lid' WHERE "id" IN (${tasks.schreiben}, ${tasks.sprechen})`)
+    try {
+      expect(await counted()).toEqual([])
+      expect((await of(learner).mistakes(since)).criteria).toEqual([])
+    } finally {
+      await run(sql`UPDATE "exam_tasks" SET "exam" = 'dtz-b1' WHERE "id" IN (${tasks.schreiben}, ${tasks.sprechen})`)
+    }
+  })
+
   test('tests of "Leben in Deutschland": the right answers of the questions asked', async () => {
     await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
       VALUES (${learner.id}, 'lid', 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1, 2, 3]'::jsonb,

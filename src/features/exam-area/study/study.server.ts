@@ -1,5 +1,7 @@
 import 'server-only'
 
+import type { Payload } from 'payload'
+
 import { cache } from 'react'
 
 import { getSession } from '@/features/auth/session.server'
@@ -29,8 +31,8 @@ export const studyMarkService = () => new StudyMarkService((reader) => new Paylo
  * The id of the published, active exam phrase with this key of the bundle. Learners cannot read exam phrases through
  * the API, so this reads them as the review does, after the DTZ has been asked for.
  */
-async function findPhraseId(key: string, exam: ExamKey = 'dtz-b1'): Promise<null | number> {
-  const { docs } = await (await getPayloadClient()).find({
+export async function findPhraseId(key: string, exam: ExamKey = 'dtz-b1', payload: () => Promise<Payload> = getPayloadClient): Promise<null | number> {
+  const { docs } = await (await payload()).find({
     collection: 'exam-phrases',
     depth: 0,
     limit: 1,

@@ -20,7 +20,7 @@ export async function finishedOn(learner: { id: number | string }, day: Day, pay
     client.find({ collection: 'exam-attempts', depth: 0, pagination: false, where: { and: [own, { or: [{ and: [{ exam: { equals: 'dtz-b1' } }, { kind: { equals: 'items' } }] }, { and: [{ exam: { equals: 'lid' } }, { kind: { equals: 'lid' } }] }] }, ...during('finishedAt')] } }),
     // A speaking task has no end of its own: its row is kept for the day.
     client.find({ collection: 'exam-attempts', depth: 0, pagination: false, where: { and: [own, { exam: { equals: 'dtz-b1' } }, { kind: { equals: 'speaking' } }, ...during('day')] } }),
-    client.find({ collection: 'exam-submissions', depth: 0, pagination: false, where: { and: [own, { mock: { exists: false } }, ...during('handedInAt')] } }),
+    client.find({ collection: 'exam-submissions', depth: 0, pagination: false, where: { and: [own, { 'task.exam': { equals: 'dtz-b1' } }, { mock: { exists: false } }, ...during('handedInAt')] } }),
     client.find({ collection: 'grammar-done-marks', depth: 0, pagination: false, where: { and: [own, { done: { equals: true } }, ...during('updatedAt')] } }),
   ])
 
