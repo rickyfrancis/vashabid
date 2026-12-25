@@ -10,6 +10,12 @@ exam it was made for. An import brings the content of one exam (the exam bundle 
 catalogue is `lid`), and retires, compares and keeps edits only within that exam. Import keys are therefore unique within
 an exam, not across them.
 
+The exam of an imported document cannot be changed in the admin area, as the import would bring a second copy; on a
+document written there it can. A test "Leben in Deutschland" is of the exam `lid` whoever writes it, by a database trigger
+and a hook, so that code from before the exams may keep serving while a deploy migrates. The migration's way down deletes
+nothing: where two exams hold one key, one document keeps it and the others get it with their exam before it
+(`src/lib/payload/several-exams.ts`).
+
 ## What stays shared
 
 The learner's account, exam profile (dates, minutes, settings), daily plan, review cards and their reviews, and study
