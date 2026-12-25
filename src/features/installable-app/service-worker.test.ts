@@ -16,7 +16,7 @@ interface Page {
 }
 
 /** A page of the site as the server renders it: it says who it was rendered for (`AccountStamp`). */
-const rendered = ({ account = 'a1', body, home = '/en/exam', until = NOW + 30 * DAY }: Page, headers: Record<string, string> = {}) =>
+const rendered = ({ account = 'a1', body, home = '/en/exams/dtz-b1', until = NOW + 30 * DAY }: Page, headers: Record<string, string> = {}) =>
   new Response(`<html><head>${account === null ? '' : `<meta name="vb-account" content="${account}" data-until="${account === 'none' ? '' : until}" data-home="${home}"/>`}</head><body>${body}</body></html>`, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-cache, no-store, max-age=0, must-revalidate', vary: 'Sec-CH-Prefers-Color-Scheme', ...headers },
   })
@@ -91,7 +91,7 @@ describe('the service worker: reading offline', () => {
     expect(await worker.offline('/en/progress')).toBe('progress')
   })
 
-  it.each(['/api/users/me', '/admin', '/en/login', '/en/signup', '/en/reset-password', '/en/invitation', '/en/settings/data', '/en/exam/voice-samples/audio/3'])('never keeps %s', async (address) => {
+  it.each(['/api/users/me', '/admin', '/en/login', '/en/signup', '/en/reset-password', '/en/invitation', '/en/settings/data', '/en/exams/dtz-b1/voice-samples/audio/3'])('never keeps %s', async (address) => {
     const worker = await ready({ [address]: { body: 'private' } })
     await worker.visit(address)
     await worker.says('a1', address)
@@ -186,12 +186,12 @@ describe('the service worker: one account never gets the pages of another', () =
 
 describe('the service worker: a switch of account without a signed-out page in between', () => {
   it('drops the earlier account before it asks for the new one, so a failed request leaves nothing of it to read', async () => {
-    const worker = await ready({ '/en/progress': { body: 'pages of A' }, '/en/exam': { body: 'home of A' } })
+    const worker = await ready({ '/en/progress': { body: 'pages of A' }, '/en/exams/dtz-b1': { body: 'home of A' } })
     await worker.visit('/en/progress')
-    await worker.visit('/en/exam')
+    await worker.visit('/en/exams/dtz-b1')
     // B has set a password from a link on this device; the network is gone before the worker can ask for B's page.
     worker.online.down = true
-    await worker.says('b2', '/en/exam')
+    await worker.says('b2', '/en/exams/dtz-b1')
 
     expect(await worker.offline('/en/progress')).toBe('offline page')
     expect(await worker.offline('/start')).toBe('offline page')
@@ -214,23 +214,23 @@ describe('the service worker: a switch of account without a signed-out page in b
       if (pathname === '/manifest.webmanifest') return new Response('')
       await new Promise<void>((resolve) => (gates[pathname] = resolve))
       // No start page stated: the worker would ask for it, and this network answers only what the test lets through.
-      return pathname === '/en/exam' ? rendered({ account: 'a1', body: 'home of A', home: '' }) : rendered({ account: 'b2', body: 'progress of B', home: '' })
+      return pathname === '/en/exams/dtz-b1' ? rendered({ account: 'a1', body: 'home of A', home: '' }) : rendered({ account: 'b2', body: 'progress of B', home: '' })
     })
     await worker.lifecycle('install')
     const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
     // A's page is on its way, slowly; B has signed in and says so before it arrives.
-    const late = worker.fetchOf('/en/exam')
+    const late = worker.fetchOf('/en/exams/dtz-b1')
     await settle()
     const heard = worker.message({ account: 'b2', files: [], type: 'account', url: '/en/progress' })
     await settle()
-    gates['/en/exam']()
+    gates['/en/exams/dtz-b1']()
     await late
     await settle()
     gates['/en/progress']()
     await heard
     state.down = true
 
-    expect(await (await worker.fetchOf('/en/exam'))?.text()).not.toContain('home of A')
+    expect(await (await worker.fetchOf('/en/exams/dtz-b1'))?.text()).not.toContain('home of A')
     expect((await worker.fetchOf('/start'))?.status).not.toBe(302)
   })
 
@@ -315,13 +315,13 @@ describe('the service worker: a poor connection', () => {
 
 describe('the service worker: the start of the installed app', () => {
   it('opens the home of the account offline: the address it was told the pages have', async () => {
-    const worker = await ready({ '/en/exam': { body: 'Today' } })
-    await worker.visit('/en/exam')
+    const worker = await ready({ '/en/exams/dtz-b1': { body: 'Today' } })
+    await worker.visit('/en/exams/dtz-b1')
     worker.online.down = true
     const launch = await worker.fetchOf('/start')
 
     expect(launch?.status).toBe(302)
-    expect(launch?.headers.get('location')).toBe('http://app.test/en/exam')
+    expect(launch?.headers.get('location')).toBe('http://app.test/en/exams/dtz-b1')
   })
 
   it.each([
@@ -339,76 +339,76 @@ describe('the service worker: the start of the installed app', () => {
   })
 
   it('keeps to the stated start page when another exam is visited after it', async () => {
-    const worker = await ready({ '/en/exam': { body: 'DTZ' }, '/en/exam/lid': { body: 'LiD' } })
-    await worker.visit('/en/exam')
-    await worker.visit('/en/exam/lid')
+    const worker = await ready({ '/en/exams/dtz-b1': { body: 'DTZ' }, '/en/exams/lid': { body: 'LiD' } })
+    await worker.visit('/en/exams/dtz-b1')
+    await worker.visit('/en/exams/lid')
 
-    expect(await worker.offline('/en/exam/lid')).toBe('LiD')
+    expect(await worker.offline('/en/exams/lid')).toBe('LiD')
     worker.online.down = true
-    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exam')
+    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exams/dtz-b1')
   })
 
   it('uses a newly chosen start page offline, though it was never visited', async () => {
-    const worker = await ready({ '/en/exam': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exam/lid': { body: 'LiD', home: '/en/exam/lid' } })
-    await worker.visit('/en/exam')
+    const worker = await ready({ '/en/exams/dtz-b1': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exams/lid': { body: 'LiD', home: '/en/exams/lid' } })
+    await worker.visit('/en/exams/dtz-b1')
     await worker.visit('/en/settings')
 
-    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+    await worker.message({ account: 'a1', files: [], home: '/en/exams/lid', type: 'account', url: '/en/settings' })
 
-    expect(await worker.offline('/en/exam/lid')).toBe('LiD')
+    expect(await worker.offline('/en/exams/lid')).toBe('LiD')
     worker.online.down = true
-    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exam/lid')
+    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exams/lid')
   })
 
-  const exam = { '/en/exam': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exam/lid': { body: 'LiD', home: '/en/exam/lid' } }
+  const exam = { '/en/exams/dtz-b1': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exams/lid': { body: 'LiD', home: '/en/exams/lid' } }
   const startsAt = async (worker: Awaited<ReturnType<typeof ready>>) => {
     worker.online.down = true
     return (await worker.fetchOf('/start'))?.headers.get('location')
   }
 
   it('keeps the start page a later page states, chosen on another device (stamp first, then message)', async () => {
-    const worker = await ready({ ...exam, '/en/words': { body: 'words', home: '/en/exam/lid' } })
-    await worker.visit('/en/exam')
+    const worker = await ready({ ...exam, '/en/words': { body: 'words', home: '/en/exams/lid' } })
+    await worker.visit('/en/exams/dtz-b1')
     await worker.visit('/en/words')
-    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/words' })
+    await worker.message({ account: 'a1', files: [], home: '/en/exams/lid', type: 'account', url: '/en/words' })
 
-    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
+    expect(await startsAt(worker)).toBe('http://app.test/en/exams/lid')
   })
 
   it('asks again for a start page it could not fetch (fetch failed, then message)', async () => {
     const worker = await ready(exam)
-    await worker.visit('/en/exam')
+    await worker.visit('/en/exams/dtz-b1')
     await worker.visit('/en/settings')
-    const tells = () => worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+    const tells = () => worker.message({ account: 'a1', files: [], home: '/en/exams/lid', type: 'account', url: '/en/settings' })
     worker.online.down = true
     await tells()
     worker.online.down = false
     await tells()
 
-    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
+    expect(await startsAt(worker)).toBe('http://app.test/en/exams/lid')
   })
 
   it('fetches the start page when the first page read was another (deep link first)', async () => {
     const worker = await ready({ ...exam, '/en/words': { body: 'words' } })
     await worker.visit('/en/words')
 
-    expect(await startsAt(worker)).toBe('http://app.test/en/exam')
+    expect(await startsAt(worker)).toBe('http://app.test/en/exams/dtz-b1')
   })
 
   it('does not let an answer asked for before a new choice put the old start page back', async () => {
     const worker = await ready({ ...exam, '/en/words': { body: 'words' } })
-    await worker.visit('/en/exam')
+    await worker.visit('/en/exams/dtz-b1')
     await worker.visit('/en/settings')
     worker.online.hangs = true
     const late = worker.fetchOf('/en/words')
     await new Promise((resolve) => setTimeout(resolve, 0))
     worker.online.hangs = false
     const answerLate = worker.online.release
-    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+    await worker.message({ account: 'a1', files: [], home: '/en/exams/lid', type: 'account', url: '/en/settings' })
     answerLate()
     await late
 
-    expect(await startsAt(worker)).toBe('http://app.test/en/exam/lid')
+    expect(await startsAt(worker)).toBe('http://app.test/en/exams/lid')
   })
 
   it('takes no stated address that is no start page', async () => {
@@ -472,5 +472,47 @@ describe('the service worker: what it keeps does not grow without end', () => {
 
     expect(await (await worker.fetchOf('/_next/static/chunks/early.js', { mode: 'no-cors' }))?.text()).toBe('early code')
     expect(worker.online.asked).not.toContain('GET /api/secret')
+  })
+})
+
+describe('the service worker: the exams at their new addresses (#215)', () => {
+  it.each(['/en/exams/dtz-b1/voice-samples/audio', '/bn/exams/dtz-b1/voice-samples/audio/3'])('never keeps %s', async (address) => {
+    const worker = await ready({ [address]: { body: 'private' } })
+    await worker.visit(address)
+    await worker.says('a1', address)
+
+    expect(held(worker.caches)).toEqual([])
+  })
+
+  /** Bookmarks and links in emails name the old addresses, and offline no server is there to move them on. */
+  it.each([
+    ['/en/exam', '/en/exams/dtz-b1'],
+    ['/bn/exam/words?x=1', '/bn/exams/dtz-b1/words?x=1'],
+    ['/en/exam/lid', '/en/exams/lid'],
+    ['/en/exam/lid/cards', '/en/exams/lid/cards'],
+  ])('offline, the old address %s leads to the kept page at %s', async (from, to) => {
+    const { pathname, search } = new URL(to, 'http://app.test')
+    const worker = await ready({ [pathname]: { body: 'kept', home: pathname } })
+    await worker.visit(pathname + search)
+    worker.online.down = true
+
+    const answer = await worker.fetchOf(from)
+
+    expect([answer?.status, answer?.headers.get('location')]).toEqual([302, `http://app.test${to}`])
+  })
+
+  it('offline, an old address whose new one is not kept shows the offline page', async () => {
+    const worker = await ready({ '/en/exams/dtz-b1': { body: 'kept' } })
+    await worker.visit('/en/exams/dtz-b1')
+
+    expect(await worker.offline('/en/exam/results')).toBe('offline page')
+  })
+
+  it('takes no old address for a start page', async () => {
+    const worker = await ready({ '/en/words': { body: 'words', home: '/en/exam' } })
+    await worker.visit('/en/words')
+
+    expect(await worker.offline('/start')).toBe('offline page')
+    expect(worker.online.asked.filter((each) => each === 'GET /en/exam')).toEqual([])
   })
 })

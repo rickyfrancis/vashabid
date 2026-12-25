@@ -25,10 +25,12 @@ const PATIENCE_MS = 4_000
 const FRESH_MS = 10 * 60_000
 const MOST_PAGES = 60
 /**
- * Every page an account can start at: the regular home and each exam's home, at today's addresses and under /exams. The
- * server states which one is the account's (#213); this only checks that what it states is one of them.
+ * Every page an account can start at: the regular home, and the home of an exam under /exams. The server states which
+ * one is the account's (#213); this only checks that what it states is one of them.
  */
-const HOME = /^\/(?:en|bn)(?:\/exam(?:\/lid)?|\/exams\/[a-z0-9-]+)?$/
+const HOME = /^\/(?:en|bn)(?:\/exams\/[a-z0-9-]+)?$/
+/** An address of an exam from before #215. The server redirects it; offline, only this worker can. */
+const OLD_EXAM = /^(\/(?:en|bn))\/exam(\/lid)?(?=\/|$)/
 
 /** Whether the site answers. The browser's own idea of "online" is wrong on a weak or captive network. */
 let reachable = true
@@ -241,7 +243,10 @@ async function readKept(url) {
   const kept = await caches.open(PAGES + account)
   if (url.pathname === '/start') return home && (await kept.match(home, VARY)) ? Response.redirect(new URL(home, self.location.origin).href, 302) : undefined
   if (isNeverKept(url)) return undefined
-  return kept.match(url.pathname + url.search, VARY)
+  const moved = url.pathname.replace(OLD_EXAM, (_, language, lid) => `${language}/exams/${lid ? 'lid' : 'dtz-b1'}`)
+  if (moved === url.pathname) return kept.match(url.pathname + url.search, VARY)
+  const address = moved + url.search
+  return (await kept.match(address, VARY)) ? Response.redirect(new URL(address, self.location.origin).href, 302) : undefined
 }
 
 async function offlinePage(url) {
@@ -275,7 +280,7 @@ async function page(event, url) {
 
 /** The API, the admin area, the pages that sign in or hold a secret (#107), and the files of the learner's data and voice. */
 const NEVER_KEPT = new RegExp(
-  '^/(?:api|admin)(?:/|$)|^/start$|^/(?:en|bn)/(?:login|signup|forgot-password|reset-password|confirm-address|invitation|weekly-email|settings/data|exam/voice-samples/audio)(?:/|$)',
+  '^/(?:api|admin)(?:/|$)|^/start$|^/(?:en|bn)/(?:login|signup|forgot-password|reset-password|confirm-address|invitation|weekly-email|settings/data|exams/dtz-b1/voice-samples/audio)(?:/|$)',
 )
 
 /** The addresses that sign in, sign out, hold a secret or are no page of the learner. */
