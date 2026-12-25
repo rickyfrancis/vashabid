@@ -370,7 +370,7 @@ sweep('Leben in Deutschland', async (page, locale, m) => {
 
   await page.goto(`/${locale}/exams/lid`)
   await button(page, m.ExamLid.beginTest).click()
-  await expect(page).toHaveURL(/\/exams\/dtz-b1\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/exams\/lid\/test\/\d+$/)
   await player(page)
   await choose()
   await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeAttached()

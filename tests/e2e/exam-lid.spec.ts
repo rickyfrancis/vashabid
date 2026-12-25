@@ -69,7 +69,7 @@ async function choose(radio: Locator) {
 async function pictureLoaded(page: Page) {
   const picture = page.getByRole('img', { name: /gelber Kasten/ })
   await expect(picture).toBeVisible()
-  await expect(picture).toHaveAttribute('src', /^\/en\/exams\/dtz-b1\/lid\/picture\/\d+$/)
+  await expect(picture).toHaveAttribute('src', /^\/en\/exams\/lid\/picture\/\d+$/)
   expect(await picture.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
 }
 
@@ -81,7 +81,7 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByText(/Leben in Deutschland: questions and tests/).first()).toBeVisible()
 
   await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'LiD Leben in Deutschland' }).click()
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Leben in Deutschland' })).toBeVisible()
   await expect(page.getByText('You know 0 of 8 questions.')).toBeVisible()
   await expect(page.getByText('Choose your federal state below to practise its questions.')).toBeVisible()
@@ -139,7 +139,7 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
 
   // The test: the server's clock, no key, then the score with the wrong answers.
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid\/test\/\d+$/)
   await expect(page.getByRole('timer', { name: 'Time left' })).toHaveText(/^(60:00|59:\d\d)$/)
   const questions = page.getByRole('radiogroup')
   await expect(questions).toHaveCount(9)

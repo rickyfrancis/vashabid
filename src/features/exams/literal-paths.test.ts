@@ -18,6 +18,8 @@ const MOVES_OLD = [
   'src/features/exams/literal-paths.test.ts',
   'public/sw.js',
   'src/features/installable-app/service-worker.test.ts',
+  // Asks the running site for the old addresses.
+  'tests/e2e/exams-hub.spec.ts',
 ]
 /** Besides the registry and the helper, the worker is a plain file of the site, which can import neither. */
 const SPELLS_NEW = ['src/features/exams/registry.ts', 'src/features/exams/paths.ts', 'public/sw.js']

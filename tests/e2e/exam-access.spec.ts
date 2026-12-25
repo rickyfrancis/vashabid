@@ -94,12 +94,12 @@ test('the start page: the home by default, then the one chosen in the settings, 
 
   expect(await startOfApp(page)).toBe('/en/exams/lid')
   await page.goto('/en/login')
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid$/)
   await page.goto('/en/words')
   await expect(page.getByRole('link', { name: 'Vashabid. Exam overview' }).first()).toHaveAttribute('href', '/en/exams/lid')
   await page.context().clearCookies()
   await signIn(page, email)
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid$/)
 
   await asAdmin(browser, async (request) => expect((await request.patch(`/api/users/${id}`, { data: { exams: ['dtz-b1'] } })).ok()).toBe(true))
   expect(await startOfApp(page)).toBe('/en')

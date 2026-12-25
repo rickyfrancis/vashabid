@@ -159,7 +159,7 @@ test('with the players area off a learner sees today’s pages', async ({ browse
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid\/test\/\d+$/)
   await todays()
   await page.goto(await closedMock(page))
   await todays()
@@ -403,7 +403,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
 
   await page.goto('/en/exams/lid')
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid\/test\/\d+$/)
   await inPlayer(page)
   await expect(page.getByRole('timer', { name: 'Time left' })).toBeVisible()
   await choose()

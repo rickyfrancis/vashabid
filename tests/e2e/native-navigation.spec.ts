@@ -266,7 +266,7 @@ test('where a server action redirects, the page it brings is not fetched a secon
     if (request.url().includes('/exams/lid/test/') && request.headers().rsc === '1') again.push(request.url())
   })
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/lid\/test\/\d+$/)
   await page.waitForTimeout(1500)
   expect(again).toEqual([])
 })
