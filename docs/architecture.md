@@ -286,6 +286,10 @@ with email settings (`src/lib/email`); without them its pages are not found and 
   `localhost`) gets only the saving half: whatever sends a body is rewritten, while an old tab's word lookups and
   listening audio are redirected and fail until it is reloaded. Then remove the rewrites, and the redirects' `missing`
   and their copy for visits.
+- **Exam navigation** (#216): each exam declares its tabs in the registry; `examTabs` (`tabs.ts`) adds the hub for an
+  account with more than one exam. Both navigations read it, the app frame and the older header, and show the tabs of the
+  exam one is in. `ExamIdentity` names the exam and switches between them. A page opened from Today carries `?from=`
+  (`origin.ts`: `today`, and `exam` of before), which gives it a way back; `keptFrom` keeps it on the pages that use it.
 - **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
   home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
   The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it
