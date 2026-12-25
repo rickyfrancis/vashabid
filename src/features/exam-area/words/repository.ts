@@ -3,6 +3,7 @@ import 'server-only'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import type { ExamTopic } from '@/features/exam/parts'
+import type { ExamKey } from '@/features/exams/registry'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { ExamWordsPort, ListWord, ListWordCard } from './types'
 
@@ -10,9 +11,9 @@ interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
 }
 
-/** An entry that counts: on the list now, and matched to a word learners see. */
-const isListWord = sql`
-  e."lifecycle_status" = 'active' AND e."_status" = 'published'
+/** An entry of the exam that counts: on the list now, and matched to a word learners see. */
+const isListWordOf = (exam: ExamKey) => sql`
+  e."exam" = ${exam} AND e."lifecycle_status" = 'active' AND e."_status" = 'published'
   AND w."_status" = 'published' AND w."lifecycle_status" = 'active'`
 
 /**
@@ -20,7 +21,10 @@ const isListWord = sql`
  * exam tasks; learners can't list it through the API (ADR 0008).
  */
 export class PayloadExamWords implements ExamWordsPort {
-  constructor(private readonly payload = getPayloadClient) {}
+  constructor(
+    private readonly payload = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
+  ) {}
 
   private async rows<Row>(query: unknown): Promise<Row[]> {
     const payload = await this.payload()
@@ -33,7 +37,7 @@ export class PayloadExamWords implements ExamWordsPort {
       SELECT e."word_id",
         ARRAY(SELECT t."value"::text FROM "exam_list_entries_topics" t WHERE t."parent_id" = e."id" ORDER BY t."order") AS "topics"
       FROM "exam_list_entries" e JOIN "words" w ON w."id" = e."word_id"
-      WHERE ${isListWord}
+      WHERE ${isListWordOf(this.exam)}
     `)
     // Two entries can name one word (a doubt settled twice): its topics are those of both.
     const byWord = new Map<number, Set<ExamTopic>>()
@@ -46,7 +50,7 @@ export class PayloadExamWords implements ExamWordsPort {
   async findListWordIds(): Promise<number[]> {
     const rows = await this.rows<{ id: number }>(sql`
       SELECT DISTINCT w."id", w."rank" FROM "exam_list_entries" e JOIN "words" w ON w."id" = e."word_id"
-      WHERE ${isListWord}
+      WHERE ${isListWordOf(this.exam)}
       ORDER BY w."rank" ASC NULLS LAST, w."id" ASC
     `)
     return rows.map(({ id }) => id)

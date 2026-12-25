@@ -3,6 +3,7 @@ import 'server-only'
 import type { ExamTask } from '@payload-types'
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { examPartKeys, examParts, type ExamPart } from './parts'
 import { ExamRepository, type ExamTaskWithoutAnswers } from './repository'
 import type { ExamFormResult, ExamPhotoView, ExamTaskView, ExamTaskWithAnswers } from './types'
@@ -72,8 +73,8 @@ function toViewWithAnswers(task: ExamTask): ExamTaskWithAnswers {
 export class ExamService {
   private readonly repository: ExamRepository
 
-  constructor(payload?: () => Promise<Payload>) {
-    this.repository = new ExamRepository(payload)
+  constructor(payload?: () => Promise<Payload>, exam?: ExamKey) {
+    this.repository = new ExamRepository(payload, exam)
   }
 
   /** The normal way to read a task: without right answers, explanations and transcript. Null when there is none. */

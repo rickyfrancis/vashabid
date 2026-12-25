@@ -3,6 +3,7 @@ import 'server-only'
 import type { ExamForm, ExamTask } from '@payload-types'
 import type { Payload, Where } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 
 /** The fields the normal reader asks the database for: no right answers, explanations, transcript or title. */
@@ -34,12 +35,19 @@ const published: Where = { _status: { equals: 'published' } }
 const given: Where = { and: [published, { lifecycleStatus: { equals: 'active' } }] }
 
 /**
- * Reads the exam content for the site. The API refuses learners
+ * Reads the content of one exam (#214) for the site. The API refuses learners
  * (`collections/ExamTasks.ts`), so these reads go past access control, and
  * each says itself what it leaves out.
  */
 export class ExamRepository {
-  constructor(private readonly payload: () => Promise<Payload> = getPayloadClient) {}
+  constructor(
+    private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
+  ) {}
+
+  private get own(): Where {
+    return { exam: { equals: this.exam } }
+  }
 
   async findTasks(ids: readonly number[]): Promise<ExamTaskWithoutAnswers[]> {
     const { docs } = await (await this.payload()).find({
@@ -48,7 +56,7 @@ export class ExamRepository {
       overrideAccess: true,
       pagination: false,
       select: withoutAnswers,
-      where: { and: [{ id: { in: [...ids] } }, given] },
+      where: { and: [this.own, { id: { in: [...ids] } }, given] },
     })
     return docs
   }
@@ -63,7 +71,7 @@ export class ExamRepository {
       depth: 1,
       limit: 1,
       overrideAccess: true,
-      where: { and: [{ id: { equals: id } }, retired ? published : given] },
+      where: { and: [this.own, { id: { equals: id } }, retired ? published : given] },
     })
     return docs[0] ?? null
   }
@@ -76,7 +84,7 @@ export class ExamRepository {
       depth: 1,
       overrideAccess: true,
       pagination: false,
-      where: { and: [{ id: { in: [...ids] } }, retired ? published : given] },
+      where: { and: [this.own, { id: { in: [...ids] } }, retired ? published : given] },
     })
     return docs
   }
@@ -90,7 +98,7 @@ export class ExamRepository {
       pagination: false,
       select: { number: true, title: true },
       sort: ['number', 'id'],
-      where: given,
+      where: { and: [this.own, given] },
     })
     return docs
   }
@@ -104,7 +112,7 @@ export class ExamRepository {
       overrideAccess: true,
       pagination: false,
       select: { number: true, title: true },
-      where: { id: { in: [...ids] } },
+      where: { and: [this.own, { id: { in: [...ids] } }] },
     })
     return docs
   }
@@ -116,7 +124,7 @@ export class ExamRepository {
       limit: 1,
       overrideAccess: true,
       sort: 'id',
-      where: { and: [{ number: { equals: number } }, given] },
+      where: { and: [this.own, { number: { equals: number } }, given] },
     })
     return docs[0] ?? null
   }

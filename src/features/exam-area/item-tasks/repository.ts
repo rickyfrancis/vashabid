@@ -5,6 +5,7 @@ import type { ExamAttempt } from '@payload-types'
 import type { Where } from 'payload'
 
 import { practicePool, type ExamPart } from '@/features/exam/parts'
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -14,7 +15,10 @@ import type { ListedItemTask } from './types'
 
 /** Which tasks there are to practise: published, not retired, and not in a practice exam. */
 export class ItemTaskRepository {
-  constructor(private readonly payload = getPayloadClient) {}
+  constructor(
+    private readonly payload = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
+  ) {}
 
   /** The published and not retired grammar topics with these Wörter ids (#147), for the links of checked items. */
   async findGrammarTopics(keys: readonly string[]): Promise<Map<string, { name: string; slug: string }>> {
@@ -41,6 +45,7 @@ export class ItemTaskRepository {
       sort: 'id',
       where: {
         and: [
+          { exam: { equals: this.exam } },
           { part: { in: [...parts] } },
           { pool: { equals: practicePool } },
           { _status: { equals: 'published' } },

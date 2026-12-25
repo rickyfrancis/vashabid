@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { examAudioFolder } from '@/lib/exam-audio/load-audio'
 import { transcriptHash } from '@/lib/exam-audio/manifest'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -23,21 +24,24 @@ export interface StoredAudio {
 export class ExamAudioRepository {
   private byTaskOnce: Promise<ReadonlyMap<number, StoredAudio>> | null = null
 
-  constructor(private readonly payload: () => Promise<Payload> = getPayloadClient) {}
+  constructor(
+    private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
+  ) {}
 
   /** Read once for each repository. */
   private byTask(): Promise<ReadonlyMap<number, StoredAudio>> {
     this.byTaskOnce ??= (async () => {
       const payload = await this.payload()
       const [{ docs: rows }, { docs: tasks }] = await Promise.all([
-        payload.find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false, select: { recording: true, sentences: true, transcript: true } }),
+        payload.find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false, select: { recording: true, sentences: true, transcript: true }, where: { exam: { equals: this.exam } } }),
         payload.find({
           collection: 'exam-tasks',
           depth: 0,
           overrideAccess: true,
           pagination: false,
           select: { transcript: true },
-          where: { part: { in: [...listeningParts] } },
+          where: { and: [{ exam: { equals: this.exam } }, { part: { in: [...listeningParts] } }] },
         }),
       ])
       const byTranscript = new Map<string, StoredAudio>()

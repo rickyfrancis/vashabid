@@ -4,6 +4,7 @@ import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { practicePool, type ExamTopic } from '@/features/exam/parts'
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -170,7 +171,7 @@ export interface ListedLetterTask {
 }
 
 /** The letter tasks for practice: published, and not in a practice exam. The retired ones are for who has begun them. */
-export async function findLetterTasks(payload: Payload): Promise<ListedLetterTask[]> {
+export async function findLetterTasks(payload: Payload, exam: ExamKey = 'dtz-b1'): Promise<ListedLetterTask[]> {
   const { docs } = await payload.find({
     collection: 'exam-tasks',
     depth: 0,
@@ -180,6 +181,7 @@ export async function findLetterTasks(payload: Payload): Promise<ListedLetterTas
     sort: 'id',
     where: {
       and: [
+        { exam: { equals: exam } },
         { part: { equals: 'schreiben' } },
         { pool: { equals: practicePool } },
         { _status: { equals: 'published' } },
