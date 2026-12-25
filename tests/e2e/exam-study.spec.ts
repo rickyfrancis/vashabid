@@ -262,7 +262,7 @@ test('an account without the exam feature finds no page', async ({ browser }) =>
   const page = await signedIn(browser, base, 'learner', { features: [], viewport: phone })
   for (const address of [learning, study, `${study}/how`, letter]) expect((await page.goto(address))?.status(), address).toBe(404)
   // The addresses from before (#206) move for everybody, and end at no page too.
-  for (const old of ['', '/how', '/beispiel-heizung']) expect((await page.goto(`/en/exams/dtz-b1/practise/writing/study${old}`))?.status(), old).toBe(404)
+  for (const old of ['', '/how', '/beispiel-heizung']) expect((await page.goto(`/en/exam/practise/writing/study${old}`))?.status(), old).toBe(404)
   await page.context().close()
 })
 
