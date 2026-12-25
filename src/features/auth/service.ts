@@ -93,7 +93,7 @@ export class AuthService {
   async login(
     input: unknown,
     headers?: Headers,
-  ): Promise<LoginResult & { token?: string; user?: Pick<User, 'accountStatus' | 'features' | 'id'> }> {
+  ): Promise<LoginResult & { token?: string; user?: Pick<User, 'accountStatus' | 'exams' | 'features' | 'id' | 'startPage'> }> {
     const parsed = parseLogin(input)
 
     if (!parsed.success) {

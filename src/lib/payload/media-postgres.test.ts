@@ -60,7 +60,7 @@ describe.skipIf(!url)('images over REST (real Postgres)', () => {
       collection: 'users',
       // Without the seed's mark every new account is a learner.
       context: { [SEED_CONTEXT_FLAG]: true },
-      data: { ...data, accountStatus: 'active', displayName: role, email, password, supportMode: 'en', uiLocale: 'en' },
+      data: { ...data, accountStatus: 'active', displayName: role, email, password, supportMode: 'en', uiLocale: 'en', startPage: 'home' },
       overrideAccess: true,
     })
     const { token } = await payload.login({ collection: 'users', data: { email, password } })

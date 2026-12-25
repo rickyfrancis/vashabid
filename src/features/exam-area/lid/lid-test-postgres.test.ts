@@ -115,7 +115,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": the timed te
 
   test('the cards, the tests and the settings go with the account: in its download, and deleted with it', async () => {
     const { createAccount, PASSWORD } = await import('@/features/account/test-support/accounts')
-    const own = await createAccount(payload, `LiD Leaver ${made}`, { features: ['exam'] })
+    const own = await createAccount(payload, `LiD Leaver ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
     const service = serviceOf({ id: own.id } as ApiAccount)
     const test = await begin(service)
     await service.saveTest(test, given({ 0: 'a' }, after(1)), after(1))
@@ -166,7 +166,7 @@ describe.skipIf(!process.env.DATABASE_URL)('"Leben in Deutschland": the timed te
     expect(overview.tests.map(({ id: each }) => each)).toEqual([test])
 
     const { createAccount } = await import('@/features/account/test-support/accounts')
-    const own = await createAccount(payload, `LiD Closed ${made}`, { features: ['exam'] })
+    const own = await createAccount(payload, `LiD Closed ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
     const closed = serviceOf({ id: own.id } as ApiAccount)
     const hoursAgo = new Date(Date.now() - 2 * 60 * 60_000)
     const left = await begin(closed, hoursAgo)

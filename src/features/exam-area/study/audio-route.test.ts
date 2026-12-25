@@ -14,7 +14,7 @@ vi.mock('@/lib/payload/getPayload', () => ({ getPayloadClient: async () => ({}) 
 vi.mock('@/features/exam/study', () => ({ studyLetter }))
 
 /** The recording of one sentence of a study letter (#197): for accounts with the exam feature only. */
-const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
+const learner = { profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' } }
 const sentence = (id: string, audio?: string) => ({ audio, bangla: 'x', english: 'x', german: 'x', id })
 const letter = {
   closing: [sentence('closing-1')],
@@ -62,7 +62,7 @@ test('gives the sentence’s recording, private and never stored on the way', as
 
 test.each([
   ['signed out', null],
-  ['without the exam feature', { ...learner, user: { ...learner.user, features: [] } }],
+  ['without the exam feature', { ...learner, user: { ...learner.user, exams: [] } }],
   ['switched off', { ...learner, user: { ...learner.user, accountStatus: 'disabled' } }],
 ])('finds nothing for somebody %s', async (_, session) => {
   getSession.mockResolvedValue(session)

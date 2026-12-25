@@ -30,6 +30,16 @@ test('posts the sign-out with the locale, and staying only leads back', () => {
   expect(screen.getByRole('link', { name: 'Stay signed in' }).getAttribute('href')).toBe('/')
 })
 
+test('staying leads back to the start page (#213)', () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <SignOutConfirm account={5} home="/exam" />
+    </NextIntlClientProvider>,
+  )
+
+  expect(screen.getByRole('link', { name: 'Stay signed in' }).getAttribute('href')).toBe('/exam')
+})
+
 test('Bangla', () => {
   show('bn')
   expect(screen.getByRole('button', { name: 'সাইন আউট' })).toBeTruthy()

@@ -51,6 +51,22 @@ describe('the installable app around the pages', () => {
     expect(active.postMessage).toHaveBeenCalledWith({ account: 'a1', files: [], type: 'account', url: '/en/progress' })
   })
 
+  it('tells the worker the start page, and again when the learner chooses another (#213)', async () => {
+    const { active } = fakeWorker()
+    const view = show({ home: '/en/exam' })
+    await act(async () => {})
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <AppRuntime account="a1" home="/en/exam/lid" outbox={new Outbox(memoryStore(), {})}>
+          page
+        </AppRuntime>
+      </NextIntlClientProvider>,
+    )
+    await act(async () => {})
+
+    expect(active.postMessage.mock.calls.map(([message]) => message.home)).toEqual(['/en/exam', '/en/exam/lid'])
+  })
+
   it('shows a calm banner while offline, and takes it away when back online', async () => {
     fakeWorker()
     setOnline(false)

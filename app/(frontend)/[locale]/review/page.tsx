@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 import { TaskPlayer } from '@/components/player/task-player'
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import { newDesign } from '@/features/design/rollout.server'
 import { originOf } from '@/features/exam-area/origin'
@@ -43,7 +43,7 @@ export default async function ReviewPage({ params, searchParams }: ReviewPagePro
   // A visitor is only asked to sign up: no player for that.
   if (preview && session?.user && (await newDesign('players', session.user))) {
     const t = await getTranslations({ locale, namespace: 'Review' })
-    const back = originOf(from) === 'exam' && hasFeature(session.user, 'exam') ? '/exam' : '/'
+    const back = originOf(from) === 'exam' && hasExam(session.user, 'dtz-b1') ? '/exam' : '/'
     return (
       <TaskPlayer area="neutral" onLeave={back} title={t('title')} titleLang={locale}>
         {content}

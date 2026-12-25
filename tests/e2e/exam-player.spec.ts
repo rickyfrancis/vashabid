@@ -19,7 +19,7 @@ let app: Awaited<ReturnType<typeof startApp>>
 const created: { forms: number[]; tasks: number[] } = { forms: [], tasks: [] }
 const tasks: Record<string, number> = {}
 const base = () => `http://localhost:${app.port}`
-const signedIn = (browser: Browser, role: 'admin' | 'learner') => signedInTo(browser, base, role, { features: ['exam'] })
+const signedIn = (browser: Browser, role: 'admin' | 'learner') => signedInTo(browser, base, role, { features: ['dtz-b1', 'lid'] })
 
 test.beforeAll(async ({ browser }) => {
   app = await startApp({ MOCK_SHORT_FORMS: 'true' })

@@ -6,7 +6,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { letterTask } from '@/features/exam-area/page-lookups.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import { WritingScreen } from '@/features/exam-area/writing/writing-screen'
@@ -18,7 +18,7 @@ export const unstable_dynamicStaleTime = 0
 type WritingPageProps = { params: Promise<{ locale: Locale; task: string }> }
 
 export async function generateMetadata({ params }: WritingPageProps): Promise<Metadata> {
-  await requireFeature('exam')
+  await requireExam('dtz-b1')
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'ExamWriting' })
   return { description: t('metadataDescription'), title: t('metadataTitle') }
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: WritingPageProps): Promise<Me
 
 /** A letter task with what the learner has written for it (#140). */
 export default async function WritingPage({ params }: WritingPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { user } = session
   const { task: id } = await params
   const [view, offer] = await Promise.all([letterTask(session, id), writingServiceFor(user).offer()])

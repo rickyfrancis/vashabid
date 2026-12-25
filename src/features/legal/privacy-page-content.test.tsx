@@ -232,7 +232,7 @@ describe('the account data in the privacy policy', () => {
     'account-links': /links we sent you by email/,
     'exam-conversation-turns': /your conversations with the AI partner, turn by turn, with whether you said a turn aloud/,
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
-    'exam-profiles': /your exam date, your minutes a day for it, whether signing in starts there and whether new words come from the exam word list.*whether you get the weekly email/,
+    'exam-profiles': /your exam date, your minutes a day for it, whether new words come from the exam word list.*whether you get the weekly email/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'exam-study-marks': /the study letters you marked as studied/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,

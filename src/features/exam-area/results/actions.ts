@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { levelAreas } from '@/features/exam/parts'
 import { PayloadExamAttempts } from '../attempts-repository'
 import { siteDay } from '../days'
@@ -19,7 +19,7 @@ const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/results', 'pag
 
 /** Keeps the points of a practice exam: a new one without an id, or a correction of one of the learner's. */
 export async function savePaper(id: null | number, _previous: PaperFormState, form: FormData): Promise<PaperFormState> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const parsed = parsePaper(form, siteDay(new Date()))
   if ('errors' in parsed) {
     const values = Object.fromEntries(['day', 'name', ...levelAreas].map((name) => [name, String(form.get(name) ?? '')])) as unknown as PaperFormValues
@@ -33,7 +33,7 @@ export async function savePaper(id: null | number, _previous: PaperFormState, fo
 
 /** False when the learner has no such practice exam (any more). */
 export async function deletePaper(id: number): Promise<boolean> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const deleted = isId(id) && (await new PayloadExamAttempts(user).deletePaper(id))
   showAgain()
   return deleted

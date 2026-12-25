@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { MockList } from '@/features/exam-area/mock/mock-list'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
@@ -15,7 +15,7 @@ export const generateMetadata = ({ params }: MockListPageProps): Promise<Metadat
 
 /** The practice exams to take as on the day, and the mock exam that is open (#151). */
 export default async function MockListPage() {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const { forms, open, openForm } = await mockServiceFor(user).forms(new Date())
   return <MockList forms={forms} open={open} openForm={openForm} />
 }

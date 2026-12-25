@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import { actingUser } from '@/features/learning/learner-state.server'
 import { reviewForSession } from '@/features/learning/review.server'
@@ -16,7 +16,7 @@ const windowDays = 400
 export async function personalHomeForSession(): Promise<{ home: PersonalHome; name: string } | null> {
   const session = await getSession()
   if (!session) return null
-  const exam = hasFeature(session.user, 'exam')
+  const exam = hasExam(session.user, 'dtz-b1')
   const now = new Date()
   const home = async () => {
     const review = await reviewForSession()

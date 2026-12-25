@@ -4,7 +4,7 @@ import type { CollectionBeforeChangeHook, PayloadRequest } from 'payload'
  * What is decided about a user, in groups: an update that is there to change one field of a group sets all of it. An old
  * address next to the confirmation of a new one would count as confirmed, so these two go together.
  */
-const groups: readonly (readonly string[])[] = [['email', 'addressConfirmed'], ['role'], ['accountStatus'], ['features']]
+const groups: readonly (readonly string[])[] = [['email', 'addressConfirmed'], ['role'], ['accountStatus'], ['features'], ['exams'], ['startPage']]
 
 type Data = Record<string, unknown>
 
@@ -36,7 +36,8 @@ export const noteDecisions: CollectionBeforeChangeHook = ({ data, operation, ori
  * #130). The user has to be locked.
  *
  * Payload writes a user back whole, from a copy it read before: at login, at logout and with every change. One that
- * overlaps a confirmation, a suspension, a new role or a feature an admin switches off would undo it.
+ * overlaps a confirmation, a suspension, a new role, a feature an admin
+ * switches off, an exam an admin takes or grants, or a start page the learner has just chosen would undo it.
  */
 export async function withoutOldDecisions(req: PayloadRequest, id: number | string, data: Data): Promise<Data> {
   // Login and logout run no hook, so nothing is noted for them.

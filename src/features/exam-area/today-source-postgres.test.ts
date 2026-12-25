@@ -47,7 +47,7 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     request.payload.mockResolvedValue(payload)
     const learner = await restApi(payload).account('source-learner', 'learner')
     learnerId = Number(learner.id)
-    const session = { profile: null, user: { accountStatus: 'active', id: learner.id, role: 'learner' } } as unknown as Session
+    const session = { profile: null, user: { accountStatus: 'active', exams: ['lid'], id: learner.id, role: 'learner' } } as unknown as Session
     request.getSession.mockResolvedValue(session)
 
     for (const [order, slug] of ['without-exercises', 'with-exercises', 'later'].entries()) {
@@ -174,7 +174,7 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
 
     const { PayloadExamProfiles } = await import('./profile-repository')
     const profiles = new PayloadExamProfiles({ id: learnerId }, async () => payload)
-    await profiles.saveProfile({ examDate: '2026-09-01', focus: true, minutesPerDay: null })
+    await profiles.saveProfile({ examDate: '2026-09-01', minutesPerDay: null })
     await profiles.saveLid({ date: '2026-07-01', state: null })
     expect(await source.lid(day)).toEqual({ first: true })
     await profiles.saveLid({ date: '2026-10-01', state: null })
@@ -182,6 +182,12 @@ describe.skipIf(!process.env.DATABASE_URL)('where the plan for the day comes fro
     await profiles.saveLid({ date: '2026-05-31', state: null })
     expect(await source.lid(day)).toBeNull()
     await profiles.saveLid({ date: null, state: null })
+  })
+
+  test('"Leben in Deutschland" is no part of the plan of an account that may not use it (#213)', async () => {
+    const { sourceFor } = await import('./today.server')
+    const only = sourceFor({ profile: null, user: { accountStatus: 'active', exams: ['dtz-b1'], id: learnerId, role: 'learner' } } as unknown as Session)
+    expect([source.takesLid, only.takesLid]).toEqual([true, false])
   })
 
   test('what was finished that day, as the plan leads to it: the learner’s own hand-ins with an answer (#170)', async () => {

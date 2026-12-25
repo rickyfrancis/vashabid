@@ -3,7 +3,7 @@ import 'server-only'
 import { hasLocale } from 'next-intl'
 import { getTranslations } from 'next-intl/server'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { routing } from '@/features/i18n/routing'
 import type { Locale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
@@ -27,7 +27,7 @@ const isNumber = (value: string) => /^[1-9]\d{0,9}$/.test(value)
  */
 export async function answerMock(request: Request, mock: string): Promise<Response> {
   try {
-    const { refused, session } = await featureSession('exam')
+    const { refused, session } = await examSession('dtz-b1')
     if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
     // A form on another site can send text, but not this.
     if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) return privateJson(null, 415)
@@ -61,7 +61,7 @@ export async function answerMock(request: Request, mock: string): Promise<Respon
 export async function mockRecording(request: Request, mock: string, task: string): Promise<Response> {
   try {
     if (!isFetchOfThePage(request) || !isNumber(mock) || !isNumber(task)) return plainNotFound()
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('dtz-b1')
     if (!session) return plainNotFound()
     const sound = await mockServiceFor(session.user).recording(Number(mock), Number(task), new Date())
     if (!sound) return plainNotFound()
@@ -105,7 +105,7 @@ const htmlFile = (html: string, name: string, disposition: 'attachment' | 'inlin
 export async function mockPrintFile(locale: string, form: string, file: string): Promise<Response> {
   try {
     if (!isNumber(form) || !Object.hasOwn(printFiles, file) || !hasLocale(routing.locales, locale)) return plainNotFound()
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('dtz-b1')
     if (!session) return plainNotFound()
     const printable = await mockServiceFor(session.user).printable(Number(form), new Date())
     if (!printable || (file === 'key' && !printable.key) || (file === 'questions' && !printable.questions)) return plainNotFound()
@@ -123,7 +123,7 @@ export async function mockPrintFile(locale: string, form: string, file: string):
 export async function mockLetterToRate(request: Request, locale: string, mock: string): Promise<Response> {
   try {
     if (!hasLocale(routing.locales, locale)) return plainNotFound()
-    const { refused, session } = await featureSession('exam')
+    const { refused, session } = await examSession('dtz-b1')
     if (!session) return privateJson({ kind: refused }, 404)
     if (!request.headers.get('content-type')?.startsWith('application/json')) return privateJson(null, 415)
     const body = await bodyOf(request, 4096)

@@ -7,6 +7,7 @@ import type { Payload } from 'payload'
 
 import { EmailLimits } from '@/features/account-links/limits'
 import { isLocale } from '@/features/i18n/types'
+import { hasExam } from '@/features/account-features/features'
 import { kindOf } from '@/lib/error-kind'
 import { parseEmailSettings, type EmailSettings } from '@/lib/email/settings'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -47,7 +48,7 @@ const tokenOf = (account: number, secret: string) => createHmac('sha256', keyFro
  * The weekly email (#161). At most one a week per account: the week is claimed in the database before the email goes,
  * so neither a second server nor a restart sends it again; an email that fails is not sent again that week. It has a
  * budget of its own each day, apart from the account emails; once it is spent, the rest waits. Only to an
- * active account with the exam feature and a confirmed address, which switched it on; nothing without email settings.
+ * active account with the DTZ and a confirmed address, which switched it on; nothing without email settings.
  */
 export class WeeklyEmails {
   private readonly payload: () => Promise<Payload>
@@ -80,7 +81,7 @@ export class WeeklyEmails {
     const due = await this.rows(sql`
       SELECT u."id", u."email", u."ui_locale", p."weekly_email_week" AS "before" FROM "exam_profiles" p JOIN "users" u ON u."id" = p."learner_id"
       WHERE p."weekly_email" = true AND p."weekly_email_week" IS DISTINCT FROM ${week} AND u."account_status" = 'active' AND u."address_confirmed" = true
-        AND EXISTS (SELECT 1 FROM "users_features" f WHERE f."parent_id" = u."id" AND f."value" = 'exam')
+        AND EXISTS (SELECT 1 FROM "users_exams" e WHERE e."parent_id" = u."id" AND e."value" = 'dtz-b1')
       ORDER BY u."id"`)
     for (const row of due) {
       const account = Number(row.id)
@@ -135,6 +136,7 @@ export class WeeklyEmails {
   /** The week before the day of the email, in counts and readiness. */
   private async factsOf(account: number, now: Date): Promise<WeekFacts> {
     const learner = { id: account }
+    const user = await (await this.payload()).findByID({ collection: 'users', depth: 0, id: account, overrideAccess: true, select: { accountStatus: true, exams: true } })
     const today = siteDay(now)
     const [from, to] = [startOfSiteDay(dayBefore(today, 7)).toISOString(), startOfSiteDay(today).toISOString()]
     const within = (column: string) => sql`${sql.identifier(column)} >= ${from}::timestamptz AND ${sql.identifier(column)} < ${to}::timestamptz`
@@ -148,7 +150,7 @@ export class WeeklyEmails {
         (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${within('handed_in_at')})::int AS "letters",
         (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${within('handed_in_at')})::int AS "spoken",
         (SELECT count(*) FROM "review_logs" WHERE ${own} AND ${within('reviewed_at')})::int AS "reviews"`),
-      areasOf(learner, now, this.payload),
+      areasOf(user, now, this.payload),
       profiles.practised(),
       profiles.find(),
       new PayloadExamAttempts(learner, this.payload).latestMockDay(),
@@ -162,7 +164,7 @@ export class WeeklyEmails {
       areas,
       done: {
         letters: Number(counts.letters),
-        lidTests: Number(counts.lid_tests),
+        lidTests: hasExam(user, 'lid') ? Number(counts.lid_tests) : 0,
         mocks: Number(counts.mocks),
         practice: Number(counts.practice),
         reviews: Number(counts.reviews),

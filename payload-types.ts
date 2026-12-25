@@ -250,7 +250,12 @@ export interface User {
   /**
    * Parts of the site only this account gets. An admin gets none by being one.
    */
-  features?: ('exam' | 'ai')[] | null;
+  features?: 'ai'[] | null;
+  /**
+   * The exams only this account may use. An admin gets none by being one.
+   */
+  exams?: ('dtz-b1' | 'lid')[] | null;
+  startPage: 'home' | 'dtz-b1' | 'lid';
   uiLocale: 'en' | 'bn';
   supportMode: 'en' | 'bn' | 'both';
   theme?: ('coded' | 'quiet' | 'quiet-blue' | 'native') | null;
@@ -1660,7 +1665,7 @@ export interface ExamPhrase {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * The question catalogue of the test "Leben in Deutschland". Learners with the exam feature learn and practise it.
+ * The question catalogue of the test "Leben in Deutschland". Learners granted the test learn and practise it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "lid-questions".
@@ -2588,7 +2593,7 @@ export interface VoiceSample {
   createdAt: string;
 }
 /**
- * How a learner with the exam feature prepares for the exam. Written by the server.
+ * How a learner granted the exam prepares for the exam. Written by the server.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-profiles".
@@ -2607,10 +2612,6 @@ export interface ExamProfile {
    * Empty: the usual number.
    */
   minutesPerDay?: number | null;
-  /**
-   * Signing in leads to the exam area.
-   */
-  focus?: boolean | null;
   /**
    * New words come from the exam word list, most frequent first, instead of the batch path.
    */
@@ -5425,6 +5426,8 @@ export interface UsersSelect<T extends boolean = true> {
   addressConfirmed?: T;
   passwordResetAt?: T;
   features?: T;
+  exams?: T;
+  startPage?: T;
   uiLocale?: T;
   supportMode?: T;
   theme?: T;
@@ -5709,7 +5712,6 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   learner?: T;
   examDate?: T;
   minutesPerDay?: T;
-  focus?: T;
   examPath?: T;
   lidDate?: T;
   lidState?: T;

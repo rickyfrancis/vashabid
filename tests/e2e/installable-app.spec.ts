@@ -4,6 +4,7 @@ import { createServer, request as ask } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /** The installable app (#169) on a narrow phone, against the production build: the manifest, the offline pages, the outbox. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -21,14 +22,14 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => app?.stop())
 
-async function account(browser: Browser, features: string[] = ['exam']) {
+async function account(browser: Browser, features: string[] = ['dtz-b1', 'lid']) {
   const email = `app-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   const context = await browser.newContext({ baseURL })
   try {
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'App learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'App learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
     await context.request.patch(`/api/users/${(await created.json()).doc.id}`, { data: { password } })
@@ -249,6 +250,24 @@ test('launched as installed: opens at Today, and offline too once Today was seen
   await page.goto('/start')
   await expect(page).toHaveURL(/\/en\/exam$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
+  await context.close()
+})
+
+test('offline the app opens at the start page, not at the exam visited last (#213)', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await signIn(page, await account(browser))
+  await controlled(page)
+  await page.reload()
+  await expect.poll(() => isKept(page, '/en/exam')).toBe(true)
+  await page.goto('/en/exam/lid')
+  await expect.poll(() => isKept(page, '/en/exam/lid')).toBe(true)
+
+  await context.setOffline(true)
+  await page.goto('/start')
+
+  await expect(page).toHaveURL(/\/en\/exam$/)
   await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
   await context.close()
 })

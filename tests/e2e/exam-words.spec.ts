@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { grants } from './support/grants'
 
 /**
  * The exam words (#145) on the seed's invented exam word list: a quick check marks words as known, and with the exam
@@ -19,7 +20,7 @@ async function account(browser: Browser, name: string, features: string[]) {
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   } finally {
@@ -57,7 +58,7 @@ async function fitsTheScreen(page: Page) {
 
 test('the quick check marks words as known, and the next review brings list words in path order', async ({ browser, page }) => {
   test.slow()
-  await signIn(page, await account(browser, 'exam-words', ['exam']))
+  await signIn(page, await account(browser, 'exam-words', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
 
   // Words in the exam navigation leads to the exam word list, with the review one tap away.
@@ -132,7 +133,7 @@ test('the quick check marks words as known, and the next review brings list word
 })
 
 test('without the exam path the review keeps the batch path', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'exam-words-off', ['exam']))
+  await signIn(page, await account(browser, 'exam-words-off', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
   await page.goto('/en/settings')
   await page.getByRole('checkbox', { name: BATCH_PATH }).check()

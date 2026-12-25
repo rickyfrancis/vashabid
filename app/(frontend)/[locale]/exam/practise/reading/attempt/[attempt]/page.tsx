@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { readingPageMetadata } from '@/features/exam-area/reading/page.server'
 import { ReadingScreen } from '@/features/exam-area/reading/reading-screen'
 import { readingAttempt } from '@/features/exam-area/page-lookups.server'
@@ -20,7 +20,7 @@ export const generateMetadata = ({ params }: ReadingAttemptPageProps): Promise<M
 
 /** An attempt at a reading task (#139): to go on with, or with its result. */
 export default async function ReadingAttemptPage({ params }: ReadingAttemptPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { attempt: id } = await params
   const found = await readingAttempt(session, id)
   if (!found) notFound()

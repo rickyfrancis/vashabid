@@ -7,7 +7,7 @@ import { useSignOutGuard } from '@/features/auth/sign-out-button'
 import { FlowLink, FlowSubmit } from './flow-parts'
 
 /** The two answers to "sign out?": staying only leads back, confirming ends the session as the plain sign-out does. */
-export function SignOutConfirm({ account }: { account: null | number }) {
+export function SignOutConfirm({ account, home = '/' }: { account: null | number; home?: string }) {
   const locale = useLocale()
   const t = useTranslations('AccountFlow')
   const auth = useTranslations('Auth')
@@ -17,7 +17,7 @@ export function SignOutConfirm({ account }: { account: null | number }) {
       <input name="locale" type="hidden" value={locale} />
       <FlowSubmit label={auth('logout')} onClick={onClick} pendingLabel={t('signOutWorking')} testId="sign-out-confirm" />
       {warning}
-      <FlowLink href="/" variant="secondary">{t('signOutStay')}</FlowLink>
+      <FlowLink href={home} variant="secondary">{t('signOutStay')}</FlowLink>
     </form>
   )
 }

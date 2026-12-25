@@ -147,7 +147,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the AI layer (real Postgres)', () =>
     test('for an account that no admin has switched AI on for', async () => {
       const others = [
         await createAccount(payload, `Without ${number}`),
-        await createAccount(payload, `Exam Only ${number}`, { features: ['exam'] }),
+        await createAccount(payload, `Exam Only ${number}`, { exams: ['dtz-b1', 'lid'], features: [] }),
         await createAccount(payload, `Suspended ${number}`, { accountStatus: 'suspended', features: ['ai'] }),
         await createAccount(payload, `Admin ${number}`, { role: 'admin' }),
       ]

@@ -45,7 +45,7 @@ describe.skipIf(!url)('reading exam tasks (real Postgres)', () => {
         collection: 'users',
         // Without the seed's mark every new account is a learner.
         context: { [SEED_CONTEXT_FLAG]: true },
-        data: { accountStatus: 'active', displayName: role, email, password, role, supportMode: 'en', uiLocale: 'en' },
+        data: { accountStatus: 'active', displayName: role, email, password, role, supportMode: 'en', uiLocale: 'en', startPage: 'home' },
         overrideAccess: true,
       })
       tokens[role] = (await payload.login({ collection: 'users', data: { email, password } })).token

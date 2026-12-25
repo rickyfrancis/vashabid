@@ -24,10 +24,10 @@ const overview: LidOverview = {
   topics: { gesellschaft: 5, staat: 2 },
 }
 
-const show = (shown: LidOverview) =>
+const show = (shown: LidOverview, takesDtz = true) =>
   render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-      <LidOverviewContent locale="en" overview={shown} />
+      <LidOverviewContent locale="en" overview={shown} takesDtz={takesDtz} />
     </NextIntlClientProvider>,
   )
 
@@ -38,6 +38,12 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
     expect(screen.getByRole('link', { name: /5 of 9 right/ })).toHaveAttribute('href', '/exam/lid/test/4')
     expect(screen.getByRole('link', { name: 'Mensch und Gesellschaft' })).toHaveAttribute('href', '/exam/lid/quiz/gesellschaft')
     expect(screen.queryByRole('link', { name: 'Das Bundesland' })).toBeNull()
+  })
+
+  test.each([true, false])('says what the date does to the day’s plan only to an account with the DTZ (#213): %s', (takesDtz) => {
+    show(overview, takesDtz)
+
+    expect(screen.queryByText(/your German test/) !== null).toBe(takesDtz)
   })
 
   test('a running test goes on without a state; a new one is offered otherwise (fix 4)', () => {

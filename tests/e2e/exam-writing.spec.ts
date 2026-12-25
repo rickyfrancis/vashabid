@@ -4,6 +4,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 import sharp from 'sharp'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /** Writing practice (#140) on a narrow phone: the whole way with a stand-in for the AI's provider, and without AI. */
 const viewport = { height: 740, width: 360 }
@@ -30,7 +31,7 @@ async function account(browser: Browser, baseURL: string, features: string[]) {
   const email = `exam-writing-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, baseURL, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam writer', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam writer', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
     // On a site for members only the first password is nobody's: an invitation would lead to one of their own.
@@ -41,7 +42,7 @@ async function account(browser: Browser, baseURL: string, features: string[]) {
 
 const setFeatures = (browser: Browser, baseURL: string, email: string, features: string[]) =>
   asAdmin(browser, baseURL, async (request) => {
-    const changed = await request.patch(`/api/users?where[email][equals]=${encodeURIComponent(email)}`, { data: { features } })
+    const changed = await request.patch(`/api/users?where[email][equals]=${encodeURIComponent(email)}`, { data: grants(features) })
     expect((await changed.json()).docs).toHaveLength(1)
   })
 
@@ -78,7 +79,7 @@ test.describe('with AI', () => {
   async function writer(browser: Browser) {
     const context = await browser.newContext({ baseURL, viewport })
     const page = await context.newPage()
-    const email = await account(browser, baseURL, ['ai', 'exam'])
+    const email = await account(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     await signIn(page, email)
     await page.goto('/en/exam/practise')
     await page.getByRole('link', { name: 'Start: Schreiben' }).click()
@@ -134,7 +135,7 @@ test.describe('with AI', () => {
     await shot(page, 'compared')
 
     // The agreement can be withdrawn also when AI is switched off for the account.
-    await setFeatures(browser, baseURL, email, ['exam'])
+    await setFeatures(browser, baseURL, email, ['dtz-b1', 'lid'])
     await page.goto('/en/settings')
     await page.getByRole('button', { name: 'Withdraw agreement' }).click()
     await expect(page.getByText(/^Withdrawn\. /)).toBeVisible()
@@ -312,7 +313,7 @@ test.describe('with AI', () => {
 })
 
 test('without AI the learner keeps the text and gets a checklist and the model letter, as in the exam and in Bangla', async ({ browser, baseURL, page }) => {
-  await signIn(page, await account(browser, baseURL!, ['exam']))
+  await signIn(page, await account(browser, baseURL!, ['dtz-b1', 'lid']))
   await expect(page.getByRole('list', { name: 'Your plan for today' }).getByRole('link', { name: 'Write a letter' })).toBeVisible()
   await page.goto('/en/exam/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
@@ -345,7 +346,7 @@ test('without AI the learner keeps the text and gets a checklist and the model l
 
 test('the text stays on the page when a save hangs, the session ends or the exam area is switched off', async ({ browser, baseURL, context, page }) => {
   test.setTimeout(90_000)
-  const email = await account(browser, baseURL!, ['exam'])
+  const email = await account(browser, baseURL!, ['dtz-b1', 'lid'])
   await signIn(page, email)
   await page.goto('/en/exam/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
@@ -380,7 +381,7 @@ test('the text stays on the page when a save hangs, the session ends or the exam
   await expect(letter(page)).toHaveValue('Nach dem Abschalten geschrieben.')
   await fitsTheScreen(page)
   await shot(page, 'switched-off')
-  await setFeatures(browser, baseURL!, email, ['exam'])
+  await setFeatures(browser, baseURL!, email, ['dtz-b1', 'lid'])
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByText('Saved.')).toBeVisible()
 })
@@ -396,7 +397,7 @@ const kept = (page: Page) => page.evaluate(() => Object.keys(localStorage).filte
 
 test('the back button shows the letter as it is now, not as it was', async ({ browser, baseURL, context, page }) => {
   test.setTimeout(90_000)
-  await begin(page, await account(browser, baseURL!, ['exam']))
+  await begin(page, await account(browser, baseURL!, ['dtz-b1', 'lid']))
   const address = page.url()
   // Away before it was saved.
   await letter(page).fill('Der erste Satz.')
@@ -429,7 +430,7 @@ test('the back button shows the letter as it is now, not as it was', async ({ br
 
 test('two windows: both texts can be read before one is chosen, and the other one copied', async ({ browser, baseURL, context, page }) => {
   test.setTimeout(90_000)
-  await begin(page, await account(browser, baseURL!, ['exam']))
+  await begin(page, await account(browser, baseURL!, ['dtz-b1', 'lid']))
   const other = await context.newPage()
   await other.goto(page.url())
   await expect(letter(other)).toBeEditable()
@@ -452,7 +453,7 @@ test('two windows: both texts can be read before one is chosen, and the other on
 
 test('another account in the same browser sees, sends and deletes nothing of the letter', async ({ browser, baseURL, context, page }) => {
   test.setTimeout(90_000)
-  const [first, second] = [await account(browser, baseURL!, ['exam']), await account(browser, baseURL!, ['exam'])]
+  const [first, second] = [await account(browser, baseURL!, ['dtz-b1', 'lid']), await account(browser, baseURL!, ['dtz-b1', 'lid'])]
   await begin(page, first)
   await context.clearCookies()
   await letter(page).fill('Nur für mich.')
@@ -481,7 +482,7 @@ test('another account in the same browser sees, sends and deletes nothing of the
 
 test('with the keyboard of a phone open, the text and the button to hand in can be reached', async ({ browser, baseURL, page }) => {
   await page.setViewportSize({ height: 400, width: 360 })
-  const email = await account(browser, baseURL!, ['exam'])
+  const email = await account(browser, baseURL!, ['dtz-b1', 'lid'])
   await signIn(page, email)
   await page.goto('/en/exam/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()

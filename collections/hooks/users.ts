@@ -217,6 +217,7 @@ export const forceLearnerDefaults: CollectionBeforeValidateHook = ({
     ...(data ?? {}),
     accountStatus: 'active',
     addressConfirmed: false,
+    exams: [],
     features: [],
     role: 'learner',
   }

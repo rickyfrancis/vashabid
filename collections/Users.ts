@@ -14,6 +14,8 @@ import {
   userRoles,
 } from '../src/lib/payload/access'
 import type { AccountFeature } from '../src/features/account-features/features'
+import { examKeys, exams } from '../src/features/exams/registry'
+import { startPages } from '../src/features/exams/start-page'
 import { locales } from '../src/features/i18n/types'
 import { supportModes } from '../src/features/i18n/support-mode'
 import { modePreferences, textSizes, themes } from '../src/features/design/themes'
@@ -198,9 +200,34 @@ export const Users: CollectionConfig = {
       },
       hasMany: true,
       options: [
-        { label: 'Exam area', value: 'exam' },
         { label: 'AI', value: 'ai' },
       ] satisfies { label: string; value: AccountFeature }[],
+    },
+    {
+      // Not in the session token either: `hasExam` asks the user from the database.
+      name: 'exams',
+      type: 'select',
+      access: {
+        create: canManageUserSecurityFields,
+        read: canManageUserSecurityFields,
+        update: canManageUserSecurityFields,
+      },
+      admin: {
+        description: 'The exams only this account may use. An admin gets none by being one.',
+        position: 'sidebar',
+      },
+      hasMany: true,
+      label: 'Exams',
+      options: examKeys.map((key) => ({ label: exams[key].name, value: key })),
+    },
+    {
+      // Where signing in and the installed app lead (#213). One the account may not use (any more) counts as `home`.
+      name: 'startPage',
+      type: 'select',
+      defaultValue: 'home',
+      label: 'Start page',
+      options: startPages.map((value) => ({ label: value === 'home' ? 'Home' : exams[value].name, value })),
+      required: true,
     },
     {
       name: 'uiLocale',

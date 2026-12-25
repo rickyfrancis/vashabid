@@ -15,6 +15,7 @@ import { PlanList } from './plan-list'
 import { MinutesCard, PlanStateScope, TodayWeekChart } from './plan-state'
 import { ReadinessMeters } from './readiness-meters'
 import { SettingsScope } from './settings-context'
+import type { StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import { SettingsSheet } from './settings-sheet'
 import { DaysCard, StatusColumn } from './status-column'
 import type { WeekDay } from './week'
@@ -23,7 +24,8 @@ import type { WeekDay } from './week'
  * Today in the new design (#174): the count-down and minutes, Continue on top where a task is unfinished, readiness per
  * area, today's plan and the next mock exam; on wide screens the status column. Every number is the old page's.
  */
-export function TodayScreen({ continueTo, preferences, readiness, today, week }: {
+export function TodayScreen({ continueTo, preferences, readiness, startPage, today, week }: {
+  startPage: Omit<StartPageChoiceProps, 'look'>
   continueTo: Continue | null
   preferences: DesignPreferences
   readiness: readonly AreaReadiness[]
@@ -38,7 +40,7 @@ export function TodayScreen({ continueTo, preferences, readiness, today, week }:
       <PlanStateScope today={today}>
         <div className="ed-old-tokens">
           <AppFrame
-            actions={<SettingsSheet preferences={preferences} profile={today.profile} weeklyEmail={today.weeklyEmail} />}
+            actions={<SettingsSheet preferences={preferences} profile={today.profile} startPage={startPage} weeklyEmail={today.weeklyEmail} />}
             statusColumn={<StatusColumn areas={readiness} today={today} week={week} />}
             statusLabel={t('statusLabel')}
             title={t('title')}

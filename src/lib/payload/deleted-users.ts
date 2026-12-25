@@ -34,8 +34,8 @@ export async function lockUser(req: PayloadRequest, id: number | string, to: 'de
  * that overlaps the deletion would insert the account again, with its email
  * and password hash. Here an update of a user locks the row first, and writes
  * nothing when it is gone, nor credentials from before a password reset
- * (`withoutOldCredentials`), nor an address, role, status or feature it is
- * not there to change (`withoutOldDecisions`).
+ * (`withoutOldCredentials`), nor an address, role, status, feature, exam or
+ * start page it is not there to change (`withoutOldDecisions`).
  */
 export function keepDeletedUsersDeleted<T extends BaseDatabaseAdapter>(adapter: DatabaseAdapterObj<T>): DatabaseAdapterObj<T> {
   return {

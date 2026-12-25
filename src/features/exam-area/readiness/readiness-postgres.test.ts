@@ -34,8 +34,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
   afterAll(() => close?.())
   beforeEach(async () => {
     made += 1
-    learner = await createAccount(payload, `Ready ${made}`, { features: ['exam'] })
-    other = await createAccount(payload, `Other ${made}`, { features: ['exam'] })
+    learner = await createAccount(payload, `Ready ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
+    other = await createAccount(payload, `Other ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
   })
 
   const items = (who: TestAccount, task: number, part: string, number: number, finished: string, results: Record<string, boolean>) =>
@@ -223,5 +223,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
       VALUES (${learner.id}, 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1, 2, 3]'::jsonb,
         '{"0": "a", "1": "b", "2": null}'::jsonb, '{"0": "a", "1": "c", "2": "d"}'::jsonb, now(), now())`)
     expect(ofArea(await of(learner).evidence(), 'lid')).toEqual([{ area: 'lid', day: '2026-06-02', first: true, kind: 'lid-test', max: 3, points: 1 }])
+  })
+
+  test('"Leben in Deutschland" is an area only for an account that may use it, whatever it did before (#213)', async () => {
+    const { areasOf } = await import('./service')
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
+      VALUES (${learner.id}, 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1]'::jsonb, '{"0": "a"}'::jsonb, '{"0": "a"}'::jsonb, now(), now())`)
+    const areas = async (exams: ('dtz-b1' | 'lid')[]) => (await areasOf({ accountStatus: 'active', exams, id: learner.id }, new Date('2026-06-03T10:00:00Z'), async () => payload)).map(({ area }) => area)
+    expect(await areas(['dtz-b1', 'lid'])).toContain('lid')
+    expect(await areas(['dtz-b1'])).toEqual(['hoeren', 'lesen', 'schreiben', 'sprechen'])
   })
 })

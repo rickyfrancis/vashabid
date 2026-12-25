@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
@@ -44,7 +44,7 @@ async function readJson(request: Request): Promise<{ refusal: Response } | { sen
  */
 export async function answerLidTest(request: Request, attempt: string): Promise<Response> {
   try {
-    const { refused, session } = await featureSession('exam')
+    const { refused, session } = await examSession('lid')
     if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
     const read = await readJson(request)
     if ('refusal' in read) return read.refusal
@@ -72,7 +72,7 @@ export async function answerLidTest(request: Request, attempt: string): Promise<
  */
 export async function answerLidQuestion(request: Request): Promise<Response> {
   try {
-    const { refused, session } = await featureSession('exam')
+    const { refused, session } = await examSession('lid')
     if (!session) return privateJson({ kind: refused } satisfies LidAnswerReply, 404)
     const read = await readJson(request)
     if ('refusal' in read) return read.refusal
@@ -94,10 +94,10 @@ export async function answerLidQuestion(request: Request): Promise<Response> {
   }
 }
 
-/** The picture of a catalogue question, for a learner with the exam feature only: the catalogue is not the site's to give away. */
+/** The picture of a catalogue question, for a learner with "Leben in Deutschland" only: the catalogue is not the site's to give away. */
 export async function lidPicture(question: string): Promise<Response> {
   try {
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('lid')
     if (!session || !/^[1-9]\d{0,9}$/.test(question)) return plainNotFound()
     const picture = await lidServiceFor(session.user).picture(Number(question))
     if (!picture) return plainNotFound()

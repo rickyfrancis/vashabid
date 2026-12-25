@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
 import { accountMarker } from '@/features/installable-app/account-marker'
@@ -84,7 +84,7 @@ const decimal = (fact: null | string) => (fact && /^\d{1,4}(\.\d{1,3})?$/.test(f
 /** The signed-in learner, if the exam area is theirs. */
 async function speaker(): Promise<null | SessionUser> {
   const session = await getSession()
-  return session && hasFeature(session.user, 'exam') ? session.user : null
+  return session && hasExam(session.user, 'dtz-b1') ? session.user : null
 }
 
 /**

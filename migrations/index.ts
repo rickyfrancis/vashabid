@@ -64,6 +64,7 @@ import * as migration_20261219_130233_issue_168_design_foundation from './202612
 import * as migration_20261220_053705_issue_184_review_log_index from './20261220_053705_issue_184_review_log_index';
 import * as migration_20261220_234859_issue_193_study_letters from './20261220_234859_issue_193_study_letters';
 import * as migration_20261221_005145_issue_195_study_marks from './20261221_005145_issue_195_study_marks';
+import * as migration_20261225_153133_issue_213_exams_and_start_page from './20261225_153133_issue_213_exams_and_start_page';
 
 export const migrations = [
   {
@@ -394,6 +395,11 @@ export const migrations = [
   {
     up: migration_20261221_005145_issue_195_study_marks.up,
     down: migration_20261221_005145_issue_195_study_marks.down,
-    name: '20261221_005145_issue_195_study_marks'
+    name: '20261221_005145_issue_195_study_marks',
+  },
+  {
+    up: migration_20261225_153133_issue_213_exams_and_start_page.up,
+    down: migration_20261225_153133_issue_213_exams_and_start_page.down,
+    name: '20261225_153133_issue_213_exams_and_start_page'
   },
 ];

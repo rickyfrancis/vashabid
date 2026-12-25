@@ -235,8 +235,9 @@ with email settings (`src/lib/email`); without them its pages are not found and 
 - **A new password** ends every session and the wrong-password lock. Payload's login and logout write a whole, possibly
   old copy of the user, which could bring the old password back. `passwordResetAt` marks the reset:
   `withoutOldCredentials` drops password and sessions from a copy read before it.
-  The address with its confirmation, the role, the status and the features are only written by an update that changes
-  them: `noteDecisions` notes it, `withoutOldDecisions` puts the current values into every other write.
+  The address with its confirmation, the role, the status, the features, the granted exams and the start page are only
+  written by an update that changes them: `noteDecisions` notes it, `withoutOldDecisions` puts the current values into
+  every other write.
 - **Nobody learns whether an address has an account.** Looking for it starts after the answer (`after`), so the answer is
   the same and takes as long. A slow or broken mail server is nobody's problem either. Sign-up still names an address
   that is taken.
@@ -270,6 +271,14 @@ with email settings (`src/lib/email`); without them its pages are not found and 
 - **Features** are a field of `users` that only admins can read and change. They are not in the session token: ask
   `hasFeature(user, feature)` with the user of `getSession()` or `req.user`, who is read from the database on every
   request. A page or an action of a feature starts with `requireFeature(feature)`.
+- **Exams** (#213) are listed once, in `src/features/exams/registry.ts`, and granted per account (`users.exams`, read and
+  changed like the features). A page or an action of an exam starts with `requireExam(key)`, a route with
+  `examSession(key)`, a layout with `examGate(key)` or `examPageGate(key, …)`; "Leben in Deutschland" pages ask for `lid`,
+  everything else under `/exam` for `dtz-b1`. `access.test.ts` walks the files and fails on one that asks for neither.
+- **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
+  home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
+  The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it
+  against `HOME` in `public/sw.js`, so a new exam home must match.
 
 ### Learner profiles
 
@@ -904,7 +913,7 @@ the page's data from one view-model function, `ProgressService.getProgress`
 `/[locale]/exam/voice-samples` guides a learner through three recordings to test speech recognition with. All of it is
 in `src/features/voice-samples`.
 
-- **Who**: `access.ts` says whose account has the page (the exam feature). For everybody else it is the normal not-found
+- **Who**: `access.ts` says whose account has the page (the DTZ). For everybody else it is the normal not-found
   page, and the sound answers 404. Admins get the sound too, by its address. When an admin switches the feature off, the
   page stays with the list and Delete as long as the account has samples: deleting needs only their learner.
 - **The agreement** is stored with the time it was given, and stands as long as there are samples. Deleting the last one
@@ -1448,7 +1457,7 @@ are the exam area, below.
   transcript and title, and don't ask the database for them; `getForm` says `incomplete` and gives no tasks when a part
   misses some or a task is retired or unpublished, because the levels only hold for a whole exam.
   `getTaskWithAnswers` returns everything, for grading and for a learner who has answered.
-  The service asks nobody who they are: a page or an action that uses it starts with `requireFeature('exam')`.
+  The service asks nobody who they are: a page or an action that uses it starts with `requireExam(key)`.
 - **Scoring** (`src/features/exam/scoring.ts`) is pure: answers → points → a level for each level area → overall result, by § 10
   IntTestV as in force since 1 November 2026. It also takes points a person types in.
 
@@ -1457,11 +1466,10 @@ are the exam area, below.
 The learner pages of exam practice (#136): `/exam` (Today), `/exam/practise`, `/exam/practise/speaking/<task>`,
 `/exam/practise/reading/<task>` with `/exam/practise/reading/attempt/<attempt>` (#139), `/exam/practise/writing/<task>` (#140) and `/exam/results`, in `src/features/exam-area/`. "Words" leads to the review the site already has.
 
-- **Access.** Every page, its `generateMetadata` and every action starts with `requireFeature('exam')`, because a layout
-  does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without the feature,
-  so a new one that forgets it fails. One page opens without
-  it: the voice samples, for an account that still has some to delete. `landing.server.ts` decides where signing in and the
-  first questions lead.
+- **Access.** Every page, its `generateMetadata` and every action starts with `requireExam(key)`, because a layout
+  does not guard an action. `access.test.ts` finds the pages, routes and action files by itself and calls each one without
+  the exam, so a new one that forgets it fails. One page opens without it: the voice samples, for an account that still has
+  some to delete. `landingPage` in `src/features/exams/start-page.ts` decides where signing in and the first questions lead.
 - **Days** (`days.ts`) are those of `Europe/Berlin`, where the exam is, stored as midnight UTC of that date. The review
   keeps its UTC day.
 - **The plan for the day** (`plan.ts`) is pure: what there is to do (`DayBasis`), the day and the minutes give the same

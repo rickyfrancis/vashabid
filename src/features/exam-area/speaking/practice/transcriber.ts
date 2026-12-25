@@ -121,9 +121,9 @@ export class TranscriptionRunner {
       UPDATE "exam_recordings" SET "transcription" = 'running', "lease" = ${lease}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
       WHERE "id" = (
         SELECT "id" FROM "exam_recordings" WHERE "transcription" = 'waiting' AND ("try_after" IS NULL OR "try_after" <= now())
-          -- Only of learners who may use the exam area now, as hasFeature says; the others wait for that (fix 1).
+          -- Only of learners who may use the DTZ now, as hasExam says; the others wait for that (fix 1).
           AND EXISTS (
-            SELECT 1 FROM "users" JOIN "users_features" ON "users_features"."parent_id" = "users"."id" AND "users_features"."value" = 'exam'
+            SELECT 1 FROM "users" JOIN "users_exams" ON "users_exams"."parent_id" = "users"."id" AND "users_exams"."value" = 'dtz-b1'
             WHERE "users"."id" = "exam_recordings"."learner_id" AND "users"."account_status" = 'active'
           )
         ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE OF "exam_recordings" SKIP LOCKED

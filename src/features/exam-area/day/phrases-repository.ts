@@ -45,8 +45,8 @@ export class PayloadDayPhrases {
     const own = new Set((await this.list()).all.map(({ id }) => id))
     const chosen = [...new Set(ids as number[])].filter((id) => own.has(id))
     await this.rows(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "day_phrases", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${JSON.stringify(chosen)}::jsonb, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "day_phrases", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${JSON.stringify(chosen)}::jsonb, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "day_phrases" = EXCLUDED."day_phrases", "updated_at" = now()
     `)
     return true

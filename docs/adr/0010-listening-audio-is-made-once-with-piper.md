@@ -33,4 +33,4 @@ The sentences of study letters (#192) are made the same way: one recording a sen
 of the two voices as they are; a clip that fails its check is made once more with another variant of the same voice), checked
 back with speech-to-text against the sentence and kept in the same manifest. A clip is made again when what it is made from
 changes: the sentence, the voice, the speech model, the settings or how the text is read aloud. They are served to accounts
-with the exam feature, `private, no-store`, and a learner may play them as often as they like.
+granted the exam, `private, no-store`, and a learner may play them as often as they like.

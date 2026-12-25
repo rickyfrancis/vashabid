@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { findExamFocus, forgetDesign, getSession, service } = vi.hoisted(() => ({ findExamFocus: vi.fn(), forgetDesign: vi.fn(), getSession: vi.fn(), service: { introduce: vi.fn(), login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
+const { forgetDesign, getSession, service } = vi.hoisted(() => ({ forgetDesign: vi.fn(), getSession: vi.fn(), service: { introduce: vi.fn(), login: vi.fn(), logout: vi.fn(), signup: vi.fn() } }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
@@ -14,7 +14,6 @@ vi.mock('@/features/design/forget.server', () => ({ forgetDesignOfThisBrowser: f
 vi.mock('next/server', () => ({ after: vi.fn() }))
 vi.mock('@/features/account-links/service', () => ({ AccountLinkService: class {} }))
 vi.mock('@/features/learning-options/learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
-vi.mock('@/features/exam-area/focus.server', () => ({ findExamFocus }))
 vi.mock('./cookies.server', () => ({ clearAuthCookie: vi.fn(), setAuthCookie: vi.fn() }))
 vi.mock('./session.server', () => ({ getSession }))
 vi.mock('./service', () => ({
@@ -84,33 +83,32 @@ describe('after signing in', () => {
   })
 })
 
-describe('after signing in, an account with the exam feature (#136)', () => {
-  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+describe('after signing in, an account with a start page (#213)', () => {
+  const chose = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, startPage: 'lid' } as const
 
   test.each([
-    ['in the exam area', withExam, true, undefined, '/bn/exam'],
-    ['at the page it was on its way to', withExam, true, '/en/words/der-mann', '/en/words/der-mann'],
-    ['on the home page when it switched that off', withExam, false, undefined, '/bn'],
-    ['on the home page without the feature', { ...withExam, features: ['ai'] }, true, undefined, '/bn'],
-  ] as const)('arrives %s', async (_where, user, focus, next, arrives) => {
+    ['there', chose, undefined, '/bn/exam/lid'],
+    ['in the DTZ when that is it', { ...chose, startPage: 'dtz-b1' }, undefined, '/bn/exam'],
+    ['at the page it was on its way to', chose, '/en/words/der-mann', '/en/words/der-mann'],
+    ['on the home page when it chose none', { ...chose, startPage: 'home' }, undefined, '/bn'],
+    ['on the home page once that exam is taken away', { ...chose, exams: ['dtz-b1'] }, undefined, '/bn'],
+  ] as const)('arrives %s', async (_where, user, next, arrives) => {
     service.login.mockResolvedValue({ kind: 'success', token: 'a-token', user })
-    findExamFocus.mockResolvedValue(focus)
 
     await expect(login({ status: 'idle' }, form(next === undefined ? {} : { next }))).rejects.toThrow(new Error(`redirect to ${arrives}`))
   })
 })
 
-describe('after the first questions, which an invited person comes to first (#136)', () => {
-  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+describe('after the first questions, which an invited person comes to first (#213)', () => {
+  const chose = { accountStatus: 'active', exams: ['dtz-b1'], features: [], id: 7, startPage: 'dtz-b1' } as const
 
   test.each([
-    ['the exam area with the feature', withExam, true, '/bn/exam'],
-    ['the home page when that is switched off', withExam, false, '/bn'],
-    ['the home page without the feature', { ...withExam, features: [] }, true, '/bn'],
-  ] as const)('a person arrives at %s', async (_where, user, focus, arrives) => {
+    ['the start page', chose, '/bn/exam'],
+    ['the home page without one', { ...chose, startPage: 'home' }, '/bn'],
+    ['the home page once that exam is taken away', { ...chose, exams: [] }, '/bn'],
+  ] as const)('a person arrives at %s', async (_where, user, arrives) => {
     getSession.mockResolvedValue({ profile: null, user })
     service.introduce.mockResolvedValue({ kind: 'success' })
-    findExamFocus.mockResolvedValue(focus)
 
     await expect(submitOnboarding({ status: 'idle' }, form({}))).rejects.toThrow(new Error(`redirect to ${arrives}`))
   })

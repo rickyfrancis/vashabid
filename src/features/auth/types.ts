@@ -1,5 +1,7 @@
 import type { StoredDesignPreferences } from '@/features/design/preferences'
 import type { AccountFeature } from '@/features/account-features/features'
+import type { ExamKey } from '@/features/exams/registry'
+import type { StartPage } from '@/features/exams/start-page'
 import type { SupportMode } from '@/features/i18n/support-mode'
 import type { Locale } from '@/features/i18n/types'
 import type { UserRole } from '@/lib/payload/access'
@@ -33,6 +35,10 @@ export interface SessionUser {
   email: string
   /** What an admin switched on for this account (#130); ask `hasFeature`. */
   features: AccountFeature[]
+  /** The exams an admin granted this account (#213); ask `hasExam`. */
+  exams: ExamKey[]
+  /** Where the account starts; ask `startPageOf`, which knows whether it may still use it. */
+  startPage: StartPage
   /** What the account stored of theme, mode and text size (#168); absent where a test builds a session by hand. */
   design?: StoredDesignPreferences
   id: number | string

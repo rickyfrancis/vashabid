@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { PageContainer } from '@/components/layout'
 import { Card } from '@/components/ui'
 import { AccountSection } from '@/features/account/account-section'
+import { StartPageChoice, type StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import { InstallEntry } from '@/features/installable-app/install-entry'
 import type { Locale } from '@/features/i18n/types'
 import { LearningOptionsForm } from './learning-options-form'
@@ -18,6 +19,7 @@ export async function SettingsPageContent({
   reviewCards,
   setup,
   signedIn,
+  startPage,
 }: {
   /** Whether the account's texts may go to the provider of AI (#140). */
   agreesToAi?: boolean
@@ -28,6 +30,8 @@ export async function SettingsPageContent({
   reviewCards?: ReviewCardOptions
   setup: LearningSetup
   signedIn: boolean
+  /** Where the account starts (#213); nothing is shown without an exam to choose. */
+  startPage?: Omit<StartPageChoiceProps, 'look'>
 }) {
   const t = await getTranslations({ locale, namespace: 'LearningOptions' })
 
@@ -53,6 +57,12 @@ export async function SettingsPageContent({
             signedIn={signedIn}
           />
         </Card>
+
+        {startPage && startPage.granted.length > 0 ? (
+          <Card className="mt-6 p-6 sm:p-8">
+            <StartPageChoice {...startPage} look="ui" />
+          </Card>
+        ) : null}
 
         <InstallEntry />
 

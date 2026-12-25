@@ -10,7 +10,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./learning-setup.server', () => ({ writeLearningSetupCookie: vi.fn() }))
 vi.mock('./service', () => ({ LearningOptionsService: class { save = save } }))
 
-const exam = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const exam = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
 const form = (fields: Record<string, string> = {}) => {
   const data = new FormData()
   for (const [name, value] of Object.entries(fields)) data.append(name, value)

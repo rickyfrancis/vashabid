@@ -7,7 +7,7 @@ import { voiceSampleSound } from '@/features/voice-samples/sound'
 import { accountData, emptiedWithAccount, namesUser } from './account-data'
 
 /** What the download says about the account itself. */
-export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'theme', 'colorMode', 'textSize', 'features', 'createdAt', 'updatedAt'] as const
+export const accountFields = ['email', 'addressConfirmed', 'displayName', 'uiLocale', 'supportMode', 'theme', 'colorMode', 'textSize', 'features', 'exams', 'startPage', 'createdAt', 'updatedAt'] as const
 
 /**
  * What it leaves out: the password, tokens and sessions, the state of the

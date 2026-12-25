@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Footer } from './footer'
-import { hasFeature } from '@/features/account-features/features'
+import { examsOf } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
 import { ExamHeader } from '@/features/exam-area/exam-header'
 import { HeaderSwitch } from '@/features/exam-area/header-switch'
@@ -8,18 +8,19 @@ import { Header } from './header'
 
 export function AppShell({
   children,
-  examHome = false,
+  home = '/',
   notice,
   session,
 }: {
   children: React.ReactNode
-  /** The account's goal is the exam: the exam overview is its home (#170). */
-  examHome?: boolean
+  /** The address of the account's start page (#213): the logo leads there. */
+  home?: string
   /** Shown between the header and every page. */
   notice?: React.ReactNode
   session: Session | null
 }) {
   const shell = useTranslations('Shell')
+  const granted = examsOf(session?.user)
 
   return (
     <div className="workbook-canvas flex min-h-dvh flex-col">
@@ -29,16 +30,16 @@ export function AppShell({
       >
         {shell('skipToContent')}
       </a>
-      {hasFeature(session?.user, 'exam') ? (
-        <HeaderSwitch exam={<ExamHeader />} site={<Header examHome={examHome} session={session} />} />
+      {granted.length > 0 ? (
+        <HeaderSwitch exam={<ExamHeader granted={granted} />} site={<Header home={home} session={session} />} />
       ) : (
-        <Header examHome={examHome} session={session} />
+        <Header home={home} session={session} />
       )}
       {notice}
       <main className="relative z-10 flex flex-1 flex-col" id="main-content">
         {children}
       </main>
-      <Footer />
+      <Footer home={home} />
     </div>
   )
 }

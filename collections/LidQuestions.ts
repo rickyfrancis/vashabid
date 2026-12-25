@@ -12,7 +12,7 @@ import { importedSidebar } from './imported-sidebar'
 /**
  * The question catalogue of the test "Leben in Deutschland" (#152): general questions and those of each federal state,
  * from a private folder through `pnpm import:lid`, like the exam tasks (ADR 0008). Its reuse terms are unclear, so only
- * learners with the exam feature see it, through the site; nobody lists it through the API but editors and admins. A
+ * learners granted the test see it, through the site; nobody lists it through the API but editors and admins. A
  * picture is a file of a private folder that only the site reads.
  */
 export const LidQuestions: CollectionConfig = {
@@ -27,7 +27,7 @@ export const LidQuestions: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['number', 'state', 'question', 'topic', 'lifecycleStatus'],
-    description: 'The question catalogue of the test "Leben in Deutschland". Learners with the exam feature learn and practise it.',
+    description: 'The question catalogue of the test "Leben in Deutschland". Learners granted the test learn and practise it.',
     group: 'Exam practice',
     listSearchableFields: ['question', 'importKey'],
     useAsTitle: 'question',

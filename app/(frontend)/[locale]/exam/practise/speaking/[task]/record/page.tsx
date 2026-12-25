@@ -6,7 +6,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { ConversationScreen } from '@/features/exam-area/speaking/conversation/conversation-screen'
 import { isConversationTask } from '@/features/exam-area/speaking/conversation/service'
 import { SpeakingPractice } from '@/features/exam-area/speaking/practice/practice-screen'
@@ -20,7 +20,7 @@ export const unstable_dynamicStaleTime = 0
 type RecordPageProps = { params: Promise<{ locale: Locale; task: string }> }
 
 export async function generateMetadata({ params }: RecordPageProps): Promise<Metadata> {
-  await requireFeature('exam')
+  await requireExam('dtz-b1')
   const { locale, task } = await params
   const t = await getTranslations({ locale, namespace: (await isConversationTask(task)) ? 'ExamConversation' : 'ExamSpeakingPractice' })
   return { description: t('metadataDescription'), title: t('metadataTitle') }
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: RecordPageProps): Promise<Met
 
 /** A task of Sprechen Teil 1 or 2 answered alone, recorded and written down (#149); Teil 3 with the AI partner (#155). */
 export default async function RecordPage({ params }: RecordPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { user } = session
   const found = await recordTask(session, (await params).task)
   if (!found) notFound()

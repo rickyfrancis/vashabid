@@ -8,7 +8,9 @@ const user = (facts: Partial<SessionUser>): SessionUser => ({
   addressConfirmed: true,
   displayName: 'Anna',
   email: 'anna@example.com',
+  exams: [],
   features: [],
+  startPage: 'home',
   id: 1,
   role: 'learner',
   supportMode: 'en',
@@ -17,7 +19,7 @@ const user = (facts: Partial<SessionUser>): SessionUser => ({
 })
 
 test('voice samples are for accounts with the exam feature, and for nobody else, admins neither', () => {
-  expect(mayRecordVoiceSamples(user({ features: ['exam'] }))).toBe(true)
+  expect(mayRecordVoiceSamples(user({ exams: ['dtz-b1'] }))).toBe(true)
   expect(mayRecordVoiceSamples(user({}))).toBe(false)
   expect(mayRecordVoiceSamples(user({ features: ['ai'] }))).toBe(false)
   expect(mayRecordVoiceSamples(user({ role: 'admin' }))).toBe(false)

@@ -6,6 +6,8 @@ import { cache } from 'react'
 import type { LearnerProfile } from '@payload-types'
 import { isModePreference, isTextSize, isTheme } from '@/features/design/themes'
 import { accountFeatures } from '@/features/account-features/features'
+import { examKeys } from '@/features/exams/registry'
+import { isStartPage } from '@/features/exams/start-page'
 import { isLocale } from '@/features/i18n/types'
 import { isSupportMode } from '@/features/i18n/support-mode'
 import {
@@ -44,9 +46,11 @@ function toSessionUser(user: Record<string, unknown>): SessionUser | null {
       theme: isTheme(user.theme) ? user.theme : null,
     },
     email: String(user.email ?? ''),
+    exams: examKeys.filter((exam) => Array.isArray(user.exams) && user.exams.includes(exam)),
     features: accountFeatures.filter((feature) => Array.isArray(user.features) && user.features.includes(feature)),
     id: active.id,
     role: active.role,
+    startPage: isStartPage(user.startPage) ? user.startPage : 'home',
     supportMode: isSupportMode(supportMode) ? supportMode : 'en',
     uiLocale: isLocale(uiLocale) ? uiLocale : 'en',
   }

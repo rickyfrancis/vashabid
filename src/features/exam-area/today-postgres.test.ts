@@ -22,6 +22,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
+  let takesLid = true
   let there: DayBasis & { finished?: PlanTarget[]; gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
@@ -32,6 +33,9 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
     lid: async () => there.lid ?? null,
+    get takesLid() {
+      return takesLid
+    },
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
     nextCards: vi.fn(async () => there.nextCards),
@@ -50,6 +54,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
+    takesLid = true
     there = { cards: 60, gone: [], grammar: articles, hoeren: null, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
@@ -59,31 +64,22 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('before anything is set there is a plan for the usual time, and no date', async () => {
     const today = await serviceOf(learner).today(monday)
-    expect(today).toMatchObject({ day: '2026-06-01', daysLeft: null, minutes: 120, profile: { examDate: null, focus: true, minutesPerDay: null }, shortDay: false })
+    expect(today).toMatchObject({ day: '2026-06-01', daysLeft: null, minutes: 120, profile: { examDate: null, minutesPerDay: null }, shortDay: false })
     expect(today.entries.map(({ kind }) => kind)).toEqual(['review', 'grammar', 'shadowing', 'reading'])
   })
 
-  test('date, minutes and where to start can be set, changed and emptied', async () => {
+  test('date and minutes can be set, changed and emptied', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: '2026-06-11', focus: false, minutesPerDay: 30 })
-    expect(await service.today(monday)).toMatchObject({ daysLeft: 10, minutes: 30, profile: { examDate: '2026-06-11', focus: false, minutesPerDay: 30 } })
+    await service.saveProfile({ examDate: '2026-06-11', minutesPerDay: 30 })
+    expect(await service.today(monday)).toMatchObject({ daysLeft: 10, minutes: 30, profile: { examDate: '2026-06-11', minutesPerDay: 30 } })
 
-    await service.saveProfile({ examDate: '2026-06-01', focus: true, minutesPerDay: 60 })
+    await service.saveProfile({ examDate: '2026-06-01', minutesPerDay: 60 })
     expect(await service.today(monday)).toMatchObject({ daysLeft: 0, minutes: 60 })
     expect(await service.today(tuesday)).toMatchObject({ daysLeft: -1 })
 
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: null })
+    await service.saveProfile({ examDate: null, minutesPerDay: null })
     expect(await service.today(monday)).toMatchObject({ daysLeft: null, minutes: 120 })
     expect((await serviceOf(other).today(monday)).profile.examDate).toBeNull()
-  })
-
-  test('signing in leads here until that is switched off', async () => {
-    const { findExamFocus } = await import('./focus.server')
-    const getPayload = async () => payload
-    expect(await findExamFocus(learner.id, getPayload)).toBe(true)
-    await serviceOf(learner).saveProfile({ examDate: null, focus: false, minutesPerDay: null })
-    expect(await findExamFocus(learner.id, getPayload)).toBe(false)
-    expect(await findExamFocus(other.id, getPayload)).toBe(true)
   })
 
   test('the plan stays the same all day, whatever has been done meanwhile', async () => {
@@ -111,7 +107,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('a mock exam is suggested on its rhythm, and can be skipped (#161)', async () => {
     const service = serviceOf(learner)
     expect((await service.today(monday)).mock).toBe(false)
-    await service.saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await service.saveProfile({ examDate: '2026-06-29', minutesPerDay: null })
     expect((await service.today(monday)).mock).toBe(true)
     there.lastMock = '2026-05-30'
     expect((await service.today(monday)).mock).toBe(false)
@@ -121,7 +117,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await service.today(new Date('2026-06-08T10:00:00Z'))).mock).toBe(true)
     expect((await serviceOf(other).today(monday)).mock).toBe(false)
     // A skip long ago no longer counts.
-    await serviceOf(other).saveProfile({ examDate: '2026-06-29', focus: true, minutesPerDay: null })
+    await serviceOf(other).saveProfile({ examDate: '2026-06-29', minutesPerDay: null })
     await serviceOf(other).skipMock(new Date('2026-05-01T10:00:00Z'))
     expect((await serviceOf(other).today(monday)).mock).toBe(true)
   })
@@ -154,13 +150,13 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     await service.tick('2026-06-01', first!.kind, true)
     const { PayloadExamProfiles } = await import('./profile-repository')
     const practised = () => new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 20 }, monday)
+    await service.saveProfile({ examDate: null, minutesPerDay: 20 }, monday)
     const kept = await practised()
     const ticked = (await service.today(monday)).entries.find(({ kind }) => kind === first!.kind)!
     expect(ticked.minutes).toBeLessThan(first!.minutes)
     expect(kept).toEqual({ '2026-06-01': ticked.minutes })
     // A day that is over stays as it was kept.
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 }, tuesday)
+    await service.saveProfile({ examDate: null, minutesPerDay: 120 }, tuesday)
     expect(await practised()).toEqual(kept)
   })
 
@@ -232,6 +228,15 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     there.lid = null
   })
 
+  test('an entry of "Leben in Deutschland" leaves a day that has begun once the account may not use it, ticked or not (#213)', async () => {
+    there.lid = { first: false }
+    await serviceOf(learner).today(monday)
+    await serviceOf(learner).tick('2026-06-01', 'lid', true)
+    takesLid = false
+    expect((await serviceOf(learner).today(monday)).entries.map(({ kind }) => kind)).not.toContain('lid')
+    there.lid = null
+  })
+
   test('cards are counted to the end of the day here, and asked for again only while there are none', async () => {
     const cards = vi.mocked(source.cards).mockClear()
     there.cards = 0
@@ -264,16 +269,16 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('what was shown stays for the day; what arrives waits for free time', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     there = { ...there, cards: 0 }
     const before = await named()
     there = { ...there, cards: 60, speaking: { id: 9, part: 'sprechen-2' } }
     expect(await named()).toEqual(before)
     expect((await service.today(monday)).leftOut.map(({ kind }) => kind)).toContain('review')
 
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 120 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 120 })
     expect((await named()).map(([kind]) => kind)).toEqual(['review', 'grammar', 'speaking', 'shadowing', 'reading'])
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     expect(await named()).toEqual(before)
   })
 
@@ -281,7 +286,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const service = serviceOf(learner)
     await named()
     await service.tick('2026-06-01', 'reading', true)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 10 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 10 })
     await service.setShortDay('2026-06-01', true)
     expect(await named()).toContainEqual(['reading', '/batches/1/reading', true])
     await service.tick('2026-06-01', 'reading', false)
@@ -427,7 +432,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
   test('a short day halves the time, for that day only', async () => {
     const service = serviceOf(learner)
-    await service.saveProfile({ examDate: null, focus: true, minutesPerDay: 40 })
+    await service.saveProfile({ examDate: null, minutesPerDay: 40 })
     await service.today(monday)
     await service.setShortDay('2026-06-01', true)
     expect(await service.today(monday)).toMatchObject({ minutes: 20, shortDay: true })
@@ -467,7 +472,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await api.call('GET', 'exam-profiles', other)).body.docs).toEqual([])
     expect((await api.call('GET', `exam-profiles/${id}`, other)).status).toBe(404)
     expect((await api.call('GET', 'exam-profiles', null)).status).toBe(403)
-    expect((await api.call('PATCH', `exam-profiles/${id}`, learner, { focus: false })).status).toBe(403)
+    expect((await api.call('PATCH', `exam-profiles/${id}`, learner, { minutesPerDay: 15 })).status).toBe(403)
     expect((await api.call('POST', 'exam-profiles', other, {})).status).toBe(403)
   })
 })

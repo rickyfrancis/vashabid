@@ -5,7 +5,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { SpeakingPractice } from '@/features/exam-area/speaking/practice/practice-screen'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
@@ -21,7 +21,7 @@ export const generateMetadata = ({ params }: MockRecordPageProps): Promise<Metad
 
 /** Part 1 or 2 of a mock exam's Sprechen done alone, with recordings (#151), once its written exam is closed. */
 export default async function MockRecordPage({ params }: MockRecordPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { user } = session
   const { mock, task } = await params
   const [view, offer] = await Promise.all([mockRecordTask(session, mock, task), speakingPracticeFor(user).offer()])

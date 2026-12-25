@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { LidPractice } from '@/features/exam-area/lid/practice-screen'
 import { lidServiceFor } from '@/features/exam-area/lid/service'
@@ -19,7 +19,7 @@ export const generateMetadata = ({ params }: LidCardsPageProps): Promise<Metadat
 
 /** Today's question cards "Leben in Deutschland" (#152): the new ones and those that are due. */
 export default async function LidCardsPage({ params }: LidCardsPageProps) {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('lid')
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'ExamLid' })
   const { cards } = await lidServiceFor(user).cards(new Date())

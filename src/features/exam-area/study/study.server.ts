@@ -26,7 +26,7 @@ export const studyMarkService = () => new StudyMarkService((reader) => new Paylo
 
 /**
  * The id of the published, active exam phrase with this key of the bundle. Learners cannot read exam phrases through
- * the API, so this reads them as the review does, after the exam feature has been asked for.
+ * the API, so this reads them as the review does, after the DTZ has been asked for.
  */
 async function findPhraseId(key: string): Promise<null | number> {
   const { docs } = await (await getPayloadClient()).find({

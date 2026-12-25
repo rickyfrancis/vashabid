@@ -1,4 +1,4 @@
-import { ExamFeatureGate } from '@/features/exam-area/page-gate'
+import { examGate } from '@/features/exam-area/page-gate'
 import { playerRoute } from '@/features/exam-area/player/route-layout'
 
-export default playerRoute(ExamFeatureGate)
+export default playerRoute(examGate('lid'))

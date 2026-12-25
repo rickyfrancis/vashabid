@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 /** The wiring of the three pages of the new design (#174): the services of the old pages, and nothing they don't need. */
 const { listening, mock, practised, profile, reading, today, todayService } = vi.hoisted(() => {
   const overview = (firstTry: object) => ({ again: [], doneToday: [], firstTry, open: [], tasks: [] })
-  const profile = { examDate: '2026-12-29', focus: true, minutesPerDay: 60 }
+  const profile = { examDate: '2026-12-29', minutesPerDay: 60 }
   const today = {
     day: '2026-06-01',
     entries: [

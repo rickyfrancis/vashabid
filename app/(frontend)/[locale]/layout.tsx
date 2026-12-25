@@ -11,12 +11,12 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
-import { hasFeature } from '@/features/account-features/features'
-import { findExamFocus } from '@/features/exam-area/focus.server'
+import { hasExam } from '@/features/account-features/features'
 import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { RenewSession } from '@/features/auth/renew-session'
+import { landingPage, startPageHref } from '@/features/exams/start-page'
 import { getSession, sessionEnd, isSessionDueForRenewal } from '@/features/auth/session.server'
 import { themeBootScript } from '@/features/design/boot-script'
 import { fontFilesFor, fontUrl } from '@/features/design/fonts'
@@ -124,7 +124,8 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
-  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, showsFrame, examHome] = await Promise.all([
+  const start = session ? landingPage(session.user, typedLocale) : undefined
+  const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, showsFrame] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
     session ? isSessionDueForRenewal() : false,
@@ -132,10 +133,9 @@ export default async function LocaleLayout({
     cspNonce(),
     anyNewDesign(),
     newDesign('frame', session?.user ?? null),
-    // The same test the exam area uses to show itself, and the sign-in uses to land there (#136). Only a link depends on
-    // it, so a failure of the lookup leaves the logo at the start page and does not take the page down.
-    session && hasFeature(session.user, 'exam') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
   ])
+  // Where the logo leads (#213).
+  const home = startPageHref(session?.user)
   // "System" is resolved before first paint by the script in the head; until then the page guesses light.
   const design = designState.preferences
   const paintedMode = design.mode === 'dark' ? 'dark' : 'light'
@@ -192,8 +192,8 @@ export default async function LocaleLayout({
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
-              <AccountStamp marker={accountMarker(session?.user.id ?? null)} until={session ? await sessionEnd() : 0} />
-              <AppRuntime account={accountMarker(session?.user.id ?? null)}>
+              <AccountStamp home={start} marker={accountMarker(session?.user.id ?? null)} until={session ? await sessionEnd() : 0} />
+              <AppRuntime account={accountMarker(session?.user.id ?? null)} home={start}>
               <SessionEndBoundary>
                 {(() => {
                   const notice =
@@ -202,7 +202,7 @@ export default async function LocaleLayout({
                     ) : null
                   if (!showsFrame) {
                     return (
-                      <AppShell examHome={examHome} notice={notice} session={session}>
+                      <AppShell home={home} notice={notice} session={session}>
                         {children}
                       </AppShell>
                     )
@@ -211,7 +211,7 @@ export default async function LocaleLayout({
                     <FrameSwitch
                       bare={children}
                       framed={
-                        <FrameShell design={design} examHome={examHome} notice={notice} user={session ? { accountStatus: session.user.accountStatus, displayName: session.user.displayName, features: session.user.features } : null}>
+                        <FrameShell design={design} home={home} notice={notice} user={session ? { accountStatus: session.user.accountStatus, displayName: session.user.displayName, exams: session.user.exams } : null}>
                           {children}
                         </FrameShell>
                       }

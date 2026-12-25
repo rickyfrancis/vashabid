@@ -34,6 +34,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
   })
 
   const stored = async (id: number) => (await payload.findByID({ collection: 'users', id, overrideAccess: true })).features ?? []
+  const examsStored = async (id: number) => (await payload.findByID({ collection: 'users', id, overrideAccess: true })).exams ?? []
   const set = (as: ApiAccount | null, id: number, data: object) => api.call('PATCH', `users/${id}`, as, data)
   /** What the site makes of a request with this account's session. */
   async function session(account: ApiAccount) {
@@ -54,14 +55,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
 
     expect((await set(admin, learner.id, { features: ['ai'] })).status).toBe(200)
     const user = (await session(learner))?.user
-    expect([hasFeature(user, 'ai'), hasFeature(user, 'exam')]).toEqual([true, false])
+    expect(hasFeature(user, 'ai')).toBe(true)
 
     await set(admin, learner.id, { features: [] })
     expect(hasFeature((await session(learner))?.user, 'ai')).toBe(false)
   })
 
   test('are not in the session token', async () => {
-    await set(admin, learner.id, { features: ['exam', 'ai'] })
+    await set(admin, learner.id, { features: ['ai'] })
     const { token } = await payload.login({ collection: 'users', data: { email: learner.email, password: 'a-long-enough-password' } })
 
     expect(Object.keys(JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString()))).not.toContain('features')
@@ -69,7 +70,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
 
   test('are given by no account to itself or another, by any route', async () => {
     const editor = await api.account(`feature-editor-${made}`, 'editor')
-    const features = ['exam', 'ai']
+    const features = ['ai']
 
     await set(learner, learner.id, { displayName: 'Renamed', features })
     await set(editor, editor.id, { features })
@@ -122,5 +123,40 @@ describe.skipIf(!process.env.DATABASE_URL)('the features of an account (real Pos
     await login
 
     expect(await payload.findByID({ collection: 'users', id: learner.id })).toMatchObject({ accountStatus: 'suspended', features: [], role: 'editor' })
+  })
+
+  test('and the exams and the start page (#213) too: a revoked exam stays revoked, a new one stays granted', async () => {
+    await set(admin, learner.id, { exams: ['lid'] })
+    const { release, waiting } = heldWrite(payload)
+    const login = payload.login({ collection: 'users', data: { email: learner.email, password: 'a-long-enough-password' } })
+    await waiting
+
+    await set(admin, learner.id, { exams: ['dtz-b1'], startPage: 'dtz-b1' })
+    release()
+    await login
+
+    expect(await payload.findByID({ collection: 'users', id: learner.id })).toMatchObject({ exams: ['dtz-b1'], startPage: 'dtz-b1' })
+  })
+
+  test('and the exams (#213) are granted by admins only, to none by default, and count from the next request', async () => {
+    const editor = await api.account(`exam-editor-${made}`, 'editor')
+    const exams = ['dtz-b1', 'lid']
+    await set(learner, learner.id, { exams })
+    await set(editor, learner.id, { exams })
+    const visitor = await api.call('POST', 'users', null, { displayName: 'Greedy', email: `exam-greedy-${made}@example.com`, exams, password: 'a-long-enough-password', supportMode: 'en', uiLocale: 'en' })
+    for (const id of [learner.id, Number(visitor.body.doc.id)]) expect(await examsStored(id)).toEqual([])
+
+    expect((await set(admin, learner.id, { exams: ['lid'] })).status).toBe(200)
+    expect((await session(learner))?.user.exams).toEqual(['lid'])
+    expect((await set(admin, learner.id, { exams: ['telc'] })).status).toBe(400)
+    expect(Object.keys((await api.call('GET', `users/${learner.id}`, learner)).body)).not.toContain('exams')
+  })
+
+  test('and the start page (#213) is the regular home until the learner chooses, and only a home or an exam', async () => {
+    const startPage = async () => (await payload.findByID({ collection: 'users', id: learner.id })).startPage
+    expect(await startPage()).toBe('home')
+    expect((await set(learner, learner.id, { startPage: 'lid' })).status).toBe(200)
+    expect([await startPage(), (await session(learner))?.user.startPage]).toEqual(['lid', 'lid'])
+    expect((await set(learner, learner.id, { startPage: '/elsewhere' })).status).toBe(400)
   })
 })

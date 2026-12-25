@@ -27,9 +27,19 @@ Somebody signed in to an active account, on a site that is for **members only**:
 _Avoid_: subscriber, registered user
 
 **Feature**:
-A part of the site that an admin switches on for a single account, such as the exam area. An account without it finds no
-page there.
+A part of the site that an admin switches on for a single account, such as AI. Exams are not features: they are granted
+one by one.
 _Avoid_: permission, role, plan
+
+**Granted exam**:
+An exam an admin gave a single account, by its key (`dtz-b1`, `lid`). An account without it finds no page of it and no
+link to it.
+_Avoid_: exam feature, subscription
+
+**Start page**:
+Where signing in, the logo and the installed app lead: the regular home (the default) or the home of a granted exam,
+as the learner chose. One the account may no longer use counts as the regular home.
+_Avoid_: landing page, exam focus
 
 **Operator**:
 The person or organisation that runs one installation of Vashabid and answers for it; named on its **legal notice**
@@ -427,7 +437,7 @@ neither the streak nor the reviews.
 _Avoid_: shadowing result, score, attempt (an attempt is what the learner records of their voice)
 
 **Voice sample**:
-A recording of about a minute that a learner with the exam feature sends to test speech recognition with: a text read
+A recording of about a minute that a learner granted the DTZ sends to test speech recognition with: a text read
 aloud, an introduction, or an account of their weekend. One for each of the three, with the date the learner agreed. It
 is deleted 30 days after sending, with the account, or when the learner deletes it.
 _Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload, speaking test
@@ -435,7 +445,8 @@ _Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload,
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
 exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots, the learner's own memory
-hooks, the exam profile, exam attempts and letters with their grades, and the account's features. The learner can
+hooks, the exam profile, exam attempts and letters with their grades, the account's features and granted exams, and its start page.
+The learner can
 download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays
 when the account goes, without its sender and the address they gave.
 _Avoid_: user data, personal data export

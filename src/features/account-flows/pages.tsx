@@ -5,6 +5,7 @@ import { AccountLinkService } from '@/features/account-links/service'
 import type { LinkKind } from '@/features/account-links/kinds'
 import { donePages } from '@/features/account-links/link-texts'
 import { getSession } from '@/features/auth/session.server'
+import { startPageHref } from '@/features/exams/start-page'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { isSignupOpen } from '@/lib/private-installation'
@@ -78,7 +79,7 @@ export async function SignOutPage({ locale }: { locale: Locale }) {
   const [t, session] = await Promise.all([getTranslations({ locale, namespace: 'AccountFlow' }), getSession()])
   return (
     <FlowCard description={t('signOutText')} footer={false} title={t('signOutTitle')}>
-      <SignOutConfirm account={session ? Number(session.user.id) : null} />
+      <SignOutConfirm account={session ? Number(session.user.id) : null} home={startPageHref(session?.user)} />
     </FlowCard>
   )
 }

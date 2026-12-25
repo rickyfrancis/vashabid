@@ -62,7 +62,7 @@ points' sentences, their A2 versions, closing and sign-off. `--tasks` leaves the
   missing or changed. A clip that failed its check is a warning and is not imported.
 - The import stores a clip as `<hash of the sentence>-<hash of the file>.mp3` in the private `exam-audio` folder and writes
   that name into the stored letter. A sentence changed in the admin area afterwards is not read aloud until its audio is
-  made again. The site serves a clip only to accounts with the exam feature, `private, no-store`.
+  made again. The site serves a clip only to accounts granted the exam, `private, no-store`.
 - `pnpm exam:check` also warns of a recording that its sentence does not name (a letter made again without its `audio`
   names would lose its audio at the next import) and of one for a sentence the letter no longer has.
 - **A letter edited in the admin area:** the names are part of the stored letter, so a later import that brings other

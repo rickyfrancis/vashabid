@@ -6,7 +6,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { speakingTask } from '@/features/exam-area/page-lookups.server'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
 import { SpeakingScreen } from '@/features/exam-area/speaking/speaking-screen'
@@ -18,7 +18,7 @@ export const unstable_dynamicStaleTime = 0
 type SpeakingPageProps = { params: Promise<{ locale: Locale; task: string }> }
 
 export async function generateMetadata({ params }: SpeakingPageProps): Promise<Metadata> {
-  await requireFeature('exam')
+  await requireExam('dtz-b1')
   const { locale } = await params
   const t = await getTranslations({ locale, namespace: 'ExamSpeaking' })
   return { description: t('metadataDescription'), title: t('metadataTitle') }
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: SpeakingPageProps): Promise<M
 
 /** A speaking task for two people (#136). */
 export default async function SpeakingPage({ params }: SpeakingPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { task: id } = await params
   const [task, tasks] = await Promise.all([speakingTask(session, id), speakingServiceFor(session.user).tasks()])
   if (!task) notFound()

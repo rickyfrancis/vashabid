@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { grants } from './support/grants'
 
 /** The exam area (#136): two people with one phone, and nobody else. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -23,7 +24,7 @@ async function account(browser: Browser, name: string, features: string[]) {
   const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })
@@ -63,7 +64,7 @@ test('two people do a speaking task of each part on one phone', async ({ browser
   test.slow()
   const ids = await asAdmin(browser, speakingTasks)
   try {
-    await signIn(page, await account(browser, 'exam-speaking', ['exam']))
+    await signIn(page, await account(browser, 'exam-speaking', ['dtz-b1', 'lid']))
     await expect(page).toHaveURL(/\/en\/exam$/)
     await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Practise' }).click()
     await expect(page.getByRole('heading', { name: 'Speaking for two' })).toBeVisible()
@@ -126,7 +127,7 @@ test('two people do a speaking task of each part on one phone', async ({ browser
 const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 
 test('a learner sets the exam date, ticks off the plan and enters the points of a practice exam', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'exam-plan', ['exam']))
+  await signIn(page, await account(browser, 'exam-plan', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
   await expect(page.getByText('Set the date of your exam to see how many days are left.')).toBeVisible()
   await page.getByLabel('Exam date').fill(dayFromNow(10))
@@ -171,20 +172,6 @@ test('a learner sets the exam date, ticks off the plan and enters the points of 
   await expect(paper).toHaveCount(0)
 })
 
-test('a learner who switched it off starts on the usual page, with a link to the exam area', async ({ browser, page }) => {
-  const email = await account(browser, 'exam-switched-off', ['exam'])
-  await signIn(page, email)
-  await expect(page).toHaveURL(/\/en\/exam$/)
-  await page.getByLabel('Go to Exam practice after signing in').uncheck()
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
-
-  await page.context().clearCookies()
-  await signIn(page, email)
-  await expect(page).toHaveURL(/\/en$/)
-  await expect(page.locator('a[href="/en/exam"]').first()).toBeAttached()
-})
-
 test('an account without the feature finds no exam area and no link to it', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-without', []))
   await expect(page).toHaveURL(/\/en$/)
@@ -198,7 +185,7 @@ test('an account without the feature finds no exam area and no link to it', asyn
 })
 
 test('a missing exam task answers 404 and leads back to the exam overview (#166)', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'exam-missing', ['exam']))
+  await signIn(page, await account(browser, 'exam-missing', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
   for (const path of [
     'practise/listening/999999',

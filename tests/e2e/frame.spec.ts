@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { grants } from './support/grants'
 
 const adminLogin = { email: 'admin@vashabid.local', password: 'change-me-in-development' }
 const password = 'a-long-enough-password'
@@ -32,7 +33,7 @@ async function signInNewLearner(browser: Browser, page: Page, key: string, featu
   try {
     await admin.request.post('/api/users/login', { data: adminLogin })
     const created = await admin.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Frame learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Frame learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   } finally {
@@ -264,7 +265,7 @@ test.describe('the app frame (#172)', () => {
         }
       }
       await check('/bn')
-      await signInNewLearner(browser, page, 'exam', ['exam'])
+      await signInNewLearner(browser, page, 'exam', ['dtz-b1', 'lid'])
       await check('/en/exam')
       await check('/en')
       await expect(page.getByRole('link', { name: 'Open Today' })).toHaveAttribute('href', '/en/exam')

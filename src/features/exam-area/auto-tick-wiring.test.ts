@@ -9,7 +9,7 @@ const { checkedTest, finishSpeaking, finishTest, requireFeature, tickFinished } 
   tickFinished: vi.fn(async () => {}),
 }))
 vi.mock('server-only', () => ({}))
-vi.mock('@/features/account-features/require-feature.server', () => ({ featureSession: async () => ({ session: { user: { id: 7 } } }), requireFeature }))
+vi.mock('@/features/account-features/require-feature.server', () => ({ examSession: async () => ({ session: { user: { id: 7 } } }), requireExam: requireFeature }))
 vi.mock('./auto-tick.server', () => ({ tickFinished }))
 vi.mock('./speaking/service', () => ({ speakingServiceFor: () => ({ finish: finishSpeaking }) }))
 vi.mock('./lid/service', () => ({ lidServiceFor: () => ({ finishTest, saveTest: vi.fn(), test: checkedTest }) }))

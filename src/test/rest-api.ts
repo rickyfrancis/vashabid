@@ -36,7 +36,7 @@ export function restApi(payload: Payload) {
         collection: 'users',
         // Without the seed's mark every new account is a learner.
         context: { [SEED_CONTEXT_FLAG]: true },
-        data: { accountStatus: 'active', displayName: name, email, password, role, supportMode: 'en', uiLocale: 'en' },
+        data: { accountStatus: 'active', displayName: name, email, password, role, supportMode: 'en', uiLocale: 'en', startPage: 'home' },
         overrideAccess: true,
       })
       const { token } = await payload.login({ collection: 'users', data: { email, password } })

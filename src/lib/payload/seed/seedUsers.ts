@@ -159,6 +159,7 @@ export async function seedUsers(
           email,
           password,
           role: seed.role,
+          startPage: 'home',
           supportMode: seed.supportMode,
           uiLocale: seed.uiLocale,
         },

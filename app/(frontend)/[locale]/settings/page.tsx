@@ -1,9 +1,10 @@
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { defaultExamCardOptions } from '@/features/learning-options/review-card-options'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
 import { getSession } from '@/features/auth/session.server'
+import { startChoiceOf } from '@/features/exams/start-page'
 import type { Locale } from '@/features/i18n/types'
 import {
   getBatchNumbers,
@@ -32,7 +33,7 @@ function reviewCardsOf(session: Awaited<ReturnType<typeof getSession>>) {
   const reviewCards = session?.profile?.reviewCards
   if (!reviewCards || !session) return reviewCards
   const { exam, ...rest } = reviewCards
-  return hasFeature(session.user, 'exam') ? { ...rest, exam: exam ?? defaultExamCardOptions } : rest
+  return hasExam(session.user, 'dtz-b1') ? { ...rest, exam: exam ?? defaultExamCardOptions } : rest
 }
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
@@ -55,6 +56,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       reviewCards={reviewCardsOf(session)}
       setup={setup}
       signedIn={Boolean(session)}
+      startPage={session ? startChoiceOf(session.user) : undefined}
     />
   )
 }

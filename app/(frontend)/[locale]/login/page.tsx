@@ -7,7 +7,7 @@ import { AuthPageContent } from '@/features/auth/auth-page-content'
 import { newDesign } from '@/features/design/rollout.server'
 import { SignInPage } from '@/features/account-flows/pages'
 import { getSession } from '@/features/auth/session.server'
-import { landingPage } from '@/features/exam-area/landing.server'
+import { landingPage } from '@/features/exams/start-page'
 import type { Locale } from '@/features/i18n/types'
 import { RETURN_PARAMETER, returnAddress } from '@/lib/private-installation'
 
@@ -31,7 +31,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
   const next = returnAddress(wanted)
 
   const session = await getSession()
-  if (session) redirect(next ?? (await landingPage(session.user, locale)))
+  if (session) redirect(next ?? (landingPage(session.user, locale)))
 
   if (await newDesign('frame', null)) {
     return <SignInPage deleted={account === 'deleted'} locale={locale} next={next ?? undefined} variant="sign-in" />

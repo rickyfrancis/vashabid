@@ -30,7 +30,7 @@ export const ExamProfiles: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['learner', 'updatedAt'],
-    description: 'How a learner with the exam feature prepares for the exam. Written by the server.',
+    description: 'How a learner granted the exam prepares for the exam. Written by the server.',
     group: 'Learners',
   },
   fields: [
@@ -48,13 +48,6 @@ export const ExamProfiles: CollectionConfig = {
       label: 'Minutes a day',
       max: MAX_MINUTES_PER_DAY,
       min: MIN_MINUTES_PER_DAY,
-    },
-    {
-      name: 'focus',
-      type: 'checkbox',
-      admin: { description: 'Signing in leads to the exam area.' },
-      defaultValue: true,
-      label: 'Start with the exam area',
     },
     {
       name: 'examPath',

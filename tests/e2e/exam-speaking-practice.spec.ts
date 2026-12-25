@@ -6,6 +6,7 @@ import path from 'node:path'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /**
  * Speaking tasks answered alone (#149), and Teil 3 with the AI partner (#155), on a narrow phone, in the production build: Chromium's fake microphone plays a
@@ -57,7 +58,7 @@ async function learner(browser: Browser, baseURL: string, features: string[]) {
   const email = `exam-speaking-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, baseURL, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam speaker', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam speaker', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })
@@ -132,7 +133,7 @@ test.describe('speaking alone', () => {
 
   test('Teil 2 with AI: from the task for two, record, correct, agree, and get a practice estimate', async ({ browser }) => {
     test.setTimeout(120_000)
-    const { context, page } = await learner(browser, baseURL, ['ai', 'exam'])
+    const { context, page } = await learner(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Auf dem Markt')
     await page.goto(`/en/exam/practise/speaking/${id}`)
     await page.getByRole('link', { name: 'Practise alone with recordings' }).click()
@@ -161,7 +162,7 @@ test.describe('speaking alone', () => {
 
   test('Teil 1 without AI: three questions one after the other, then feedback without a grade', async ({ browser }) => {
     test.setTimeout(120_000)
-    const { context, page } = await learner(browser, baseURL, ['exam'])
+    const { context, page } = await learner(browser, baseURL, ['dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Über sich sprechen')
     await page.goto(`/en/exam/practise/speaking/${id}/record`)
     await page.getByRole('button', { name: 'Start' }).click()
@@ -183,7 +184,7 @@ test.describe('speaking alone', () => {
   })
   test('Teil 3 with the AI partner: one turn typed, one said, the partner agrees, then a practice estimate (#155)', async ({ browser }) => {
     test.setTimeout(150_000)
-    const { context, page } = await learner(browser, baseURL, ['ai', 'exam'])
+    const { context, page } = await learner(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
     await page.goto(`/en/exam/practise/speaking/${id}`)
     await page.getByRole('link', { name: 'Practise with an AI partner' }).click()
@@ -245,7 +246,7 @@ test.describe('speaking alone', () => {
   })
 
   test('Teil 3 without AI: partner mode only, and the page says why (#155)', async ({ browser }) => {
-    const { context, page } = await learner(browser, baseURL, ['exam'])
+    const { context, page } = await learner(browser, baseURL, ['dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
     await page.goto(`/en/exam/practise/speaking/${id}/record`)
     await expect(page.getByText(/AI is not switched on for your account/)).toBeVisible()

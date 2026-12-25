@@ -41,8 +41,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the phrases of the exam day (real Po
   afterAll(() => close?.())
   beforeEach(async () => {
     made += 1
-    learner = await createAccount(payload, `Day ${made}`, { features: ['exam'] })
-    other = await createAccount(payload, `Day other ${made}`, { features: ['exam'] })
+    learner = await createAccount(payload, `Day ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
+    other = await createAccount(payload, `Day other ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
   })
 
   test('before any choice: the first six phrase cards; all of them to choose from', async () => {

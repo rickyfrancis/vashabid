@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import type { QuickCheckGroup, QuickCheckOutcome, QuickCheckQuestions } from './types'
 
@@ -16,12 +16,12 @@ const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/words', 'layou
 /** Loaded on use: the forms that import these actions stay light. */
 async function words() {
   const { examWordsFor } = await import('./service.server')
-  return examWordsFor(await requireFeature('exam'))
+  return examWordsFor(await requireExam('dtz-b1'))
 }
 
 /** Turns the exam path on or off (#145): the checkbox of the Words page. */
 export async function setExamPath(_previous: ExamPathFormState, form: FormData): Promise<ExamPathFormState> {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   try {
     const { PayloadExamProfiles } = await import('../profile-repository')
     await new PayloadExamProfiles(session.user).setExamPath(form.get('examPath') !== null)

@@ -10,7 +10,7 @@ const { getSession, service, writingServiceFor } = vi.hoisted(() => {
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('../service', () => ({ writingServiceFor }))
 
-const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
 const ADDRESS = 'http://localhost/en/exam/practise/writing'
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 
@@ -22,7 +22,7 @@ const upload = (bytes = JPEG, facts: Record<string, string> = {}, type = 'applic
       method: 'POST',
     }),
   )
-const as = (id: number, features = ['exam']) => getSession.mockResolvedValue({ profile: null, user: { ...user, features, id } })
+const as = (id: number, exams = ['dtz-b1']) => getSession.mockResolvedValue({ profile: null, user: { ...user, exams, id } })
 
 beforeEach(() => {
   vi.clearAllMocks()

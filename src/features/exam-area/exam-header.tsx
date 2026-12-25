@@ -1,12 +1,13 @@
 import { useTranslations } from 'next-intl'
 
 import { PageContainer } from '@/components/layout/page-container'
+import type { ExamKey } from '@/features/exams/registry'
 import { LanguageSwitcher } from '@/features/i18n/language-switcher'
 import { Link } from '@/features/i18n/navigation'
 import { ExamNav } from './exam-nav'
 
 /** What stands above the exam area instead of the site's header (#136): where one is, the way out and the language. */
-export function ExamHeader() {
+export function ExamHeader({ granted }: { granted: readonly ExamKey[] }) {
   const t = useTranslations('ExamArea')
 
   return (
@@ -25,7 +26,7 @@ export function ExamHeader() {
           <LanguageSwitcher />
         </PageContainer>
       </header>
-      <ExamNav />
+      <ExamNav granted={granted} />
     </>
   )
 }

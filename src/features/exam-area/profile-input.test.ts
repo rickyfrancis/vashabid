@@ -11,13 +11,13 @@ const form = (fields: Record<string, string>) => {
 describe('the exam date and the minutes a day, as typed in (#136)', () => {
   test('are taken as they are', () => {
     expect(parseExamProfile(form({ examDate: '2030-06-02', focus: 'on', minutesPerDay: '90' }))).toEqual({
-      profile: { examDate: '2030-06-02', focus: true, minutesPerDay: 90 },
+      profile: { examDate: '2030-06-02', minutesPerDay: 90 },
     })
   })
 
   test('can be left empty', () => {
     expect(parseExamProfile(form({ examDate: '', minutesPerDay: ' ' }))).toEqual({
-      profile: { examDate: null, focus: false, minutesPerDay: null },
+      profile: { examDate: null, minutesPerDay: null },
     })
   })
 

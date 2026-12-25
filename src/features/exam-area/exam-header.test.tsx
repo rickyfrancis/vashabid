@@ -2,8 +2,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppShell } from '@/components/layout'
-import type { AccountFeature } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
+import { exams, type ExamKey } from '@/features/exams/registry'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { render, screen, within } from '@/test/render'
 import bnMessages from '../../../messages/bn.json'
@@ -23,20 +23,20 @@ const { searchParams } = vi.hoisted(() => ({ searchParams: { current: '' } }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(searchParams.current) }))
 vi.mock('@/features/auth/actions', () => ({ logout: vi.fn() }))
 
-const session = (features: AccountFeature[]): Session => ({
+const session = (exams: ExamKey[]): Session => ({
   profile: null,
   user: {
-    accountStatus: 'active', addressConfirmed: true, displayName: 'Learner', email: 'learner@example.com', features, id: 7,
+    accountStatus: 'active', addressConfirmed: true, displayName: 'Learner', email: 'learner@example.com', exams, features: [], startPage: 'home', id: 7,
     role: 'learner', supportMode: 'en', uiLocale: 'en',
   },
 })
 
-function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', examHome = false) {
+function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', home = '/') {
   pathname.mockReturnValue(at)
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       <SupportModeProvider initialMode="en">
-        <AppShell examHome={examHome} session={who}>the page</AppShell>
+        <AppShell home={home} session={who}>the page</AppShell>
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -54,7 +54,7 @@ describe('the navigation of the exam area (#136)', () => {
     ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
     ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],
   ] as const)('holds five links and one to the rest of the site (%s)', (locale, label, names, rest) => {
-    show('/exam', session(['exam']), locale)
+    show('/exam', session(['dtz-b1', 'lid']), locale)
 
     expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
       [names[0], '/exam'],
@@ -70,6 +70,21 @@ describe('the navigation of the exam area (#136)', () => {
   })
 
   test.each([
+    ['dtz-b1', ['/exam', '/exam/practise', '/exam/words', '/exam/results']],
+    ['lid', ['/exam/lid']],
+  ] as const)('leads an account with only %s to nothing of the other exam (#213)', (exam, hrefs) => {
+    show(exams[exam].home, session([exam]))
+
+    expect(linksIn(screen.getByRole('navigation', { name: 'Exam practice' })).map(([, href]) => href)).toEqual(hrefs)
+  })
+
+  test('the link from the rest of the site leads to "Leben in Deutschland" for an account with only that (#213)', () => {
+    show('/words', session(['lid']))
+
+    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exam/lid'])
+  })
+
+  test.each([
     ['/exam', 'Today'],
     ['/exam/practise', 'Practise'],
     ['/exam/practise/speaking/12', 'Practise'],
@@ -77,51 +92,52 @@ describe('the navigation of the exam area (#136)', () => {
     ['/exam/results', 'Results'],
     ['/exam/lid/quiz/staat', 'LiD Leben in Deutschland'],
   ])('marks where one is: %s', (at, name) => {
-    show(at, session(['exam']))
+    show(at, session(['dtz-b1', 'lid']))
 
     const current = within(screen.getByRole('navigation', { name: 'Exam practice' })).getAllByRole('link').filter((link) => link.hasAttribute('aria-current'))
     expect(current.map((link) => link.textContent?.trim())).toEqual([name])
   })
 
   test('one link leads back from the rest of the site', () => {
-    show('/words', session(['exam']))
+    show('/words', session(['dtz-b1', 'lid']))
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
     expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
   })
 
-  test('the logo leads to the exam overview for an account whose goal is the exam, and to the start page for everybody else', () => {
-    show('/words', session(['exam']), 'en', true)
-    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', '/exam')
+  test.each(['/exam', '/exam/lid'])('the logo leads to the start page %s of an account that chose an exam (#213)', (home) => {
+    show('/words', session(['dtz-b1', 'lid']), 'en', home)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', home)
+  })
 
-    document.body.innerHTML = ''
-    show('/words', session(['exam']), 'en', false)
+  test('the logo leads to the regular home for everybody else', () => {
+    show('/words', session(['dtz-b1', 'lid']))
     expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Home' })).toHaveAttribute('href', '/')
   })
 
   test.each(['/review', '/grammar/dative', '/shadowing'])('%s opened from the plan of the exam stands in the exam frame, and elsewhere in the site\'s (#170)', (at) => {
     searchParams.current = 'from=exam'
-    show(at, session(['exam']))
+    show(at, session(['dtz-b1', 'lid']))
     expect(screen.getByTestId('exam-header')).toBeInTheDocument()
     expect(screen.queryByTestId('site-header')).toBeNull()
 
     for (const other of ['', 'from=elsewhere', 'from=exam&from=x']) {
       document.body.innerHTML = ''
       searchParams.current = other
-      show(at, session(['exam']))
+      show(at, session(['dtz-b1', 'lid']))
       expect(screen.getByTestId('site-header')).toBeInTheDocument()
     }
   })
 
   test('another page of the site does not take the exam frame with the same word', () => {
     searchParams.current = 'from=exam'
-    show('/words', session(['exam']))
+    show('/words', session(['dtz-b1', 'lid']))
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
   })
 
   test.each([
     ['a visitor', null],
-    ['an account without the feature', session(['ai'])],
+    ['an account without any exam', session([])],
   ])('%s sees the normal site everywhere, and no link', (_who, who) => {
     for (const at of ['/words', '/exam']) {
       document.body.innerHTML = ''

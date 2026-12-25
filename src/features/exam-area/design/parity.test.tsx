@@ -15,6 +15,7 @@ import { ProgressScreen } from './progress-screen'
 import { TodayScreen } from './today-screen'
 
 /** The old page and the new one, drawn from the same data, say the same numbers (#174). */
+vi.mock('@/features/exams/start-page-actions', () => ({ saveStartPage: vi.fn() }))
 vi.mock('../today-actions', () => ({ saveExamProfile: vi.fn(), setShortDay: vi.fn(), setWeeklyEmail: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() }))
 vi.mock('../results/actions', () => ({ deletePaper: vi.fn(), savePaper: vi.fn() }))
 vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
@@ -59,7 +60,7 @@ const today: TodayView = {
   minutes: 45,
   mock: false,
   nextCards: 'now',
-  profile: { examDate: '2026-06-11', focus: true, minutesPerDay: 45 },
+  profile: { examDate: '2026-06-11', minutesPerDay: 45 },
   shortDay: false,
   weeklyEmail: null,
 }
@@ -93,14 +94,14 @@ const task = (id: number, part: string, timesDone: number) => ({ id, part, times
 
 describe('the same numbers on the old and the new page', () => {
   test('Today: the days left, each entry’s minutes, readiness in every area', () => {
-    const before = textOf(<TodayPageContent today={today} />)
-    const after = textOf(<TodayScreen continueTo={null} preferences={{ mode: 'system', textSize: 'normal', theme: 'coded' }} readiness={areas} today={today} week={[]} />)
+    const before = textOf(<TodayPageContent today={today} startPage={{ chosen: 'home', granted: ['dtz-b1'] }} />)
+    const after = textOf(<TodayScreen continueTo={null} preferences={{ mode: 'system', textSize: 'normal', theme: 'coded' }} readiness={areas} startPage={{ chosen: 'home', granted: ['dtz-b1'] }} today={today} week={[]} />)
     same(before, after, /(\d+) ?days? until the exam/g)
     // Each entry's minutes: the new plan says each in its row, the old one too.
     for (const { minutes } of today.entries) same(before, after, new RegExp(`(?<!\\d)(${minutes}) min(?!utes)`, 'g'))
     // The old page's "About 33 of 45 minutes": the new ring counts against the 33 planned.
     same(before, after, /(?:About |of )(33)(?!\d)/g)
-    render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC"><TodayScreen continueTo={null} preferences={{ mode: 'system', textSize: 'normal', theme: 'coded' }} readiness={areas} today={today} week={[]} /></NextIntlClientProvider>)
+    render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC"><TodayScreen continueTo={null} preferences={{ mode: 'system', textSize: 'normal', theme: 'coded' }} readiness={areas} startPage={{ chosen: 'home', granted: ['dtz-b1'] }} today={today} week={[]} /></NextIntlClientProvider>)
     expect(screen.getAllByRole('progressbar', { name: '3 of 33 minutes today' }).length).toBeGreaterThan(0)
   })
 

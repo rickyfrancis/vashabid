@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
 import { kindOf } from '@/lib/error-kind'
@@ -42,7 +42,7 @@ const refuse = (reason: Refusal, status = statusOf[reason] ?? 400) => Response.j
 /** The signed-in learner, if the exam area is theirs. */
 async function writer(): Promise<null | SessionUser> {
   const session = await getSession()
-  return session && hasFeature(session.user, 'exam') ? session.user : null
+  return session && hasExam(session.user, 'dtz-b1') ? session.user : null
 }
 
 /**

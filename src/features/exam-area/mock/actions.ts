@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { sprechenCriteria } from '@/features/exam/scoring'
 import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
@@ -12,7 +12,7 @@ import { mockServiceFor } from './service'
 
 /** Begins a mock exam of a form, or goes on with the one that is open. */
 export async function beginMock(form: number, locale: string): Promise<{ kind: 'failed' | 'unavailable' }> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   let begun: Awaited<ReturnType<ReturnType<typeof mockServiceFor>['begin']>>
   try {
     begun = await mockServiceFor(user).begin(form, new Date())
@@ -31,7 +31,7 @@ export type PointsFormState = { status: 'idle' | 'invalid' | 'saved' }
  * the sheet of its criteria (`rateMockSprechen`).
  */
 export async function typeMockPoints(mock: number, area: 'schreiben', _previous: PointsFormState, form: FormData): Promise<PointsFormState> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const typed = latinDigits(String(form.get('points') ?? '').trim())
   const points = typed === '' ? null : /^\d{1,3}(?:[.,]\d)?$/.test(typed) ? Number(typed.replace(',', '.')) : Number.NaN
   if (Number.isNaN(points)) return { status: 'invalid' }
@@ -45,7 +45,7 @@ export type GradeAgainState = { status: 'failed' | 'idle' }
 
 /** Sends the letter of a mock whose grading failed to be graded again; the page then shows that it waits for its grade. */
 export async function gradeMockLetterAgain(mock: number): Promise<GradeAgainState> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   try {
     if (!(await mockServiceFor(user).gradeLetterAgain(mock))) return { status: 'failed' }
   } catch (error) {
@@ -58,7 +58,7 @@ export async function gradeMockLetterAgain(mock: number): Promise<GradeAgainStat
 
 /** The marks of a printed answer sheet (#151), `m-<number>` each: scored as a mock on screen, then its result. */
 export async function typeSheetMarks(form: number, locale: string, _previous: { kind: 'failed' } | null, data: FormData): Promise<{ kind: 'failed' }> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const marks = Object.fromEntries([...data.entries()].flatMap(([key, value]) => (/^m-\d+$/.test(key) && typeof value === 'string' && value ? [[key.slice(2), value]] : [])))
   let typed: Awaited<ReturnType<ReturnType<typeof mockServiceFor>['typeSheet']>>
   try {
@@ -77,7 +77,7 @@ export type SprechenSheetState = { status: 'idle' } | { status: 'invalid'; value
 
 /** The points of Sprechen by the official criteria, each typed in (#151); then the result of the mock. */
 export async function rateMockSprechen(mock: number, locale: string, _previous: SprechenSheetState, form: FormData): Promise<SprechenSheetState> {
-  const { user } = await requireFeature('exam')
+  const { user } = await requireExam('dtz-b1')
   const values = Object.fromEntries(Object.keys(sprechenCriteria).map((criterion) => [criterion, String(form.get(criterion) ?? '')]))
   const sheet = Object.fromEntries(
     Object.entries(values).map(([criterion, value]) => {

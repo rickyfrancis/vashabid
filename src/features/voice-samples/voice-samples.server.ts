@@ -18,7 +18,7 @@ export async function getVisitor(): Promise<null | Visitor> {
 }
 
 /**
- * The page of this account: to record with the exam feature; without it, only to delete what was sent before an admin
+ * The page of this account: to record with the DTZ; without it, only to delete what was sent before an admin
  * switched the feature off. Null when there is none. Asked once for a request, by the page and by its folder's layout,
  * which asks before the loading state begins so that nobody else gets more than a 404 (#166).
  */

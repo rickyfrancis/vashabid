@@ -13,7 +13,7 @@ import { BackToExamFrom } from './back-to-exam-from'
 const show = async (from: unknown) =>
   render(<NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">{await BackToExamFrom({ from })}</NextIntlClientProvider>)
 
-beforeEach(() => getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7 } }))
+beforeEach(() => getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7 } }))
 
 describe('the way back from a page that the exam plan opened (#170)', () => {
   test('leads to the exam overview', async () => {

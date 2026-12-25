@@ -2,4 +2,4 @@ import { examPageGate } from '@/features/exam-area/page-gate'
 import { readingToBegin } from '@/features/exam-area/page-lookups.server'
 
 /** Asks for the page before its loading state begins: a missing one answers 404 (#166). */
-export default examPageGate('task', readingToBegin)
+export default examPageGate('dtz-b1', 'task', readingToBegin)

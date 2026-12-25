@@ -26,7 +26,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
   let close: () => Promise<void>
   let media: string
   let speech: FakeSpeechToText
-  let serviceOf: (account: TestAccount, options?: { features?: ('ai' | 'exam')[]; speech?: FakeSpeechToText | null }) => SpeakingPracticeService
+  let serviceOf: (account: TestAccount, options?: { features?: 'ai'[]; speech?: FakeSpeechToText | null }) => SpeakingPracticeService
   let transcriber: () => TranscriptionRunner
   let grader: () => GradingRunner
   let provider: FakeProvider
@@ -55,7 +55,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
     grader = () => new Grader({ ai, desk: speakingDesk, payload: getPayload })
     serviceOf = (account, options = {}) =>
       speakingPracticeFor(
-        { accountStatus: 'active', features: options.features ?? ['ai', 'exam'], id: account.id },
+        { accountStatus: 'active', features: options.features ?? ['ai'], id: account.id },
         { ai: () => ai, gradeSoon, payload: getPayload, speech: () => ('speech' in options ? (options.speech ?? null) : speech), transcribeSoon },
       )
     transcriber = () => new Runner({ payload: getPayload, speech: () => speech })
@@ -81,7 +81,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
     speech = new FakeSpeechToText()
     provider = new FakeProvider()
     ai = makeAi()
-    learner = await createAccount(payload, `Speaker ${number}`, { features: ['ai', 'exam'] })
+    learner = await createAccount(payload, `Speaker ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
   })
 
   const partOne = () => ids['beispiel-sprechen-1-praxis']
@@ -132,8 +132,8 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       await record(service, answer.id, 0)
       expect(await models(service)).toEqual([true, false])
 
-      const other = await createAccount(payload, `Another speaker ${number}`, { features: ['exam'] })
-      expect(await models(serviceOf(other, { features: ['exam'], speech: null }))).toEqual([true, true, true])
+      const other = await createAccount(payload, `Another speaker ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })
+      expect(await models(serviceOf(other, { features: [], speech: null }))).toEqual([true, true, true])
     })
 
     test('can not be skipped, and a step can be recorded again before it is confirmed', async () => {
@@ -172,7 +172,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       const sound = await service.sound(recording!.id)
       expect(sound && Buffer.from(sound.bytes)).toEqual(tone('webm'))
       // Nobody else hears it.
-      expect(await serviceOf(await createAccount(payload, `Listener ${number}`, { features: ['exam'] })).sound(recording!.id)).toBeNull()
+      expect(await serviceOf(await createAccount(payload, `Listener ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })).sound(recording!.id)).toBeNull()
     })
 
     test('that failed can be asked for again, and nothing is lost meanwhile', async () => {
@@ -282,7 +282,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       const { id } = await begun(service)
       await record(service, id, 0)
       // A second recording waits, of somebody else.
-      const other = serviceOf(await createAccount(payload, `Other speaker ${number}`, { features: ['exam'] }))
+      const other = serviceOf(await createAccount(payload, `Other speaker ${number}`, { exams: ['dtz-b1', 'lid'], features: [] }))
       await record(other, (await begun(other)).id, 0)
       let atOnce = 0
       let most = 0
@@ -307,12 +307,12 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       const { id } = await begun(service)
       await record(service, id, 0)
       const recordingNow = async () => (await service.open(partOne()))!.answer!.steps[0].recording!
-      const changes: { accountStatus?: 'suspended'; features?: ('ai' | 'exam')[] }[] = [{ features: ['ai'] }, { accountStatus: 'suspended' }]
+      const changes: { accountStatus?: 'suspended'; exams?: [] }[] = [{ exams: [] }, { accountStatus: 'suspended' }]
       for (const change of changes) {
         await payload.update({ collection: 'users', data: change, id: learner.id, overrideAccess: true })
         await transcriber().work()
         expect((await recordingNow()).transcription).toBe('waiting')
-        await payload.update({ collection: 'users', data: { accountStatus: 'active', features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
+        await payload.update({ collection: 'users', data: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: ['ai'] }, id: learner.id, overrideAccess: true })
       }
       await transcriber().work()
       expect((await recordingNow()).transcription).toBe('done')
@@ -374,7 +374,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       expect(await service.correct({ base: null, recording: waiting.id, revision: 'x-1', text: 'Hallo.' })).toEqual({ kind: 'closed' })
       await transcriber().work()
       const done = (await service.open(partOne()))!.answer!.steps[0].recording!
-      const stranger = serviceOf(await createAccount(payload, `Stranger ${number}`, { features: ['exam'] }))
+      const stranger = serviceOf(await createAccount(payload, `Stranger ${number}`, { exams: ['dtz-b1', 'lid'], features: [] }))
       expect(await stranger.correct({ base: done.revision, recording: done.id, revision: 'x-1', text: 'Hallo.' })).toEqual({ kind: 'closed' })
       expect(await service.correct({ base: done.revision, recording: done.id, revision: 'x-1', text: 'a'.repeat(5_001) })).toEqual({ kind: 'not-taken' })
       expect(await service.correct({ base: done.revision, recording: done.id, revision: 'x 1', text: 'Hallo.' })).toEqual({ kind: 'not-taken' })
@@ -417,12 +417,12 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
     test('of very few words: without AI the plain feedback, with AI too short under 10 words, and graded from 10 (fix 1)', async () => {
       const few = ['Ich heiße Ada.', 'Am Fluss.', 'Reis.']
       // 6 words, without AI: what was said, not a grade of 0 points.
-      const plain = serviceOf(learner, { features: ['exam'] })
+      const plain = serviceOf(learner, { features: [] })
       expect(await plain.handIn(await answered(plain, few))).toEqual({ kind: 'handed-in' })
       expect((await plain.open(partOne()))!.answer).toMatchObject({ failure: 'not-allowed', feedback: { grade: null }, state: 'failed' })
 
       const withAi = async (texts: string[], name: string) => {
-        const speaker = await createAccount(payload, `${name} ${number}`, { features: ['ai', 'exam'] })
+        const speaker = await createAccount(payload, `${name} ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
         await ai.giveConsent(speaker, 'fake')
         const service = serviceOf(speaker)
         expect(await service.handIn(await answered(service, texts))).toEqual({ kind: 'handed-in' })
@@ -446,7 +446,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
     })
 
     test('without AI: the confirmed transcript, the checklist, words per minute and long pauses, and a model answer', async () => {
-      const service = serviceOf(learner, { features: ['exam'] })
+      const service = serviceOf(learner, { features: [] })
       const id = await answered(service)
       expect(await service.handIn(id)).toEqual({ kind: 'handed-in' })
       const { answer } = (await service.open(partOne()))!
@@ -468,12 +468,12 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       // Results: one answer is not enough yet, and its speed is there.
       const { 'sprechen-1': progress } = await service.progress()
       expect(progress).toMatchObject({ answers: 1, isEnough: false, latest: null, speed: [{ wordsPerMinute: 94 }] })
-      const stranger = await createAccount(payload, `Stranger ${number}`, { features: ['exam'] })
+      const stranger = await createAccount(payload, `Stranger ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })
       expect((await serviceOf(stranger).progress())['sprechen-1'].answers).toBe(0)
     })
 
     test('the task can be practised again once an answer is finished, and the first stays as it was (fix 1)', async () => {
-      const service = serviceOf(learner, { features: ['exam'] })
+      const service = serviceOf(learner, { features: [] })
       const first = await answered(service)
       // Nothing new while the answer is still open.
       await service.begin(partOne())
@@ -549,7 +549,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
     })
 
     test('a better sentence can be said again only once there is one', async () => {
-      const service = serviceOf(learner, { features: ['exam'] })
+      const service = serviceOf(learner, { features: [] })
       const id = await answered(service)
       await service.handIn(id)
       expect(await service.record({ answer: id, bytes: tone('webm'), index: 0, kind: 'again', seconds: 4, take: 'again-0' })).toEqual({ kind: 'refused', reason: 'closed' })
@@ -666,7 +666,7 @@ describe.skipIf(!process.env.DATABASE_URL)('speaking practice with recordings (r
       ],
       ['an admin', async ({ id }: TestAccount) => void (await payload.delete({ collection: 'users', id, overrideAccess: true }))],
     ])('out with the account when %s deletes it: rows and sound', async (_by, deleteAccount) => {
-      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { features: ['exam'] })
+      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { exams: ['dtz-b1', 'lid'], features: [] })
       const service = serviceOf(leaving)
       const { id } = await begun(service)
       const before = filesNow().length

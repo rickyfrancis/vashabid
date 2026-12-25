@@ -11,6 +11,7 @@ import { TodayScreen } from './today-screen'
 const { actions } = vi.hoisted(() => ({
   actions: { saveExamProfile: vi.fn(), setShortDay: vi.fn(), setWeeklyEmail: vi.fn(), skipMockExam: vi.fn(), tickPlanEntry: vi.fn() },
 }))
+vi.mock('@/features/exams/start-page-actions', () => ({ saveStartPage: vi.fn() }))
 vi.mock('../today-actions', () => actions)
 vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
@@ -32,7 +33,7 @@ const today: TodayView = {
   minutes: 120,
   mock: false,
   nextCards: 'now',
-  profile: { examDate: '2026-06-11', focus: true, minutesPerDay: null },
+  profile: { examDate: '2026-06-11', minutesPerDay: null },
   shortDay: false,
   weeklyEmail: null,
 }
@@ -44,7 +45,7 @@ const preferences = { mode: 'system', textSize: 'normal', theme: 'coded' } as co
 const show = (change: Partial<React.ComponentProps<typeof TodayScreen>> = {}, locale: 'bn' | 'en' = 'en') =>
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <TodayScreen continueTo={null} preferences={preferences} readiness={areas} today={today} week={week} {...change} />
+      <TodayScreen continueTo={null} preferences={preferences} readiness={areas} startPage={{ chosen: 'home', granted: ['dtz-b1'] }} today={today} week={week} {...change} />
     </NextIntlClientProvider>,
   )
 
@@ -206,7 +207,7 @@ describe('Today in the new design (#174)', () => {
   })
 
   test('after a refused save the keyboard is on the first mistake (G11)', async () => {
-    actions.saveExamProfile.mockResolvedValue({ errors: { examDate: true }, status: 'invalid', values: { examDate: '', focus: true, minutesPerDay: '' } })
+    actions.saveExamProfile.mockResolvedValue({ errors: { examDate: true }, status: 'invalid', values: { examDate: '', minutesPerDay: '' } })
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
     const sheet = screen.getByRole('dialog', { name: 'Settings' })
@@ -225,7 +226,7 @@ describe('Today in the new design (#174)', () => {
     const finish = holdTicks()
     const view = (value: TodayView) => (
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-        <TodayScreen continueTo={null} preferences={preferences} readiness={areas} today={value} week={week} />
+        <TodayScreen continueTo={null} preferences={preferences} readiness={areas} startPage={{ chosen: 'home', granted: ['dtz-b1'] }} today={value} week={week} />
       </NextIntlClientProvider>
     )
     const { rerender } = render(view(today))
@@ -268,4 +269,12 @@ describe('Today in the new design (#174)', () => {
     const column = screen.getByRole('complementary', { name: 'At a glance' })
     expect(within(column).getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/exam/results')
   })
+})
+
+test('the settings sheet offers the start page in place of the old checkbox (#213)', () => {
+  show()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  const sheet = within(screen.getByRole('dialog', { hidden: true }))
+  expect(sheet.getAllByRole('radio', { hidden: true }).map((radio) => (radio as HTMLInputElement).value).filter((value) => value === 'home' || value === 'dtz-b1')).toEqual(['home', 'dtz-b1'])
+  expect(sheet.queryByRole('checkbox', { hidden: true, name: /after signing in/ })).toBeNull()
 })

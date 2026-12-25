@@ -54,16 +54,16 @@ beforeEach(() => {
 })
 
 const design = { mode: 'system', textSize: 'normal', theme: 'coded' } as const
-const exam = { accountStatus: 'active', displayName: 'Test Learner', features: ['exam'] }
-const plain = { accountStatus: 'active', displayName: 'Test Learner', features: [] }
+const exam = { accountStatus: 'active', displayName: 'Test Learner', exams: ['dtz-b1', 'lid'] }
+const plain = { accountStatus: 'active', displayName: 'Test Learner', exams: [] }
 
-function show(user: typeof exam | null, path = '/', { examHome = false, page = <p>page</p>, signupOpen = true } = {}) {
+function show(user: typeof exam | null, path = '/', { home = '/', page = <p>page</p>, signupOpen = true } = {}) {
   pathname.current = path
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <SupportModeProvider initialMode="en">
         <SignupProvider open={signupOpen}>
-          <FrameShell design={design} examHome={examHome} user={user as never}>
+          <FrameShell design={design} home={home} user={user as never}>
             {page}
           </FrameShell>
         </SignupProvider>
@@ -258,7 +258,7 @@ describe('what round 1 of the review asked of the frame', () => {
 
 describe('the logo (#170)', () => {
   it('leads an account whose goal is the exam to the exam overview, and says so', () => {
-    show(exam, '/grammar', { examHome: true })
+    show(exam, '/grammar', { home: '/exam' })
     const logos = screen.getAllByRole('link', { name: `Vashabid. ${messages.Navigation.examHome}` })
     expect(logos.map((link) => link.getAttribute('href'))).toEqual(['/exam', '/exam'])
   })

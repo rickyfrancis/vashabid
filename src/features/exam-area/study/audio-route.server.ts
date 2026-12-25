@@ -3,7 +3,7 @@ import 'server-only'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { studyLetter, type StudyLetter } from '@/features/exam/study'
 import { kindOf } from '@/lib/error-kind'
 import { examAudioFolder } from '@/lib/exam-audio/load-audio'
@@ -33,7 +33,7 @@ function answerWith(sound: Buffer, range: null | string): Response {
  */
 export async function studySentenceSound(request: Request, key: string, id: string): Promise<Response> {
   try {
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('dtz-b1')
     if (!session) return plainNotFound()
     const letter = await studyLetter(await getPayloadClient(), key)
     const name = letter && sentenceOf(letter, id)?.audio

@@ -73,7 +73,6 @@ export class PayloadExamProfiles {
     const ticks = (found.ticked ?? {}) as Partial<Record<PlanKind, boolean>>
     return {
       examDate: found.examDate ? dayOfStored(found.examDate) : null,
-      focus: found.focus !== false,
       minutesPerDay: found.minutesPerDay ?? null,
       mockSkipped: found.mockSkipped ? dayOfStored(found.mockSkipped) : null,
       weeklyEmail: found.weeklyEmail === true,
@@ -120,34 +119,34 @@ export class PayloadExamProfiles {
 
   async saveLid({ date, state }: LidSettings): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "lid_date", "lid_state", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${date && storedDay(date)}::timestamptz, ${state}, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "lid_date", "lid_state", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${date && storedDay(date)}::timestamptz, ${state}, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "lid_date" = EXCLUDED."lid_date", "lid_state" = EXCLUDED."lid_state", "updated_at" = now()
     `)
   }
 
   async setExamPath(on: boolean): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "exam_path", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${on}, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "exam_path", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${on}, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "exam_path" = EXCLUDED."exam_path", "updated_at" = now()
     `)
   }
 
-  async saveProfile({ examDate, focus, minutesPerDay }: ExamProfileInput): Promise<void> {
+  async saveProfile({ examDate, minutesPerDay }: ExamProfileInput): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "exam_date", "minutes_per_day", "focus", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, ${examDate && storedDay(examDate)}::timestamptz, ${minutesPerDay}, ${focus}, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "exam_date", "minutes_per_day", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${examDate && storedDay(examDate)}::timestamptz, ${minutesPerDay}, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "exam_date" = EXCLUDED."exam_date",
-        "minutes_per_day" = EXCLUDED."minutes_per_day", "focus" = EXCLUDED."focus", "updated_at" = now()
+        "minutes_per_day" = EXCLUDED."minutes_per_day", "updated_at" = now()
     `)
   }
 
   /** Begins a day: yesterday's plan and ticks go. A day that has begun stays as it is. */
   async beginDay(day: Day, basis: DayBasis): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "planned_day", "planned_from", "shown", "short_day", "ticked", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, ${JSON.stringify(basis)}::jsonb, '[]'::jsonb, false, '{}'::jsonb, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "planned_day", "planned_from", "shown", "short_day", "ticked", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${storedDay(day)}::timestamptz, ${JSON.stringify(basis)}::jsonb, '[]'::jsonb, false, '{}'::jsonb, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "planned_day" = EXCLUDED."planned_day", "planned_from" = EXCLUDED."planned_from",
         "shown" = EXCLUDED."shown", "short_day" = false, "ticked" = EXCLUDED."ticked", "updated_at" = now()
       WHERE "exam_profiles"."planned_day" IS DISTINCT FROM EXCLUDED."planned_day"
@@ -233,8 +232,8 @@ export class PayloadExamProfiles {
   async setWeeklyEmail(on: boolean, now: Date): Promise<void> {
     const week = on ? weekOf(siteDay(now)) : null
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "weekly_email", "weekly_email_week", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${on}, ${week}, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "weekly_email", "weekly_email_week", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${on}, ${week}, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "weekly_email" = EXCLUDED."weekly_email",
         "weekly_email_week" = CASE WHEN EXCLUDED."weekly_email" AND NOT "exam_profiles"."weekly_email" THEN EXCLUDED."weekly_email_week" ELSE "exam_profiles"."weekly_email_week" END,
         "updated_at" = now()
@@ -243,8 +242,8 @@ export class PayloadExamProfiles {
 
   async skipMock(day: Day): Promise<void> {
     await this.execute(sql`
-      INSERT INTO "exam_profiles" ("learner_id", "focus", "mock_skipped", "updated_at", "created_at")
-      VALUES (${Number(this.learner.id)}, true, ${storedDay(day)}::timestamptz, now(), now())
+      INSERT INTO "exam_profiles" ("learner_id", "mock_skipped", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${storedDay(day)}::timestamptz, now(), now())
       ON CONFLICT ("learner_id") DO UPDATE SET "mock_skipped" = EXCLUDED."mock_skipped", "updated_at" = now()
     `)
   }

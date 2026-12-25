@@ -37,7 +37,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
   let provider: FakeProvider
   let ai: AiService
   let makeAi: () => AiService
-  let serviceOf: (account: TestAccount, features?: ('ai' | 'exam')[]) => WritingService
+  let serviceOf: (account: TestAccount, features?: 'ai'[]) => WritingService
   /** The runner that reads photos, or grades letters. */
   let reader: () => { work: () => Promise<void> }
   let grader: () => { work: () => Promise<void> }
@@ -61,7 +61,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
     reader = () => new GradingRunner({ ai, desk: readingDesk, payload: getPayload })
     grader = () => new GradingRunner({ ai, payload: getPayload })
     makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
-    serviceOf = (account, features = ['ai', 'exam']) =>
+    serviceOf = (account, features = ['ai']) =>
       writingServiceFor({ accountStatus: 'active', features, id: account.id }, { ai, gradeSoon, payload: getPayload, readSoon })
 
     const copy = bundleCopy()
@@ -84,7 +84,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
     readSoon.mockReset()
     provider = new FakeProvider()
     ai = makeAi()
-    learner = await createAccount(payload, `Hand ${number}`, { features: ['ai', 'exam'] })
+    learner = await createAccount(payload, `Hand ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
     await ai.giveConsent(learner, 'fake')
   })
 
@@ -146,7 +146,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       expect(newFiles(before)).toHaveLength(3)
 
       // Nobody else sees them or adds to them.
-      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }))
       expect(await other.photo(id)).toBeNull()
       expect(await other.addPhoto({ bytes: await photo(), letter, take: 'o-1' })).toEqual({ kind: 'refused', reason: 'closed' })
       await other.removePhoto(id)
@@ -299,8 +299,8 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       ],
       ['an admin', async ({ id }: TestAccount) => void (await payload.delete({ collection: 'users', id, overrideAccess: true }))],
     ])('go with the account when %s deletes it: rows and files', async (_by, deleteAccount) => {
-      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { features: ['exam'] })
-      const service = serviceOf(leaving, ['exam'])
+      const leaving = await createAccount(payload, `Leaving ${(number += 1)}`, { exams: ['dtz-b1', 'lid'], features: [] })
+      const service = serviceOf(leaving, [])
       const letter = await byHand(service)
       const before = filesNow().length
       await service.addPhoto({ bytes: await photo(), letter, take: 'p-1' })
@@ -394,7 +394,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
     })
 
     test('is not asked for without AI, consent or photos, and says why', async () => {
-      const without = serviceOf(learner, ['exam'])
+      const without = serviceOf(learner, [])
       const letter = await byHand(without)
       await without.readPhotos(letter)
       expect((await letterOf(without)).handwriting).toMatchObject({ state: 'draft' })
@@ -484,7 +484,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
       await service.typeItself(letter)
       expect((await letterOf(serviceOf(learner))).handwriting).toMatchObject({ typesItself: true })
       // Only for one's own letter.
-      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }))
       const theirs = await photographed(other)
       await service.typeItself(theirs)
       expect((await letterOf(other)).handwriting).toMatchObject({ typesItself: false })

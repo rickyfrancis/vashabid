@@ -71,7 +71,7 @@ async function signIn(browser: Browser): Promise<Page> {
   const email = `mock-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, async (request) => {
     const user = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Mock learner', email, features: ['exam'], password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Mock learner', email, exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1', password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(user.status()).toBe(201)
   })

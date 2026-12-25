@@ -9,7 +9,7 @@ const aboutLinks = [
   { href: '/terms', name: 'terms' },
 ] as const
 
-export function Footer() {
+export function Footer({ home = '/' }: { home?: string }) {
   const navigation = useTranslations('Navigation')
   const shell = useTranslations('Shell')
 
@@ -22,9 +22,9 @@ export function Footer() {
         <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <Link
-              aria-label={`Vashabid. ${navigation('home')}`}
+              aria-label={`Vashabid. ${navigation(home === '/' ? 'home' : 'examHome')}`}
               className="font-display text-2xl font-semibold tracking-tight text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-              href="/"
+              href={home}
             >
               Vashabid<span className="text-accent-600 dark:text-accent-300">.</span>
             </Link>

@@ -4,8 +4,9 @@ import { Minus, Plus, SlidersHorizontal } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react'
 
-import { Button, Checkbox, IconButton, Sheet, Switch } from '@/components/ds'
+import { Button, IconButton, Sheet, Switch } from '@/components/ds'
 import { Link } from '@/features/i18n/navigation'
+import { StartPageChoice, type StartPageChoiceProps } from '@/features/exams/start-page-choice'
 import { ThemePicker } from '@/features/design/theme-picker'
 import type { DesignPreferences } from '@/features/design/preferences'
 import { useFirstMistake } from '../form-field'
@@ -20,7 +21,8 @@ const STEP = 5
  * The settings of the exam area as a sheet over the page (#174): the look, the minutes a day, the exam date,
  * notifications and the account. The look is kept at once; the exam date and minutes are kept with "Save".
  */
-export function SettingsSheet({ preferences, profile, weeklyEmail }: {
+export function SettingsSheet({ preferences, profile, startPage, weeklyEmail }: {
+  startPage: Omit<StartPageChoiceProps, 'look'>
   preferences: DesignPreferences
   profile: ExamProfileInput
   weeklyEmail: null | { confirmed: boolean; on: boolean }
@@ -41,6 +43,7 @@ export function SettingsSheet({ preferences, profile, weeklyEmail }: {
         <div className="ed-settings" ref={body}>
           <ThemePicker initial={preferences} />
           <ExamSection profile={profile} />
+          <StartPageChoice {...startPage} look="ds" />
           {weeklyEmail ? <Notifications {...weeklyEmail} /> : null}
           <section aria-labelledby="ed-account-title">
             <h3 className="ds-t-section" id="ed-account-title">{t('accountTitle')}</h3>
@@ -87,7 +90,6 @@ function ExamSection({ profile }: { profile: ExamProfileInput }) {
         <input name="minutesPerDay" type="hidden" value={minutes === null ? '' : String(minutes)} />
         {refused?.errors.minutesPerDay ? <p className="ds-field-error">{today('errorMinutesPerDay', { max: MAX_MINUTES_PER_DAY, min: MIN_MINUTES_PER_DAY })}</p> : null}
       </div>
-      <Checkbox defaultChecked={refused?.values.focus ?? profile.focus} label={today('focus')} name="focus" />
       <div className="ed-form-actions">
         <Button loading={saving} type="submit">{today(saving ? 'saving' : 'save')}</Button>
         <p className="ed-ok" role="status">{state.status === 'saved' && !saving ? today('saved') : ''}</p>

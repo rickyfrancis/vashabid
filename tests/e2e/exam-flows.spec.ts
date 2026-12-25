@@ -3,6 +3,7 @@ import path from 'node:path'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /**
  * Behaviour changes of the exam area and the account flows (#170) on a narrow phone, in the production build: the exam
@@ -32,7 +33,7 @@ async function account(browser: Browser, name: string, features: string[], baseU
   const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, baseURL, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })
@@ -51,7 +52,7 @@ async function fitsTheScreen(page: Page) {
 }
 
 test('the exam is home: after signing in and from the logo; an account without the exam sees no change', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'flows-home', ['exam']))
+  await signIn(page, await account(browser, 'flows-home', ['dtz-b1', 'lid']))
   // Signing in leads there already (#136); the exam stays home from the logo too.
   await expect(page).toHaveURL(/\/en\/exam$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
@@ -71,7 +72,7 @@ test('the exam is home: after signing in and from the logo; an account without t
 })
 
 test('word review and shadowing opened from the plan stand in the exam frame, with the way back; nobody else gets it', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'flows-frame', ['exam']))
+  await signIn(page, await account(browser, 'flows-frame', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
 
   for (const where of ['/en/review?from=exam', '/en/shadowing?from=exam']) {
@@ -101,7 +102,7 @@ test('word review and shadowing opened from the plan stand in the exam frame, wi
 
 test('the plan ticks an entry when its task is finished, not when it is opened, and keeps a tick taken back by hand', async ({ browser, page }) => {
   test.slow()
-  await signIn(page, await account(browser, 'flows-tick', ['exam']))
+  await signIn(page, await account(browser, 'flows-tick', ['dtz-b1', 'lid']))
   await expect(page).toHaveURL(/\/en\/exam$/)
   const plan = page.getByRole('list', { name: 'Your plan for today' })
   const entry = plan.getByRole('listitem').filter({ has: page.getByRole('link', { name: /^Speaking for two/ }) })
@@ -166,7 +167,7 @@ test.describe('without a speech service', () => {
   })
 
   test('speaking practice records, plays back and compares with the model answer, sends nothing, and counts as practised', async ({ browser }) => {
-    const email = await account(browser, 'flows-local', ['exam'], baseURL)
+    const email = await account(browser, 'flows-local', ['dtz-b1', 'lid'], baseURL)
     const id = await asAdmin(browser, baseURL, async (request) => {
       const found = await request.get(`/api/exam-tasks?where[title][equals]=${encodeURIComponent('Auf dem Markt')}&limit=1&depth=0`)
       return Number((await found.json()).docs[0].id)

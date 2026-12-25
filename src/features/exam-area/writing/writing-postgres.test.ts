@@ -28,7 +28,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
   let provider: FakeProvider
   let ai: AiService
   let makeAi: () => AiService
-  let serviceOf: (account: TestAccount, features?: ('ai' | 'exam')[]) => WritingService
+  let serviceOf: (account: TestAccount, features?: 'ai'[]) => WritingService
   let runner: (options?: { leaseMs?: number }) => GradingRunner
   let learner: TestAccount
   let number = 0
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     ])
     const getPayload = async () => payload
     makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
-    serviceOf = (account, features = ['ai', 'exam']) =>
+    serviceOf = (account, features = ['ai']) =>
       writingServiceFor({ accountStatus: 'active', features, id: account.id }, { ai, gradeSoon, payload: getPayload })
     runner = (options) => new Runner({ ai, payload: getPayload, ...options })
 
@@ -69,7 +69,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     gradeSoon.mockReset()
     provider = new FakeProvider()
     ai = makeAi()
-    learner = await createAccount(payload, `Writer ${number}`, { features: ['ai', 'exam'] })
+    learner = await createAccount(payload, `Writer ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
     await ai.giveConsent(learner, 'fake')
   })
 
@@ -139,7 +139,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('that is longer than any letter is not taken, and the page is told so', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       const { id, revision } = await begun(service)
       const long = { base: revision, id, letter: { plan, text: 'x'.repeat(4_001) }, revision: 'r1' }
       expect(await service.save(long)).toEqual({ kind: 'not-taken' })
@@ -148,7 +148,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('with half an emoji is saved and handed in all the same', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       const { id, revision } = await begun(service)
       const half = { plan: { ...plan, points: ['\uD83D', '', '', ''] }, text: `${text} \uD83D` }
       expect(await service.save({ base: revision, id, letter: half, revision: 'r1' })).toEqual({ kind: 'saved' })
@@ -158,7 +158,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
 
     test('of somebody else can be neither read, nor saved, nor handed in', async () => {
       const { id, revision } = await begun()
-      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }))
       expect((await other.open(task))!.first).toBeNull()
       expect(await other.save({ id, base: revision, letter: { plan, text: 'x' }, revision: 'x' })).toEqual({ kind: 'closed' })
       expect(await other.handIn({ id, base: revision, letter: { plan, text }, revision: 'x' })).toEqual({ kind: 'closed' })
@@ -174,7 +174,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
 
     test('is in the API for its learner only, without what the server keeps for itself, and nobody can write it there', async () => {
       const { id } = await begun()
-      const other = await createAccount(payload, `Reader ${number}`, { features: ['ai', 'exam'] })
+      const other = await createAccount(payload, `Reader ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       const as = async (account: TestAccount) => ({
         overrideAccess: false as const,
         user: { ...(await payload.findByID({ collection: 'users', id: account.id })), collection: 'users' as const },
@@ -203,7 +203,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       const { id, revision } = await begun()
       await retire('archived')
       try {
-        const other = serviceOf(await createAccount(payload, `Late ${number}`, { features: ['ai', 'exam'] }))
+        const other = serviceOf(await createAccount(payload, `Late ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }))
         expect(await other.open(task)).toBeNull()
         expect(await other.tasks()).toEqual([])
 
@@ -241,7 +241,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     }
 
     test('the text is kept and the model letter is there: AI is not switched on for the account', async () => {
-      const view = await ungraded(serviceOf(learner, ['exam']))
+      const view = await ungraded(serviceOf(learner, []))
       expect(view.first).toMatchObject({ failure: 'not-allowed', grade: null, state: 'failed', text })
       expect(view.model?.text).toContain('Nähkurs')
     })
@@ -257,7 +257,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('a second version can be written all the same', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       await handedIn(service)
       await service.beginSecond(task)
       const { second } = await opened(service)
@@ -282,7 +282,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('a letter that is finished without a grade is finished, until somebody writes it anew', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       await handedIn(service)
       expect((await service.tasks())[0].status).toBe('done')
       await service.beginSecond(task)
@@ -290,7 +290,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('the letters that are done take turns: the one that was done longest ago comes first', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       const { createdAt: _, updatedAt: __, ...copied } = withoutIds(await payload.findByID({ collection: 'exam-tasks', depth: 0, id: task }))
       const ids = [task]
       for (const key of ['copy-a', 'copy-b']) {
@@ -338,7 +338,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await opened()).first).toMatchObject({ grade: { points: 8 }, state: 'done' })
       expect(await usage()).toHaveLength(2)
 
-      const other = await createAccount(payload, `Unlucky ${number}`, { features: ['ai', 'exam'] })
+      const other = await createAccount(payload, `Unlucky ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       await ai.giveConsent(other, 'fake')
       await handedIn(serviceOf(other))
       await runner().work()
@@ -452,7 +452,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
 
     test('is not asked for when AI was switched off meanwhile', async () => {
       await handedIn()
-      whileReserving(() => payload.update({ collection: 'users', data: { features: ['exam'] }, id: learner.id, overrideAccess: true }))
+      whileReserving(() => payload.update({ collection: 'users', data: { exams: ['dtz-b1', 'lid'], features: [] }, id: learner.id, overrideAccess: true }))
       await runner().work()
       expect(provider.last).toBeUndefined()
       expect((await opened()).first).toMatchObject({ failure: 'not-allowed', state: 'failed' })
@@ -520,7 +520,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
 
     test('is not asked for when the exam area was switched off meanwhile', async () => {
       await handedIn()
-      whileReserving(() => payload.update({ collection: 'users', data: { features: ['ai'] }, id: learner.id, overrideAccess: true }))
+      whileReserving(() => payload.update({ collection: 'users', data: { exams: [] }, id: learner.id, overrideAccess: true }))
       await runner().work()
       expect(provider.last).toBeUndefined()
       expect((await opened()).first).toMatchObject({ failure: 'not-allowed', state: 'failed' })
@@ -665,7 +665,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
       expect((await cards())[1].mistake!.topic).toBeNull()
 
       // Somebody else can neither make one of it nor take one back.
-      const otherAccount = await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] })
+      const otherAccount = await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       const other = serviceOf(otherAccount)
       await other.practise(id, 0, null)
       expect(await cards(otherAccount)).toEqual([])
@@ -811,7 +811,7 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
     })
 
     test('leaves the letter free to be written anew, and the old one stays the learner’s', async () => {
-      const service = serviceOf(learner, ['exam'])
+      const service = serviceOf(learner, [])
       await handedIn(service)
       await service.begin(task, 'exam')
       expect(await opened(service)).toMatchObject({ earlier: [{ failure: 'not-allowed', text, version: 1 }], first: { state: 'draft', text: '' }, mode: 'exam', model: null, second: null })

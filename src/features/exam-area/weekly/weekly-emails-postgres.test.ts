@@ -56,11 +56,11 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
   beforeEach(async () => {
     sent = []
     made += 1
-    learner = await createAccount(payload, `Weekly ${made}`, { addressConfirmed: true, features: ['exam'], uiLocale: 'en' })
+    learner = await createAccount(payload, `Weekly ${made}`, { addressConfirmed: true, exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
   })
 
   test('is off by default', async () => {
-    await profilesOf(learner).saveProfile({ examDate: null, focus: true, minutesPerDay: null })
+    await profilesOf(learner).saveProfile({ examDate: null, minutesPerDay: null })
     expect(await profilesOf(learner).weeklyEmail()).toBe(false)
     await senderOf().sendDue(monday)
     expect(toLearner()).toEqual([])
@@ -95,8 +95,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
 
   test('only to an account with the exam feature, active, with a confirmed address', async () => {
     const without = await createAccount(payload, `No exam ${made}`, { addressConfirmed: true, uiLocale: 'en' })
-    const unconfirmed = await createAccount(payload, `Unconfirmed ${made}`, { features: ['exam'], uiLocale: 'en' })
-    const suspended = await createAccount(payload, `Suspended ${made}`, { accountStatus: 'suspended', addressConfirmed: true, features: ['exam'], uiLocale: 'en' })
+    const unconfirmed = await createAccount(payload, `Unconfirmed ${made}`, { exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
+    const suspended = await createAccount(payload, `Suspended ${made}`, { accountStatus: 'suspended', addressConfirmed: true, exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
     for (const account of [without, unconfirmed, suspended]) await profilesOf(account).setWeeklyEmail(true, weekBefore)
     await senderOf().sendDue(monday)
     expect(sent.filter(({ to }) => [without, unconfirmed, suspended].some(({ email }) => email === to.address))).toEqual([])
@@ -116,6 +116,17 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
     expect(email.text).toContain('Writing (Schreiben): not enough data yet')
     expect(email.text).toContain('https://www.example.com/en/exam')
     expect(`${email.text}${email.html}`).not.toContain('geheimer Brief')
+  })
+
+  test('says nothing of "Leben in Deutschland" to an account that may not use it (#213)', async () => {
+    const only = await createAccount(payload, `Only DTZ ${made}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })
+    await profilesOf(only).setWeeklyEmail(true, weekBefore)
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
+      VALUES (${only.id}, 'lid', '2026-06-05T00:00:00.000Z', '2026-06-05T10:00:00.000Z', '2026-06-05T10:30:00.000Z', '[1]'::jsonb, '{"0": "a"}'::jsonb, '{"0": "a"}'::jsonb, now(), now())`)
+    await senderOf().sendDue(monday)
+    const [email] = sent.filter(({ to }) => to.address === only.email)
+    expect(email.text).toContain('Writing (Schreiben)')
+    expect(email.text).not.toMatch(/Leben in Deutschland|LiD/)
   })
 
   test('its link stops it without signing in; a wrong link changes nothing', async () => {

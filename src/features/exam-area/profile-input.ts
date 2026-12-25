@@ -5,7 +5,6 @@ import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from './minutes'
 /** What a learner sets for their exam; null for what they leave empty. */
 export interface ExamProfileInput {
   examDate: Day | null
-  focus: boolean
   minutesPerDay: null | number
 }
 
@@ -33,5 +32,5 @@ export function parseExamProfile(form: FormData): { errors: ExamProfileErrors } 
   if (minutes !== '' && (minutesPerDay === null || minutesPerDay < MIN_MINUTES_PER_DAY || minutesPerDay > MAX_MINUTES_PER_DAY)) errors.minutesPerDay = true
   if (Object.keys(errors).length > 0) return { errors }
 
-  return { profile: { examDate: examDate || null, focus: form.get('focus') !== null, minutesPerDay } }
+  return { profile: { examDate: examDate || null, minutesPerDay } }
 }

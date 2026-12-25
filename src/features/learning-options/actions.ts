@@ -6,7 +6,7 @@ import { headers } from 'next/headers'
 import { getSession } from '@/features/auth/session.server'
 import { writeLearningSetupCookie } from './learning-setup.server'
 import { learningSetupFromForm } from './options'
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { examCardOptionsFromForm, formCardOptionsFromForm, reviewCardOptionsFromForm } from './review-card-options'
 import { LearningOptionsService } from './service'
 import type { LearningOptionsFormState } from './types'
@@ -28,7 +28,7 @@ export async function saveLearningOptions(
   const formCards = session ? formCardOptionsFromForm(formData) : undefined
   // Phrase cards (#147): their fields are there only for an account with the exam area and a learner profile; what is
   // sent is checked.
-  const sendsExamCards = Boolean(session && hasFeature(session.user, 'exam') && formData.has('dailyNewPhraseCardLimit'))
+  const sendsExamCards = Boolean(session && hasExam(session.user, 'dtz-b1') && formData.has('dailyNewPhraseCardLimit'))
   const examCards = sendsExamCards ? examCardOptionsFromForm(formData) : undefined
   if (session && !(reviewCards && formCards)) return { status: 'invalid' }
   if (sendsExamCards && !examCards) return { status: 'invalid' }
