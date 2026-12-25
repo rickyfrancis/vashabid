@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field } from 'payload'
 
 import { canAccessAdminPanel, isAdminOrEditor, nobody } from '../src/lib/payload/access'
+import { examField } from './exam-field'
 
 const clipFields: Field[] = [
   { name: 'file', type: 'text', admin: { description: 'In the exam-audio folder of MEDIA_DIR, named by its SHA-256 hash.' }, required: true },
@@ -21,6 +22,7 @@ export const ExamAudio: CollectionConfig = {
     group: 'Exam practice',
   },
   fields: [
+    examField(),
     { name: 'task', type: 'relationship', admin: { readOnly: true }, relationTo: 'exam-tasks', unique: true },
     { name: 'transcript', type: 'text', admin: { description: 'A hash of the transcript the audio was made from.' }, required: true },
     { name: 'recording', type: 'group', fields: clipFields },

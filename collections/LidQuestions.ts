@@ -8,6 +8,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { resetCardsOfChangedQuestion } from './hooks/lid-questions'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 /**
  * The question catalogue of the test "Leben in Deutschland" (#152): general questions and those of each federal state,
@@ -34,6 +35,7 @@ export const LidQuestions: CollectionConfig = {
   },
   defaultSort: 'importKey',
   fields: [
+    examField('lid'),
     {
       type: 'row',
       fields: [
@@ -102,6 +104,7 @@ export const LidQuestions: CollectionConfig = {
       label: 'Explanation',
     },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived questions are no longer asked; their cards stay but no longer come up.',
       importKey: 'allgemein-<number> or <state>-<number>: how the catalogue import recognises the question.',
       names: { importName: 'catalogue import', source: 'question catalogue' },
@@ -112,6 +115,7 @@ export const LidQuestions: CollectionConfig = {
     beforeChange: [createEditedFlagHook(importedLidQuestions)],
     beforeOperation: [enforceEditorDrafts],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Leben in Deutschland questions', singular: 'Leben in Deutschland question' },
   versions: contentVersions,
 }

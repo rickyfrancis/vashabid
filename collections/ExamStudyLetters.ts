@@ -9,6 +9,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { enforceStudyLetterPublication } from './hooks/exam-study'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 const json = (name: string, label: string, description: string): Field => ({
   name,
@@ -44,6 +45,7 @@ export const ExamStudyLetters: CollectionConfig = {
   },
   defaultSort: 'order',
   fields: [
+    examField(),
     { name: 'title', type: 'text', label: 'Title', required: true },
     {
       type: 'row',
@@ -87,6 +89,7 @@ export const ExamStudyLetters: CollectionConfig = {
     json('criteria', 'Why it is B1', 'For each of task, communication, correctness and vocabulary: english, german and bangla.'),
     json('phraseTable', 'Phrase table', 'A list of purpose and sentence id.'),
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived study letters are no longer shown.',
       importKey: 'The letter’s key in the exam bundle: how the exam import recognises it. Empty for letters written here.',
       names: { importName: 'exam import', source: 'exam bundle' },
@@ -97,6 +100,7 @@ export const ExamStudyLetters: CollectionConfig = {
     beforeOperation: [enforceEditorDrafts],
     beforeValidate: [enforceStudyLetterPublication],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Study letters', singular: 'Study letter' },
   versions: contentVersions,
 }

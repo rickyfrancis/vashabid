@@ -1611,6 +1611,7 @@ export interface ReviewCard {
  */
 export interface ExamPhrase {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   purpose:
     | 'open-letter'
     | 'close-letter'
@@ -1672,6 +1673,7 @@ export interface ExamPhrase {
  */
 export interface LidQuestion {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   /**
    * Its number in the catalogue.
    */
@@ -2738,6 +2740,7 @@ export interface ExamAttempt {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
+  exam: 'dtz-b1' | 'lid';
   kind: 'speaking' | 'paper' | 'items' | 'mock' | 'lid';
   /**
    * The day in Germany, stored at midnight UTC.
@@ -2882,6 +2885,7 @@ export interface ExamAttempt {
  */
 export interface ExamTask {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   /**
    * For editors only: learners don’t see it before they have answered.
    */
@@ -3108,6 +3112,7 @@ export interface Media {
  */
 export interface ExamForm {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   title: string;
   number: number;
   /**
@@ -4243,6 +4248,7 @@ export interface Scenario {
  */
 export interface ExamAudio {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   task?: (number | null) | ExamTask;
   /**
    * A hash of the transcript the audio was made from.
@@ -4285,6 +4291,7 @@ export interface ExamDictation {
    * The learner this belongs to. Set from the request.
    */
   learner: number | User;
+  exam: 'dtz-b1' | 'lid';
   task: number | ExamTask;
   /**
    * The place of the sentence among those of the task, from 0.
@@ -4307,6 +4314,7 @@ export interface ExamDictation {
  */
 export interface ExamStudyLetter {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   title: string;
   topic:
     | 'aemter'
@@ -4455,6 +4463,7 @@ export interface ExamStudyLetter {
  */
 export interface ExamStrategyPage {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   title: string;
   part:
     | 'hoeren-1'
@@ -4512,6 +4521,7 @@ export interface ExamStrategyPage {
  */
 export interface ExamListEntry {
   id: number;
+  exam: 'dtz-b1' | 'lid';
   lemma: string;
   wordType:
     | 'noun'
@@ -5734,6 +5744,7 @@ export interface ExamProfilesSelect<T extends boolean = true> {
  */
 export interface ExamAttemptsSelect<T extends boolean = true> {
   learner?: T;
+  exam?: T;
   kind?: T;
   day?: T;
   task?: T;
@@ -6922,6 +6933,7 @@ export interface ScenariosSelect<T extends boolean = true> {
  * via the `definition` "exam-tasks_select".
  */
 export interface ExamTasksSelect<T extends boolean = true> {
+  exam?: T;
   title?: T;
   part?: T;
   topic?: T;
@@ -7028,6 +7040,7 @@ export interface ExamTasksSelect<T extends boolean = true> {
  * via the `definition` "exam-forms_select".
  */
 export interface ExamFormsSelect<T extends boolean = true> {
+  exam?: T;
   title?: T;
   number?: T;
   tasks?: T;
@@ -7047,6 +7060,7 @@ export interface ExamFormsSelect<T extends boolean = true> {
  * via the `definition` "exam-audio_select".
  */
 export interface ExamAudioSelect<T extends boolean = true> {
+  exam?: T;
   task?: T;
   transcript?: T;
   recording?:
@@ -7073,6 +7087,7 @@ export interface ExamAudioSelect<T extends boolean = true> {
  */
 export interface ExamDictationsSelect<T extends boolean = true> {
   learner?: T;
+  exam?: T;
   task?: T;
   sentence?: T;
   sentenceHash?: T;
@@ -7086,6 +7101,7 @@ export interface ExamDictationsSelect<T extends boolean = true> {
  * via the `definition` "exam-phrases_select".
  */
 export interface ExamPhrasesSelect<T extends boolean = true> {
+  exam?: T;
   purpose?: T;
   register?: T;
   german?: T;
@@ -7107,6 +7123,7 @@ export interface ExamPhrasesSelect<T extends boolean = true> {
  * via the `definition` "exam-study-letters_select".
  */
 export interface ExamStudyLettersSelect<T extends boolean = true> {
+  exam?: T;
   title?: T;
   topic?: T;
   register?: T;
@@ -7142,6 +7159,7 @@ export interface ExamStudyLettersSelect<T extends boolean = true> {
  * via the `definition` "exam-strategy-pages_select".
  */
 export interface ExamStrategyPagesSelect<T extends boolean = true> {
+  exam?: T;
   title?: T;
   part?: T;
   language?: T;
@@ -7162,6 +7180,7 @@ export interface ExamStrategyPagesSelect<T extends boolean = true> {
  * via the `definition` "exam-list-entries_select".
  */
 export interface ExamListEntriesSelect<T extends boolean = true> {
+  exam?: T;
   lemma?: T;
   wordType?: T;
   topics?: T;
@@ -7183,6 +7202,7 @@ export interface ExamListEntriesSelect<T extends boolean = true> {
  * via the `definition` "lid-questions_select".
  */
 export interface LidQuestionsSelect<T extends boolean = true> {
+  exam?: T;
   number?: T;
   state?: T;
   topic?: T;

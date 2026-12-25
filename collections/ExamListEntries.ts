@@ -8,6 +8,7 @@ import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 /**
  * The exam word list (#145): one list entry per word the exam expects, with its exam topics and the word it matched.
@@ -32,6 +33,7 @@ export const ExamListEntries: CollectionConfig = {
   },
   defaultSort: 'lemma',
   fields: [
+    examField(),
     { name: 'lemma', type: 'text', index: true, label: 'Lemma', required: true },
     {
       name: 'wordType',
@@ -64,6 +66,7 @@ export const ExamListEntries: CollectionConfig = {
       relationTo: 'words',
     },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived entries are no longer on the exam word list.',
       importKey: 'Lemma and word type: how the import of the exam word list recognises the entry.',
       names: { importName: 'import of the exam word list', source: 'exam word list' },
@@ -73,6 +76,7 @@ export const ExamListEntries: CollectionConfig = {
     beforeChange: [createEditedFlagHook(importedListEntries)],
     beforeOperation: [enforceEditorDrafts],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Exam word list', singular: 'List entry' },
   versions: contentVersions,
 }

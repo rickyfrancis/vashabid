@@ -6,6 +6,7 @@ import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 /**
  * Exam forms: whole numbered practice exams, each the exam tasks of every
@@ -30,6 +31,7 @@ export const ExamForms: CollectionConfig = {
   },
   defaultSort: 'number',
   fields: [
+    examField(),
     { name: 'title', type: 'text', label: 'Title', required: true },
     { name: 'number', type: 'number', label: 'Number', index: true, min: 1, required: true },
     {
@@ -43,6 +45,7 @@ export const ExamForms: CollectionConfig = {
       required: true,
     },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived forms are no longer given to learners.',
       importKey: 'The form’s key in the exam bundle: how the exam import recognises it. Empty for forms made here.',
       names: { importName: 'exam import', source: 'exam bundle' },
@@ -52,6 +55,7 @@ export const ExamForms: CollectionConfig = {
     beforeChange: [createEditedFlagHook(importedExamForms)],
     beforeOperation: [enforceEditorDrafts],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Exam forms', singular: 'Exam form' },
   versions: contentVersions,
 }

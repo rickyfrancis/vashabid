@@ -494,3 +494,29 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     expect(studyFindings()).toEqual([])
   })
 })
+
+describe('the exam of a bundle (#214)', () => {
+  test('is DTZ B1 where the folder has no bundle.json, and the one it names where it has', () => {
+    copy.remove('bundle.json')
+    expect(readExamBundle(copy.directory).exam).toBe('dtz-b1')
+    copy.write('bundle.json', {})
+    expect(readExamBundle(copy.directory).exam).toBe('dtz-b1')
+    copy.write('bundle.json', { exam: 'lid' })
+    expect(readExamBundle(copy.directory).exam).toBe('lid')
+    expect(errors()).toEqual([])
+  })
+
+  test('an exam the site does not offer is an error', () => {
+    copy.write('bundle.json', { exam: 'telc-b2' })
+    expect(errors()).toEqual([{ field: 'exam', file: 'bundle.json', message: 'is not an exam of the site: "telc-b2" (dtz-b1, lid)', severity: 'error' }])
+  })
+
+  test('a misspelt field or a broken file is an error, never a silent DTZ B1', () => {
+    copy.write('bundle.json', { exan: 'lid' })
+    expect(errors()).toEqual([expect.objectContaining({ file: 'bundle.json', message: 'has the unknown field "exan"' })])
+    copy.write('bundle.json', '{ "exam": ')
+    expect(errors()).toEqual([expect.objectContaining({ file: 'bundle.json', message: expect.stringContaining('not valid JSON') })])
+    copy.write('bundle.json', '[]')
+    expect(errors()).toEqual([expect.objectContaining({ file: 'bundle.json', message: 'must be an object' })])
+  })
+})

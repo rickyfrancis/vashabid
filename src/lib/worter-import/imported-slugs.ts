@@ -20,6 +20,13 @@ export type LidCatalogueCollection = typeof lidCatalogueCollection
 export const importedCollections = [...bundleCollections, ...examCollections, examWordListCollection, lidCatalogueCollection] as const
 export type ImportedCollectionSlug = BundleCollection | ExamCollection | ExamWordListCollection | LidCatalogueCollection
 
+/**
+ * The collections whose documents are each for one exam (#214): their import keys are unique within an exam only, so
+ * two exams may hold the same key.
+ */
+const collectionsWithExam: readonly string[] = [...examCollections, examWordListCollection, lidCatalogueCollection]
+export const hasExam = (target: string): boolean => collectionsWithExam.includes(target)
+
 /** What an import conflict can be on: an imported collection or an imported global. */
 export type ImportedTarget = BundleTarget | ExamCollection | ExamWordListCollection | LidCatalogueCollection
 

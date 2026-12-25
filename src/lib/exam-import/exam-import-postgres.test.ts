@@ -638,4 +638,87 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(await stored('exam-tasks', 'echt')).toMatchObject({ lifecycleStatus: 'active' })
     })
   })
+
+  describe('a bundle of another exam (#214)', () => {
+    const otherExam = () => {
+      const other = bundleCopy()
+      other.write('bundle.json', { exam: 'lid' })
+      return other
+    }
+    /** Exam, key and lifecycle of every stored document of a collection. */
+    async function held(collection: 'exam-audio' | 'exam-forms' | 'exam-phrases' | 'exam-strategy-pages' | 'exam-study-letters' | 'exam-tasks') {
+      const { docs } = await payload.find({ collection, depth: 0, overrideAccess: true, pagination: false })
+      return (docs as unknown as Data[]).map((doc) => ({ exam: doc.exam, importKey: doc.importKey, lifecycleStatus: doc.lifecycleStatus }))
+    }
+    const ofExam = async (collection: Parameters<typeof held>[0], exam: string) => (await held(collection)).filter((doc) => doc.exam === exam)
+
+    test('is stored with its exam, beside the DTZ B1 content of the same keys', async () => {
+      const first = counts(await load())
+      const other = otherExam()
+      const result = await loadExamBundle(payload, readExamBundle(other.directory))
+      other.drop()
+
+      expect(counts(result)).toEqual(first)
+      for (const collection of ['exam-forms', 'exam-phrases', 'exam-strategy-pages', 'exam-study-letters', 'exam-tasks'] as const) {
+        const dtz = await ofExam(collection, 'dtz-b1')
+        const lid = await ofExam(collection, 'lid')
+        expect(lid).toHaveLength(dtz.length)
+        expect(lid.length).toBeGreaterThan(0)
+        expect((await held(collection)).every(({ lifecycleStatus }) => lifecycleStatus === 'active')).toBe(true)
+      }
+      const audio = await ofExam('exam-audio', 'lid')
+      expect(audio.length).toBeGreaterThan(0)
+      expect(await ofExam('exam-audio', 'dtz-b1')).toHaveLength(audio.length)
+      // A form holds the tasks of its own exam.
+      const { docs: tasks } = await payload.find({ collection: 'exam-tasks', depth: 0, overrideAccess: true, pagination: false })
+      const examOf = new Map((tasks as unknown as (Data & { id: number })[]).map(({ exam, id }) => [id, exam]))
+      const { docs: forms } = await payload.find({ collection: 'exam-forms', depth: 0, overrideAccess: true })
+      for (const form of forms as unknown as (Data & { tasks: number[] })[]) expect(new Set(form.tasks.map((task) => examOf.get(task)))).toEqual(new Set([form.exam]))
+    })
+
+    test('replaces only the content of its own exam', async () => {
+      await load()
+      const other = otherExam()
+      await loadExamBundle(payload, readExamBundle(other.directory))
+      other.remove('tasks/beispiel-lesen-3.json')
+      other.remove('phrases')
+      other.remove('strategy')
+      other.removeAudio()
+      other.remove('study')
+      const result = await loadExamBundle(payload, readExamBundle(other.directory))
+      other.drop()
+
+      expect(counts(result)['exam-tasks']).toMatchObject({ archived: 1, created: 0, untouched: 14 })
+      for (const collection of ['exam-forms', 'exam-phrases', 'exam-strategy-pages', 'exam-study-letters', 'exam-tasks'] as const) {
+        expect((await ofExam(collection, 'dtz-b1')).every(({ lifecycleStatus }) => lifecycleStatus === 'active')).toBe(true)
+      }
+      expect((await ofExam('exam-tasks', 'lid')).filter(({ lifecycleStatus }) => lifecycleStatus === 'archived')).toHaveLength(1)
+      expect(await ofExam('exam-audio', 'lid')).toEqual([])
+      expect((await ofExam('exam-audio', 'dtz-b1')).length).toBeGreaterThan(0)
+      // The next DTZ B1 import finds everything as it left it.
+      expect(counts(await load())['exam-tasks']).toEqual({ ...none, untouched: 15 })
+    })
+
+    test('keeps an edit and its import conflict apart from the same key of the other exam', async () => {
+      await load()
+      const other = otherExam()
+      await loadExamBundle(payload, readExamBundle(other.directory))
+      const { docs } = await payload.find({ collection: 'exam-tasks', depth: 0, overrideAccess: true, where: { and: [{ importKey: { equals: 'beispiel-lesen-3' } }, { exam: { equals: 'lid' } }] } })
+      await edit(docs[0].id, { title: 'Edited here' })
+      other.change('tasks/beispiel-lesen-3.json', (task) => (task.title = 'From the folder'))
+      const changed = await loadExamBundle(payload, readExamBundle(other.directory))
+      expect(counts(changed)['exam-tasks']).toMatchObject({ conflicts: 1 })
+
+      // A DTZ B1 import neither withdraws nor repeats the other exam's conflict.
+      const dtz = await load()
+      expect(dtz.edited).toEqual([])
+      expect(counts(dtz)['exam-tasks']).toEqual({ ...none, untouched: 15 })
+      const { docs: open } = await payload.find({ collection: 'import-conflicts', overrideAccess: true, where: { status: { equals: 'open' } } })
+      expect(open).toHaveLength(1)
+      expect((await openConflictOfDocument(payload, 'exam-tasks', docs[0].id))?.conflictID).toBe(open[0].id)
+      const { docs: same } = await payload.find({ collection: 'exam-tasks', depth: 0, overrideAccess: true, where: { and: [{ importKey: { equals: 'beispiel-lesen-3' } }, { exam: { equals: 'dtz-b1' } }] } })
+      expect(await openConflictOfDocument(payload, 'exam-tasks', same[0].id)).toBeNull()
+      other.drop()
+    })
+  })
 })

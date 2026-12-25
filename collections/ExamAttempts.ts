@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 
 import { attemptModes } from '../src/features/exam-area/item-tasks/rules'
 import { examPartKeys, examParts } from '../src/features/exam/parts'
@@ -13,6 +13,7 @@ import {
 } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
 import { forceLearnerOwner } from './hooks/grammar-path'
+import { examField } from './exam-field'
 
 const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
 const isOnScreen = (data: { kind?: string }) => data?.kind === 'items' || data?.kind === 'lid'
@@ -45,6 +46,7 @@ export const ExamAttempts: CollectionConfig = {
   },
   fields: [
     learnerField,
+    { ...examField(), access: { update: isAdminField } } as Field,
     {
       name: 'kind',
       type: 'select',

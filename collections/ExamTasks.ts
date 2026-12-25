@@ -19,6 +19,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { enforceExamTaskPublication, markExamTaskRestoredAsDraft, removeExamTaskDictations } from './hooks/exam-tasks'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 const options = (values: readonly string[], labels: Record<string, string> = {}) =>
   values.map((value) => ({ label: labels[value] ?? value, value }))
@@ -69,6 +70,7 @@ export const ExamTasks: CollectionConfig = {
   },
   defaultSort: 'importKey',
   fields: [
+    examField(),
     {
       name: 'title',
       type: 'text',
@@ -305,6 +307,7 @@ export const ExamTasks: CollectionConfig = {
       label: 'Examiner and partner',
     },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived tasks are no longer given to learners.',
       importKey: 'The task’s key in the exam bundle: how the exam import recognises it. Empty for tasks written here.',
       names: { importName: 'exam import', source: 'exam bundle' },
@@ -316,6 +319,7 @@ export const ExamTasks: CollectionConfig = {
     beforeOperation: [enforceEditorDrafts, markExamTaskRestoredAsDraft],
     beforeValidate: [enforceExamTaskPublication],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Exam tasks', singular: 'Exam task' },
   versions: contentVersions,
 }

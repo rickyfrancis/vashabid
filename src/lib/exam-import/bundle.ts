@@ -2,6 +2,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node
 import path from 'node:path'
 
 import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features/exam/parts'
+import { examKeys, isExamKey, type ExamKey } from '@/features/exams/registry'
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
 import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
@@ -21,6 +22,8 @@ export interface Finding extends Partial<Problem> {
 /** An exam bundle as read from its folder; only worth importing without errors. */
 export interface ExamBundle {
   directory: string
+  /** The exam the bundle's content is for (#214). */
+  exam: ExamKey
   findings: Finding[]
   forms: ExamFormFile[]
   /** The exam phrases (#147), in the order of their files. */
@@ -110,9 +113,11 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
     return { files, values }
   }
 
+  const exam = readExam(directory, error)
+
   const tasks = read('tasks', checkExamTask)
   const forms = read('forms', checkExamForm)
-  if (tasks.files.size === 0 && findings.length === 0) error('tasks', 'holds no exam tasks')
+  if (tasks.files.size === 0 && findings.every(({ file }) => file === bundleFile)) error('tasks', 'holds no exam tasks')
 
   for (const [key, task] of tasks.values) {
     const file = tasks.files.get(key)!
@@ -190,7 +195,43 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
   for (const { key, ...warning } of studyWarnings(studyLetters, readable, phrases, wordList)) {
     findings.push({ file: study.files.get(key)!, ...warning, severity: 'warning', task: key })
   }
-  return { directory, findings, forms: [...forms.values.values()], phrases, strategyPages, studyLetters, tasks: readable }
+  return { directory, exam, findings, forms: [...forms.values.values()], phrases, strategyPages, studyLetters, tasks: readable }
+}
+
+/** What the whole folder says of itself; optional. */
+const bundleFile = 'bundle.json'
+
+/**
+ * The exam of the bundle (#214): the field `exam` of its `bundle.json`, DTZ B1 where there is none. Anything else in
+ * the file is an error: a misspelt field must never make the content of another exam one of DTZ B1.
+ */
+function readExam(directory: string, error: (file: string, message: string, rest?: Partial<Finding>) => void): ExamKey {
+  const fallback: ExamKey = 'dtz-b1'
+  const file = path.join(directory, bundleFile)
+  if (!lstatSync(file, { throwIfNoEntry: false })) return fallback
+  if (!lstatSync(file).isFile()) {
+    error(bundleFile, 'is a link or no regular file: put the file itself here')
+    return fallback
+  }
+  let json: unknown
+  try {
+    json = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (cause) {
+    error(bundleFile, `is not valid JSON: ${(cause as Error).message}`)
+    return fallback
+  }
+  if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+    error(bundleFile, 'must be an object')
+    return fallback
+  }
+  for (const field of Object.keys(json)) {
+    if (field !== 'exam') error(bundleFile, `has the unknown field "${field}"`)
+  }
+  const { exam } = json as { exam?: unknown }
+  if (exam === undefined) return fallback
+  if (isExamKey(exam)) return exam
+  error(bundleFile, `is not an exam of the site: ${JSON.stringify(exam)} (${examKeys.join(', ')})`, { field: 'exam' })
+  return fallback
 }
 
 /**
