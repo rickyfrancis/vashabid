@@ -1,0 +1,28 @@
+import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, PayloadRequest } from 'payload'
+import { ValidationError } from 'payload'
+
+const notLid = (req: PayloadRequest, id?: number | string) =>
+  new ValidationError({
+    collection: 'exam-attempts',
+    errors: [{ label: 'Exam', message: 'A test "Leben in Deutschland" is an attempt of the exam lid.', path: 'exam' }],
+    id,
+    req,
+  })
+
+/**
+ * A test "Leben in Deutschland" is of the exam `lid` (#214), as the database's trigger has it too
+ * (`src/lib/payload/several-exams.ts`). Set before the field's default is, so that naming none is not naming DTZ B1.
+ */
+export const deriveLidExam: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  if (operation !== 'create') return args
+  const { data } = args as { data?: { exam?: unknown; kind?: unknown } }
+  if (data?.kind !== 'lid') return args
+  if (data.exam !== undefined && data.exam !== 'lid') throw notLid(req)
+  return { ...args, data: { ...data, exam: 'lid' } }
+}
+
+/** Nor does a later save give one another exam. */
+export const keepLidExam: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
+  if ((data.kind ?? originalDoc?.kind) === 'lid' && data.exam !== undefined && data.exam !== 'lid') throw notLid(req, originalDoc?.id)
+  return data
+}

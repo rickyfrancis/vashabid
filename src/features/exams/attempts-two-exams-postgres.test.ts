@@ -144,6 +144,18 @@ describe.skipIf(!url)('attempts of two exams (real Postgres)', () => {
     expect(await other.findFinished(5)).toEqual([])
   })
 
+  test('Payload gives a test "Leben in Deutschland" its exam, and takes no other for one', async () => {
+    const create = (data: Record<string, unknown>) =>
+      payload.create({ collection: 'exam-attempts', data: { day: now.toISOString(), learner: learner.id, ...data } as never, overrideAccess: true })
+    const made = await create({ kind: 'lid' })
+    expect(made.exam).toBe('lid')
+    await expect(create({ exam: 'dtz-b1', kind: 'lid' })).rejects.toThrow('Exam')
+    await expect(payload.update({ collection: 'exam-attempts', data: { exam: 'dtz-b1' }, id: made.id, overrideAccess: true })).rejects.toThrow('Exam')
+    expect((await create({ kind: 'paper' })).exam).toBe('dtz-b1')
+    expect((await create({ exam: 'lid', kind: 'paper' })).exam).toBe('lid')
+    expect(await stored()).toEqual(['lid lid', 'paper dtz-b1', 'paper lid'])
+  })
+
   test('readiness counts the exam and the test "Leben in Deutschland", never a third exam’s results', async () => {
     const { PayloadExamAttempts } = await import('@/features/exam-area/attempts-repository')
     const { PayloadReadinessEvidence } = await import('@/features/exam-area/readiness/evidence-repository')

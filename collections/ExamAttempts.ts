@@ -12,6 +12,7 @@ import {
   isAdminField,
 } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
+import { deriveLidExam, keepLidExam } from './hooks/exam-attempts'
 import { forceLearnerOwner } from './hooks/grammar-path'
 import { examField } from './exam-field'
 
@@ -195,6 +196,8 @@ export const ExamAttempts: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [keepLidExam],
+    beforeOperation: [deriveLidExam],
     beforeValidate: [forceLearnerOwner],
   },
   // A speaking task once a day; on the screen two clicks at once begin one attempt. A practice exam on paper has no task,
