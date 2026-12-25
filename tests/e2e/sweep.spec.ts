@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { chromium, expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { grants } from './support/grants'
 
 /**
  * The sweep (#184) over the frame, the account flows and the exam home: every theme × mode, at a small phone, the target
@@ -69,7 +70,7 @@ const made: number[] = []
 async function createLearner(admin: APIRequestContext, key: string, features: string[]) {
   const email = `sweep-${key}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   const created = await admin.post('/api/users', {
-    data: { accountStatus: 'active', displayName: 'Sweep learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    data: { accountStatus: 'active', displayName: 'Sweep learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
   })
   expect(created.status(), await created.text()).toBe(201)
   made.push((await created.json()).doc.id as number)
@@ -173,7 +174,7 @@ test.describe('an accessibility sweep (#184)', () => {
     before = await readSwitches(browser)
     await setSwitches(browser, areas(true))
     await asAdmin(browser, async (admin) => {
-      examEmail = await createLearner(admin, 'exam', ['exam'])
+      examEmail = await createLearner(admin, 'exam', ['dtz-b1', 'lid'])
       learnerEmail = await createLearner(admin, 'plain', [])
     })
   })

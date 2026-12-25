@@ -312,7 +312,7 @@ test('a learner can delete what they sent after an admin has switched the page o
 
   // One waits to be sent when it happens.
   await record(page)
-  expect((await admin.patch(`/api/users/${learner.id}`, { data: { features: [] } })).ok()).toBe(true)
+  expect((await admin.patch(`/api/users/${learner.id}`, { data: { exams: [] } })).ok()).toBe(true)
   await page.getByRole('button', { name: 'Send recording' }).click()
   await expect(notice(page)).toContainText('This page has been switched off for your account')
   expect((await page.request.get(`${PAGE}/audio/${row.id}`)).status()).toBe(404)

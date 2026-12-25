@@ -536,7 +536,7 @@ test('an invited person with the exam feature comes from the link to the exam ar
   const made = await api(
     'POST',
     'users',
-    { displayName: 'Invited', email, exams: ['dtz-b1', 'lid'], features: [], role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    { displayName: 'Invited', email, exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1', role: 'learner', supportMode: 'en', uiLocale: 'en' },
     cookieOf(await tokenOf(ADMIN)),
   )
   expect(made.status).toBe(201)

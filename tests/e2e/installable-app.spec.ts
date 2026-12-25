@@ -4,6 +4,7 @@ import { createServer, request as ask } from 'node:http'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /** The installable app (#169) on a narrow phone, against the production build: the manifest, the offline pages, the outbox. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -21,14 +22,14 @@ test.beforeAll(async () => {
 })
 test.afterAll(() => app?.stop())
 
-async function account(browser: Browser, features: string[] = ['exam']) {
+async function account(browser: Browser, features: string[] = ['dtz-b1', 'lid']) {
   const email = `app-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   const context = await browser.newContext({ baseURL })
   try {
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'App learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'App learner', email, ...grants(features), ...(features.includes('dtz-b1') && { startPage: 'dtz-b1' }), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
     await context.request.patch(`/api/users/${(await created.json()).doc.id}`, { data: { password } })

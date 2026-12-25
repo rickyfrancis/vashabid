@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { grants } from './support/grants'
 
 /** Readiness per area and the exam day page (#161), on a narrow phone. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -12,7 +13,7 @@ async function account(browser: Browser, name: string, features: string[]): Prom
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   } finally {
@@ -47,7 +48,7 @@ async function enterPaper(page: Page, writing: string, name = '') {
 }
 
 test('readiness per area on Results: nothing guessed, first attempts only, the gap to B1', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'readiness', ['exam']))
+  await signIn(page, await account(browser, 'readiness', ['dtz-b1', 'lid']))
   await page.goto('/en/exam/results')
   const readiness = page.getByRole('region', { name: 'How ready you are' })
   await expect(readiness).toBeVisible()
@@ -77,7 +78,7 @@ test('readiness per area on Results: nothing guessed, first attempts only, the g
 })
 
 test('the exam day page: what to bring, the times, the rules; printable', async ({ browser, page }) => {
-  await signIn(page, await account(browser, 'exam-day', ['exam']))
+  await signIn(page, await account(browser, 'exam-day', ['dtz-b1', 'lid']))
   await page.goto('/en/exam')
   await page.getByRole('link', { name: 'Exam day: what to bring and what happens' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Exam day' })).toBeVisible()

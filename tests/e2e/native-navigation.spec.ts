@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
+import { grants } from './support/grants'
 
 /**
  * Native navigation (#190), in the production build: pages seen before show at once and are refreshed in place, the
@@ -27,7 +28,7 @@ async function account(browser: Browser, name: string, features: string[], baseU
   const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, baseURL, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName, email, features, password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName, email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })
@@ -107,7 +108,7 @@ test.afterAll(async ({ browser }, info) => {
 })
 
 async function learner(browser: Browser, page: Page, name: string, baseURL: string | undefined, displayName?: string) {
-  await signIn(page, await account(browser, `native-${name}`, ['exam'], baseURL, displayName))
+  await signIn(page, await account(browser, `native-${name}`, ['dtz-b1', 'lid'], baseURL, displayName))
   await expect(heading(page, 'Today')).toBeVisible()
 }
 
