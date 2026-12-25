@@ -501,6 +501,29 @@ describe('the service worker: the exams at their new addresses (#215)', () => {
     expect([answer?.status, answer?.headers.get('location')]).toEqual([302, `http://app.test${to}`])
   })
 
+  it.each([
+    ['/en/exam/practise/writing/study', '/en/exams/dtz-b1/practise/learning/writing'],
+    ['/bn/exam/practise/writing/study/how', '/bn/exams/dtz-b1/practise/learning/writing/how'],
+    ['/en/exam/practise/writing/study/beispiel-heizung', '/en/exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung'],
+  ])('offline, the old study address %s leads to the kept page at %s', async (from, to) => {
+    const worker = await ready({ [to]: { body: 'kept' } })
+    await worker.visit(to)
+    worker.online.down = true
+
+    const answer = await worker.fetchOf(from)
+
+    expect([answer?.status, answer?.headers.get('location')]).toEqual([302, `http://app.test${to}`])
+  })
+
+  it('files a page reported under its old address by a tab from before under the new one', async () => {
+    const worker = await ready({ '/en/exams/dtz-b1/words': { body: 'words' }, '/en/exam/words': { body: 'words' } })
+    await worker.says('a1', '/en/exam/words')
+
+    expect(held(worker.caches)).toContain('/en/exams/dtz-b1/words')
+    expect(held(worker.caches)).not.toContain('/en/exam/words')
+    expect(worker.asked('/en/exam/words')).toBe(0)
+  })
+
   it('offline, an old address whose new one is not kept shows the offline page', async () => {
     const worker = await ready({ '/en/exams/dtz-b1': { body: 'kept' } })
     await worker.visit('/en/exams/dtz-b1')

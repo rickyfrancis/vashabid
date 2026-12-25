@@ -22,7 +22,8 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
-import ExamsHubPage, { generateMetadata } from '../../../app/(frontend)/[locale]/exams/page'
+import ExamsHubPage, { generateMetadata } from '../../../app/(frontend)/[locale]/exams/(hub)/page'
+import HubGate from '../../../app/(frontend)/[locale]/exams/(hub)/layout'
 
 const session = (exams: string[]) => ({ profile: null, user: { accountStatus: 'active', exams, features: [], id: 7 } })
 const params = Promise.resolve({ locale: 'en' as const })
@@ -98,5 +99,19 @@ describe('the exams hub (#215)', () => {
 
     await isNotFound(() => ExamsHubPage())
     await isNotFound(() => generateMetadata({ params }))
+  })
+})
+
+describe('the gate of the hub, which decides before its loading state', () => {
+  const gate = () => HubGate({ children: 'the hub' })
+
+  test('lets an account with an exam through, and nobody else', async () => {
+    getSession.mockResolvedValue(session(['lid']))
+    expect(await gate()).toBe('the hub')
+
+    for (const found of [null, session([])]) {
+      getSession.mockResolvedValue(found)
+      await isNotFound(gate)
+    }
   })
 })

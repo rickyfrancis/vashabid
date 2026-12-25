@@ -5,13 +5,17 @@ import { revalidatePath } from 'next/cache'
 import { requireExam } from '@/features/account-features/require-feature.server'
 import { parseExamProfile, type ExamProfileErrors } from './profile-input'
 import { todayServiceFor } from './today.server'
-import { examAppPath } from '@/features/exams/paths'
+import { examAppPath, examsHubAppPath } from '@/features/exams/paths'
 
 export type ExamProfileFormState =
   | { errors: ExamProfileErrors; status: 'invalid'; values: { examDate: string; minutesPerDay: string } }
   | { status: 'idle' | 'saved' }
 
-const showAgain = () => revalidatePath(examAppPath('dtz-b1', '(overview)'), 'page')
+// The hub lists the exam date too (#215).
+const showAgain = () => {
+  revalidatePath(examAppPath('dtz-b1', '(overview)'), 'page')
+  revalidatePath(examsHubAppPath, 'layout')
+}
 
 export async function saveExamProfile(_previous: ExamProfileFormState, form: FormData): Promise<ExamProfileFormState> {
   const session = await requireExam('dtz-b1')

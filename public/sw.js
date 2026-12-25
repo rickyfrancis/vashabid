@@ -29,7 +29,8 @@ const MOST_PAGES = 60
  * one is the account's (#213); this only checks that what it states is one of them.
  */
 const HOME = /^\/(?:en|bn)(?:\/exams\/[a-z0-9-]+)?$/
-/** An address of an exam from before #215. The server redirects it; offline, only this worker can. */
+/** An address of an exam from before #215: the study pages (#206), then everything else. */
+const OLD_STUDY = /^(\/(?:en|bn))\/exam\/practise\/writing\/study(?:(\/how)(?=\/|$)|\/(?=[^/])|(?=$))/
 const OLD_EXAM = /^(\/(?:en|bn))\/exam(\/lid)?(?=\/|$)/
 
 /** Whether the site answers. The browser's own idea of "online" is wrong on a weak or captive network. */
@@ -120,6 +121,14 @@ async function expire() {
   if (account !== 'none' && Date.now() >= until) await forgetPages()
 }
 
+/** The address of today for one from before #215, which the server moves on; offline, only this worker can. */
+function moved(url) {
+  const pathname = url.pathname
+    .replace(OLD_STUDY, (all, language, how) => `${language}/exams/dtz-b1/practise/learning/writing${how || (all.endsWith('/') ? '/letters/' : '')}`)
+    .replace(OLD_EXAM, (_, language, lid) => `${language}/exams/${lid ? 'lid' : 'dtz-b1'}`)
+  return pathname === url.pathname ? url : new URL(pathname + url.search, url.origin)
+}
+
 /** A stated start page, or nothing when it is not one. */
 function startPage(address) {
   return typeof address === 'string' && HOME.test(address) ? address : undefined
@@ -140,7 +149,9 @@ function isPage(response) {
  * Takes a page that the network answered, asked for after the changes counted in `asked`. It is filed under the account it
  * was rendered for, and only when that is the account of the kept pages, or becomes it now.
  */
-async function fileUnder(url, response, asked) {
+async function fileUnder(asOf, response, asked) {
+  // A tab from before the move still names its page by the old address.
+  const url = moved(asOf)
   const stamp = stampOf(await response.clone().text())
   if (!stamp) return
   const isFiled = await inTurn(async () => {
@@ -192,7 +203,7 @@ async function heard(account, address, home) {
   if (current !== account) await inTurn(forgetPages)
   else if (home) await chose(account, home)
   if (!address) return
-  const url = new URL(address, self.location.origin)
+  const url = moved(new URL(address, self.location.origin))
   if (url.origin !== self.location.origin || isNeverKept(url)) return
   await chain
   const isKept = (await owner()).account === account && Date.now() - (filed.get(url.pathname + url.search) ?? -FRESH_MS) < FRESH_MS
@@ -243,10 +254,9 @@ async function readKept(url) {
   const kept = await caches.open(PAGES + account)
   if (url.pathname === '/start') return home && (await kept.match(home, VARY)) ? Response.redirect(new URL(home, self.location.origin).href, 302) : undefined
   if (isNeverKept(url)) return undefined
-  const moved = url.pathname.replace(OLD_EXAM, (_, language, lid) => `${language}/exams/${lid ? 'lid' : 'dtz-b1'}`)
-  if (moved === url.pathname) return kept.match(url.pathname + url.search, VARY)
-  const address = moved + url.search
-  return (await kept.match(address, VARY)) ? Response.redirect(new URL(address, self.location.origin).href, 302) : undefined
+  const now = moved(url)
+  if (now === url) return kept.match(url.pathname + url.search, VARY)
+  return (await kept.match(now.pathname + now.search, VARY)) ? Response.redirect(now.href, 302) : undefined
 }
 
 async function offlinePage(url) {

@@ -3,7 +3,9 @@ import 'server-only'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { examsOf } from '@/features/account-features/features'
 import { requireExam } from '@/features/account-features/require-feature.server'
+import { getSession } from '@/features/auth/session.server'
 import type { Session } from '@/features/auth/types'
 import type { ExamKey } from '@/features/exams/registry'
 
@@ -34,4 +36,11 @@ export function examGate(exam: ExamKey) {
     await requireExam(exam)
     return children
   }
+}
+
+/** The layout of the hub (#215): an account without any exam finds no page, before the loading state. */
+export async function HubGate({ children }: { children: ReactNode }) {
+  const session = await getSession()
+  if (examsOf(session?.user).length === 0) notFound()
+  return children
 }

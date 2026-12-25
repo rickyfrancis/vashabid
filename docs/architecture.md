@@ -279,6 +279,9 @@ with email settings (`src/lib/email`); without them its pages are not found and 
   the account's exams. `src/features/exams/paths.ts` builds every address; `literal-paths.test.ts` fails on one spelled
   out. The addresses of before (`/exam…`) redirect permanently (`redirects.ts`, in `next.config.ts`); offline, the
   service worker maps them. `public/sw.js` can import neither, so it spells out what it needs.
+  **Temporary, until one release after #216:** a request of a page still open from before the move (it sends a body, or
+  a script of it reads) is rewritten to the new address (`oldExamRewrites`) instead of redirected, which it would read as
+  a session that ended. Then remove the rewrites and the redirects' `missing`.
 - **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
   home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
   The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it

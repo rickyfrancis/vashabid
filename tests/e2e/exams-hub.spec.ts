@@ -53,6 +53,65 @@ test('every old address moves on for good, with its query', async ({ browser }) 
   await page.context().close()
 })
 
+/** A tab left open across the deploy reads a redirect as a session that ended: its requests are answered where they are. */
+test('a page from before the move still asks the old addresses and gets the answers of the new ones', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1', 'lid'] })
+  const account = accounts.at(-1)!
+  await page.goto('/en/exams/dtz-b1')
+
+  const ask = (path: string, type: string | null, body: string | null) =>
+    page.evaluate(
+      async ([path, type, body]) => {
+        const answer = await fetch(path!, { body, headers: type ? { 'Content-Type': type } : {}, method: body === null ? 'GET' : 'POST', redirect: 'manual' })
+        return { redirected: answer.type === 'opaqueredirect', said: answer.type === 'opaqueredirect' ? '' : await answer.text(), status: answer.status }
+      },
+      [path, type, body] as const,
+    )
+
+  for (const [old, now, type, body] of [
+    ['practise/writing/requests', 'practise/writing/requests', 'application/json', JSON.stringify({ account, task: 1, what: 'read' })],
+    ['practise/speaking/recordings?take=a', 'practise/speaking/recordings?take=a', 'application/octet-stream', 'sound'],
+    ['practise/writing/photos?letter=1', 'practise/writing/photos?letter=1', 'application/octet-stream', 'picture'],
+    // What a script reads.
+    ['practise/reading/words/der-mann', 'practise/reading/words/der-mann', null, null],
+  ] as const) {
+    const there = await ask(`/en/exams/dtz-b1/${now}`, type, body)
+    expect(await ask(`/en/exam/${old}`, type, body), old).toEqual(there)
+    expect(there.redirected, old).toBe(false)
+    expect(there.said, old).toMatch(/^[{[n]/)
+  }
+  await page.context().close()
+})
+
+test('a date that is saved shows on the hub, on a way through the app that saw it before', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1', 'lid'] })
+  const toHub = async () => {
+    await page.getByTestId('site-header').getByRole('link', { name: 'Exam practice' }).click()
+    await expect(page).toHaveURL(/\/en\/exams$/)
+  }
+  const main = page.getByRole('main')
+  const nextYear = `${new Date().getUTCFullYear() + 1}-03-05`
+  await page.goto('/en/words')
+  await toHub()
+
+  await main.getByRole('link', { name: 'Leben in Deutschland No date yet' }).click()
+  await page.getByLabel('Date of your test').fill(nextYear)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  await page.getByRole('link', { name: 'All of Vashabid' }).click()
+  await toHub()
+  await expect(main.getByRole('link', { name: /Leben in Deutschland Test on March 5/ })).toBeVisible()
+
+  await main.getByRole('link', { name: 'DTZ B1 No date yet' }).click()
+  await page.getByLabel('Exam date').fill(nextYear)
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await expect(page.getByText(/days until the exam/)).toBeVisible()
+  await page.getByRole('link', { name: 'All of Vashabid' }).click()
+  await toHub()
+  await expect(main.getByRole('link', { name: /DTZ B1 Exam on March 5/ })).toBeVisible()
+  await page.context().close()
+})
+
 // An admin is shown the new design, where the themes are.
 for (const role of ['admin', 'learner'] as const) {
   test(`the hub fits and has no violation at 360 px in four themes, light and dark (${role})`, async ({ browser }) => {

@@ -2,20 +2,23 @@
 import { readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server'
+import { getRewrittenUrl, unstable_getResponseFromNextConfig } from 'next/experimental/testing/server'
 import { describe, expect, test } from 'vitest'
 
-import { oldExamRedirects } from './redirects'
+import { oldExamRedirects, oldExamRewrites } from './redirects'
 
-const moved = async (path: string) => {
+const moved = async (path: string, headers: Record<string, string> = {}) => {
   const response = await unstable_getResponseFromNextConfig({
-    nextConfig: { redirects: async () => oldExamRedirects },
+    headers,
+    nextConfig: { redirects: async () => oldExamRedirects, rewrites: async () => ({ afterFiles: [], beforeFiles: oldExamRewrites, fallback: [] }) },
     url: `https://example.com${path}`,
   })
   const location = response.headers.get('location')
-  if (!location) return `${response.status}`
-  const { pathname, search } = new URL(location)
-  return `${response.status} ${pathname}${search}`
+  const rewritten = getRewrittenUrl(response)
+  const to = location ?? rewritten
+  if (!to) return `${response.status}`
+  const { pathname, search } = new URL(to)
+  return `${location ? response.status : 'served at'} ${pathname}${search}`
 }
 
 /** Every folder of the two exams with a page or a route, as an address: each was at `/exam` before (#215). */
@@ -77,5 +80,37 @@ describe('the old addresses of the study pages', () => {
     ['/en/exam/practise/writing/study/a%20b', `308 /en${NEW}/letters/a%20b`],
   ])('%s is answered %s', async (from, answer) => {
     expect(await moved(from)).toBe(answer)
+  })
+})
+
+/**
+ * A tab still open on the build of before posts to the old addresses, and reads a redirect as a session that ended. Its
+ * requests are answered at the new place instead, for a while (`oldExamRewrites`).
+ */
+describe('a request of a page from before the move', () => {
+  test.each([
+    // Answers, a letter's requests, a server action.
+    [{ 'content-type': 'application/json' }, '/en/exam/practise/writing/requests', '/en/exams/dtz-b1/practise/writing/requests'],
+    [{ 'content-type': 'application/json' }, '/bn/exam/lid/answer', '/bn/exams/lid/answer'],
+    [{ 'content-type': 'application/json' }, '/en/exam/practise/listening/attempt/7/answers', '/en/exams/dtz-b1/practise/listening/attempt/7/answers'],
+    [{ 'content-type': 'text/plain;charset=UTF-8' }, '/en/exam', '/en/exams/dtz-b1'],
+    // A recording and a photo.
+    [{ 'content-type': 'application/octet-stream' }, '/en/exam/practise/speaking/recordings?take=a&size=3', '/en/exams/dtz-b1/practise/speaking/recordings?take=a&size=3'],
+    [{ 'content-type': 'application/octet-stream' }, '/en/exam/practise/writing/photos?letter=2', '/en/exams/dtz-b1/practise/writing/photos?letter=2'],
+    // What a script reads: a recording of a task, a tapped word.
+    [{ 'sec-fetch-dest': 'empty' }, '/en/exam/practise/listening/attempt/7/audio', '/en/exams/dtz-b1/practise/listening/attempt/7/audio'],
+    [{ 'sec-fetch-dest': 'empty' }, '/en/exam/practise/reading/words/der-mann', '/en/exams/dtz-b1/practise/reading/words/der-mann'],
+    [{ 'content-type': 'application/json' }, '/en/exam/practise/writing/study/how', '/en/exams/dtz-b1/practise/learning/writing/how'],
+  ] as const)('%j to %s is served at %s', async (headers, from, to) => {
+    expect(await moved(from, headers)).toBe(`served at ${to}`)
+  })
+
+  /** Opening an address, a link or a player's own loading moves on for good, as before. */
+  test.each(['document', 'audio', 'image'])('a request for a %s is redirected', async (destination) => {
+    expect(await moved('/en/exam/words', { 'sec-fetch-dest': destination })).toBe('308 /en/exams/dtz-b1/words')
+  })
+
+  test('the new addresses are left alone', async () => {
+    expect(await moved('/en/exams/dtz-b1/practise/writing/requests', { 'content-type': 'application/json' })).toBe('200')
   })
 })

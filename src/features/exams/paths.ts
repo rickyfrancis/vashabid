@@ -7,6 +7,9 @@ import { examKeys, exams, type ExamKey } from './registry'
 /** The hub, which lists the exams an account may use. */
 export const examsHubPath = '/exams'
 
+/** The hub's folder under `app/`, as `revalidatePath` names it: as a layout, it covers the hub and every exam. */
+export const examsHubAppPath = `/(frontend)/[locale]${examsHubPath}`
+
 /** A page of an exam, without the locale; its home with no segments. A segment may also be a route's `[param]`. */
 export const examPath = (exam: ExamKey, ...segments: (number | string)[]): string => [exams[exam].home, ...segments].join('/')
 
