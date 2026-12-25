@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useId, useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition } from 'react'
 
 import { Radio } from '@/components/ds'
 import { exams, type ExamKey } from './registry'
@@ -17,27 +17,34 @@ export interface StartPageChoiceProps {
   look: 'ds' | 'ui'
 }
 
-/** Where signing in and the installed app lead (#213): the regular home or one of the account's exams, each change kept at once. */
+/**
+ * Where signing in and the installed app lead (#213): the regular home or one of the account's exams, each change kept at
+ * once. The radios stay usable while it saves, so a keyboard keeps its place; the last choice wins.
+ */
 export function StartPageChoice({ chosen, granted, look }: StartPageChoiceProps) {
   const t = useTranslations('StartPage')
   const [checked, setChecked] = useState(chosen)
   const [status, setStatus] = useState<'failed' | 'idle' | 'saved'>('idle')
   const [isSaving, startSaving] = useTransition()
   const name = useId()
+  const kept = useRef(chosen)
+  const latest = useRef(0)
   if (granted.length === 0) return null
 
   const change = (next: StartPage) => {
-    const before = checked
+    const asked = (latest.current += 1)
     setChecked(next)
     startSaving(async () => {
       const saved = await saveStartPage(next).catch(() => false)
-      if (!saved) setChecked(before)
+      if (saved) kept.current = next
+      if (asked !== latest.current) return
+      if (!saved) setChecked(kept.current)
       setStatus(saved ? 'saved' : 'failed')
     })
   }
   const ds = look === 'ds'
   return (
-    <fieldset className={ds ? 'ed-stack' : 'space-y-1'} disabled={isSaving}>
+    <fieldset className={ds ? 'ed-stack' : 'space-y-1'}>
       <legend className={ds ? 'ds-t-section' : 'font-semibold text-foreground'}>{t('legend')}</legend>
       <p className={ds ? 'ed-note' : 'text-sm text-muted'}>{t('hint')}</p>
       {(['home', ...granted] as const).map((value) => {

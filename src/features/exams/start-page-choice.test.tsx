@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -59,5 +59,34 @@ describe.each(['ui', 'ds'] as const)('the choice of a start page (#213), %s', (l
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('That could not be saved.'))
     expect(screen.getByRole('radio', { name: 'Home' })).toBeChecked()
+  })
+
+  test('leaves the radios usable and the focus in place while it saves; the last choice wins', async () => {
+    const answers: ((saved: boolean) => void)[] = []
+    saveStartPage.mockImplementation(() => new Promise<boolean>((resolve) => answers.push(resolve)))
+    show({ chosen: 'home', granted: ['dtz-b1', 'lid'], look })
+    const [home, dtz, lid] = screen.getAllByRole('radio')
+
+    dtz.focus()
+    fireEvent.click(dtz)
+    expect(document.activeElement).toBe(dtz)
+    expect(screen.getByRole('group')).not.toHaveAttribute('disabled')
+    for (const radio of [home, dtz, lid]) expect(radio).toBeEnabled()
+    fireEvent.click(lid)
+
+    await act(async () => answers[0](false))
+    expect(lid).toBeChecked()
+    await act(async () => answers[1](true))
+    expect(lid).toBeChecked()
+    expect(screen.getByRole('status')).toHaveTextContent('Your start page is saved.')
+  })
+
+  test('goes back to the last choice that was kept when the last one fails', async () => {
+    saveStartPage.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    show({ chosen: 'home', granted: ['dtz-b1', 'lid'], look })
+    await act(async () => void fireEvent.click(screen.getByRole('radio', { name: 'DTZ B1' })))
+    await act(async () => void fireEvent.click(screen.getByRole('radio', { name: 'Leben in Deutschland' })))
+
+    expect(screen.getByRole('radio', { name: 'DTZ B1' })).toBeChecked()
   })
 })

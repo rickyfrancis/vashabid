@@ -254,6 +254,24 @@ test('launched as installed: opens at Today, and offline too once Today was seen
   await context.close()
 })
 
+test('offline the app opens at the start page, not at the exam visited last (#213)', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL })
+  const page = await context.newPage()
+  await signIn(page, await account(browser))
+  await controlled(page)
+  await page.reload()
+  await expect.poll(() => isKept(page, '/en/exam')).toBe(true)
+  await page.goto('/en/exam/lid')
+  await expect.poll(() => isKept(page, '/en/exam/lid')).toBe(true)
+
+  await context.setOffline(true)
+  await page.goto('/start')
+
+  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
+  await context.close()
+})
+
 /** The app behind a door that can stop answering: a connection that is there but leads nowhere. */
 async function behindADoor() {
   const held: (() => void)[] = []

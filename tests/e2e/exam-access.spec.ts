@@ -118,6 +118,20 @@ test('the start page is chosen in the settings of the exam too', async ({ browse
   expect(await startOfApp(page)).toBe('/en')
 })
 
+test('the start page is chosen with the keyboard, which keeps its place while each choice is saved', async ({ browser, page }) => {
+  await signIn(page, (await account(browser, 'keyboard', ['dtz-b1', 'lid'])).email)
+  await page.goto('/en/settings')
+  const choice = page.getByRole('group', { name: 'Start page' })
+
+  await choice.getByRole('radio', { name: 'Home' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+
+  await expect(choice.getByRole('radio', { name: 'Leben in Deutschland' })).toBeFocused()
+  await expect(choice.getByRole('status')).toHaveText('Your start page is saved.')
+  await expect.poll(() => startOfApp(page)).toBe('/en/exam/lid')
+})
+
 test('the settings with the start page: no axe violation in four themes, light and dark, at 360 px', async ({ browser, page }) => {
   test.setTimeout(120_000)
   const { email, id } = await account(browser, 'axe', ['dtz-b1', 'lid'])
