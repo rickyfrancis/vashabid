@@ -26,7 +26,7 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/features/auth/cookies.server', () => ({ clearAuthCookie, setAuthCookie }))
-vi.mock('@/features/exam-area/landing.server', () => ({ landingPage }))
+vi.mock('@/features/exams/start-page', () => ({ landingPage }))
 vi.mock('@/features/auth/onboarded.server', () => ({ isOnboarded }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('@/features/auth/service', () => ({ AuthService: class { login = login; logout = logout } }))
@@ -66,7 +66,7 @@ beforeEach(() => {
   login.mockReset().mockResolvedValue({ kind: 'success', token: 'new-session', user: { id: 7 } })
   setAuthCookie.mockReset()
   isOnboarded.mockReset().mockResolvedValue(true)
-  landingPage.mockReset().mockResolvedValue('/bn')
+  landingPage.mockReset().mockReturnValue('/bn')
   getSession.mockReset().mockResolvedValue(null)
   service.acceptInvitation.mockReset().mockResolvedValue({ account, kind: 'accepted' })
   service.confirmAddress.mockReset().mockResolvedValue({ kind: 'confirmed' })
@@ -140,7 +140,7 @@ describe.each([
   })
 
   test('signs the account in as a sign-in does, and leads to its home', async () => {
-    landingPage.mockResolvedValue('/bn/exam')
+    landingPage.mockReturnValue('/bn/exam')
 
     await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
 
@@ -176,7 +176,9 @@ describe.each([
 
   test('leads to the start page when the home cannot be looked up, the account signed in (#170)', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    landingPage.mockRejectedValue(new Error('connection lost for learner@example.com'))
+    landingPage.mockImplementation(() => {
+      throw new Error('connection lost for learner@example.com')
+    })
     isOnboarded.mockResolvedValue(true)
 
     await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn')
@@ -250,7 +252,7 @@ describe('accepting an invitation', () => {
     expect(isOnboarded).toHaveBeenCalledWith(7)
 
     isOnboarded.mockResolvedValue(true)
-    landingPage.mockResolvedValue('/bn/exam')
+    landingPage.mockReturnValue('/bn/exam')
     await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
   })
 

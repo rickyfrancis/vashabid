@@ -77,15 +77,6 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await serviceOf(other).today(monday)).profile.examDate).toBeNull()
   })
 
-  test('signing in leads here until that is switched off', async () => {
-    const { findExamFocus } = await import('./focus.server')
-    const getPayload = async () => payload
-    expect(await findExamFocus(learner.id, getPayload)).toBe(true)
-    await serviceOf(learner).saveProfile({ examDate: null, focus: false, minutesPerDay: null })
-    expect(await findExamFocus(learner.id, getPayload)).toBe(false)
-    expect(await findExamFocus(other.id, getPayload)).toBe(true)
-  })
-
   test('the plan stays the same all day, whatever has been done meanwhile', async () => {
     const before = await serviceOf(learner).today(monday)
     there = { ...there, cards: 0, grammar: null }

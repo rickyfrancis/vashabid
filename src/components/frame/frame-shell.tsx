@@ -27,21 +27,21 @@ type FrameUser = Parameters<typeof frameNavigation>[0] & { displayName?: string 
 export function FrameShell({
   children,
   design,
-  examHome = false,
+  home = '/',
   notice,
   user,
 }: {
   children: React.ReactNode
   design: DesignPreferences
-  /** The account's goal is the exam: the exam overview is its home (#170), and the logo leads there. */
-  examHome?: boolean
+  /** The address of the account's start page (#213): the logo leads there. */
+  home?: string
   notice?: React.ReactNode
   user: FrameUser | null
 }) {
   const t = useTranslations('Frame')
   const { more, tabs } = frameNavigation(user)
   const navigation = useTranslations('Navigation')
-  const logo = { href: examHome ? '/exam' : '/', label: `Vashabid. ${navigation(examHome ? 'examHome' : 'home')}` }
+  const logo = { href: home, label: `Vashabid. ${navigation(home === '/' ? 'home' : 'examHome')}` }
 
   return (
     <FrameBody signedOut={!user}>

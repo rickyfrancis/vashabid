@@ -1,27 +1,31 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getSession, landingPage } = vi.hoisted(() => ({ getSession: vi.fn(), landingPage: vi.fn() }))
+const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
-vi.mock('@/features/exam-area/landing.server', () => ({ landingPage }))
 
 import { GET } from '../../../app/start/route'
 
 const start = (headers: Record<string, string> = {}) => GET(new Request('http://app.test/start', { headers }))
 
-beforeEach(() => {
-  getSession.mockResolvedValue({ user: { id: 7 } })
-  landingPage.mockImplementation(async (user: unknown, locale: string) => (user ? `/${locale}/exam` : `/${locale}`))
-})
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, startPage: 'dtz-b1' }
+
+beforeEach(() => void getSession.mockResolvedValue({ user }))
 
 describe('where the installed app starts (#169)', () => {
-  it('leads to the home of the account, in the language it last used', async () => {
+  it.each([
+    ['the DTZ', user, '/bn/exam'],
+    ['"Leben in Deutschland"', { ...user, startPage: 'lid' }, '/bn/exam/lid'],
+    ['the regular home', { ...user, startPage: 'home' }, '/bn'],
+    ['the home once the exam is taken away (#213)', { ...user, exams: ['lid'] }, '/bn'],
+  ])('leads to the start page of the account, %s, in the language it last used', async (_what, account, arrives) => {
+    getSession.mockResolvedValue({ user: account })
+
     const answer = await start({ cookie: 'NEXT_LOCALE=bn', 'accept-language': 'en' })
 
     expect(answer.status).toBe(302)
-    expect(answer.headers.get('location')).toBe('/bn/exam')
+    expect(answer.headers.get('location')).toBe(arrives)
     expect(answer.headers.get('cache-control')).toBe('private, no-store')
-    expect(landingPage).toHaveBeenCalledWith({ id: 7 }, 'bn')
   })
 
   it('takes the language of the browser without the cookie, and leads a visitor to the home page', async () => {

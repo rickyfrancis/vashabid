@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { AppShell } from '@/components/layout'
 import type { Session } from '@/features/auth/types'
-import type { ExamKey } from '@/features/exams/registry'
+import { exams, type ExamKey } from '@/features/exams/registry'
 import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { render, screen, within } from '@/test/render'
 import bnMessages from '../../../messages/bn.json'
@@ -31,12 +31,12 @@ const session = (exams: ExamKey[]): Session => ({
   },
 })
 
-function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', examHome = false) {
+function show(at: string, who: null | Session, locale: 'bn' | 'en' = 'en', home = '/') {
   pathname.mockReturnValue(at)
   render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       <SupportModeProvider initialMode="en">
-        <AppShell examHome={examHome} session={who}>the page</AppShell>
+        <AppShell home={home} session={who}>the page</AppShell>
       </SupportModeProvider>
     </NextIntlClientProvider>,
   )
@@ -70,6 +70,21 @@ describe('the navigation of the exam area (#136)', () => {
   })
 
   test.each([
+    ['dtz-b1', ['/exam', '/exam/practise', '/exam/words', '/exam/results']],
+    ['lid', ['/exam/lid']],
+  ] as const)('leads an account with only %s to nothing of the other exam (#213)', (exam, hrefs) => {
+    show(exams[exam].home, session([exam]))
+
+    expect(linksIn(screen.getByRole('navigation', { name: 'Exam practice' })).map(([, href]) => href)).toEqual(hrefs)
+  })
+
+  test('the link from the rest of the site leads to "Leben in Deutschland" for an account with only that (#213)', () => {
+    show('/words', session(['lid']))
+
+    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exam/lid'])
+  })
+
+  test.each([
     ['/exam', 'Today'],
     ['/exam/practise', 'Practise'],
     ['/exam/practise/speaking/12', 'Practise'],
@@ -90,12 +105,13 @@ describe('the navigation of the exam area (#136)', () => {
     expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exam']])
   })
 
-  test('the logo leads to the exam overview for an account whose goal is the exam, and to the start page for everybody else', () => {
-    show('/words', session(['dtz-b1', 'lid']), 'en', true)
-    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', '/exam')
+  test.each(['/exam', '/exam/lid'])('the logo leads to the start page %s of an account that chose an exam (#213)', (home) => {
+    show('/words', session(['dtz-b1', 'lid']), 'en', home)
+    expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Exam overview' })).toHaveAttribute('href', home)
+  })
 
-    document.body.innerHTML = ''
-    show('/words', session(['dtz-b1', 'lid']), 'en', false)
+  test('the logo leads to the regular home for everybody else', () => {
+    show('/words', session(['dtz-b1', 'lid']))
     expect(within(screen.getByTestId('site-header')).getByRole('link', { name: 'Vashabid. Home' })).toHaveAttribute('href', '/')
   })
 

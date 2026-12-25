@@ -10,7 +10,7 @@ import { AuthService } from '@/features/auth/service'
 import { isOnboarded } from '@/features/auth/onboarded.server'
 import { getSession } from '@/features/auth/session.server'
 import { parseEmail } from '@/features/auth/validation'
-import { landingPage } from '@/features/exam-area/landing.server'
+import { landingPage } from '@/features/exams/start-page'
 import { defaultLocale, isLocale, type Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
 import { kindOf } from '@/lib/error-kind'
@@ -99,10 +99,10 @@ async function leaveForm(formData: FormData, page: 'invitation' | 'reset-passwor
  * Where the signed-in account goes: an invited one that has not said what it learns yet to the onboarding, anybody else
  * home. The account is signed in by now, so a failed lookup leads to the start page rather than to an error.
  */
-async function homeAfter(page: 'invitation' | 'reset-password', user: Parameters<typeof landingPage>[0], locale: Locale): Promise<string> {
+async function homeAfter(page: 'invitation' | 'reset-password', user: (NonNullable<Parameters<typeof landingPage>[0]> & { id: number | string }) | undefined, locale: Locale): Promise<string> {
   try {
     if (page === 'invitation' && user && !(await isOnboarded(user.id))) return `/${locale}/onboarding`
-    return await landingPage(user, locale)
+    return landingPage(user, locale)
   } catch (error) {
     console.error(`The home of a signed-in account could not be found (${kindOf(error)}).`)
     return `/${locale}`
