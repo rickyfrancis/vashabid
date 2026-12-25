@@ -1,7 +1,7 @@
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasFeature, hasExam } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
 import { ai as sharedAi, type AiFailure, type AiResult, type AiService, type ConversationTurn } from '@/lib/ai'
@@ -232,9 +232,9 @@ export class PartnerRunner {
       disableErrors: true,
       id: claimed.learner,
       overrideAccess: true,
-      select: { accountStatus: true, features: true },
+      select: { accountStatus: true, exams: true, features: true },
     })
-    return hasFeature(user, 'exam') && hasFeature(user, 'ai') ? null : 'not-allowed'
+    return hasExam(user, 'dtz-b1') && hasFeature(user, 'ai') ? null : 'not-allowed'
   }
 
   /** Stores what came of it, if the turn is still this lease's. A turn that says every point is agreed ends the conversation. */

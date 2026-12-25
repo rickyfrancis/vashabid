@@ -22,7 +22,7 @@ vi.mock('next-intl/server', async () => {
 })
 
 /** What the page of a mock exam asks (#151): answers by number, the end of a section, a recording, the letter. */
-const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
+const learner = { profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' } }
 const send = async (body: unknown, type = 'application/json') => {
   const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
   const response = await POST(request, { params: Promise.resolve({ mock: '11' }) })
@@ -72,7 +72,7 @@ test('ending a section is answered without what follows: the page reads that its
 
 test.each([
   ['signed-out', null],
-  ['switched-off', { ...learner, user: { ...learner.user, features: [] } }],
+  ['switched-off', { ...learner, user: { ...learner.user, exams: [] } }],
 ])('without the exam feature nothing is kept, and there is no recording or letter: %s', async (kind, session) => {
   getSession.mockResolvedValue(session)
   expect(await send({ answers: {}, section: 'hoeren' })).toMatchObject({ body: { kind }, status: 404 })

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { BeginPageContent } from '@/features/exam-area/reading/begin-page-content'
 import { readingPageMetadata } from '@/features/exam-area/reading/page.server'
 import { readingToBegin } from '@/features/exam-area/page-lookups.server'
@@ -17,7 +17,7 @@ export const generateMetadata = ({ params }: BeginReadingPageProps): Promise<Met
 
 /** A reading task to begin (#139); one that is begun goes on. */
 export default async function BeginReadingPage({ params }: BeginReadingPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { locale, task: id } = await params
   const task = await readingToBegin(session, id)
   if (!task) notFound()

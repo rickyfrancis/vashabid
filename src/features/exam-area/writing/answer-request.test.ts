@@ -12,7 +12,7 @@ vi.mock('./service', () => ({ writingServiceFor }))
 const { tickFinished } = vi.hoisted(() => ({ tickFinished: vi.fn(async () => {}) }))
 vi.mock('../auto-tick.server', () => ({ tickFinished }))
 
-const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
 const ask = async (body: unknown, type = 'application/json') => {
   const sent = typeof body === 'string' ? body : JSON.stringify({ account: 7, ...(body as object) })
   const response = await answerWritingRequest(new Request('http://localhost/x', { body: sent, headers: { 'Content-Type': type }, method: 'POST' }))
@@ -26,7 +26,7 @@ beforeEach(() => {
 
 test.each([
   ['an ended session', null, 'signed-out'],
-  ['a feature that was switched off', { profile: null, user: { ...user, features: ['ai'] } }, 'switched-off'],
+  ['a feature that was switched off', { profile: null, user: { ...user, exams: [] } }, 'switched-off'],
 ])('%s gets an answer that says so, so that the page keeps the text', async (_what, session, refused) => {
   getSession.mockResolvedValue(session)
   expect(await ask({ sent: {}, what: 'save' })).toEqual({ body: { refused }, status: 404 })

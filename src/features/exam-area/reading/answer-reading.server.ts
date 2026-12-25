@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import { privateJson } from '@/lib/private-json'
 import type { AttemptReply } from '../item-tasks/types'
@@ -22,7 +22,7 @@ export async function answerReading(request: Request, attempt: string): Promise<
 }
 
 async function answer(request: Request, attempt: string): Promise<Response> {
-  const { refused, session } = await featureSession('exam')
+  const { refused, session } = await examSession('dtz-b1')
   if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
 
   // A form on another site can send text, but not this.

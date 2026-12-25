@@ -1,7 +1,7 @@
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasFeature, hasExam } from '@/features/account-features/features'
 import { ExamService } from '@/features/exam/service'
 import { ai as sharedAi, type AiFailure, type AiRequest, type AiResult, type AiService, type Purpose } from '@/lib/ai'
 import { databaseOf } from '@/lib/ai/spending'
@@ -237,9 +237,9 @@ export class GradingRunner {
       disableErrors: true,
       id: learner,
       overrideAccess: true,
-      select: { accountStatus: true, features: true },
+      select: { accountStatus: true, exams: true, features: true },
     })
-    return hasFeature(user, 'exam') && hasFeature(user, 'ai')
+    return hasExam(user, 'dtz-b1') && hasFeature(user, 'ai')
   }
 }
 

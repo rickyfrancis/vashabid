@@ -80,7 +80,7 @@ export class WeeklyEmails {
     const due = await this.rows(sql`
       SELECT u."id", u."email", u."ui_locale", p."weekly_email_week" AS "before" FROM "exam_profiles" p JOIN "users" u ON u."id" = p."learner_id"
       WHERE p."weekly_email" = true AND p."weekly_email_week" IS DISTINCT FROM ${week} AND u."account_status" = 'active' AND u."address_confirmed" = true
-        AND EXISTS (SELECT 1 FROM "users_features" f WHERE f."parent_id" = u."id" AND f."value" = 'exam')
+        AND EXISTS (SELECT 1 FROM "users_exams" e WHERE e."parent_id" = u."id" AND e."value" = 'dtz-b1')
       ORDER BY u."id"`)
     for (const row of due) {
       const account = Number(row.id)

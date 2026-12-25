@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
@@ -26,7 +26,7 @@ export async function answerListening(request: Request, attempt: string): Promis
 }
 
 async function answer(request: Request, attempt: string): Promise<Response> {
-  const { refused, session } = await featureSession('exam')
+  const { refused, session } = await examSession('dtz-b1')
   if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
   // A form on another site can send text, but not this.
   if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) return privateJson(null, 415)
@@ -63,7 +63,7 @@ export function isFetchOfThePage(request: Request): boolean {
 export async function listeningSound(request: Request, attempt: string): Promise<Response> {
   try {
     if (!isFetchOfThePage(request)) return plainNotFound()
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('dtz-b1')
     if (!session || !/^[1-9]\d{0,9}$/.test(attempt)) return plainNotFound()
     const sound = await listeningServiceFor(session.user).recording(Number(attempt), new Date())
     if (!sound) return plainNotFound()

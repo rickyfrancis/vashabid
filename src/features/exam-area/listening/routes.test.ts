@@ -13,7 +13,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ listeningServiceFor: () => service }))
 
 /** What the page of a listening attempt asks (#146): answers, that the recording began, and the recording. */
-const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
+const learner = { profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' } }
 const send = async (body: unknown, type = 'application/json') => {
   const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
   const response = await POST(request, { params: Promise.resolve({ attempt: '11' }) })
@@ -51,7 +51,7 @@ test('handing in is answered with the result', async () => {
 
 test.each([
   ['signed-out', null],
-  ['switched-off', { ...learner, user: { ...learner.user, features: [] } }],
+  ['switched-off', { ...learner, user: { ...learner.user, exams: [] } }],
 ])('without the exam feature nothing is kept and there is no recording: %s', async (kind, session) => {
   getSession.mockResolvedValue(session)
   expect(await send({ answers: { 0: 'a' }, played: true })).toMatchObject({ body: { kind }, status: 404 })

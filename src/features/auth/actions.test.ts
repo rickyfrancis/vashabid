@@ -85,13 +85,13 @@ describe('after signing in', () => {
 })
 
 describe('after signing in, an account with the exam feature (#136)', () => {
-  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+  const withExam = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7 } as const
 
   test.each([
     ['in the exam area', withExam, true, undefined, '/bn/exam'],
     ['at the page it was on its way to', withExam, true, '/en/words/der-mann', '/en/words/der-mann'],
     ['on the home page when it switched that off', withExam, false, undefined, '/bn'],
-    ['on the home page without the feature', { ...withExam, features: ['ai'] }, true, undefined, '/bn'],
+    ['on the home page without the feature', { ...withExam, exams: [] }, true, undefined, '/bn'],
   ] as const)('arrives %s', async (_where, user, focus, next, arrives) => {
     service.login.mockResolvedValue({ kind: 'success', token: 'a-token', user })
     findExamFocus.mockResolvedValue(focus)
@@ -101,12 +101,12 @@ describe('after signing in, an account with the exam feature (#136)', () => {
 })
 
 describe('after the first questions, which an invited person comes to first (#136)', () => {
-  const withExam = { accountStatus: 'active', features: ['exam'], id: 7 } as const
+  const withExam = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7 } as const
 
   test.each([
     ['the exam area with the feature', withExam, true, '/bn/exam'],
     ['the home page when that is switched off', withExam, false, '/bn'],
-    ['the home page without the feature', { ...withExam, features: [] }, true, '/bn'],
+    ['the home page without the feature', { ...withExam, exams: [] }, true, '/bn'],
   ] as const)('a person arrives at %s', async (_where, user, focus, arrives) => {
     getSession.mockResolvedValue({ profile: null, user })
     service.introduce.mockResolvedValue({ kind: 'success' })

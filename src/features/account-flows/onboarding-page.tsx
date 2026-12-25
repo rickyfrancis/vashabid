@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
 import type { Locale } from '@/features/i18n/types'
 import type { LearningSetup } from '@/features/learning-options/options'
@@ -19,7 +19,7 @@ export async function OnboardingPage({ batches, learning, locale, session }: { b
         batches={batches}
         defaults={{
           germanLevel: session.profile?.germanLevel,
-          learningGoal: session.profile?.learningGoal ?? (hasFeature(session.user, 'exam') ? 'exam' : undefined),
+          learningGoal: session.profile?.learningGoal ?? (hasExam(session.user, 'dtz-b1') ? 'exam' : undefined),
           primarySupportLanguage: session.profile?.primarySupportLanguage,
           secondarySupportLanguage: session.profile?.secondarySupportLanguage,
         }}

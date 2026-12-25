@@ -13,11 +13,11 @@ vi.mock('./actions', () => ({ submitOnboarding: vi.fn() }))
 
 import { OnboardingPageContent } from './onboarding-page-content'
 
-/** A signed-in account, with these features and the goal its profile holds, if any. */
-function sessionWith(features: string[], learningGoal?: string): Session {
+/** A signed-in account, with these exams and the goal its profile holds, if any. */
+function sessionWith(exams: string[], learningGoal?: string): Session {
   return {
     profile: learningGoal ? { learningGoal } : null,
-    user: { accountStatus: 'active', features },
+    user: { accountStatus: 'active', exams },
   } as unknown as Session
 }
 
@@ -32,11 +32,11 @@ async function goalShown(session: Session) {
 
 describe('the goal onboarding starts with', () => {
   test('is passing an exam for an account with the exam feature', async () => {
-    expect(await goalShown(sessionWith(['exam']))).toBe('exam')
+    expect(await goalShown(sessionWith(['dtz-b1']))).toBe('exam')
   })
 
   test('is the stored one for an account that comes back, also with the exam feature', async () => {
-    expect(await goalShown(sessionWith(['exam'], 'work'))).toBe('work')
+    expect(await goalShown(sessionWith(['dtz-b1'], 'work'))).toBe('work')
   })
 
   test('is travel for an account without the exam feature', async () => {

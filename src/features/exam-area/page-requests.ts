@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import type { SessionUser } from '@/features/auth/types'
 import { kindOf } from '@/lib/error-kind'
@@ -85,7 +85,7 @@ export async function answerPageRequest<Service>(
     const asked = isJson ? parsed(body) : null
     // Somebody else has signed in since the page was made.
     if (asked && asked.account !== Number(session.user.id)) return refuse('other-account')
-    if (!hasFeature(session.user, 'exam')) return refuse('switched-off')
+    if (!hasExam(session.user, 'dtz-b1')) return refuse('switched-off')
     if (!isJson) return answer({}, 415)
     if (!asked || typeof asked.what !== 'string' || !Object.hasOwn(answers, asked.what)) return answer({}, 400)
 

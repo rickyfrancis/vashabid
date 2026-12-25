@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { lidTopics } from '@/features/exam/lid'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { LidPractice } from '@/features/exam-area/lid/practice-screen'
@@ -21,7 +21,7 @@ export const generateMetadata = ({ params }: LidQuizPageProps): Promise<Metadata
 
 /** A round of a quiz by topic "Leben in Deutschland" (#152): no clock, the right answer after each question. */
 export default async function LidQuizPage({ params }: LidQuizPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('lid')
   const key = await lidQuizTopic(session, (await params).topic)
   if (!key) notFound()
   const questions = await lidServiceFor(session.user).quiz(key, Math.random)

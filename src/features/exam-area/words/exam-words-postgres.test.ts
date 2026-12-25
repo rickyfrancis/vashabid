@@ -151,11 +151,11 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     ])
   })
 
-  /** A session of the test's learner, with these features. */
-  const sessionWith = (features: string[]): Session =>
+  /** A session of the test's learner, with these exams. */
+  const sessionWith = (exams: string[]): Session =>
     ({
       profile: null,
-      user: { ...learner, addressConfirmed: true, displayName: 'Exam Learner', email: 'exam-words145@example.com', features, supportMode: 'en', uiLocale: 'en' },
+      user: { ...learner, addressConfirmed: true, displayName: 'Exam Learner', email: 'exam-words145@example.com', exams, features: [], startPage: 'home', supportMode: 'en', uiLocale: 'en' },
     }) as Session
 
   test('the exam path is only for an account with the exam feature, whatever its exam profile says', async () => {
@@ -163,7 +163,7 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     await new PayloadExamProfiles(learner, async () => payload).setExamPath(true)
 
     expect(await examPathFor(sessionWith([]), async () => payload)).toBeUndefined()
-    expect(await examPathFor(sessionWith(['exam']), async () => payload)).toEqual([id.kommen, id.wohnen, id.mieten])
+    expect(await examPathFor(sessionWith(['dtz-b1']), async () => payload)).toEqual([id.kommen, id.wohnen, id.mieten])
   })
 
   test('two tabs end the same quick check at once: each ticked word becomes known once; without its answers, nothing', async () => {

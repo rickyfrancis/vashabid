@@ -10,7 +10,7 @@ const { getSession, service, writingServiceFor } = vi.hoisted(() => {
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('../service', () => ({ writingServiceFor }))
 
-const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
 const sheet = { grade: null, task: { points: ['A', 'B', 'C', 'D'], situation: 'Schreiben Sie an Frau Lorenz.' }, text: 'Liebe Frau Lorenz,' }
 const open = (query = '', letter = '4', locale = 'en') => answerSheet(new Request(`http://localhost/${locale}/exam/practise/writing/sheet/${letter}${query}`), { letter, locale })
 

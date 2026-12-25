@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { BeginListeningContent } from '@/features/exam-area/listening/begin-page-content'
 import { listeningPageMetadata } from '@/features/exam-area/listening/page.server'
 import { listeningToBegin } from '@/features/exam-area/page-lookups.server'
@@ -17,7 +17,7 @@ export const generateMetadata = ({ params }: BeginListeningPageProps): Promise<M
 
 /** A listening task to begin (#146); one that is begun goes on. A task without its recording is not there. */
 export default async function BeginListeningPage({ params }: BeginListeningPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { locale, task: id } = await params
   const found = await listeningToBegin(session, id)
   if (!found) notFound()

@@ -56,7 +56,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
   beforeEach(async () => {
     sent = []
     made += 1
-    learner = await createAccount(payload, `Weekly ${made}`, { addressConfirmed: true, features: ['exam'], uiLocale: 'en' })
+    learner = await createAccount(payload, `Weekly ${made}`, { addressConfirmed: true, exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
   })
 
   test('is off by default', async () => {
@@ -95,8 +95,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
 
   test('only to an account with the exam feature, active, with a confirmed address', async () => {
     const without = await createAccount(payload, `No exam ${made}`, { addressConfirmed: true, uiLocale: 'en' })
-    const unconfirmed = await createAccount(payload, `Unconfirmed ${made}`, { features: ['exam'], uiLocale: 'en' })
-    const suspended = await createAccount(payload, `Suspended ${made}`, { accountStatus: 'suspended', addressConfirmed: true, features: ['exam'], uiLocale: 'en' })
+    const unconfirmed = await createAccount(payload, `Unconfirmed ${made}`, { exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
+    const suspended = await createAccount(payload, `Suspended ${made}`, { accountStatus: 'suspended', addressConfirmed: true, exams: ['dtz-b1', 'lid'], features: [], uiLocale: 'en' })
     for (const account of [without, unconfirmed, suspended]) await profilesOf(account).setWeeklyEmail(true, weekBefore)
     await senderOf().sendDue(monday)
     expect(sent.filter(({ to }) => [without, unconfirmed, suspended].some(({ email }) => email === to.address))).toEqual([])

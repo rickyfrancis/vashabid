@@ -20,7 +20,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
   let provider: FakeProvider
   let ai: AiService
   let makeAi: () => AiService
-  let serviceOf: (account: TestAccount, features?: ('ai' | 'exam')[]) => WritingService
+  let serviceOf: (account: TestAccount, features?: 'ai'[]) => WritingService
   let grader: () => { work: () => Promise<void> }
   let learner: TestAccount
   let number = 0
@@ -30,7 +30,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     const [{ writingServiceFor }, { AiService: Service }, { GradingRunner }] = await Promise.all([import('../service'), import('@/lib/ai/service'), import('../runner')])
     const getPayload = async () => payload
     makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
-    serviceOf = (account, features = ['ai', 'exam']) =>
+    serviceOf = (account, features = ['ai']) =>
       writingServiceFor({ accountStatus: 'active', features, id: account.id }, { ai, gradeSoon: () => {}, payload: getPayload, readSoon: () => {} })
     grader = () => new GradingRunner({ ai, payload: getPayload })
     const copy = bundleCopy()
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     number += 1
     provider = new FakeProvider()
     ai = makeAi()
-    learner = await createAccount(payload, `Rated ${number}`, { features: ['ai', 'exam'] })
+    learner = await createAccount(payload, `Rated ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
     await ai.giveConsent(learner, 'fake')
   })
 
@@ -125,7 +125,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
   })
 
   test('are entered again in place of the earlier ones, also for a letter without an AI grade', async () => {
-    const service = serviceOf(learner, ['exam'])
+    const service = serviceOf(learner, [])
     const letter = await handedIn(service, false)
     await service.enterPoints(letter, entered)
     expect(await service.enterPoints(letter, { ...entered, points: { ...entered.points, task: 5 }, role: 'examiner' })).toBe(true)
@@ -140,7 +140,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     await service.begin(task, 'practice')
     const draft = (await opened(service)).first!.id
     expect(await service.enterPoints(draft, entered)).toBe(false)
-    const letter = await handedIn(serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] })))
+    const letter = await handedIn(serviceOf(await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })))
     expect(await service.enterPoints(letter, entered)).toBe(false)
 
     // The draft handed in: only what is wrong about the points stops them now.
@@ -168,7 +168,7 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
     const letter = await handedIn(service)
     const sheet = await service.sheet(letter)
     expect(sheet).toMatchObject({ grade: { points: 14 }, task: { points: expect.arrayContaining([expect.any(String)]), situation: expect.stringContaining('Frau Lorenz') }, text })
-    expect(await serviceOf(await createAccount(payload, `Stranger ${number}`, { features: ['exam'] })).sheet(letter)).toBeNull()
+    expect(await serviceOf(await createAccount(payload, `Stranger ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })).sheet(letter)).toBeNull()
   })
 
   describe('for an admin, as CSV', () => {
@@ -209,12 +209,12 @@ describe.skipIf(!process.env.DATABASE_URL)("a person's points (real Postgres)", 
       const graded = await handedIn()
       await serviceOf(learner).enterPoints(graded, entered)
       // Without an AI grade: nothing to compare. Its learner agreed, so only the missing grade keeps it out (fix 2).
-      const noAi = await createAccount(payload, `No AI ${number}`, { features: ['exam'] })
+      const noAi = await createAccount(payload, `No AI ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })
       await ai.giveConsent(noAi, 'fake')
-      const ungraded = await handedIn(serviceOf(noAi, ['exam']), false)
-      await serviceOf(noAi, ['exam']).enterPoints(ungraded, entered)
+      const ungraded = await handedIn(serviceOf(noAi, []), false)
+      await serviceOf(noAi, []).enterPoints(ungraded, entered)
       // Too short: its 0 is our rule, not the AI's.
-      const brief = await createAccount(payload, `Brief ${number}`, { features: ['ai', 'exam'] })
+      const brief = await createAccount(payload, `Brief ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       await ai.giveConsent(brief, 'fake')
       const short = serviceOf(brief)
       await short.begin(task, 'practice')

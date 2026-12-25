@@ -5,7 +5,7 @@ import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
 import { examParts } from '@/features/exam/parts'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { DictationScreen } from '@/features/exam-area/dictation/dictation-screen'
 import { dictationPageMetadata } from '@/features/exam-area/dictation/page.server'
 import { dictationTask } from '@/features/exam-area/page-lookups.server'
@@ -20,7 +20,7 @@ export const generateMetadata = ({ params }: DictationPageProps): Promise<Metada
 
 /** The sentences of a checked listening task, to write down (#146). */
 export default async function DictationPage({ params }: DictationPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { task } = await params
   const view = await dictationTask(session, task)
   if (!view) notFound()

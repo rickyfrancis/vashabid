@@ -15,7 +15,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ readingServiceFor: () => service }))
 
 /** What a page asks while it holds answers (#139): it is told why it was refused, and never sent elsewhere. */
-const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
+const learner = { profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' } }
 const send = async (body: unknown, type = 'application/json') => {
   const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
   const response = await POST(request, { params: Promise.resolve({ attempt: '11' }) })
@@ -45,7 +45,7 @@ test('handing in is answered with the result', async () => {
 
 test.each([
   ['signed-out', null],
-  ['switched-off', { ...learner, user: { ...learner.user, features: [] } }],
+  ['switched-off', { ...learner, user: { ...learner.user, exams: [] } }],
 ])('it says why nothing was kept: %s', async (kind, session) => {
   getSession.mockResolvedValue(session)
   expect(await send({ answers: { 0: 'a' } })).toMatchObject({ body: { kind }, status: 404 })

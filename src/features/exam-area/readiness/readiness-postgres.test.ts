@@ -34,8 +34,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
   afterAll(() => close?.())
   beforeEach(async () => {
     made += 1
-    learner = await createAccount(payload, `Ready ${made}`, { features: ['exam'] })
-    other = await createAccount(payload, `Other ${made}`, { features: ['exam'] })
+    learner = await createAccount(payload, `Ready ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
+    other = await createAccount(payload, `Other ${made}`, { exams: ['dtz-b1', 'lid'], features: [] })
   })
 
   const items = (who: TestAccount, task: number, part: string, number: number, finished: string, results: Record<string, boolean>) =>

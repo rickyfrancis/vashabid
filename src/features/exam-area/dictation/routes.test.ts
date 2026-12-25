@@ -9,7 +9,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ dictationServiceFor: () => service }))
 
 /** What the dictation page asks (#146): a sentence's clip, and the check of what was written. */
-const learner = { profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' } }
+const learner = { profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' } }
 const send = async (body: unknown, type = 'application/json') => {
   const request = new Request('http://localhost/x', { body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'content-type': type }, method: 'POST' })
   const response = await POST(request, { params: Promise.resolve({ task: '4' }) })
@@ -47,7 +47,7 @@ test('the clip of a sentence, for the learner whose task it is', async () => {
 
 test.each([
   ['signed-out', null],
-  ['switched-off', { ...learner, user: { ...learner.user, features: [] } }],
+  ['switched-off', { ...learner, user: { ...learner.user, exams: [] } }],
 ])('without the exam feature there is nothing: %s', async (kind, session) => {
   getSession.mockResolvedValue(session)
   expect(await send({ given: 'x', sentence: 1 })).toMatchObject({ body: { kind }, status: 404 })

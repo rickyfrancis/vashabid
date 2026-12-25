@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 
-import { featureSession, requireFeature } from '@/features/account-features/require-feature.server'
+import { examSession, requireExam } from '@/features/account-features/require-feature.server'
 import { actingUser } from '@/features/learning/learner-state.server'
 import { kindOf } from '@/lib/error-kind'
 import type { SetStudiedOutcome } from './marks'
@@ -11,9 +11,9 @@ import { practisePhraseService, studyMarkService } from './study.server'
 
 /** Asked first by both actions: a request after the session ended gets an answer to show, anybody else the not-found page. */
 async function sessionOf() {
-  const { refused, session } = await featureSession('exam')
+  const { refused, session } = await examSession('dtz-b1')
   if (refused === 'signed-out') return null
-  return session ?? (await requireFeature('exam'))
+  return session ?? (await requireExam('dtz-b1'))
 }
 
 /** Marks a study letter studied or not, for the signed-in learner with the exam feature, from the session. */

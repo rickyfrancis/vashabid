@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { wordsOfTopic } from '@/features/exam-area/page-lookups.server'
 import { isTopicKey } from '@/features/exam-area/words/service.server'
@@ -16,7 +16,7 @@ type TopicPageProps = { params: Promise<{ locale: Locale; topic: string }> }
 export const generateMetadata = ({ params }: TopicPageProps): Promise<Metadata> => examPageMetadata(params, 'words')
 
 export default async function ExamWordsTopicPage({ params }: TopicPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { topic } = await params
   // With no list imported, the Words page says so.
   const listed = await wordsOfTopic(session, topic)

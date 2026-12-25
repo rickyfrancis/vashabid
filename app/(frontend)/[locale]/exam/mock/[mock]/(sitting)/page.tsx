@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { MockResult } from '@/features/exam-area/mock/mock-result'
 import { ForgetHoeren, MockScreen } from '@/features/exam-area/mock/mock-screen'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
@@ -23,7 +23,7 @@ export const generateMetadata = ({ params }: MockPageProps): Promise<Metadata> =
 
 /** A mock exam (#151): its open section, or its result once the written exam is closed. */
 export default async function MockPage({ params }: MockPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { user } = session
   const view = await mockView(session, (await params).mock)
   if (!view) notFound()

@@ -30,7 +30,7 @@ describe('the study actions after the session ended (#195)', () => {
 
 describe('marking a letter (#206)', () => {
   test('brings the pages under Learning and Practise up to date', async () => {
-    getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner' } })
+    getSession.mockResolvedValue({ profile: null, user: { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner' } })
     expect(await setStudied('beispiel-heizung', true)).toBe('studied')
     // Real folders: a pattern of a folder that is not there revalidates nothing.
     for (const [pattern] of revalidatePath.mock.calls) expect(existsSync(`app${pattern}`), pattern).toBe(true)

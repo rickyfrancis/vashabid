@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createTranslator } from 'next-intl'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import { locales, type Locale } from '@/features/i18n/types'
 import { plainNotFound } from '@/lib/private-hosts'
@@ -15,7 +15,7 @@ import { sheetHtml } from './sheet'
  */
 export async function answerSheet(request: Request, { letter, locale }: { letter: string; locale: string }): Promise<Response> {
   const session = await getSession()
-  if (!session || !hasFeature(session.user, 'exam') || !/^[1-9]\d{0,8}$/.test(letter) || !locales.includes(locale as Locale)) return plainNotFound()
+  if (!session || !hasExam(session.user, 'dtz-b1') || !/^[1-9]\d{0,8}$/.test(letter) || !locales.includes(locale as Locale)) return plainNotFound()
   const sheet = await writingServiceFor(session.user).sheet(Number(letter))
   if (!sheet) return plainNotFound()
 

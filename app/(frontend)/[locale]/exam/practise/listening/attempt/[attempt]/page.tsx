@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { PageContainer } from '@/components/layout/page-container'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { ListeningScreen } from '@/features/exam-area/listening/listening-screen'
 import { listeningPageMetadata } from '@/features/exam-area/listening/page.server'
 import { listeningAttempt } from '@/features/exam-area/page-lookups.server'
@@ -20,7 +20,7 @@ export const generateMetadata = ({ params }: ListeningAttemptPageProps): Promise
 
 /** An attempt at a listening task (#146): to go on with, or with its result and transcript. */
 export default async function ListeningAttemptPage({ params }: ListeningAttemptPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { attempt: id } = await params
   const found = await listeningAttempt(session, id)
   if (!found) notFound()

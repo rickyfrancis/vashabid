@@ -10,7 +10,7 @@ const { conversationFor, getSession, service } = vi.hoisted(() => {
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ conversationFor }))
 
-const user = { accountStatus: 'active', features: ['ai', 'exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: ['ai'], id: 7, role: 'learner', uiLocale: 'en' }
 const ask = async (account: number, body: object) => {
   const response = await answerConversationRequest(
     new Request('http://localhost/en/exam/practise/speaking/conversations', {

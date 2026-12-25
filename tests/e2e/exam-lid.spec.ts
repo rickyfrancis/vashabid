@@ -28,7 +28,7 @@ async function account(browser: Browser, name: string) {
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'LiD learner', email, features: ['exam'], password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'LiD learner', email, exams: ['dtz-b1', 'lid'], features: [], password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   } finally {

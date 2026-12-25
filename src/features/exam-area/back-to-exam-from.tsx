@@ -1,4 +1,4 @@
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { getSession } from '@/features/auth/session.server'
 import { BackToExam } from './back-to-exam'
 import { originOf } from './origin'
@@ -10,5 +10,5 @@ import { originOf } from './origin'
 export async function BackToExamFrom({ from }: { from: unknown }) {
   if (originOf(from) !== 'exam') return null
   const session = await getSession()
-  return hasFeature(session?.user, 'exam') ? <BackToExam /> : null
+  return hasExam(session?.user, 'dtz-b1') ? <BackToExam /> : null
 }

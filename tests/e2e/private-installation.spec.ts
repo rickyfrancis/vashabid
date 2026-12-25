@@ -536,7 +536,7 @@ test('an invited person with the exam feature comes from the link to the exam ar
   const made = await api(
     'POST',
     'users',
-    { displayName: 'Invited', email, features: ['exam'], role: 'learner', supportMode: 'en', uiLocale: 'en' },
+    { displayName: 'Invited', email, exams: ['dtz-b1', 'lid'], features: [], role: 'learner', supportMode: 'en', uiLocale: 'en' },
     cookieOf(await tokenOf(ADMIN)),
   )
   expect(made.status).toBe(201)
@@ -567,7 +567,7 @@ test('an admin switches a feature on for one account, and nobody else sees it', 
 
   expect(JSON.parse((await api('GET', `users/${id}`, undefined, admin)).body).features).toEqual(['ai'])
   expect(JSON.parse((await api('GET', 'users/me', undefined, cookieOf(token))).body).user).not.toHaveProperty('features')
-  await api('PATCH', `users/${id}`, { features: ['exam', 'ai'] }, cookieOf(token))
+  await api('PATCH', `users/${id}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }, cookieOf(token))
   const download = JSON.parse((await send(app.port, '/en/settings/data', { headers: cookieOf(token) })).body)
   expect(download.account).toMatchObject({ email, features: ['ai'] })
 

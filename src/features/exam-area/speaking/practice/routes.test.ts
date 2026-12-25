@@ -22,7 +22,7 @@ const { getSession, service, speakingPracticeFor } = vi.hoisted(() => {
 vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ speakingPracticeFor }))
 
-const user = { accountStatus: 'active', features: ['exam'], id: 7, role: 'learner', uiLocale: 'en' }
+const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
 const ADDRESS = 'http://localhost/en/exam/practise/speaking'
 const ask = async (body: object) => {
   const response = await answerSpeakingRequest(
@@ -70,7 +70,7 @@ test('a request without what it needs is a bad request, not a failure of the ser
 })
 
 test('does nothing for an account without the exam area, or another one', async () => {
-  getSession.mockResolvedValue({ profile: null, user: { ...user, features: [] } })
+  getSession.mockResolvedValue({ profile: null, user: { ...user, exams: [] } })
   expect(await ask({ task: 9, what: 'read' })).toMatchObject({ body: { refused: 'switched-off' }, status: 404 })
   getSession.mockResolvedValue({ profile: null, user })
   expect(await ask({ account: 8, task: 9, what: 'read' })).toMatchObject({ body: { refused: 'other-account' }, status: 404 })
@@ -93,7 +93,7 @@ test('takes nothing else, nothing too large, and no half recording', async () =>
   expect((await upload(tone('webm'), { index: '0x1' })).status).toBe(400)
   service.record.mockResolvedValue({ kind: 'refused', reason: 'not-audio' })
   expect((await upload()).status).toBe(415)
-  getSession.mockResolvedValue({ profile: null, user: { ...user, features: [] } })
+  getSession.mockResolvedValue({ profile: null, user: { ...user, exams: [] } })
   expect((await upload()).status).toBe(404)
   getSession.mockResolvedValue(null)
   expect((await upload()).status).toBe(404)

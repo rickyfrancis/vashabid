@@ -5,7 +5,7 @@ import type { Session } from '@/features/auth/types'
 import { examPathFor } from '@/features/exam-area/words/exam-path.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { DEFAULT_DAILY_NEW_WORD_LIMIT } from '@/features/learning-options/options'
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { defaultExamCardOptions, defaultReviewCardOptions, type ReviewCardOptions } from '@/features/learning-options/review-card-options'
 import { PayloadMemoryHooks } from '@/features/memory-hooks/repository'
 import { MemoryHookService } from '@/features/memory-hooks/service'
@@ -27,7 +27,7 @@ import type { LearnerContext } from './types'
 /** The learner's review card options; phrase and mistake cards (#147) only for an account with the exam area. */
 function reviewCardsOf(session: Session): ReviewCardOptions {
   const { exam, ...options } = session.profile?.reviewCards ?? defaultReviewCardOptions
-  return hasFeature(session.user, 'exam') ? { ...options, exam: exam ?? defaultExamCardOptions } : options
+  return hasExam(session.user, 'dtz-b1') ? { ...options, exam: exam ?? defaultExamCardOptions } : options
 }
 
 export { fsrs }

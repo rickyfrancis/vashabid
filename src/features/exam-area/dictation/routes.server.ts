@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { featureSession } from '@/features/account-features/require-feature.server'
+import { examSession } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import { plainNotFound } from '@/lib/private-hosts'
 import { privateJson } from '@/lib/private-json'
@@ -20,7 +20,7 @@ export type CheckReply = { checked: CheckedSentence; kind: 'checked' } | { kind:
  */
 export async function checkDictationSentence(request: Request, task: string): Promise<Response> {
   try {
-    const { refused, session } = await featureSession('exam')
+    const { refused, session } = await examSession('dtz-b1')
     if (!session) return privateJson({ kind: refused } satisfies CheckReply, 404)
     if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) return privateJson(null, 415)
     const body = await request.text()
@@ -45,7 +45,7 @@ export async function checkDictationSentence(request: Request, task: string): Pr
 export async function dictationClip(request: Request, task: string, sentence: string): Promise<Response> {
   try {
     if (!isFetchOfThePage(request)) return plainNotFound()
-    const { session } = await featureSession('exam')
+    const { session } = await examSession('dtz-b1')
     if (!session || !isNumber(task) || !isNumber(sentence)) return plainNotFound()
     const sound = await dictationServiceFor(session.user).clip(Number(task), Number(sentence), new Date())
     if (!sound) return plainNotFound()

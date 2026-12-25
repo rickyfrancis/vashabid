@@ -35,7 +35,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
   let provider: FakeProvider
   let ai: AiService
   let makeAi: (limits?: Partial<Limits>, other?: AiProvider | null) => AiService
-  let serviceOf: (account: TestAccount, options?: { features?: ('ai' | 'exam')[] }) => ConversationService
+  let serviceOf: (account: TestAccount, options?: { features?: 'ai'[] }) => ConversationService
   let partner: (other?: AiService) => PartnerRunner
   let recorder: (account: TestAccount) => SpeakingPracticeService
   let transcriber: () => TranscriptionRunner
@@ -65,12 +65,12 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
       new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000, ...limits }, provider: other === undefined ? provider : other })
     serviceOf = (account, options = {}) =>
       conversationFor(
-        { accountStatus: 'active', features: options.features ?? ['ai', 'exam'], id: account.id },
+        { accountStatus: 'active', features: options.features ?? ['ai'], id: account.id },
         { ai: () => ai, answerSoon, gradeSoon, payload: getPayload, speech: () => speech },
       )
     partner = (other) => new Runner({ ai: other ?? ai, payload: getPayload })
     recorder = (account) =>
-      speakingPracticeFor({ accountStatus: 'active', features: ['ai', 'exam'], id: account.id }, { ai: () => ai, gradeSoon, payload: getPayload, speech: () => speech, transcribeSoon: () => {} })
+      speakingPracticeFor({ accountStatus: 'active', features: ['ai'], id: account.id }, { ai: () => ai, gradeSoon, payload: getPayload, speech: () => speech, transcribeSoon: () => {} })
     transcriber = () => new Transcriber({ payload: getPayload, speech: () => speech })
 
     const copy = bundleCopy()
@@ -99,7 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
     speech = new FakeSpeechToText()
     provider = new FakeProvider()
     ai = makeAi()
-    learner = await createAccount(payload, `Partner ${number}`, { features: ['ai', 'exam'] })
+    learner = await createAccount(payload, `Partner ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
     await ai.giveConsent(learner, 'fake')
   })
 
@@ -190,7 +190,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
     test('is the learner’s own: nobody else can read it or speak in it', async () => {
       const service = serviceOf(learner)
       const { id } = await begun(service)
-      const other = serviceOf(await createAccount(payload, `Other ${number}`, { features: ['ai', 'exam'] }))
+      const other = serviceOf(await createAccount(payload, `Other ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] }))
       expect(await other.send({ answer: id, index: 0, take: 'x', text: 'Hallo' })).toEqual({ kind: 'closed' })
       expect((await other.open(task()))!.conversation).toBeNull()
       expect(await service.send({ answer: id, index: 0, take: 'x', text: '   ' })).toEqual({ kind: 'not-taken' })
@@ -351,7 +351,7 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
       await partner().work()
       expect(await recordTurn(id, 2)).toEqual({ kind: 'refused', reason: 'invalid' })
       expect(await recordTurn(id, 1)).toMatchObject({ kind: 'recorded' })
-      const other = await createAccount(payload, `Other voice ${number}`, { features: ['ai', 'exam'] })
+      const other = await createAccount(payload, `Other voice ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       expect(await recorder(other).record({ answer: id, bytes: tone('webm'), index: 1, kind: 'turn', seconds: 3, take: 'x' })).toEqual({ kind: 'refused', reason: 'closed' })
       // A transcript that is not there yet can't be sent as the turn.
       const { recording } = (await service.open(task()))!.conversation!
@@ -679,12 +679,12 @@ describe.skipIf(!process.env.DATABASE_URL)('a conversation with the AI partner (
     })
 
     test('can be had only with AI and the learner’s agreement', async () => {
-      const without = await createAccount(payload, `Without AI ${number}`, { features: ['exam'] })
-      const service = serviceOf(without, { features: ['exam'] })
+      const without = await createAccount(payload, `Without AI ${number}`, { exams: ['dtz-b1', 'lid'], features: [] })
+      const service = serviceOf(without, { features: [] })
       expect((await service.open(task()))!.offer).toEqual({ kind: 'unavailable', reason: 'account' })
       expect(await service.begin(task(), 'learner')).toEqual({ kind: 'refused', reason: 'unavailable' })
 
-      const notAgreed = await createAccount(payload, `Not agreed ${number}`, { features: ['ai', 'exam'] })
+      const notAgreed = await createAccount(payload, `Not agreed ${number}`, { exams: ['dtz-b1', 'lid'], features: ['ai'] })
       expect((await serviceOf(notAgreed).open(task()))!.offer).toEqual({ kind: 'ask', provider: 'fake' })
       expect(await serviceOf(notAgreed).begin(task(), 'partner')).toEqual({ kind: 'refused', reason: 'unavailable' })
       expect((await serviceOf(notAgreed).open(task()))!.conversation).toBeNull()

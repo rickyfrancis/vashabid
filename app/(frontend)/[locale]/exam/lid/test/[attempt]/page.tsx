@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { LidTestScreen } from '@/features/exam-area/lid/test-screen'
 import { lidTest } from '@/features/exam-area/page-lookups.server'
@@ -20,7 +20,7 @@ export const generateMetadata = ({ params }: LidTestPageProps): Promise<Metadata
 
 /** A test "Leben in Deutschland" (#152): to go on with while its time lasts, or with its result. */
 export default async function LidTestPage({ params }: LidTestPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('lid')
   const { attempt, locale } = await params
   const test = await lidTest(session, attempt)
   if (!test) notFound()

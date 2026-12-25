@@ -38,7 +38,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     day += 1
     const learner = await restApi(payload).account(`mock-learner-${day}`, 'learner')
     learners.push(learner)
-    return { learner, now: new Date(Date.UTC(2026, 5, day % 28, 8 + Math.floor(day / 28))), service: mockServiceFor({ features: ['exam'], id: learner.id }, { payload: async () => payload }) }
+    return { learner, now: new Date(Date.UTC(2026, 5, day % 28, 8 + Math.floor(day / 28))), service: mockServiceFor({ features: [], id: learner.id }, { payload: async () => payload }) }
   }
   /** The right answers of form 1, by the number of the item. */
   let rightAnswers: string[]
@@ -321,10 +321,10 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     const provider = new FakeProvider()
     const { AiService } = await import('@/lib/ai/service')
     const ai = new AiService({ getPayload: async () => payload, limits: { dailyRequests: 20, dailyUsd: 2, monthlyUsd: 100 }, provider })
-    await payload.update({ collection: 'users', data: { features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
-    await ai.giveConsent({ features: ['ai', 'exam'], id: learner.id } as never, 'fake')
+    await payload.update({ collection: 'users', data: { exams: ['dtz-b1', 'lid'], features: ['ai'] }, id: learner.id, overrideAccess: true })
+    await ai.giveConsent({ exams: ['dtz-b1', 'lid'], features: ['ai'], id: learner.id } as never, 'fake')
     const gradeSoon = vi.fn()
-    const service = mockServiceFor({ features: ['ai', 'exam'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
+    const service = mockServiceFor({ features: ['ai'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
     const mock = await begin(service, now)
     await service.endSection(mock, 'hoeren', {}, later(now, 1000))
     await service.endSection(mock, 'lesen', {}, later(now, 2000))
@@ -482,10 +482,10 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
       import('@/features/voice-samples/test-support/tones'),
     ])
     // The transcriber takes only recordings of accounts that may use the exam area.
-    await payload.update({ collection: 'users', data: { features: ['exam'] }, id: learner.id, overrideAccess: true })
+    await payload.update({ collection: 'users', data: { exams: ['dtz-b1', 'lid'], features: [] }, id: learner.id, overrideAccess: true })
     const speech = new FakeSpeechToText()
     const practice = speakingPracticeFor(
-      { accountStatus: 'active', features: ['exam'], id: learner.id },
+      { accountStatus: 'active', features: [], id: learner.id },
       { payload: async () => payload, speech: () => speech, transcribeSoon: () => {} },
     )
     const transcribe = () => new TranscriptionRunner({ payload: async () => payload, speech: () => speech }).work()
@@ -565,7 +565,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     await service.chooseLetter(mock, tasks[0], later(now, 4000))
     const [stored] = await lettersOfMock(mock)
     const { writingServiceFor } = await import('../writing/service')
-    const practice = writingServiceFor({ accountStatus: 'active', features: ['exam'], id: learner.id }, { gradeSoon: () => {}, payload: async () => payload })
+    const practice = writingServiceFor({ accountStatus: 'active', features: [], id: learner.id }, { gradeSoon: () => {}, payload: async () => payload })
     const sent = { base: stored.revision, id: stored.id, letter: letterOf('Später geschrieben.'), revision: 'p-1' }
 
     expect(await practice.save(sent)).toEqual({ kind: 'closed' })
@@ -712,10 +712,10 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     const provider = new FakeProvider()
     const { AiService } = await import('@/lib/ai/service')
     const ai = new AiService({ getPayload: async () => payload, limits: { dailyRequests: 20, dailyUsd: 2, monthlyUsd: 100 }, provider })
-    await payload.update({ collection: 'users', data: { features: ['ai', 'exam'] }, id: learner.id, overrideAccess: true })
-    await ai.giveConsent({ features: ['ai', 'exam'], id: learner.id } as never, 'fake')
+    await payload.update({ collection: 'users', data: { exams: ['dtz-b1', 'lid'], features: ['ai'] }, id: learner.id, overrideAccess: true })
+    await ai.giveConsent({ exams: ['dtz-b1', 'lid'], features: ['ai'], id: learner.id } as never, 'fake')
     const gradeSoon = vi.fn()
-    const service = mockServiceFor({ features: ['ai', 'exam'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
+    const service = mockServiceFor({ features: ['ai'], id: learner.id }, { ai, gradeSoon, payload: async () => payload })
     const { mock, tasks } = await atSchreiben(service, now)
     await service.chooseLetter(mock, tasks[0], later(now, 4000))
     await service.endSection(mock, 'schreiben', {}, later(now, 5000))

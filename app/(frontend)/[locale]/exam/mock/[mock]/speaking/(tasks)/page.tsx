@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { PageContainer } from '@/components/layout/page-container'
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { MockSpeaking } from '@/features/exam-area/mock/mock-speaking'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockSpeaking } from '@/features/exam-area/page-lookups.server'
@@ -19,7 +19,7 @@ export const generateMetadata = ({ params }: MockSpeakingPageProps): Promise<Met
 
 /** Sprechen of a mock exam (#151), with a partner or alone, once its written exam is closed. */
 export default async function MockSpeakingPage({ params }: MockSpeakingPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const { mock } = await params
   const found = await mockSpeaking(session, mock)
   if (!found) notFound()

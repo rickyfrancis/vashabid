@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { Payload } from 'payload'
 
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
 import type { WordId } from '@/features/learning/types'
 import { listWordIdsCache } from '@/lib/exam-word-list/list-word-ids-cache'
@@ -19,7 +19,7 @@ export async function examPathFor(
   session: Session,
   payload: () => Promise<Payload> = getPayloadClient,
 ): Promise<readonly WordId[] | undefined> {
-  if (!hasFeature(session.user, 'exam')) return undefined
+  if (!hasExam(session.user, 'dtz-b1')) return undefined
   if (!(await new PayloadExamProfiles(session.user, payload).findExamPath())) return undefined
   const ids = await listWordIdsCache().get(() => new PayloadExamWords(payload).findListWordIds())
   return ids.length > 0 ? ids : undefined

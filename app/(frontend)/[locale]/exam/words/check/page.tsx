@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { TaskPlayer } from '@/components/player/task-player'
 import { newDesign } from '@/features/design/rollout.server'
-import { requireFeature } from '@/features/account-features/require-feature.server'
+import { requireExam } from '@/features/account-features/require-feature.server'
 import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { QuickCheck } from '@/features/exam-area/words/quick-check'
@@ -20,7 +20,7 @@ export const generateMetadata = ({ params }: CheckPageProps): Promise<Metadata> 
 
 /** The quick check (#145), from the start of the exam path or of one topic (`?from=wohnen`). */
 export default async function ExamWordsCheckPage({ params, searchParams }: CheckPageProps) {
-  const session = await requireFeature('exam')
+  const session = await requireExam('dtz-b1')
   const words = examWordsFor(session)
   const [{ locale }, { from: asked }] = await Promise.all([params, searchParams])
   const from = asked === undefined ? 'path' : asked

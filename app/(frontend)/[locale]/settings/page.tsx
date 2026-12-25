@@ -1,4 +1,4 @@
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { defaultExamCardOptions } from '@/features/learning-options/review-card-options'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
@@ -32,7 +32,7 @@ function reviewCardsOf(session: Awaited<ReturnType<typeof getSession>>) {
   const reviewCards = session?.profile?.reviewCards
   if (!reviewCards || !session) return reviewCards
   const { exam, ...rest } = reviewCards
-  return hasFeature(session.user, 'exam') ? { ...rest, exam: exam ?? defaultExamCardOptions } : rest
+  return hasExam(session.user, 'dtz-b1') ? { ...rest, exam: exam ?? defaultExamCardOptions } : rest
 }
 
 export default async function SettingsPage({ params }: SettingsPageProps) {

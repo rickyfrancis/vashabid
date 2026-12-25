@@ -11,7 +11,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/layout'
 import { ConfirmAddressReminder } from '@/features/account-links/confirm-address-reminder'
-import { hasFeature } from '@/features/account-features/features'
+import { hasExam } from '@/features/account-features/features'
 import { findExamFocus } from '@/features/exam-area/focus.server'
 import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letters'
 import { persistSupportMode } from '@/features/auth/actions'
@@ -134,7 +134,7 @@ export default async function LocaleLayout({
     newDesign('frame', session?.user ?? null),
     // The same test the exam area uses to show itself, and the sign-in uses to land there (#136). Only a link depends on
     // it, so a failure of the lookup leaves the logo at the start page and does not take the page down.
-    session && hasFeature(session.user, 'exam') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
+    session && hasExam(session.user, 'dtz-b1') ? findExamFocus(session.user.id).then(Boolean, () => false) : false,
   ])
   // "System" is resolved before first paint by the script in the head; until then the page guesses light.
   const design = designState.preferences
