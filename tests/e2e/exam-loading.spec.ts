@@ -43,7 +43,7 @@ async function signIn(browser: Browser, page: Page) {
   const email = `exam-loading-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, exams: ['dtz-b1', 'lid'], features: [], password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1', password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })

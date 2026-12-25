@@ -33,7 +33,7 @@ async function account(browser: Browser, name: string, features: string[], baseU
   const email = `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, baseURL, async (request) => {
     const created = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), ...(features.includes('dtz-b1') && { startPage: 'dtz-b1' }), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Exam learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
   })

@@ -53,7 +53,7 @@ async function account(name: string, { exam = true } = {}): Promise<Account> {
       role: 'learner',
       supportMode: 'en',
       uiLocale: 'en',
-      ...(exam && { exams: ['dtz-b1', 'lid'], features: [] }),
+      ...(exam && { exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1' }),
     },
   })
   expect(answer.status()).toBe(201)

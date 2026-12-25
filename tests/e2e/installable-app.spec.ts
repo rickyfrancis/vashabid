@@ -29,7 +29,7 @@ async function account(browser: Browser, features: string[] = ['dtz-b1', 'lid'])
     const signedIn = await context.request.post('/api/users/login', { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })
     expect(signedIn.ok()).toBe(true)
     const created = await context.request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'App learner', email, ...grants(features), ...(features.includes('dtz-b1') && { startPage: 'dtz-b1' }), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'App learner', email, ...grants(features), password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
     })
     expect(created.status()).toBe(201)
     await context.request.patch(`/api/users/${(await created.json()).doc.id}`, { data: { password } })
