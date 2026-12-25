@@ -9,6 +9,7 @@ import { enforceEditorDrafts } from './hooks/content'
 import { enforceStrategyPagePublication } from './hooks/exam-study'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 /**
  * Strategy pages (#193): one page per exam part and language, from the exam bundle (ADR 0008). The body is Markdown
@@ -33,6 +34,7 @@ export const ExamStrategyPages: CollectionConfig = {
   },
   defaultSort: 'importKey',
   fields: [
+    examField(),
     { name: 'title', type: 'text', label: 'Title', required: true },
     {
       type: 'row',
@@ -64,6 +66,7 @@ export const ExamStrategyPages: CollectionConfig = {
       required: true,
     },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived strategy pages are no longer shown.',
       importKey: 'The page’s key in the exam bundle (part and language): how the exam import recognises it. Empty for pages written here.',
       names: { importName: 'exam import', source: 'exam bundle' },
@@ -74,6 +77,7 @@ export const ExamStrategyPages: CollectionConfig = {
     beforeOperation: [enforceEditorDrafts],
     beforeValidate: [enforceStrategyPagePublication],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Strategy pages', singular: 'Strategy page' },
   versions: contentVersions,
 }

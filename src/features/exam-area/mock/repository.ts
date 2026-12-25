@@ -2,6 +2,7 @@ import 'server-only'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -98,6 +99,7 @@ export class PayloadMocks {
   constructor(
     learner: ActingLearner,
     private readonly payload = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {
     this.learnerId = Number(learner.id)
   }
@@ -111,12 +113,12 @@ export class PayloadMocks {
   }
 
   async findAll(): Promise<StoredMock[]> {
-    const rows = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' ORDER BY "id"`)
+    const rows = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' ORDER BY "id"`)
     return rows.map(toMock)
   }
 
   async find(id: number): Promise<null | StoredMock> {
-    const [row] = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "id" = ${id}`)
+    const [row] = await this.rows(sql`SELECT ${columns} FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "id" = ${id}`)
     return row ? toMock(row) : null
   }
 
@@ -131,12 +133,12 @@ export class PayloadMocks {
         const open = await this.lockAndFindOpen(tx)
         if (open !== null) return { kind: 'open' as const, mock: open }
         const { rows } = await tx.execute(sql`
-          INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
+          INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
             "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
-          SELECT ${this.learnerId}, 'mock', ${form}, ${section}, ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz,
+          SELECT ${this.learnerId}, ${this.exam}, 'mock', ${form}, ${section}, ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz,
             ${now.toISOString()}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1, ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb,
             '{}'::jsonb, '{}'::jsonb, now(), now()
-          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "form_id" = ${form}
+          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "form_id" = ${form}
           RETURNING "id"
         `)
         return { kind: 'begun' as const, mock: Number(rows[0].id) }
@@ -148,7 +150,7 @@ export class PayloadMocks {
   private async lockAndFindOpen(tx: Executor): Promise<null | number> {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${LOCK_SPACE}, ${this.learnerId})`)
     const { rows } = await tx.execute(sql`
-      SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL ORDER BY "id" LIMIT 1
+      SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "finished_at" IS NULL ORDER BY "id" LIMIT 1
     `)
     return rows[0] ? Number(rows[0].id) : null
   }
@@ -160,7 +162,7 @@ export class PayloadMocks {
       drizzle.transaction(async (tx) => {
         const { rows } = await tx.execute(sql`
           SELECT ${columns} FROM "exam_attempts"
-          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NULL AND "section" = ${section} FOR UPDATE
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "finished_at" IS NULL AND "section" = ${section} FOR UPDATE
         `)
         return rows[0] ? work(tx, toMock(rows[0])) : null
       }),
@@ -241,7 +243,7 @@ export class PayloadMocks {
   async markPlayed(id: number, task: number): Promise<void> {
     await this.rows(sql`
       UPDATE "exam_attempts" SET "played" = "played" || ${JSON.stringify([task])}::jsonb, "updated_at" = now()
-      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "section" = 'hoeren' AND "finished_at" IS NULL
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "section" = 'hoeren' AND "finished_at" IS NULL
         AND NOT "played" @> ${JSON.stringify([task])}::jsonb
     `)
   }
@@ -260,12 +262,12 @@ export class PayloadMocks {
         const at = now.toISOString()
         const answeredAt = Object.fromEntries(Object.keys(answers).map((number) => [number, now.getTime()]))
         const { rows } = await tx.execute(sql`
-          INSERT INTO "exam_attempts" ("learner_id", "kind", "form_id", "on_paper", "started_at", "finished_at", "day", "attempt_number", "form_tasks",
+          INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "form_id", "on_paper", "started_at", "finished_at", "day", "attempt_number", "form_tasks",
             "played", "answers", "answered_at", "results", "hoeren_lesen", "updated_at", "created_at")
-          SELECT ${this.learnerId}, 'mock', ${form}, true, ${at}::timestamptz, ${at}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1,
+          SELECT ${this.learnerId}, ${this.exam}, 'mock', ${form}, true, ${at}::timestamptz, ${at}::timestamptz, ${storedDay(siteDay(now))}::timestamptz, count(*) + 1,
             ${JSON.stringify(tasks)}::jsonb, '[]'::jsonb, ${JSON.stringify(answers)}::jsonb, ${JSON.stringify(answeredAt)}::jsonb,
             ${JSON.stringify(results)}::jsonb, ${points}, now(), now()
-          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "form_id" = ${form}
+          FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "form_id" = ${form}
           RETURNING "id"
         `)
         return { kind: 'typed' as const, mock: Number(rows[0].id) }
@@ -278,7 +280,7 @@ export class PayloadMocks {
     const column = area === 'schreiben' ? sql`"schreiben"` : sql`"sprechen"`
     await this.rows(sql`
       UPDATE "exam_attempts" SET ${column} = ${points}, "updated_at" = now()
-      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'mock' AND "finished_at" IS NOT NULL
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "finished_at" IS NOT NULL
     `)
   }
 }

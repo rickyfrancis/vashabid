@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { gradeOf, type StoredSpeakingVerdict } from '../practice/grade'
 import type { SpokenAnswer, StoredRecording } from '../practice/repository'
 import { saidAgainViews } from '../practice/said-again'
@@ -32,7 +33,7 @@ const ownPhrases: Record<ConversationPurpose, Omit<UsefulPhrase, 'card'>[]> = {
 const PHRASES_A_PURPOSE = 3
 
 /** The exam's own phrases for planning together, as phrase cards; then ours up to two a purpose. */
-export async function usefulPhrases(payload: () => Promise<Payload>): Promise<ConversationFeedback['phrases']> {
+export async function usefulPhrases(payload: () => Promise<Payload>, exam: ExamKey = 'dtz-b1'): Promise<ConversationFeedback['phrases']> {
   const { docs } = await (await payload()).find({
     collection: 'exam-phrases',
     depth: 0,
@@ -40,7 +41,7 @@ export async function usefulPhrases(payload: () => Promise<Payload>): Promise<Co
     pagination: false,
     select: { english: true, german: true, purpose: true },
     sort: 'id',
-    where: { and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { purpose: { in: [...conversationPurposes] } }] },
+    where: { and: [{ exam: { equals: exam } }, { _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { purpose: { in: [...conversationPurposes] } }] },
   })
   return conversationPurposes.map((purpose) => {
     const cards = docs.filter((doc) => doc.purpose === purpose).map(({ english, german }) => ({ card: true, english, german }))

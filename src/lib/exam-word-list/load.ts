@@ -77,7 +77,7 @@ export async function loadExampleList(payload: Payload, list: ExamWordList): Pro
     const { totalDocs } = await payload.count({
       collection: 'exam-list-entries',
       overrideAccess: true,
-      where: { importKey: { not_in: list.entries.map(({ importKey }) => importKey) } },
+      where: { and: [{ exam: { equals: 'dtz-b1' } }, { importKey: { not_in: list.entries.map(({ importKey }) => importKey) } }] },
     })
     return totalDocs > 0 ? null : loadLocked(payload, list, false)
   })
@@ -110,6 +110,7 @@ async function loadLocked(payload: Payload, list: ExamWordList, archiveMissing: 
   const version = createHash('sha256').update(canonicalJson(list.entries)).digest('hex').slice(0, 12)
   const { archived, conflicts, counts } = await loadImportedCollection(payload, importedListEntries, rows, {
     archiveMissing,
+    exam: 'dtz-b1',
     importKeyIDs: {},
     worterVersion: version,
   })

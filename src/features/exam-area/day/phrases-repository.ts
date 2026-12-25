@@ -3,6 +3,7 @@ import 'server-only'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { FIRST_PHRASES, MOST_PHRASES, type DayPhrase } from './phrases-constants'
@@ -18,6 +19,7 @@ export class PayloadDayPhrases {
   constructor(
     private readonly learner: ActingLearner,
     private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {}
 
   private async rows(query: unknown): Promise<Record<string, unknown>[]> {
@@ -29,7 +31,7 @@ export class PayloadDayPhrases {
     const learner = Number(this.learner.id)
     const [rows, profile] = await Promise.all([
       this.rows(sql`SELECT p."id", p."german", p."english" FROM "review_cards" c JOIN "exam_phrases" p ON p."id" = c."phrase_id"
-        WHERE c."learner_id" = ${learner} AND c."card_type" = 'phrase' AND p."_status" = 'published' AND p."lifecycle_status" = 'active'
+        WHERE c."learner_id" = ${learner} AND c."card_type" = 'phrase' AND p."exam" = ${this.exam} AND p."_status" = 'published' AND p."lifecycle_status" = 'active'
         ORDER BY c."created_at", c."id"`),
       this.rows(sql`SELECT "day_phrases" FROM "exam_profiles" WHERE "learner_id" = ${learner}`),
     ])

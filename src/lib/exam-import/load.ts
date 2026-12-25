@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '../../features/exams/registry'
 import { imageFileName, imageTypeOf } from '../../../collections/media/image-files'
 import { loadBundleAudio, withStoredStudyAudio, type AudioImport } from '../exam-audio/load-audio'
 import { withDocumentLock } from '../worter-import/conflict-lock'
@@ -103,7 +104,7 @@ export async function loadExampleBundle(payload: Payload, bundle: ExamBundle): P
     const { totalDocs } = await payload.count({
       collection: 'exam-tasks',
       overrideAccess: true,
-      where: { and: [{ importKey: { exists: true } }, { importKey: { not_in: bundle.tasks.map(({ key }) => key) } }] },
+      where: { and: [{ exam: { equals: bundle.exam } }, { importKey: { exists: true } }, { importKey: { not_in: bundle.tasks.map(({ key }) => key) } }] },
     })
     return totalDocs > 0 ? null : loadLocked(payload, bundle, false)
   })
@@ -125,17 +126,20 @@ export function bundleVersion(bundle: ExamBundle): string {
 
 async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: boolean): Promise<ExamImportResult> {
   const version = bundleVersion(bundle)
+  const { exam } = bundle
 
   const taskRows: ExamTaskRow[] = []
   for (const task of bundle.tasks) taskRows.push(await taskRow(payload, bundle.directory, task))
   const tasks = await loadImportedCollection(payload, importedExamTasks, taskRows, {
     archiveMissing,
+    exam,
     importKeyIDs: {},
     worterVersion: version,
   })
   const formRows = bundle.forms.map((form) => ({ form, importKey: form.key }))
   const forms = await loadImportedCollection(payload, importedExamForms, formRows, {
     archiveMissing,
+    exam,
     importKeyIDs: { 'exam-tasks': tasks.ids },
     worterVersion: version,
   })
@@ -143,6 +147,7 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
   const phraseRows = bundle.phrases.map((phrase) => ({ importKey: phrase.key, phrase }))
   const phrases = await loadImportedCollection(payload, importedExamPhrases, phraseRows, {
     archiveMissing,
+    exam,
     importKeyIDs: {},
     worterVersion: version,
   })
@@ -152,18 +157,18 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
     payload,
     importedExamStudyLetters,
     recorded.letters.map((letter) => ({ importKey: letter.key, letter })),
-    { archiveMissing, importKeyIDs: {}, worterVersion: version },
+    { archiveMissing, exam, importKeyIDs: {}, worterVersion: version },
   )
   const strategyPages = await loadImportedCollection(
     payload,
     importedExamStrategyPages,
     bundle.strategyPages.map((page) => ({ importKey: `${page.part}.${page.language}`, page })),
-    { archiveMissing, importKeyIDs: {}, worterVersion: version },
+    { archiveMissing, exam, importKeyIDs: {}, worterVersion: version },
   )
 
   const inBundle = new Set([...tasks.ids.keys(), ...forms.ids.keys(), ...phrases.ids.keys(), ...studyLetters.ids.keys(), ...strategyPages.ids.keys()])
   return {
-    audio: await loadBundleAudio(payload, bundle.directory, tasks.ids),
+    audio: await loadBundleAudio(payload, bundle.directory, tasks.ids, exam),
     studyAudio: bundle.studyLetters.length > 0 ? recorded.sentences : null,
     collections: [
       { collection: 'exam-tasks', ...tasks },
@@ -172,9 +177,9 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
       { collection: 'exam-study-letters', ...studyLetters },
       { collection: 'exam-strategy-pages', ...strategyPages },
     ],
-    edited: await keptEdits(payload, inBundle),
+    edited: await keptEdits(payload, inBundle, exam),
     unknownGrammarTopics: await unknownGrammarTopics(payload, bundle.tasks),
-    stillPublished: archiveMissing ? await missingButPublished(payload, inBundle) : [],
+    stillPublished: archiveMissing ? await missingButPublished(payload, inBundle, exam) : [],
   }
 }
 
@@ -210,7 +215,7 @@ const titleField: Record<ExamCollection, string> = {
 const named = (collection: ExamCollection, doc: Data): Named => ({ importKey: String(doc.importKey), title: String(doc[titleField[collection]] ?? '') })
 
 /** After the import has archived what is missing, what is still published and active has the archiving on a draft. */
-async function missingButPublished(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+async function missingButPublished(payload: Payload, inBundle: ReadonlySet<string>, exam: ExamKey): Promise<Named[]> {
   const published: Named[] = []
   for (const collection of examCollections) {
     const { docs } = await payload.find({
@@ -221,6 +226,7 @@ async function missingButPublished(payload: Payload, inBundle: ReadonlySet<strin
       select: { importKey: true, [titleField[collection]]: true } as never,
       where: {
         and: [
+          { exam: { equals: exam } },
           { importKey: { exists: true } },
           { _status: { equals: 'published' } },
           { lifecycleStatus: { equals: 'active' } },
@@ -232,7 +238,7 @@ async function missingButPublished(payload: Payload, inBundle: ReadonlySet<strin
   return published
 }
 
-async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promise<Named[]> {
+async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>, exam: ExamKey): Promise<Named[]> {
   const kept: Named[] = []
   for (const collection of examCollections) {
     const { docs } = await payload.find({
@@ -242,7 +248,7 @@ async function keptEdits(payload: Payload, inBundle: ReadonlySet<string>): Promi
       overrideAccess: true,
       pagination: false,
       select: { importKey: true, [titleField[collection]]: true } as never,
-      where: { and: [{ edited: { equals: true } }, { openImportConflict: { not_equals: true } }] },
+      where: { and: [{ exam: { equals: exam } }, { edited: { equals: true } }, { openImportConflict: { not_equals: true } }] },
     })
     for (const doc of docs as Data[]) if (doc.importKey && inBundle.has(String(doc.importKey))) kept.push(named(collection, doc))
   }

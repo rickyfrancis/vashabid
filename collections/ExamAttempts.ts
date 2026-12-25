@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Field } from 'payload'
 
 import { attemptModes } from '../src/features/exam-area/item-tasks/rules'
 import { examPartKeys, examParts } from '../src/features/exam/parts'
@@ -12,7 +12,9 @@ import {
   isAdminField,
 } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
+import { deriveLidExam, keepLidExam } from './hooks/exam-attempts'
 import { forceLearnerOwner } from './hooks/grammar-path'
+import { examField } from './exam-field'
 
 const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
 const isOnScreen = (data: { kind?: string }) => data?.kind === 'items' || data?.kind === 'lid'
@@ -45,6 +47,7 @@ export const ExamAttempts: CollectionConfig = {
   },
   fields: [
     learnerField,
+    { ...examField(), access: { update: isAdminField } } as Field,
     {
       name: 'kind',
       type: 'select',
@@ -193,6 +196,8 @@ export const ExamAttempts: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeChange: [keepLidExam],
+    beforeOperation: [deriveLidExam],
     beforeValidate: [forceLearnerOwner],
   },
   // A speaking task once a day; on the screen two clicks at once begin one attempt. A practice exam on paper has no task,

@@ -7,6 +7,7 @@ import type { LidQuestion } from '@payload-types'
 import type { Payload, Where } from 'payload'
 
 import { isFederalState, lidAnswers, type FederalState, type LidAnswer } from '@/features/exam/lid'
+import type { ExamKey } from '@/features/exams/registry'
 import { isPictureFileName, lidPicturesFolder } from '@/lib/lid-import/pictures'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { ListedQuestion, QuestionView } from './types'
@@ -32,7 +33,10 @@ const listed = (doc: LidQuestion): ListedQuestion => ({ id: doc.id, number: doc.
  * the explanation out: only `keys` has them, for checking an answer.
  */
 export class PayloadLidCatalogue {
-  constructor(private readonly payload: () => Promise<Payload> = getPayloadClient) {}
+  constructor(
+    private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'lid',
+  ) {}
 
   private async find(where: Where, select: Record<string, unknown>): Promise<LidQuestion[]> {
     const { docs } = await (await this.payload()).find({
@@ -42,7 +46,7 @@ export class PayloadLidCatalogue {
       pagination: false,
       select: { number: true, state: true, topic: true, ...select } as never,
       sort: ['state', 'number'],
-      where,
+      where: { and: [{ exam: { equals: this.exam } }, where] },
     })
     return docs as LidQuestion[]
   }

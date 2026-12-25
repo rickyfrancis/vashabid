@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook, CollectionSlug, PayloadRequest } from 'payload'
+import { ValidationError } from 'payload'
 
 import { documentLockKey, lockDocumentInRequest } from '../../src/lib/worter-import/conflict-lock'
 import { WORTER_IMPORT_CONTEXT } from '../../src/lib/worter-import/context'
@@ -104,10 +105,18 @@ export function createEditedFlagHook<TRow extends { importKey: string }>(
 ): CollectionBeforeChangeHook {
   return async ({ collection, data, operation, originalDoc, req }) => {
     const current = operation === 'update' ? await currentDocument(collection.slug as CollectionSlug, originalDoc, req) : originalDoc
+    // The import finds a document by its exam and key (#214): moved to another exam, it would be imported a second time.
+    const imported = Boolean(current?.importKey) && current?.exam !== undefined
+    if (imported && data.exam !== undefined && data.exam !== current?.exam) {
+      const errors = [{ message: 'An imported document keeps the exam it was imported for.', path: 'exam' }]
+      throw new ValidationError({ collection: collection.slug, errors: errors.map((error) => ({ ...error, label: 'Exam' })), id: originalDoc?.id, req })
+    }
     const restoring = req?.context?.isRestoringVersion === true && current
     let written = restoring ? withCurrentFields(data, current) : data
     if (current && !req?.context?.[WORTER_IMPORT_CONTEXT]) {
-      written = { ...written, ...Object.fromEntries(importBookkeeping.flatMap((field) => (field in current ? [[field, current[field]]] : []))) }
+      // The exam is the import's too, but only on what it wrote: it is free on a document written here.
+      const kept: readonly string[] = imported ? [...importBookkeeping, 'exam'] : importBookkeeping
+      written = { ...written, ...Object.fromEntries(kept.flatMap((field) => (field in current ? [[field, current[field]]] : []))) }
     }
     const saved = { ...(current ?? {}), ...written, ...(restoresAsDraft(req) ? { _status: 'draft' } : {}) }
     return { ...written, edited: isEdited(rules, saved) }

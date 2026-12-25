@@ -15,11 +15,14 @@ export function importedSidebar({
   archived,
   importKey,
   names,
+  uniquePerExam = false,
 }: {
   archived: string
   importKey: string
   /** The import that writes the collection; the Wörter import unless named. */
   names?: Parameters<typeof createImportBookkeepingFields>[0]
+  /** The collection has an exam (#214): the key is unique within it, by an index the collection declares. */
+  uniquePerExam?: boolean
 }): Field {
   return {
     type: 'collapsible',
@@ -46,7 +49,7 @@ export function importedSidebar({
         admin: { description: importKey, readOnly: true },
         index: true,
         label: 'Import key',
-        unique: true,
+        unique: !uniquePerExam,
       },
       ...createImportBookkeepingFields(names),
     ],

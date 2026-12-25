@@ -1,4 +1,6 @@
-import type { CollectionSlug, Payload, PayloadRequest } from 'payload'
+import type { CollectionSlug, Payload, PayloadRequest, Where } from 'payload'
+
+import type { ExamKey } from '../../features/exams/registry'
 
 import { documentLockKey, withDocumentLock } from './conflict-lock'
 import { WORTER_IMPORT_CONTEXT } from './context'
@@ -12,7 +14,7 @@ import {
   type ImportedCollection,
   type ImportReferences,
 } from './imported-collection'
-import type { ImportedCollectionSlug, ImportedTarget } from './imported-slugs'
+import { hasExam, type ImportedCollectionSlug, type ImportedTarget } from './imported-slugs'
 
 type Data = Record<string, unknown>
 
@@ -85,6 +87,8 @@ export interface LoadCollectionOptions {
   ids?: Map<string, number>
   /** The collections loaded before this one, for relations. */
   importKeyIDs: ImportReferences
+  /** The exam of the content (#214): the import writes it, and owns only that exam's documents. */
+  exam?: ExamKey
   /** The Wörter version of the bundle (or the exam bundle's), stored on the conflicts it raises. */
   worterVersion: string
 }
@@ -112,10 +116,20 @@ export interface StoredConflict {
   incomingFingerprint: string
 }
 
-/** Open import conflicts of a collection (or global), by import key. */
+type LinkedConflict = StoredConflict & { document?: { value?: unknown } | null }
+
+/** The id of the document a conflict is on; null once that document is gone. */
+function documentOf({ document }: LinkedConflict): null | number {
+  const value = document?.value
+  if (value === null || value === undefined) return null
+  return Number(typeof value === 'object' ? (value as { id: unknown }).id : value)
+}
+
+/** Open import conflicts of a collection (or global), by import key; `documents`: only those on these documents. */
 export async function openConflicts(
   payload: Payload,
   collection: ImportedTarget,
+  documents?: ReadonlySet<number>,
 ): Promise<Map<string, StoredConflict>> {
   const result = await payload.find({
     collection: 'import-conflicts',
@@ -124,10 +138,15 @@ export async function openConflicts(
     pagination: false,
     where: { and: [{ collection: { equals: collection } }, { status: { equals: 'open' } }] },
   })
-  return new Map(
-    (result.docs as unknown as StoredConflict[]).map((conflict) => [conflict.importKey, conflict]),
-  )
+  const conflicts = result.docs as unknown as LinkedConflict[]
+  const own = (conflict: LinkedConflict) => !documents || documents.has(documentOf(conflict) ?? NaN)
+  // A conflict whose document was deleted counts by its key alone; one on a document of the key comes after, and wins.
+  const orphans = documents ? conflicts.filter((conflict) => documentOf(conflict) === null) : []
+  return new Map([...orphans, ...conflicts.filter(own)].map((conflict) => [conflict.importKey, conflict]))
 }
+
+/** The documents of one exam (#214); every document for a collection without one. */
+const ofExam = (exam: ExamKey | undefined): Where[] => (exam ? [{ exam: { equals: exam } }] : [])
 
 /** How many stored documents the import reads in full at once. */
 const STORED_DOCS_PAGE = 250
@@ -145,6 +164,7 @@ type StoredIndexEntry = Pick<StoredImportedDoc, 'id' | 'importKey' | 'lifecycleS
 async function storedImportedIndex(
   payload: Payload,
   collection: ImportedCollectionSlug,
+  exam?: ExamKey,
 ): Promise<Map<string, StoredIndexEntry>> {
   const result = await payload.find({
     collection: collection as CollectionSlug,
@@ -153,7 +173,7 @@ async function storedImportedIndex(
     overrideAccess: true,
     pagination: false,
     select: { importKey: true, lifecycleStatus: true },
-    where: { importKey: { exists: true } },
+    where: { and: [{ importKey: { exists: true } }, ...ofExam(exam)] },
   })
   const index = new Map<string, StoredIndexEntry>()
   for (const doc of result.docs as unknown as StoredIndexEntry[]) {
@@ -173,6 +193,7 @@ async function storedImportedDocs(
   collection: ImportedCollectionSlug,
   importKeys: readonly string[],
   derivedFields: readonly string[] = [],
+  exam?: ExamKey,
 ): Promise<Map<string, StoredImportedDoc>> {
   const docs = new Map<string, StoredImportedDoc>()
   if (importKeys.length === 0) return docs
@@ -185,7 +206,7 @@ async function storedImportedDocs(
     ...(derivedFields.length > 0
       ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
       : {}),
-    where: { importKey: { in: [...importKeys] } },
+    where: { and: [{ importKey: { in: [...importKeys] } }, ...ofExam(exam)] },
   })
   for (const doc of result.docs as unknown as StoredImportedDoc[]) {
     if (doc.importKey) docs.set(doc.importKey, doc)
@@ -216,6 +237,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
   {
     archiveMissing: archiving = true,
     ids = new Map<string, number>(),
+    exam,
     importKeyIDs,
     worterVersion,
   }: LoadCollectionOptions,
@@ -230,8 +252,9 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
     updated: 0,
   }
   const conflicts: ConflictEntry[] = []
-  const stored = await storedImportedIndex(payload, rules.collection)
-  const open = await openConflicts(payload, rules.collection)
+  const stored = await storedImportedIndex(payload, rules.collection, exam)
+  // With an exam, another exam's documents may hold the same keys: their conflicts are not this import's.
+  const open = await openConflicts(payload, rules.collection, exam && new Set([...stored.values()].map(({ id }) => id)))
 
   for (let start = 0; start < rows.length; start += STORED_DOCS_PAGE) {
     const page = rows.slice(start, start + STORED_DOCS_PAGE)
@@ -240,6 +263,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
       rules.collection,
       page.map((row) => row.importKey).filter((importKey) => stored.has(importKey)),
       rules.derivedFields,
+      exam,
     )
     for (const row of page) {
     const doc = pageDocs.get(row.importKey)
@@ -250,6 +274,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         collection,
         data: {
           ...data,
+          ...(exam ? { exam } : {}),
           archivedByImport: false,
           edited: false,
           ...importFingerprintOf(rules, data),
@@ -280,7 +305,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         async (req) => {
           const current = await latestVersion(payload, collection, doc.id, req)
           if (!current) return { conflictID: undefined, decision: untouched, title }
-          const openConflict = await openConflictOf(payload, rules.collection, row.importKey, req)
+          const openConflict = await openConflictOf(payload, rules.collection, row.importKey, req, doc.id)
           const decided = decide(rules, current, incoming, openConflict)
           const currentTitle = titleOf(rules, current)
           let recorded = openConflict?.id
@@ -351,18 +376,24 @@ export async function openConflictOf(
   collection: ImportedTarget,
   importKey: string,
   req: PayloadRequest | undefined,
+  /** The document asked about: it tells apart the same key in two exams (#214). */
+  documentID?: number,
 ): Promise<StoredConflict | undefined> {
+  const perExam = hasExam(collection) && documentID !== undefined
   const { docs } = await payload.find({
     collection: 'import-conflicts',
     depth: 0,
-    limit: 1,
+    ...(perExam ? { pagination: false } : { limit: 1 }),
     overrideAccess: true,
     req,
     where: {
       and: [{ collection: { equals: collection } }, { importKey: { equals: importKey } }, { status: { equals: 'open' } }],
     },
   })
-  return docs[0] as unknown as StoredConflict | undefined
+  const conflicts = docs as unknown as LinkedConflict[]
+  if (!perExam) return conflicts[0]
+  // Two exams may hold the key: this document's conflict, else one whose document is gone.
+  return conflicts.find((conflict) => documentOf(conflict) === documentID) ?? conflicts.find((conflict) => documentOf(conflict) === null)
 }
 
 /** Wörter's values for one document, as the import would write them. */
@@ -548,7 +579,7 @@ async function archiveMissing<TRow extends { importKey: string }>(
     const result = await withDocumentLock(payload, documentLockKey(rules.collection, snapshot.id), async (req) => {
       const doc = await latestVersion(payload, collection, snapshot.id, req)
       if (!doc) return undefined
-      const openNow = await openConflictOf(payload, rules.collection, importKey, req)
+      const openNow = await openConflictOf(payload, rules.collection, importKey, req, snapshot.id)
       if (openNow) await withdrawConflict(payload, openNow, req)
       const archiving = doc.lifecycleStatus !== 'archived'
       const write: Data = {

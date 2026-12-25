@@ -18,6 +18,7 @@ numbers per part are the table [`src/features/exam/parts.ts`](../src/features/ex
 
 ```
 my-bundle/
+├── bundle.json  which exam the content is for (optional)
 ├── tasks/     one JSON file per exam task, in subfolders if you like
 ├── forms/     one JSON file per exam form (a numbered practice exam)
 ├── photos/    the pictures of Sprechen Teil 2 (JPEG, PNG, WebP or AVIF, up to 5 MB)
@@ -28,8 +29,26 @@ my-bundle/
 ```
 
 File names are free in `tasks/`, `forms/`, `phrases/`, `study/` and `strategy/`; the key inside counts. Put the files themselves there: a link is an error. The
-folder is always the **whole** content: a task that is no longer in it is retired (archived, never deleted) at the next
+folder is always the **whole** content of its exam: a task that is no longer in it is retired (archived, never deleted) at the next
 import, and comes back when its file does.
+
+## The exam of the bundle
+
+A bundle holds the content of **one** exam of the site (ADR 0012). The optional file `bundle.json` at the top of the
+folder names it in its one field, `exam`:
+
+```json
+{ "exam": "dtz-b1" }
+```
+
+The keys are those of the registry of exams, [`src/features/exams/registry.ts`](../src/features/exams/registry.ts):
+`dtz-b1` and `lid`. Without the file or the field the content is DTZ B1's. Any other field or an unknown key is an error.
+`pnpm exam:check` and `pnpm import:exam` print it. Any other `.json` file at the top of the folder is an error, so that a
+misnamed `bundle.json` is never ignored (`study-report.json`, which `pnpm exam:study:verify` writes, may stay).
+The import stores the exam with everything it brings, and it replaces only that exam's content: what a folder of one exam
+lacks is never retired in another. So two exams may use the same keys (`form-1`). The parts, topics and rules below are
+those of DTZ B1. The catalogue of "Leben in Deutschland" questions is not part of a bundle
+([`lid-catalogue.md`](lid-catalogue.md)).
 
 ## Rules for every task
 

@@ -51,7 +51,7 @@ export async function loadExampleCatalogue(payload: Payload): Promise<CatalogueI
     const { totalDocs } = await payload.count({
       collection: 'lid-questions',
       overrideAccess: true,
-      where: { importKey: { not_in: catalogue.questions.map(({ key }) => key) } },
+      where: { and: [{ exam: { equals: 'lid' } }, { importKey: { not_in: catalogue.questions.map(({ key }) => key) } }] },
     })
     return totalDocs > 0 ? null : loadLocked(payload, catalogue, false)
   })
@@ -68,6 +68,7 @@ async function loadLocked(payload: Payload, catalogue: Catalogue, archiveMissing
   const version = createHash('sha256').update(canonicalJson(rows)).digest('hex').slice(0, 12)
   const { archived, conflicts, counts } = await loadImportedCollection(payload, importedLidQuestions, rows, {
     archiveMissing,
+    exam: 'lid',
     importKeyIDs: {},
     worterVersion: version,
   })

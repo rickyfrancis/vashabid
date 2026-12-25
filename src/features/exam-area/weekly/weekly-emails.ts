@@ -141,14 +141,16 @@ export class WeeklyEmails {
     const [from, to] = [startOfSiteDay(dayBefore(today, 7)).toISOString(), startOfSiteDay(today).toISOString()]
     const within = (column: string) => sql`${sql.identifier(column)} >= ${from}::timestamptz AND ${sql.identifier(column)} < ${to}::timestamptz`
     const own = sql`"learner_id" = ${account}`
+    // Letters and spoken parts name their exam by their task; one whose task is gone counts.
+    const ofDtz = (table: string) => sql`NOT EXISTS (SELECT 1 FROM "exam_tasks" x WHERE x."id" = ${sql.identifier(table)}."task_id" AND x."exam" <> 'dtz-b1')`
     const profiles = new PayloadExamProfiles(learner, this.payload)
     const [[counts], areas, practised, profile, lastMock] = await Promise.all([
       this.rows(sql`SELECT
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'items' AND ${within('finished_at')})::int AS "practice",
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'mock' AND ${within('finished_at')})::int AS "mocks",
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'lid' AND ${within('finished_at')})::int AS "lid_tests",
-        (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${within('handed_in_at')})::int AS "letters",
-        (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${within('handed_in_at')})::int AS "spoken",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'items' AND ${within('finished_at')})::int AS "practice",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'mock' AND ${within('finished_at')})::int AS "mocks",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'lid' AND "kind" = 'lid' AND ${within('finished_at')})::int AS "lid_tests",
+        (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${ofDtz('exam_submissions')} AND ${within('handed_in_at')})::int AS "letters",
+        (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${ofDtz('exam_speaking_answers')} AND ${within('handed_in_at')})::int AS "spoken",
         (SELECT count(*) FROM "review_logs" WHERE ${own} AND ${within('reviewed_at')})::int AS "reviews"`),
       areasOf(user, now, this.payload),
       profiles.practised(),

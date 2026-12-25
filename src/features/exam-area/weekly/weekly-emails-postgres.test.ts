@@ -121,12 +121,32 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
   test('says nothing of "Leben in Deutschland" to an account that may not use it (#213)', async () => {
     const only = await createAccount(payload, `Only DTZ ${made}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })
     await profilesOf(only).setWeeklyEmail(true, weekBefore)
-    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
-      VALUES (${only.id}, 'lid', '2026-06-05T00:00:00.000Z', '2026-06-05T10:00:00.000Z', '2026-06-05T10:30:00.000Z', '[1]'::jsonb, '{"0": "a"}'::jsonb, '{"0": "a"}'::jsonb, now(), now())`)
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
+      VALUES (${only.id}, 'lid', 'lid', '2026-06-05T00:00:00.000Z', '2026-06-05T10:00:00.000Z', '2026-06-05T10:30:00.000Z', '[1]'::jsonb, '{"0": "a"}'::jsonb, '{"0": "a"}'::jsonb, now(), now())`)
     await senderOf().sendDue(monday)
     const [email] = sent.filter(({ to }) => to.address === only.email)
     expect(email.text).toContain('Writing (Schreiben)')
     expect(email.text).not.toMatch(/Leben in Deutschland|LiD/)
+  })
+
+  test('counts what is of the exam, and the tests "Leben in Deutschland" of theirs', async () => {
+    await profilesOf(learner).setWeeklyEmail(true, weekBefore)
+    const at = '2026-06-05T10:00:00Z'
+    for (const [index, exam] of ['dtz-b1', 'lid'].entries()) {
+      const task = 9400 + made * 10 + index
+      await run(sql`INSERT INTO "exam_tasks" ("id", "title", "part", "exam") VALUES (${task}, 'A task', 'schreiben', ${exam})`)
+      await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "task_id", "part", "day", "finished_at", "results") VALUES (${learner.id}, ${exam}, 'items', ${task}, 'lesen-1', ${at}, ${at}, '{}'::jsonb)`)
+      await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "attempt_number", "day", "finished_at", "form_tasks", "results") VALUES (${learner.id}, ${exam}, 'mock', ${index + 1}, ${at}, ${at}, '[]'::jsonb, '{}'::jsonb)`)
+      await run(sql`INSERT INTO "exam_submissions" ("learner_id", "task_id", "round", "version", "mode", "state", "plan", "text", "revision", "handed_in_at", "updated_at", "created_at")
+        VALUES (${learner.id}, ${task}, 1, 1, 'practice', 'waiting', '{}'::jsonb, 'Text', 'r', ${at}, now(), now())`)
+      await run(sql`INSERT INTO "exam_speaking_answers" ("learner_id", "task_id", "round", "state", "handed_in_at", "updated_at", "created_at")
+        VALUES (${learner.id}, ${task}, 1, 'waiting', ${at}, now(), now())`)
+    }
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "day", "finished_at") VALUES (${learner.id}, 'lid', 'lid', ${at}, ${at})`)
+    await run(sql`UPDATE "exam_attempts" SET "asked" = '[]'::jsonb, "answers" = '{}'::jsonb, "results" = '{}'::jsonb WHERE "learner_id" = ${learner.id} AND "kind" = 'lid'`)
+    await senderOf().sendDue(monday)
+    const [{ text }] = toLearner()
+    expect(text).toContain('1 practice task, 1 mock exam, 1 letter, 1 spoken part, 1 test of Leben in Deutschland')
   })
 
   test('its link stops it without signing in; a wrong link changes nothing', async () => {

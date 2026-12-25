@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { Payload, Where } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { isStudyAudioOf } from '@/lib/exam-audio/study-audio-name'
 
 import type { ExamPhrase } from './phrases'
@@ -12,15 +13,15 @@ export * from './study-types'
 /**
  * The reader of study letters and strategy pages (#193), for the site. The API refuses learners
  * (`collections/ExamStudyLetters.ts`), so these reads go past access control. Only published, active documents
- * are given.
+ * are given, those of one exam (#214).
  *
  * Seam for the studied marks: the list answers the same for everybody. A page that shows what a learner has studied
  * asks for the marks apart and joins them to these summaries by `key`.
  */
 
-const given: Where = {
-  and: [{ _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { importKey: { exists: true } }],
-}
+const givenOf = (exam: ExamKey): Where => ({
+  and: [{ exam: { equals: exam } }, { _status: { equals: 'published' } }, { lifecycleStatus: { equals: 'active' } }, { importKey: { exists: true } }],
+})
 
 type Stored = Record<string, unknown> & { importKey?: null | string }
 
@@ -33,7 +34,7 @@ const summaryOf = (doc: Stored): StudyLetterSummary => ({
 })
 
 /** The published, active study letters, in `order`. */
-export async function studyLetters(payload: Payload): Promise<StudyLetterSummary[]> {
+export async function studyLetters(payload: Payload, exam: ExamKey = 'dtz-b1'): Promise<StudyLetterSummary[]> {
   const { docs } = await payload.find({
     collection: 'exam-study-letters',
     depth: 0,
@@ -41,7 +42,7 @@ export async function studyLetters(payload: Payload): Promise<StudyLetterSummary
     pagination: false,
     select: { importKey: true, order: true, register: true, title: true, topic: true },
     sort: ['order', 'importKey'],
-    where: given,
+    where: givenOf(exam),
   })
   return (docs as Stored[]).map(summaryOf)
 }
@@ -62,13 +63,13 @@ function phraseKeysOf(letter: StudyLetter): string[] {
 }
 
 /** One study letter by key, without the exam phrases; null where there is none to give. The sound of a sentence needs no more. */
-export async function studyLetter(payload: Payload, key: string): Promise<null | StudyLetter> {
+export async function studyLetter(payload: Payload, key: string, exam: ExamKey = 'dtz-b1'): Promise<null | StudyLetter> {
   const { docs } = await payload.find({
     collection: 'exam-study-letters',
     depth: 0,
     limit: 1,
     overrideAccess: true,
-    where: { and: [given, { importKey: { equals: key } }] },
+    where: { and: [givenOf(exam), { importKey: { equals: key } }] },
   })
   const doc = docs[0] as unknown as Stored | undefined
   if (!doc) return null
@@ -97,8 +98,8 @@ export async function studyLetter(payload: Payload, key: string): Promise<null |
 }
 
 /** One study letter by key, with the exam phrases its sentences link to; null where there is none to give. */
-export async function studyLetterView(payload: Payload, key: string): Promise<StudyLetterView | null> {
-  const letter = await studyLetter(payload, key)
+export async function studyLetterView(payload: Payload, key: string, exam: ExamKey = 'dtz-b1'): Promise<StudyLetterView | null> {
+  const letter = await studyLetter(payload, key, exam)
   if (!letter) return null
 
   const keys = phraseKeysOf(letter)
@@ -109,7 +110,7 @@ export async function studyLetterView(payload: Payload, key: string): Promise<St
       depth: 0,
       overrideAccess: true,
       pagination: false,
-      where: { and: [given, { importKey: { in: keys } }] },
+      where: { and: [givenOf(exam), { importKey: { in: keys } }] },
     })
     for (const phrase of found.docs) {
       const { english, example, german, importKey, purpose, register } = phrase
@@ -120,13 +121,13 @@ export async function studyLetterView(payload: Payload, key: string): Promise<St
 }
 
 /** The strategy page of an exam part in a language; the English one where the language has none; null where the part has no page. */
-export async function strategyPage(payload: Payload, part: string, language: string): Promise<null | StrategyPage> {
+export async function strategyPage(payload: Payload, part: string, language: string, exam: ExamKey = 'dtz-b1'): Promise<null | StrategyPage> {
   const { docs } = await payload.find({
     collection: 'exam-strategy-pages',
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    where: { and: [given, { part: { equals: part as never } }] },
+    where: { and: [givenOf(exam), { part: { equals: part as never } }] },
   })
   const pages = docs as unknown as StrategyPage[]
   const page = pages.find((candidate) => candidate.language === language) ?? pages.find((candidate) => candidate.language === 'en')

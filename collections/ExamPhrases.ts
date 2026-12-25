@@ -7,6 +7,7 @@ import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
+import { examField } from './exam-field'
 
 const options = (values: readonly string[]) => values.map((value) => ({ label: value, value }))
 
@@ -34,6 +35,7 @@ export const ExamPhrases: CollectionConfig = {
   },
   defaultSort: 'importKey',
   fields: [
+    examField(),
     {
       type: 'row',
       fields: [
@@ -52,6 +54,7 @@ export const ExamPhrases: CollectionConfig = {
     { name: 'english', type: 'text', label: 'English', required: true },
     { name: 'example', type: 'textarea', admin: { description: 'One German sentence that uses the phrase.' }, label: 'Example', required: true },
     importedSidebar({
+      uniquePerExam: true,
       archived: 'archived phrases no longer come up as phrase cards.',
       importKey: 'The phrase’s key in the exam bundle: how the exam import recognises it. Empty for phrases written here.',
       names: { importName: 'exam import', source: 'exam bundle' },
@@ -61,6 +64,7 @@ export const ExamPhrases: CollectionConfig = {
     beforeChange: [createEditedFlagHook(importedExamPhrases)],
     beforeOperation: [enforceEditorDrafts],
   },
+  indexes: [{ fields: ['exam', 'importKey'], unique: true }],
   labels: { plural: 'Exam phrases', singular: 'Exam phrase' },
   versions: contentVersions,
 }

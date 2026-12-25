@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '../../features/exams/registry'
 import { EXAM_AUDIO_FOLDER } from '../../../collections/media/exam-audio-folder'
 import { mediaDirectory } from '../../../collections/media/directory'
 import { canonicalJson } from '../worter-import/fingerprint'
@@ -42,7 +43,7 @@ type Row = { recording: { file: string; seconds: number }; sentences: { file: st
  * transcript that is stored now, the recording and the dictation clips that passed. A task without that has no audio, so
  * it is not offered. What is the same already is left as it is.
  */
-export async function loadBundleAudio(payload: Payload, directory: string, taskIds: ReadonlyMap<string, number>): Promise<AudioImport> {
+export async function loadBundleAudio(payload: Payload, directory: string, taskIds: ReadonlyMap<string, number>, exam: ExamKey): Promise<AudioImport> {
   const result = checkAudioManifest(directory)
   const manifest = result && 'manifest' in result ? result.manifest : null
   const { docs: stored } = await payload.find({
@@ -68,7 +69,7 @@ export async function loadBundleAudio(payload: Payload, directory: string, taskI
   }
 
   const counts: AudioImport = { removed: 0, stored: 0, unchanged: 0, withAudio: wanted.size }
-  const { docs: existing } = await payload.find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false })
+  const { docs: existing } = await payload.find({ collection: 'exam-audio', depth: 0, overrideAccess: true, pagination: false, where: { exam: { equals: exam } } })
   for (const row of existing) {
     const task = typeof row.task === 'number' ? row.task : null
     const want = task === null ? undefined : wanted.get(task)
@@ -92,7 +93,7 @@ export async function loadBundleAudio(payload: Payload, directory: string, taskI
     counts.stored++
   }
   for (const row of wanted.values()) {
-    await payload.create({ ...importWrite, collection: 'exam-audio', data: row })
+    await payload.create({ ...importWrite, collection: 'exam-audio', data: { ...row, exam } })
     counts.stored++
   }
   return counts

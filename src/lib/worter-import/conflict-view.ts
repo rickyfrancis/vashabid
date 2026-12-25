@@ -2,7 +2,7 @@ import type { CollectionSlug, GlobalSlug, Payload } from 'payload'
 
 import { conflictChanges, type ConflictChange } from './conflict-changes'
 import { importedGlobalRules, isConflictedGlobal, rulesOf, type ConflictedGlobal } from './imported-rules'
-import { importSourceOf, type ImportedCollectionSlug, type ImportedTarget } from './imported-slugs'
+import { hasExam, importSourceOf, type ImportedCollectionSlug, type ImportedTarget } from './imported-slugs'
 
 type Data = Record<string, unknown>
 
@@ -113,7 +113,7 @@ async function toView(payload: Payload, conflict: StoredConflict): Promise<Confl
   }
 }
 
-async function findOpenConflict(payload: Payload, collection: ImportedTarget, importKey: string) {
+async function findOpenConflict(payload: Payload, collection: ImportedTarget, importKey: string, documentID?: number) {
   const { docs } = await payload.find({
     collection: 'import-conflicts',
     depth: 0,
@@ -124,6 +124,7 @@ async function findOpenConflict(payload: Payload, collection: ImportedTarget, im
         { collection: { equals: collection } },
         { importKey: { equals: importKey } },
         { status: { equals: 'open' } },
+        ...(hasExam(collection) && documentID !== undefined ? [{ document: { equals: { relationTo: collection, value: documentID } } }] : []),
       ],
     },
   })
@@ -139,7 +140,7 @@ export async function openConflictOfDocument(
   const doc = await latest(payload, collection, Number(id))
   const importKey = typeof doc?.importKey === 'string' ? doc.importKey : null
   if (!importKey) return null
-  const conflict = await findOpenConflict(payload, collection, importKey)
+  const conflict = await findOpenConflict(payload, collection, importKey, Number(id))
   return conflict ? toView(payload, conflict) : null
 }
 

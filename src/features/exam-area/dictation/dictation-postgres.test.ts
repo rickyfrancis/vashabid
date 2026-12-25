@@ -135,7 +135,7 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     const { id: learner } = (await payload.find({ collection: 'users', overrideAccess: true, where: { email: { equals: 'dictation-learner@example.com' } } })).docs[0]
     await payload.create({
       collection: 'exam-dictations',
-      data: { given, isRight: true, learner, sentence: 0, sentenceHash: sha256(first), task: ids['beispiel-hoeren-1'] },
+      data: { exam: 'dtz-b1', given, isRight: true, learner, sentence: 0, sentenceHash: sha256(first), task: ids['beispiel-hoeren-1'] },
       overrideAccess: true,
     })
     const page = await dictation.task(ids['beispiel-hoeren-1'], now)

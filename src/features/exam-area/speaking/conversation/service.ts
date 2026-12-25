@@ -8,6 +8,7 @@ import type { SessionUser } from '@/features/auth/types'
 import { practicePool } from '@/features/exam/parts'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
+import type { ExamKey } from '@/features/exams/registry'
 import type { VoiceSampleFiles } from '@/features/voice-samples/files'
 import { ai as sharedAi, type AiService } from '@/lib/ai'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -225,10 +226,10 @@ const turnView = ({ askedAgain, failure, index, speaker, spoken, state, text }: 
 })
 
 /** Whether a task's page of practising alone is a conversation with the AI partner: a task of Teil 3. */
-export async function isConversationTask(id: string, payload: () => Promise<Payload> = getPayloadClient): Promise<boolean> {
+export async function isConversationTask(id: string, payload: () => Promise<Payload> = getPayloadClient, exam: ExamKey = 'dtz-b1'): Promise<boolean> {
   if (!/^\d{1,9}$/.test(id)) return false
-  const task = await (await payload()).findByID({ collection: 'exam-tasks', depth: 0, disableErrors: true, id: Number(id), overrideAccess: true, select: { part: true } })
-  return task?.part === 'sprechen-3'
+  const task = await (await payload()).findByID({ collection: 'exam-tasks', depth: 0, disableErrors: true, id: Number(id), overrideAccess: true, select: { exam: true, part: true } })
+  return task?.exam === exam && task.part === 'sprechen-3'
 }
 
 interface Options {

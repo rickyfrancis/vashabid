@@ -4,6 +4,7 @@ import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
 import { levelAreaPoints } from '@/features/exam/scoring'
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -46,6 +47,7 @@ export class PayloadReadinessEvidence {
   constructor(
     learner: ActingLearner,
     private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {
     this.learnerId = Number(learner.id)
   }
@@ -59,16 +61,26 @@ export class PayloadReadinessEvidence {
     }
   }
 
+  /** The exam's attempts, and the tests "Leben in Deutschland": the plan covers every exam the learner prepares for (#212). */
+  private get attemptsOfExams(): SQL {
+    return sql`"exam"::text = CASE WHEN "kind" = 'lid' THEN 'lid' ELSE ${this.exam}::text END`
+  }
+
+  /** Answers name their exam by their task; one whose task is gone stays. */
+  private ofExamTask(task: SQL): SQL {
+    return sql`NOT EXISTS (SELECT 1 FROM "exam_tasks" x WHERE x."id" = ${task} AND x."exam"::text <> ${this.exam})`
+  }
+
   async evidence(): Promise<Evidence[]> {
     const own = sql`"learner_id" = ${this.learnerId}`
     const [attempts, letters, answers] = await Promise.all([
       // By day and the time of entry: a paper entered later for an earlier day is the first of its name.
       this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
-        FROM "exam_attempts" WHERE ${own} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ("finished_at" IS NOT NULL OR "kind" = 'paper') ORDER BY "day", "created_at", "id"`),
+        FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ("finished_at" IS NOT NULL OR "kind" = 'paper') ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
-        WHERE ${own} AND "handed_in_at" IS NOT NULL ORDER BY "handed_in_at", "id"`),
+        WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
-        WHERE a.${own} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),
+        WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),
     ])
     const firstMocks = new Set(attempts.filter((row) => row.kind === 'mock' && Number(row.attempt_number) === 1).map((row) => Number(row.id)))
     /** A letter of a mock is a first attempt when the mock is; one of practice when it is the first version of the first round. */
@@ -168,12 +180,12 @@ export class PayloadReadinessEvidence {
     const [letterTopics, letters, answers, attempts, cards] = await Promise.all([
       this.rows(sql`SELECT g."name", g."slug" FROM "exam_submissions" s CROSS JOIN LATERAL jsonb_array_elements(COALESCE(s."correction_topics", '[]'::jsonb)) AS t(topic)
         JOIN "grammar_topics" g ON jsonb_typeof(t.topic) = 'number' AND g."id" = (t.topic)::int
-        WHERE s.${own} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
-      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
+        WHERE s.${own} AND ${this.ofExamTask(sql`s."task_id"`)} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
+      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."verdict", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
-        WHERE a.${own} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
+        WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
       this.rows(sql`SELECT "kind", "task_id", "form_tasks", "results" FROM "exam_attempts"
-        WHERE ${own} AND "kind" IN ('items', 'mock') AND "finished_at" >= ${from} AND "results" IS NOT NULL ORDER BY "finished_at", "id"`),
+        WHERE ${own} AND "exam" = ${this.exam} AND "kind" IN ('items', 'mock') AND "finished_at" >= ${from} AND "results" IS NOT NULL ORDER BY "finished_at", "id"`),
       this.rows(sql`SELECT g."slug", count(*)::int AS "cards" FROM "review_cards" c JOIN "grammar_topics" g ON g."id" = c."mistake_topic_id"
         WHERE c.${own} AND c."card_type" = 'mistake' AND ${published} GROUP BY g."slug"`),
     ])

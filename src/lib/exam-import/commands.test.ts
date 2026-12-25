@@ -24,6 +24,7 @@ test('check lists what it finds per file and passes a folder with warnings only'
   expect(output).toBe(
     'forms/form-99.json\n' +
       '  warning: tasks has no tasks of hoeren-1, hoeren-2, hoeren-3, lesen-3, schreiben, sprechen-2\n' +
+      'Exam: dtz-b1 (DTZ B1).\n' +
       '15 exam tasks, 1 exam forms, 4 exam phrases, 1 study letters and 2 strategy pages read: 0 errors, 1 warnings.',
   )
   expect({ asked, code }).toEqual({ asked: 0, code: 0 })

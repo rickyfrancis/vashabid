@@ -9,6 +9,7 @@ import {
 } from '../src/lib/payload/access'
 import { learnerField } from './grammar-path-fields'
 import { forceLearnerOwner } from './hooks/grammar-path'
+import { examField } from './exam-field'
 
 /**
  * Dictation (#146): what a learner wrote for a sentence of a listening task they had checked, and whether it was right.
@@ -31,6 +32,7 @@ export const ExamDictations: CollectionConfig = {
   },
   fields: [
     learnerField,
+    examField(),
     { name: 'task', type: 'relationship', index: true, label: 'Listening task', maxDepth: 0, relationTo: 'exam-tasks', required: true },
     { name: 'sentence', type: 'number', admin: { description: 'The place of the sentence among those of the task, from 0.' }, label: 'Sentence', min: 0, required: true },
     {
