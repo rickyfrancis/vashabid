@@ -118,6 +118,17 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
     expect(`${email.text}${email.html}`).not.toContain('geheimer Brief')
   })
 
+  test('says nothing of "Leben in Deutschland" to an account that may not use it (#213)', async () => {
+    const only = await createAccount(payload, `Only DTZ ${made}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })
+    await profilesOf(only).setWeeklyEmail(true, weekBefore)
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
+      VALUES (${only.id}, 'lid', '2026-06-05T00:00:00.000Z', '2026-06-05T10:00:00.000Z', '2026-06-05T10:30:00.000Z', '[1]'::jsonb, '{"0": "a"}'::jsonb, '{"0": "a"}'::jsonb, now(), now())`)
+    await senderOf().sendDue(monday)
+    const [email] = sent.filter(({ to }) => to.address === only.email)
+    expect(email.text).toContain('Writing (Schreiben)')
+    expect(email.text).not.toMatch(/Leben in Deutschland|LiD/)
+  })
+
   test('its link stops it without signing in; a wrong link changes nothing', async () => {
     await profilesOf(learner).setWeeklyEmail(true, weekBefore)
     await senderOf().sendDue(monday)

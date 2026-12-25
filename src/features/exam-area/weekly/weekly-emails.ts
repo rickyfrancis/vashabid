@@ -7,6 +7,7 @@ import type { Payload } from 'payload'
 
 import { EmailLimits } from '@/features/account-links/limits'
 import { isLocale } from '@/features/i18n/types'
+import { hasExam } from '@/features/account-features/features'
 import { kindOf } from '@/lib/error-kind'
 import { parseEmailSettings, type EmailSettings } from '@/lib/email/settings'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -135,6 +136,7 @@ export class WeeklyEmails {
   /** The week before the day of the email, in counts and readiness. */
   private async factsOf(account: number, now: Date): Promise<WeekFacts> {
     const learner = { id: account }
+    const user = await (await this.payload()).findByID({ collection: 'users', depth: 0, id: account, overrideAccess: true, select: { accountStatus: true, exams: true } })
     const today = siteDay(now)
     const [from, to] = [startOfSiteDay(dayBefore(today, 7)).toISOString(), startOfSiteDay(today).toISOString()]
     const within = (column: string) => sql`${sql.identifier(column)} >= ${from}::timestamptz AND ${sql.identifier(column)} < ${to}::timestamptz`
@@ -148,7 +150,7 @@ export class WeeklyEmails {
         (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${within('handed_in_at')})::int AS "letters",
         (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${within('handed_in_at')})::int AS "spoken",
         (SELECT count(*) FROM "review_logs" WHERE ${own} AND ${within('reviewed_at')})::int AS "reviews"`),
-      areasOf(learner, now, this.payload),
+      areasOf(user, now, this.payload),
       profiles.practised(),
       profiles.find(),
       new PayloadExamAttempts(learner, this.payload).latestMockDay(),
@@ -162,7 +164,7 @@ export class WeeklyEmails {
       areas,
       done: {
         letters: Number(counts.letters),
-        lidTests: Number(counts.lid_tests),
+        lidTests: hasExam(user, 'lid') ? Number(counts.lid_tests) : 0,
         mocks: Number(counts.mocks),
         practice: Number(counts.practice),
         reviews: Number(counts.reviews),

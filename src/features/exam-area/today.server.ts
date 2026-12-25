@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { hasExam } from '@/features/account-features/features'
 import type { Session } from '@/features/auth/types'
 import { GrammarRepository } from '@/features/grammar/repository'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
@@ -109,6 +110,7 @@ export const sourceFor = (session: Session): DaySource => ({
   lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
   lastMock: () => new PayloadExamAttempts(session.user).latestMockDay(),
   lid: (day) => lidFor(session, day),
+  takesLid: hasExam(session.user, 'lid'),
   nextCards,
   readingBatch: batchToRead,
   shadowing: async () => (await getShadowingSentences({})).sentences.length > 0,

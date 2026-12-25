@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { Payload } from 'payload'
 
+import { hasExam } from '@/features/account-features/features'
 import type { ActingLearner } from '@/features/learning/repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay } from '../days'
@@ -18,18 +19,21 @@ export interface ReadinessView {
   mistakes: FrequentMistakes
 }
 
+/** A learner with what says which exams they may use (#213). */
+type ReadinessLearner = ActingLearner & NonNullable<Parameters<typeof hasExam>[0]>
+
 /**
- * Readiness per area (#161) of one learner with the exam feature, and the mistakes that come back. "Leben in Deutschland"
- * is an area where the learner takes it: with its date set, or once they have done a test of it.
+ * Readiness per area (#161) of one learner of the DTZ, and the mistakes that come back. "Leben in Deutschland" is an area
+ * for an account that may use it and takes it: with its date set, or once they have done a test of it.
  */
-export async function readinessOf(learner: ActingLearner, now: Date): Promise<ReadinessView> {
+export async function readinessOf(learner: ReadinessLearner, now: Date): Promise<ReadinessView> {
   const [areas, found] = await Promise.all([areasOf(learner, now), new PayloadReadinessEvidence(learner).mistakes(new Date(now.getTime() - MISTAKE_DAYS * 86_400_000))])
   return { areas, mistakes: frequentMistakes(found) }
 }
 
 /** Readiness per area alone. */
-export async function areasOf(learner: ActingLearner, now: Date, payload: () => Promise<Payload> = getPayloadClient): Promise<AreaReadiness[]> {
+export async function areasOf(learner: ReadinessLearner, now: Date, payload: () => Promise<Payload> = getPayloadClient): Promise<AreaReadiness[]> {
   const [all, lid] = await Promise.all([new PayloadReadinessEvidence(learner, payload).evidence(), new PayloadExamProfiles(learner, payload).findLid()])
-  const takesLid = lid.date !== null || all.some(({ area }) => area === 'lid')
+  const takesLid = hasExam(learner, 'lid') && (lid.date !== null || all.some(({ area }) => area === 'lid'))
   return readiness(all, { areas: readinessAreas.filter((area) => area !== 'lid' || takesLid), today: siteDay(now) })
 }

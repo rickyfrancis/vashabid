@@ -53,6 +53,8 @@ export interface DaySource {
   lid(day: Day): Promise<DayBasis['lid']>
   /** The day the latest mock exam was begun (#151), if any. */
   lastMock(): Promise<Day | null>
+  /** Whether the account may use "Leben in Deutschland" (#213): without it the plan has none, ticked or not. */
+  readonly takesLid: boolean
   /** When there are cards to review, until that day ends. */
   nextCards(now: Date, day: Day): Promise<'now' | Date | null>
   readingBatch(kept: DayBasis['readingBatch']): Promise<DayBasis['readingBatch']>
@@ -190,7 +192,7 @@ export class TodayService {
       // And none for listening (#146).
       done('hoeren') ? (kept.hoeren ?? null) : source.hoeren(kept.hoeren ?? null),
       // And none for "Leben in Deutschland" (#152).
-      done('lid') ? (kept.lid ?? null) : source.lid(day),
+      !source.takesLid ? null : done('lid') ? (kept.lid ?? null) : source.lid(day),
       // Taken when the day begins and kept, so that the plan does not move while one works (#161).
       kept.gaps ?? source.gaps(),
     ])

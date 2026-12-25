@@ -22,6 +22,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
+  let takesLid = true
   let there: DayBasis & { finished?: PlanTarget[]; gone: (number | string)[]; lastMock?: null | string; nextCards: 'now' | Date | null }
   const source: DaySource = {
     cards: vi.fn(async () => there.cards),
@@ -32,6 +33,9 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     hoeren: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.hoeren)),
     lesen: vi.fn(async (kept) => (kept && !there.gone.includes(kept.id) ? kept : there.lesen)),
     lid: async () => there.lid ?? null,
+    get takesLid() {
+      return takesLid
+    },
     readingBatch: async (kept) => kept ?? there.readingBatch,
     shadowing: async () => there.shadowing,
     nextCards: vi.fn(async () => there.nextCards),
@@ -50,6 +54,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
+    takesLid = true
     there = { cards: 60, gone: [], grammar: articles, hoeren: null, lesen: null, nextCards: 'now', readingBatch: 1, shadowing: true, speaking: null, writing: null }
     made += 1
     learner = await api.account(`today-learner-${made}`, 'learner')
@@ -220,6 +225,15 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const { entries } = await serviceOf(learner).today(monday)
     expect(entries.find(({ kind }) => kind === 'lid')).toMatchObject({ href: '/exam/lid', ticked: false })
     expect(entries.find(({ kind }) => kind === 'lid')!.minutes).toBeLessThanOrEqual(15)
+    there.lid = null
+  })
+
+  test('an entry of "Leben in Deutschland" leaves a day that has begun once the account may not use it, ticked or not (#213)', async () => {
+    there.lid = { first: false }
+    await serviceOf(learner).today(monday)
+    await serviceOf(learner).tick('2026-06-01', 'lid', true)
+    takesLid = false
+    expect((await serviceOf(learner).today(monday)).entries.map(({ kind }) => kind)).not.toContain('lid')
     there.lid = null
   })
 
