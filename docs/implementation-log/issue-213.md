@@ -11,7 +11,7 @@
 - A start page: the regular home (default) or the home of a granted exam. Signing in, an invitation, a password reset,
   `/login` when signed in, the installed app's `/start`, the logo and the home links lead there. It is chosen in Settings
   and in the exam's settings, where the "start with the exam area" checkbox was.
-- The service worker takes every start page as the installed app's home.
+- The server states the account's start page in the page's account stamp; offline, the installed app opens there.
 
 ## How
 

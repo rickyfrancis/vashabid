@@ -24,7 +24,10 @@ const PATIENCE_MS = 4_000
 /** A page reached by a link in the app is asked for once more for the cache, this often at most. */
 const FRESH_MS = 10 * 60_000
 const MOST_PAGES = 60
-/** Every page an account can start at: the regular home and each exam's home, at today's addresses and under /exams. */
+/**
+ * Every page an account can start at: the regular home and each exam's home, at today's addresses and under /exams. The
+ * server states which one is the account's (#213); this only checks that what it states is one of them.
+ */
 const HOME = /^\/(?:en|bn)(?:\/exam(?:\/lid)?|\/exams\/[a-z0-9-]+)?$/
 
 /** Whether the site answers. The browser's own idea of "online" is wrong on a weak or captive network. */
@@ -76,7 +79,7 @@ self.addEventListener('message', (event) => {
   if (data.type === 'skip-waiting') return void self.skipWaiting()
   if (data.type !== 'account') return
   if (event.source) event.source.postMessage({ reachable, type: 'network' })
-  event.waitUntil(Promise.all([heard(String(data.account), data.url), keepFiles(data.files || [])]))
+  event.waitUntil(Promise.all([heard(String(data.account), data.url, startPage(data.home)), keepFiles(data.files || [])]))
 })
 
 self.addEventListener('fetch', (event) => {
@@ -88,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/icons/')) event.respondWith(icon(request))
 })
 
-/** `{account, until}` of the kept pages, with `home` once a home page is among them; `account` is `none` after it ended. */
+/** `{account, until}` of the kept pages, with `home`, the account's start page; `account` is `none` after it ended. */
 async function owner() {
   const found = await (await caches.open(META)).match(OWNER_KEY)
   return found ? found.json() : { account: 'none', until: 0 }
@@ -111,10 +114,15 @@ async function expire() {
   if (account !== 'none' && Date.now() >= until) await forgetPages()
 }
 
+/** A stated start page, or nothing when it is not one. */
+function startPage(address) {
+  return typeof address === 'string' && HOME.test(address) ? address : undefined
+}
+
 /** What the page says of itself, in the head the server rendered. */
 function stampOf(html) {
-  const found = /<meta name="vb-account" content="([\w-]+)" data-until="(\d*)"/.exec(html)
-  return found && { account: found[1], until: Number(found[2]) }
+  const found = /<meta name="vb-account" content="([\w-]+)" data-until="(\d*)"(?: data-home="([^"]*)")?/.exec(html)
+  return found && { account: found[1], home: startPage(found[3]), until: Number(found[2]) }
 }
 
 /** An answer that may be read for its stamp: a page, and no address with a secret in it. */
@@ -136,9 +144,9 @@ async function fileUnder(url, response, asked) {
       await forgetPages()
     }
     if (stamp.account === 'none' || Date.now() >= stamp.until) return
-    if (isNeverKept(url)) return setOwner({ ...(await owner()), account: stamp.account, until: stamp.until })
+    const home = stamp.home ?? (await owner()).home
+    if (isNeverKept(url)) return setOwner({ account: stamp.account, home, until: stamp.until })
     const address = url.pathname + url.search
-    const home = HOME.test(url.pathname) ? url.pathname : (await owner()).home
     await setOwner({ account: stamp.account, home, until: stamp.until })
     const cache = await caches.open(PAGES + stamp.account)
     await cache.put(address, response)
@@ -166,21 +174,36 @@ async function keepFiles(addresses) {
  * The page says who it was shown to, after a load or a step within the app. Nobody: every kept page goes, as after
  * signing out. Somebody: the page is asked for once more when it is not kept, and its own stamp decides.
  */
-async function heard(account, address) {
+async function heard(account, address, home) {
   await inTurn(expire)
   if (account === 'none') return inTurn(forgetPages)
   // Another account than the kept pages': they go at once, before anything is asked for, which may fail.
   const current = (await owner()).account
   if (current !== account) await inTurn(forgetPages)
+  else if (home) await chose(account, home)
   if (!address) return
   const url = new URL(address, self.location.origin)
   if (url.origin !== self.location.origin || isNeverKept(url)) return
   await chain
   const isKept = (await owner()).account === account && Date.now() - (filed.get(url.pathname + url.search) ?? -FRESH_MS) < FRESH_MS
-  if (isKept) return
+  if (!isKept) await fetchAndKeep(url)
+}
+
+async function fetchAndKeep(url) {
   const asked = changes
   const response = await fetch(url.href, { credentials: 'same-origin', headers: { accept: 'text/html' } }).catch(() => null)
   if (response) await keep(url, response, asked)
+}
+
+/** The page states another start page than the kept one: it is kept at once, so that the app opens there offline too. */
+async function chose(account, home) {
+  const isNew = await inTurn(async () => {
+    const current = await owner()
+    if (current.account !== account || current.home === home) return false
+    await setOwner({ ...current, home })
+    return current.home !== undefined
+  })
+  if (isNew) await fetchAndKeep(new URL(home, self.location.origin))
 }
 
 /** Whether the site answers at all: a navigation also fails when it is given up, which says nothing of the site. */
@@ -197,10 +220,11 @@ async function readKept(url) {
   await inTurn(expire)
   const { account, home } = await owner()
   if (account === 'none') return undefined
-  // The installed app starts at `/start`, which the server leads to the home of the account: offline, the last one seen.
-  if (url.pathname === '/start') return home ? Response.redirect(new URL(home, self.location.origin).href, 302) : undefined
+  // The installed app starts at `/start`, which the server leads to the start page of the account: offline, the stated one.
+  const kept = await caches.open(PAGES + account)
+  if (url.pathname === '/start') return home && (await kept.match(home, VARY)) ? Response.redirect(new URL(home, self.location.origin).href, 302) : undefined
   if (isNeverKept(url)) return undefined
-  return (await caches.open(PAGES + account)).match(url.pathname + url.search, VARY)
+  return kept.match(url.pathname + url.search, VARY)
 }
 
 async function offlinePage(url) {

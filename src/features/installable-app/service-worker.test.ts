@@ -328,14 +328,44 @@ describe('the service worker: the start of the installed app', () => {
     // Where the exams will live (#212).
     '/en/exams/dtz-b1',
     '/bn/exams/lid',
-  ])('takes %s for a start page (#213), not the pages read after it', async (home) => {
-    const worker = await ready({ [home]: { body: 'start' }, '/en/words': { body: 'words' }, [`${home}/below`]: { body: 'below' } })
+  ])('takes %s for a start page when the server states it (#213)', async (home) => {
+    const worker = await ready({ [home]: { body: 'start', home }, '/en/words': { body: 'words', home } })
     await worker.visit(home)
     await worker.visit('/en/words')
-    await worker.visit(`${home}/below`)
     worker.online.down = true
 
     expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe(`http://app.test${home}`)
+  })
+
+  it('keeps to the stated start page when another exam is visited after it', async () => {
+    const worker = await ready({ '/en/exam': { body: 'DTZ' }, '/en/exam/lid': { body: 'LiD' } })
+    await worker.visit('/en/exam')
+    await worker.visit('/en/exam/lid')
+
+    expect(await worker.offline('/en/exam/lid')).toBe('LiD')
+    worker.online.down = true
+    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exam')
+  })
+
+  it('uses a newly chosen start page offline, though it was never visited', async () => {
+    const worker = await ready({ '/en/exam': { body: 'DTZ' }, '/en/settings': { body: 'settings' }, '/en/exam/lid': { body: 'LiD', home: '/en/exam/lid' } })
+    await worker.visit('/en/exam')
+    await worker.visit('/en/settings')
+
+    await worker.message({ account: 'a1', files: [], home: '/en/exam/lid', type: 'account', url: '/en/settings' })
+
+    expect(await worker.offline('/en/exam/lid')).toBe('LiD')
+    worker.online.down = true
+    expect((await worker.fetchOf('/start'))?.headers.get('location')).toBe('http://app.test/en/exam/lid')
+  })
+
+  it('takes no stated address that is no start page', async () => {
+    const worker = await ready({ '/en/words': { body: 'words', home: '/en/words' }, '/en/progress': { body: 'progress', home: 'https://elsewhere.test/en' } })
+    await worker.visit('/en/words')
+    await worker.visit('/en/progress')
+    await worker.message({ account: 'a1', files: [], home: '/en/words', type: 'account', url: '/en/words' })
+
+    expect(await worker.offline('/start')).toBe('offline page')
   })
 
   it('shows the offline page when the home was never read', async () => {

@@ -277,7 +277,8 @@ with email settings (`src/lib/email`); without them its pages are not found and 
   everything else under `/exam` for `dtz-b1`. `access.test.ts` walks the files and fails on one that asks for neither.
 - **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
   home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
-  The service worker keeps the last page it saw among the homes (`HOME` in `public/sw.js`), so a new exam home must match.
+  The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it
+  against `HOME` in `public/sw.js`, so a new exam home must match.
 
 ### Learner profiles
 

@@ -16,7 +16,7 @@ import { ForgetOldLetters } from '@/features/exam-area/writing/forget-old-letter
 import { persistSupportMode } from '@/features/auth/actions'
 import { SessionEndBoundary } from '@/features/auth/session-end-boundary'
 import { RenewSession } from '@/features/auth/renew-session'
-import { startPageHref } from '@/features/exams/start-page'
+import { landingPage, startPageHref } from '@/features/exams/start-page'
 import { getSession, sessionEnd, isSessionDueForRenewal } from '@/features/auth/session.server'
 import { themeBootScript } from '@/features/design/boot-script'
 import { fontFilesFor, fontUrl } from '@/features/design/fonts'
@@ -124,6 +124,7 @@ export default async function LocaleLayout({
   // The session is resolved first because it decides the support mode: a
   // signed-in learner's stored preference outranks the anonymous cookie.
   const session = await getSession()
+  const start = session ? landingPage(session.user, typedLocale) : undefined
   const [messages, initialSupportMode, renewsSession, designState, nonce, showsNewDesign, showsFrame] = await Promise.all([
     getMessages({ locale: typedLocale }),
     getInitialSupportMode(typedLocale, session?.user.supportMode),
@@ -191,8 +192,8 @@ export default async function LocaleLayout({
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
-              <AccountStamp marker={accountMarker(session?.user.id ?? null)} until={session ? await sessionEnd() : 0} />
-              <AppRuntime account={accountMarker(session?.user.id ?? null)}>
+              <AccountStamp home={start} marker={accountMarker(session?.user.id ?? null)} until={session ? await sessionEnd() : 0} />
+              <AppRuntime account={accountMarker(session?.user.id ?? null)} home={start}>
               <SessionEndBoundary>
                 {(() => {
                   const notice =

@@ -36,7 +36,7 @@ export function useOnline(): boolean {
  * that the device is offline and that a new version is ready, and sends what waits in the outbox when the connection
  * is back. The worker is registered in the production build only: in development its files would be kept stale.
  */
-export function AppRuntime({ account, children, outbox: given }: { account: string; children: ReactNode; outbox?: Outbox }) {
+export function AppRuntime({ account, children, home, outbox: given }: { account: string; children: ReactNode; home?: string; outbox?: Outbox }) {
   const t = useTranslations('InstallableApp')
   const pathname = usePathname()
   const browserOnline = useOnline()
@@ -128,9 +128,9 @@ export function AppRuntime({ account, children, outbox: given }: { account: stri
       .filter((url) => url.origin === window.location.origin && url.pathname.startsWith('/_next/static/'))
       .map((url) => url.pathname)
     void navigator.serviceWorker.ready.then((registration) =>
-      registration.active?.postMessage({ account, files, type: 'account', url: `${pathname}${window.location.search}` }),
+      registration.active?.postMessage({ account, files, home, type: 'account', url: `${pathname}${window.location.search}` }),
     ).catch(() => {})
-  }, [account, pathname])
+  }, [account, home, pathname])
 
   useEffect(() => {
     if (account === NO_ACCOUNT_MARKER) return
