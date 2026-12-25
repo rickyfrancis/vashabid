@@ -32,4 +32,17 @@ describe('Footer', () => {
       [names[3], '/terms'],
     ])
   })
+
+  test.each([
+    ['/', 'Vashabid. Home'],
+    ['/exam/lid', 'Vashabid. Exam overview'],
+  ])('leads home from the logo, to %s (#213)', (home, name) => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <Footer home={home} />
+      </NextIntlClientProvider>,
+    )
+
+    expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(home)
+  })
 })

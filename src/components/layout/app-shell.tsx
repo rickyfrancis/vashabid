@@ -39,7 +39,7 @@ export function AppShell({
       <main className="relative z-10 flex flex-1 flex-col" id="main-content">
         {children}
       </main>
-      <Footer />
+      <Footer home={home} />
     </div>
   )
 }

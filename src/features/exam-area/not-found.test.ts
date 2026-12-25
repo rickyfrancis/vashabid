@@ -30,3 +30,13 @@ describe('a page that is not there in the exam area', () => {
     expect(((await ExamNotFoundPage()) as { type: unknown }).type).toBe(SiteNotFoundPage)
   })
 })
+
+test('“Go home” of the site’s page that is not there leads to the start page (#213)', async () => {
+  for (const [startPage, href] of [['home', '/'], ['lid', '/exam/lid'], [undefined, '/']] as const) {
+    getSession.mockResolvedValue(startPage ? { profile: null, user: { accountStatus: 'active', exams: ['lid'], features: [], id: 7, startPage } } : null)
+
+    const shown = (await SiteNotFoundPage()) as unknown as { props: { children: { props: { href: string } } } }
+
+    expect(shown.props.children.props.href).toBe(href)
+  }
+})
