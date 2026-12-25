@@ -1,5 +1,6 @@
 'use client'
 
+import { examPath } from '@/features/exams/paths'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState, type FormEvent } from 'react'
 
@@ -122,7 +123,7 @@ function GiveToPerson({ letter, task }: { letter: LetterView; task: WritingView[
           <Button onClick={copy} size="lg" variant="secondary">{t('copy')}</Button>
           <a
             className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800 dark:bg-brand-300 dark:text-brand-950"
-            href={`/${locale}/exam/practise/writing/sheet/${letter.id}${query ? `?${query}` : ''}`}
+            href={`/${locale}${examPath('dtz-b1', 'practise', 'writing', 'sheet', letter.id)}${query ? `?${query}` : ''}`}
             rel="noopener"
             target="_blank"
           >

@@ -6,6 +6,7 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { endOfSiteDay, startOfSiteDay, type Day } from './days'
 import { finishedByLearner, type GivenAnswers } from './item-tasks/rules'
 import type { PlanTarget } from './today-service'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The tasks a learner finished that day, as the plan's entries lead to them (#170): for a plan that begins after them.
@@ -27,12 +28,12 @@ export async function finishedOn(learner: { id: number | string }, day: Day, pay
   const found: PlanTarget[] = []
   for (const { answers, deadline, finishedAt, kind, part, task } of attempts.docs) {
     if (!finishedByLearner((answers ?? {}) as GivenAnswers, deadline ? new Date(deadline) : null, new Date(finishedAt!))) continue
-    if (kind === 'lid') found.push({ href: '/exam/lid', kind: 'lid' })
-    else if (task && part?.startsWith('lesen')) found.push({ href: `/exam/practise/reading/${Number(task)}`, kind: 'lesen' })
-    else if (task && part?.startsWith('hoeren')) found.push({ href: `/exam/practise/listening/${Number(task)}`, kind: 'hoeren' })
+    if (kind === 'lid') found.push({ href: examPath('lid'), kind: 'lid' })
+    else if (task && part?.startsWith('lesen')) found.push({ href: examPath('dtz-b1', 'practise', 'reading', Number(task)), kind: 'lesen' })
+    else if (task && part?.startsWith('hoeren')) found.push({ href: examPath('dtz-b1', 'practise', 'listening', Number(task)), kind: 'hoeren' })
   }
-  for (const { task } of speaking.docs) if (task) found.push({ href: `/exam/practise/speaking/${Number(task)}`, kind: 'speaking' })
-  for (const { task } of letters.docs) if (task) found.push({ href: `/exam/practise/writing/${Number(task)}`, kind: 'writing' })
+  for (const { task } of speaking.docs) if (task) found.push({ href: examPath('dtz-b1', 'practise', 'speaking', Number(task)), kind: 'speaking' })
+  for (const { task } of letters.docs) if (task) found.push({ href: examPath('dtz-b1', 'practise', 'writing', Number(task)), kind: 'writing' })
   // The mark's topic comes as its id only.
   if (marks.docs.length > 0) {
     const topics = await client.find({ collection: 'grammar-topics', depth: 0, pagination: false, where: { id: { in: marks.docs.map(({ topic }) => Number(topic)) } } })

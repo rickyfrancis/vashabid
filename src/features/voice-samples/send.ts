@@ -1,6 +1,7 @@
 import type { UploadAnswer } from './audio-route'
 import { MAX_SAMPLE_BYTES, type VoiceSampleStep } from './steps'
 import type { SentSample } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** Why a recording was not sent, as a text of `VoiceSamples.notices`. */
 export type SendFailure = 'lost-connection' | 'not-agreed' | 'not-audio' | 'nothing-recorded' | 'send-failed' | 'signed-out' | 'still-sending' | 'switched-off' | 'too-large' | 'too-long'
@@ -24,7 +25,7 @@ export async function sendRecording(
   let response: Response
   let answer: null | UploadAnswer
   try {
-    response = await fetch(`/${locale}/exam/voice-samples/audio?${facts}`, {
+    response = await fetch(`/${locale}${examPath('dtz-b1', 'voice-samples', 'audio')}?${facts}`, {
       body: recording,
       headers: { 'Content-Type': 'application/octet-stream' },
       method: 'POST',

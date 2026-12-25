@@ -42,7 +42,7 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 async function fitsTheScreen(page: Page) {
@@ -69,7 +69,7 @@ async function choose(radio: Locator) {
 async function pictureLoaded(page: Page) {
   const picture = page.getByRole('img', { name: /gelber Kasten/ })
   await expect(picture).toBeVisible()
-  await expect(picture).toHaveAttribute('src', /^\/en\/exam\/lid\/picture\/\d+$/)
+  await expect(picture).toHaveAttribute('src', /^\/en\/exams\/dtz-b1\/lid\/picture\/\d+$/)
   expect(await picture.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true)
 }
 
@@ -81,7 +81,7 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByText(/Leben in Deutschland: questions and tests/).first()).toBeVisible()
 
   await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'LiD Leben in Deutschland' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Leben in Deutschland' })).toBeVisible()
   await expect(page.getByText('You know 0 of 8 questions.')).toBeVisible()
   await expect(page.getByText('Choose your federal state below to practise its questions.')).toBeVisible()
@@ -117,7 +117,7 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByRole('heading', { name: '1 of 2 right' })).toBeFocused()
 
   // The quiz with the picture.
-  await page.goto('/en/exam/lid/quiz/gesellschaft')
+  await page.goto('/en/exams/lid/quiz/gesellschaft')
   for (let number = 1; number <= 5; number += 1) {
     await expect(page.getByRole('heading', { name: `Question ${number} of 5` })).toBeVisible()
     if (await page.getByRole('img').count()) await pictureLoaded(page)
@@ -128,18 +128,18 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByRole('heading', { name: '5 of 5 right' })).toBeVisible()
 
   // Question cards: a right answer at the first time can be "I know this".
-  await page.goto('/en/exam/lid/cards')
+  await page.goto('/en/exams/lid/cards')
   await expect(page.getByRole('heading', { name: 'Card 1 of 9' })).toBeVisible()
   await choose(await optionFor(page.getByRole('radiogroup'), true))
   await page.getByRole('button', { name: 'Check' }).click()
   await page.getByRole('button', { name: 'I know this' }).click()
   await expect(page.getByRole('heading', { name: 'Card 2 of 9' })).toBeFocused()
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await expect(page.getByText('You know 1 of 9 questions.')).toBeVisible()
 
   // The test: the server's clock, no key, then the score with the wrong answers.
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
   await expect(page.getByRole('timer', { name: 'Time left' })).toHaveText(/^(60:00|59:\d\d)$/)
   const questions = page.getByRole('radiogroup')
   await expect(questions).toHaveCount(9)
@@ -163,7 +163,7 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByText(/8 of 9 right · passed · enough for naturalisation/)).toBeVisible()
 
   // In Bangla the interface changes; the questions and the topics stay German.
-  await page.goto('/bn/exam/lid')
+  await page.goto('/bn/exams/lid')
   await expect(page.getByRole('heading', { name: 'আপনি কতদূর এগিয়েছেন' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Staat und Verfassungsorgane' }).locator('[lang="de"]')).toHaveCount(1)
   await fitsTheScreen(page)

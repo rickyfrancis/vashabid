@@ -4,7 +4,7 @@ import createNextIntlPlugin from 'next-intl/plugin'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
-import { oldStudyRedirects } from './src/features/exam-area/learning/redirects'
+import { oldExamRedirects } from './src/features/exams/redirects'
 import { commonHeaders } from './src/lib/security-headers'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
-  redirects: async () => oldStudyRedirects,
+  redirects: async () => oldExamRedirects,
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

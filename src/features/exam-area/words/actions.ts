@@ -5,13 +5,14 @@ import { revalidatePath } from 'next/cache'
 import { requireExam } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import type { QuickCheckGroup, QuickCheckOutcome, QuickCheckQuestions } from './types'
+import { examAppPath } from '@/features/exams/paths'
 
 export type ExamPathFormState = { status: 'failed' | 'idle' | 'saved' }
 export type QuestionsState = ({ kind: 'questions' } & QuickCheckQuestions) | { kind: 'error' | 'invalid' }
 export type FinishState = { kind: 'done'; outcome: QuickCheckOutcome } | { kind: 'error' | 'invalid' }
 export type GroupState = { group: QuickCheckGroup; kind: 'group' } | { kind: 'error' | 'invalid' }
 
-const showAgain = () => revalidatePath('/(frontend)/[locale]/exam/words', 'layout')
+const showAgain = () => revalidatePath(examAppPath('dtz-b1', 'words'), 'layout')
 
 /** Loaded on use: the forms that import these actions stay light. */
 async function words() {

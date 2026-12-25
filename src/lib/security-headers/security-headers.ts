@@ -1,4 +1,11 @@
+// Imported by `next.config.ts`, so no path aliases here.
+import { examPath } from '../../features/exams/paths'
 import { recordingHosts } from './recording-hosts'
+
+/** A pattern for the address of a page of an exam, in every language; `path` may hold parts of a regular expression. */
+function examPage(path: string): RegExp {
+  return new RegExp(`^/(?:en|bn)${path}$`)
+}
 
 type Directives = Record<string, readonly string[]>
 
@@ -32,11 +39,11 @@ const adminSources: Directives = {
  */
 const recordingPages: readonly { media: readonly string[]; page: RegExp }[] = [
   { media: [...recordingHosts, 'blob:'], page: /^\/(?:en|bn)\/shadowing$/ },
-  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/voice-samples$/ },
+  { media: [...recordingHosts, "'self'", 'blob:'], page: examPage(examPath('dtz-b1', 'voice-samples')) },
   // An answer to a speaking task (#149): played back from this site until its transcript is confirmed.
-  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/practise\/speaking\/\d+\/record$/ },
+  { media: [...recordingHosts, "'self'", 'blob:'], page: examPage(examPath('dtz-b1', 'practise', 'speaking', '\\d+', 'record')) },
   // The same alone in a mock exam (#151).
-  { media: [...recordingHosts, "'self'", 'blob:'], page: /^\/(?:en|bn)\/exam\/mock\/\d+\/speaking\/\d+\/record$/ },
+  { media: [...recordingHosts, "'self'", 'blob:'], page: examPage(examPath('dtz-b1', 'mock', '\\d+', 'speaking', '\\d+', 'record')) },
 ]
 
 const recordingPage = (pathname: string) => recordingPages.find(({ page }) => page.test(pathname))
@@ -49,7 +56,9 @@ const recordingPage = (pathname: string) => recordingPages.find(({ page }) => pa
  * its sound, which `'self'` allows, and plays it as often as the learner likes, so it needs no `blob:`; it is on the list for
  * `'self'` (and shares the `blob:` that the others use). `how` is the strategy page beside it, which plays nothing.
  */
-const listeningPage = /^\/(?:en|bn)\/exam\/(?:practise\/(?:listening\/(?:attempt\/)?\d+|dictation(?:\/\d+)?|learning\/writing\/letters\/[a-z0-9-]+)|mock\/\d+)$/
+const listeningPage = examPage(
+  `${examPath('dtz-b1')}/(?:practise/(?:listening/(?:attempt/)?\\d+|dictation(?:/\\d+)?|learning/writing/letters/[a-z0-9-]+)|mock/\\d+)`,
+)
 
 /** Whether the page with this address plays the site's own listening audio. */
 export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)

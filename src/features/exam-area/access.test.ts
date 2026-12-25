@@ -19,13 +19,15 @@ vi.mock('@/lib/payload/getPayload', () => ({
  * Who gets to the exam area (#136). The lists come from the files: a page, a route or an action that somebody adds
  * without asking for the feature fails here, without anybody thinking of it.
  */
-const PAGES = 'app/(frontend)/[locale]/exam'
+const PAGES = 'app/(frontend)/[locale]/exams/dtz-b1'
+const LID_PAGES = 'app/(frontend)/[locale]/exams/lid'
 const FEATURE = 'src/features/exam-area'
 
 const filesIn = (folder: string) => readdirSync(folder, { recursive: true }).map((file) => path.join(folder, String(file)))
-const routeFiles = filesIn(PAGES).filter((file) => /\/(?:page|route)\.tsx?$/.test(file))
+const pageFiles = [...filesIn(PAGES), ...filesIn(LID_PAGES)]
+const routeFiles = pageFiles.filter((file) => /\/(?:page|route)\.tsx?$/.test(file))
 /** The layouts that gate a folder before its loading state begins the answer (#166). */
-const layoutFiles = filesIn(PAGES).filter((file) => /\/layout\.tsx$/.test(file))
+const layoutFiles = pageFiles.filter((file) => /\/layout\.tsx$/.test(file))
 const actionFiles = filesIn(FEATURE).filter((file) => /\.tsx?$/.test(file) && /^\s*['"]use server['"]/m.test(readFileSync(file, 'utf8')) && !file.includes('.test.'))
 
 const load = (file: string) => import(/* @vite-ignore */ path.resolve(file)) as Promise<Record<string, unknown>>
@@ -60,7 +62,7 @@ describe.each([
     expect(loaded.metadata).toBeUndefined()
 
     for (const name of asked) {
-      const request = new Request('http://localhost/en/exam', { method: /^[A-Z]+$/.test(name) ? name : 'GET' })
+      const request = new Request('http://localhost/en/exams/dtz-b1', { method: /^[A-Z]+$/.test(name) ? name : 'GET' })
       const call = loaded[name] as (...args: unknown[]) => unknown
       expect(await isNotFound(() => (/^[A-Z]+$/.test(name) ? call(request, props()) : call(props()))), name).toBe(true)
     }
@@ -114,7 +116,7 @@ describe.each([
     keptSamples.mockResolvedValue([])
     const loaded = await load(file)
     for (const name of ['default', 'generateMetadata', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'].filter((each) => each in loaded)) {
-      const request = new Request('http://localhost/en/exam', { method: /^[A-Z]+$/.test(name) ? name : 'GET' })
+      const request = new Request('http://localhost/en/exams/dtz-b1', { method: /^[A-Z]+$/.test(name) ? name : 'GET' })
       const call = loaded[name] as (...args: unknown[]) => unknown
       expect(await isNotFound(() => (/^[A-Z]+$/.test(name) ? call(request, props()) : call(props()))), name).toBe(true)
     }

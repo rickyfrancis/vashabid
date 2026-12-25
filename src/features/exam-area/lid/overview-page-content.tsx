@@ -8,6 +8,7 @@ import { SITE_TIME_ZONE } from '../days'
 import { ExamPageFrame } from '../exam-page-frame'
 import { BeginTestForm, LidSettingsForm } from './overview-forms'
 import type { LidOverview } from './service'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The tab "Leben in Deutschland" (#152): how far the learner is, the question cards, a quiz for each topic, a test as the
@@ -39,7 +40,7 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
               <ul className="space-y-1">
                 {tests.map(({ finishedAt, id, score }) => (
                   <li key={id}>
-                    <Link className="underline underline-offset-4" href={`/exam/lid/test/${id}`}>
+                    <Link className="underline underline-offset-4" href={examPath('lid', 'test', id)}>
                       {format.dateTime(new Date(finishedAt), { day: 'numeric', month: 'short', timeZone: SITE_TIME_ZONE })}: {t('testScore', { right: score.right, total: score.total })}
                     </Link>
                     {' · '}
@@ -53,7 +54,7 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
 
           <section aria-labelledby="lid-learn" className="space-y-3">
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-learn">{t('learnTitle')}</h2>
-            <Link className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href="/exam/lid/cards">
+            <Link className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href={examPath('lid', 'cards')}>
               <span>
                 <span className="block font-semibold text-foreground underline underline-offset-4">{t('cardsLink')}</span>
                 <span className="block text-sm text-muted">{t('cardsHint')}</span>
@@ -67,7 +68,7 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
                 {lidTopicKeys.flatMap((topic) =>
                   topics[topic] ? (
                     <li key={topic}>
-                      <Link className="flex min-h-12 items-center justify-between gap-3 py-3" href={`/exam/lid/quiz/${topic}`}>
+                      <Link className="flex min-h-12 items-center justify-between gap-3 py-3" href={examPath('lid', 'quiz', topic)}>
                         <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{lidTopics[topic]}</span>
                         <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
                       </Link>

@@ -41,7 +41,7 @@ describe.each([['the design', LearningScreen], ['the older page', LearningPageCo
   test('lists Schreiben with what is in it', () => {
     show(material(1, 3))
     const row = screen.getByRole('link', { name: /Schreiben/ })
-    expect(row).toHaveAttribute('href', '/exam/practise/learning/writing')
+    expect(row).toHaveAttribute('href', '/exams/dtz-b1/practise/learning/writing')
     expect(row).toHaveTextContent('Letters · 1 of 3 studied')
     expect(row).toHaveTextContent('How the writing part works')
   })

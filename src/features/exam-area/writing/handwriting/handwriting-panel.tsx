@@ -15,6 +15,7 @@ import { readPhotos, readWriting, removePhoto, typeItself, whyRefused, writeByHa
 import type { GradingOffer, HandwritingView, LetterView, RefusedWhy, WritingView } from '../types'
 import { MAX_PHOTOS, PHOTO_DAYS } from './limits'
 import { sendPhoto, type PhotoSendFailure } from './send'
+import { examPath } from '@/features/exams/paths'
 
 /** How often the page asks for photos that are being read. */
 const ASK_EVERY = 4_000
@@ -161,7 +162,7 @@ function Photos({ account, handwriting, onView, task }: Pick<Own, 'account' | 'o
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {handwriting.photos.map(({ id }, index) => {
           const page = t('page', { number: index + 1 })
-          const address = `/${locale}/exam/practise/writing/photos/${id}`
+          const address = `/${locale}${examPath('dtz-b1', 'practise', 'writing', 'photos', id)}`
           return (
             <li className="space-y-1" key={id}>
               <a className="block rounded-lg outline-offset-2" href={address} rel="noopener" target="_blank">

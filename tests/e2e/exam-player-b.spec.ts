@@ -100,13 +100,13 @@ async function sameWords(page: Page, selector: string) {
 
 /** Begins the short mock exam on today's pages and closes its written part: the address of its Sprechen. */
 async function closedMock(page: Page): Promise<string> {
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   await page.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   // The sitting loads itself anew once, for its own policy on audio: what is clicked before that is lost with the page.
   const reloaded = page.waitForEvent('load')
   await page.getByRole('button', { name: 'Yes, begin' }).click()
   await reloaded
-  await expect(page).toHaveURL(/\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/exams\/dtz-b1\/mock\/\d+$/)
   const mock = new URL(page.url()).pathname
   await expect(async () => {
     await page.getByRole('button', { name: 'Hand in' }).click()
@@ -130,11 +130,11 @@ async function asToday(page: Page, check: () => Promise<void>) {
 test('with the players area off a learner sees today’s pages', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner')
   for (const path of [
-    `/en/exam/practise/writing/${tasks['beispiel-schreiben']}`,
-    `/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`,
-    '/en/exam/lid/quiz/staat',
-    '/en/exam/lid/cards',
-    '/en/exam/words/check',
+    `/en/exams/dtz-b1/practise/writing/${tasks['beispiel-schreiben']}`,
+    `/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}`,
+    '/en/exams/lid/quiz/staat',
+    '/en/exams/lid/cards',
+    '/en/exams/dtz-b1/words/check',
     '/en/review',
   ]) {
     await page.goto(path)
@@ -147,19 +147,19 @@ test('with the players area off a learner sees today’s pages', async ({ browse
     await expect(page.locator('[data-player]')).toHaveCount(0)
     await expect(page.getByRole('navigation').first()).toBeVisible()
   }
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-1']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await page.getByRole('button', { name: 'Check answers' }).click()
   await page.getByRole('button', { name: 'Yes, check' }).click()
   await page.getByRole('link', { name: 'Practise its sentences as dictation' }).click()
   await expect(page).toHaveURL(/\/dictation\/\d+$/)
   await todays()
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
   await todays()
   await page.goto(await closedMock(page))
   await todays()
@@ -175,8 +175,8 @@ test('writing: a text the browser can not keep is asked about, also on the way B
       throw new DOMException('full', 'QuotaExceededError')
     }
   })
-  await page.goto('/en/exam/practise')
-  await page.goto(`/en/exam/practise/writing/${tasks['beispiel-schreiben']}`)
+  await page.goto('/en/exams/dtz-b1/practise')
+  await page.goto(`/en/exams/dtz-b1/practise/writing/${tasks['beispiel-schreiben']}`)
   await page.getByRole('button', { name: 'Plan and write' }).click()
   const letter = page.getByRole('textbox', { name: 'Your letter' })
   await expect(letter).toBeEditable()
@@ -207,7 +207,7 @@ test('writing: a text the browser can not keep is asked about, also on the way B
     void question.accept()
   })
   await dialog.getByRole('button', { name: 'Leave' }).press('Enter')
-  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/practise$/)
   expect(asked).toEqual(['beforeunload'])
   await page.context().close()
 })
@@ -230,7 +230,7 @@ test('mock exam: Sprechen with a partner in the player, and a part done alone', 
 test('writing: the letter with its save state, a reload, today’s page, and the hand-in', async ({ browser }) => {
   test.setTimeout(300_000)
   const page = await signedIn(browser, base, 'admin')
-  await page.goto(`/en/exam/practise/writing/${tasks['beispiel-schreiben']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/writing/${tasks['beispiel-schreiben']}`)
   await inPlayer(page)
   await page.getByRole('button', { name: 'Plan and write' }).click()
   const letter = page.getByRole('textbox', { name: 'Your letter' })
@@ -260,7 +260,7 @@ test('writing: the letter with its save state, a reload, today’s page, and the
 test('speaking for two and alone: the steps, recording and playback with the keyboard, and leaving while recording', async ({ browser }) => {
   test.setTimeout(300_000)
   const page = await signedIn(browser, base, 'admin')
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}`)
   await inPlayer(page)
   await page.getByRole('button', { name: 'Begin' }).press('Enter')
   await expect(page.getByRole('progressbar', { name: /^Step 1 of/ })).toBeAttached()
@@ -277,7 +277,7 @@ test('speaking for two and alone: the steps, recording and playback with the key
   await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeAttached()
   await accessibleEverywhere(page)
 
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
   await inPlayer(page)
   const start = page.getByRole('button', { name: 'Start recording' }).first()
   await start.focus()
@@ -302,7 +302,7 @@ test('speaking for two and alone: the steps, recording and playback with the key
 test('speaking with the AI partner: a typed conversation and its grade', async ({ browser }) => {
   test.setTimeout(300_000)
   const page = await signedIn(browser, base, 'admin')
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-3']}/record`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-3']}/record`)
   await inPlayer(page)
   await page.getByRole('button', { name: 'Yes, talk with the AI partner' }).press('Enter')
   await page.getByRole('button', { name: 'I begin' }).press('Enter')
@@ -327,7 +327,7 @@ test('dictation: the clip and the check with the keyboard, the result with its c
   test.setTimeout(300_000)
   const page = await signedIn(browser, base, 'admin')
   const sentence: string = manifest.tasks['beispiel-hoeren-1'].sentences[0].text
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-1']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await page.getByRole('button', { name: 'Check answers' }).click()
   await page.getByRole('button', { name: 'Yes, check' }).click()
@@ -364,7 +364,7 @@ test('dictation: the clip and the check with the keyboard, the result with its c
 test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a reload and its result', async ({ browser }) => {
   test.setTimeout(600_000)
   const page = await signedIn(browser, base, 'admin')
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
@@ -375,7 +375,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
     await page.keyboard.press('Space')
     await expect(firstRadio()).toBeChecked()
   }
-  await page.goto('/en/exam/lid/quiz/staat')
+  await page.goto('/en/exams/lid/quiz/staat')
   await inPlayer(page)
   await expect(page.getByRole('timer')).toHaveCount(0)
   await accessibleEverywhere(page)
@@ -393,7 +393,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   await expect(page.getByRole('heading', { name: /of 2 right$/ })).toBeFocused()
   await accessibleEverywhere(page)
 
-  await page.goto('/en/exam/lid/cards')
+  await page.goto('/en/exams/lid/cards')
   await inPlayer(page)
   await expectStillOnLoad(page)
   await choose()
@@ -401,9 +401,9 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   await page.getByRole('button', { name: 'Next' }).press('Enter')
   await expect(page.getByRole('heading', { name: /^Card 2 of/ })).toBeFocused()
 
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
   await inPlayer(page)
   await expect(page.getByRole('timer', { name: 'Time left' })).toBeVisible()
   await choose()
@@ -426,7 +426,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
 test('words: the quick check and the review cards', async ({ browser }) => {
   test.setTimeout(300_000)
   const page = await signedIn(browser, base, 'admin')
-  await page.goto('/en/exam/words/check')
+  await page.goto('/en/exams/dtz-b1/words/check')
   await inPlayer(page)
   await expectStillOnLoad(page)
   await accessibleEverywhere(page)

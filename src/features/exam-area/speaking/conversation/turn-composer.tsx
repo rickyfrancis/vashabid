@@ -10,6 +10,7 @@ import { SpokenRecorder } from '../practice/recorder'
 import { sendTurn } from './requests'
 import { MAX_TURN_LENGTH } from './rules'
 import type { ConversationState, ConversationView, SendResult } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** A turn that the server did not keep, because the conversation went on elsewhere or ended: shown outside the box. */
 export interface Unsent {
@@ -74,7 +75,7 @@ export function TurnComposer({ account, canTranscribe, conversation, createRecor
       {heard ? (
         <>
           <p className="text-sm leading-6 text-muted">{t('compose.transcribed')} {recorderTexts('transcript.ss')}</p>
-          {recording?.hasSound ? <audio aria-label={recorderTexts('transcript.yourRecording')} className="w-full" controls preload="none" src={`/${locale}/exam/practise/speaking/recordings/${recording.id}`} /> : null}
+          {recording?.hasSound ? <audio aria-label={recorderTexts('transcript.yourRecording')} className="w-full" controls preload="none" src={`/${locale}${examPath('dtz-b1', 'practise', 'speaking', 'recordings', recording.id)}`} /> : null}
         </>
       ) : null}
       <textarea

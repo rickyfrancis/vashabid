@@ -15,7 +15,7 @@ const { leavePage, refresh, replace } = vi.hoisted(() => ({ leavePage: vi.fn(), 
 vi.mock('./leave-page', () => ({ leavePage }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam/mock/7',
+  usePathname: () => '/exams/dtz-b1/mock/7',
   useRouter: () => ({ refresh, replace }),
 }))
 vi.mock('next/navigation', async (original) => ({ ...(await original<object>()), useSearchParams: () => new URLSearchParams() }))
@@ -82,7 +82,7 @@ let stored: { answeredAt: Record<string, number>; answers: Record<string, string
 async function server(url: string, init: RequestInit = {}) {
   urls.push(url)
   if (/\/recording\/\d+$/.test(url)) return new Response(new Blob(['ID3 sound'], { type: 'audio/mpeg' }))
-  if (!/^\/(?:en|bn)\/exam\/mock\/7\/answers$/.test(url)) throw new Error(`asked for ${url}`)
+  if (!/^\/(?:en|bn)\/exams\/dtz-b1\/mock\/7\/answers$/.test(url)) throw new Error(`asked for ${url}`)
   const body = JSON.parse(String(init.body)) as Record<string, unknown>
   told.push(body)
   if (body.choose) return Response.json({ kind: body.choose === 99 ? 'failed' : 'chosen' })
@@ -132,7 +132,7 @@ const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
       {/* A link of the site, as the exam's navigation has (a plain one here: the test has no router). */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/en/exam/practise">Practise</a>
+      <a href="/en/exams/dtz-b1/practise">Practise</a>
       <LanguageSwitcher />
       <Screen offer={{ kind: 'unavailable' } as never} view={view} />
     </NextIntlClientProvider>,
@@ -238,7 +238,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
 
       followLink()
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
-      expect(leavePage).toHaveBeenCalledWith(new URL('/en/exam/practise', location.href).href)
+      expect(leavePage).toHaveBeenCalledWith(new URL('/en/exams/dtz-b1/practise', location.href).href)
     })
 
     test('Hören: the browser asks before the page goes only while a recording plays (#166)', async () => {
@@ -289,7 +289,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       expect(screen.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
       vi.spyOn(history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
       fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }))
-      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+      expect(replace).toHaveBeenCalledWith('/exams/dtz-b1/mock/7', { locale: 'bn' })
     })
 
     test('Hören: before a recording, the language changes at once (#166)', async () => {
@@ -297,7 +297,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       // Still reading: nothing plays yet.
       await wait(1_000)
       fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
-      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+      expect(replace).toHaveBeenCalledWith('/exams/dtz-b1/mock/7', { locale: 'bn' })
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
@@ -323,7 +323,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
       expect(back).not.toHaveBeenCalled()
-      expect(leavePage).toHaveBeenCalledWith('/en/exam')
+      expect(leavePage).toHaveBeenCalledWith('/en/exams/dtz-b1')
     })
 
     test('Hören: Leave by a change of language takes the entry that catches Back away first (#166)', async () => {
@@ -335,7 +335,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       fireEvent.change(screen.getByRole('combobox', { name: 'Interface language' }), { target: { value: 'bn' } })
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }))
       expect(back).toHaveBeenCalledTimes(1)
-      expect(replace).toHaveBeenCalledWith('/exam/mock/7', { locale: 'bn' })
+      expect(replace).toHaveBeenCalledWith('/exams/dtz-b1/mock/7', { locale: 'bn' })
       // Leaving, the page does not ask again for that Back.
       expect(screen.queryByRole('dialog')).toBeNull()
     })
@@ -346,7 +346,7 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       const here = location.href
       try {
         // As a redirect of the router does.
-        history.pushState(history.state, '', '/en/exam/mock')
+        history.pushState(history.state, '', '/en/exams/dtz-b1/mock')
         cleanup()
         expect(back).not.toHaveBeenCalled()
       } finally {

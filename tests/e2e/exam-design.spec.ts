@@ -8,7 +8,7 @@ const password = 'a-long-enough-password'
 const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 const modes = ['light', 'dark'] as const
 const widths = [440, 1536, 2048] as const
-const pages = ['/en/exam', '/en/exam/practise', '/en/exam/results'] as const
+const pages = ['/en/exams/dtz-b1', '/en/exams/dtz-b1/practise', '/en/exams/dtz-b1/results'] as const
 
 async function asAdmin<T>(browser: Browser, work: (request: APIRequestContext) => Promise<T>): Promise<T> {
   const context = await browser.newContext()
@@ -50,7 +50,7 @@ const made: { forms: number[]; paths: string[] } = { forms: [], paths: [] }
 
 /** A practice exam on paper, typed in on today's Results page: the exam switch is off meanwhile. */
 async function enterPaper(page: Page, writing: string, speaking: string) {
-  await page.goto('/en/exam/results')
+  await page.goto('/en/exams/dtz-b1/results')
   const adding = page.locator('details').filter({ has: page.getByText('Enter the points of a practice exam', { exact: true }) })
   if ((await adding.getAttribute('open')) === null) await adding.getByText('Enter the points of a practice exam', { exact: true }).click()
   const form = adding.locator('form')
@@ -69,7 +69,7 @@ async function seasoned(browser: Browser, page: Page) {
   await enterPaper(page, '12', '55')
   await enterPaper(page, '15', '70')
   made.forms.push(await examHistory(id, tasks))
-  await page.goto(`/en/exam/practise/reading/${tasks.lesen}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks.lesen}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/attempt\/\d+$/)
   await switchExam(browser, true)
@@ -79,7 +79,7 @@ async function seasoned(browser: Browser, page: Page) {
 const dayFromNow = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' })
 
 async function setExamProfile(page: Page) {
-  await page.goto('/en/exam')
+  await page.goto('/en/exams/dtz-b1')
   await page.getByLabel('Exam date').fill(dayFromNow(10))
   await page.getByLabel('Minutes a day').fill('60')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -126,17 +126,17 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await setExamProfile(page)
     await expect(page.locator('.ds-root')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Your plan for today' })).toBeVisible()
-    for (const path of ['/en/exam/practise', '/en/exam/results']) {
+    for (const path of ['/en/exams/dtz-b1/practise', '/en/exams/dtz-b1/results']) {
       await page.goto(path)
       await expect(page.locator('.ds-root')).toHaveCount(0)
     }
-    await page.goto('/en/exam')
+    await page.goto('/en/exams/dtz-b1')
     const old = await oldPlan(page)
     expect(old.length).toBeGreaterThan(0)
     const planned = (await page.getByText(/^About \d+ of 60 minutes$/).textContent())!.match(/\d+/)![0]
 
     await switchExam(browser, true)
-    await page.goto('/en/exam')
+    await page.goto('/en/exams/dtz-b1')
     await expect(page.locator('.ds-root').first()).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     expect(await newPlan(page)).toEqual(old)
@@ -149,7 +149,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     await first.getByRole('checkbox').check()
     await expect(page.getByRole('list', { name: 'Done today' }).getByRole('link', { name: new RegExp(name.slice(0, 12)) })).toBeVisible()
 
-    for (const [path, heading] of [['/en/exam/practise', 'Practise'], ['/en/exam/results', 'Progress']] as const) {
+    for (const [path, heading] of [['/en/exams/dtz-b1/practise', 'Practise'], ['/en/exams/dtz-b1/results', 'Progress']] as const) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
     }
@@ -159,7 +159,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     test.slow()
     await switchExam(browser, true)
     await signIn(page, await account(browser))
-    await page.goto('/en/exam')
+    await page.goto('/en/exams/dtz-b1')
     await page.getByRole('button', { name: 'Settings' }).click()
     const sheet = page.getByRole('dialog', { name: 'Settings' })
     await sheet.getByLabel('Exam date').fill(dayFromNow(20))
@@ -179,9 +179,9 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     test.setTimeout(600_000)
     const id = await seasoned(browser, page)
     // What the history is for is on the pages: otherwise axe scans empty states only.
-    await page.goto('/en/exam')
+    await page.goto('/en/exams/dtz-b1')
     await expect(page.getByRole('region', { name: 'Unfinished' })).toBeVisible()
-    await page.goto('/en/exam/results')
+    await page.goto('/en/exams/dtz-b1/results')
     await expect(page.getByRole('img', { name: 'Reading: results over time' })).toBeVisible()
     await expect(page.getByRole('article', { name: 'Modelltest der Proben' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Points over time' })).toBeVisible()
@@ -204,7 +204,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
           }
         }
         await page.setViewportSize({ height: 956, width: 440 })
-        await page.goto('/en/exam')
+        await page.goto('/en/exams/dtz-b1')
         await page.getByRole('button', { name: 'Settings' }).click()
         await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
         const { violations } = await new AxeBuilder({ page }).analyze()
@@ -217,7 +217,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     test.setTimeout(300_000)
     await seasoned(browser, page)
     await page.setViewportSize({ height: 740, width: 360 })
-    for (const path of [...pages, '/bn/exam', '/bn/exam/practise', '/bn/exam/results']) {
+    for (const path of [...pages, '/bn/exams/dtz-b1', '/bn/exams/dtz-b1/practise', '/bn/exams/dtz-b1/results']) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
       await expect(page.locator('.ds-root h1')).toBeVisible()
@@ -245,7 +245,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     for (const theme of themes) {
       for (const mode of modes) {
         expect((await page.request.patch(`/api/users/${id}`, { data: { colorMode: mode, textSize: 'normal', theme } })).ok()).toBe(true)
-        for (const [name, path] of [['today', '/en/exam'], ['practise', '/en/exam/practise'], ['progress', '/en/exam/results']]) {
+        for (const [name, path] of [['today', '/en/exams/dtz-b1'], ['practise', '/en/exams/dtz-b1/practise'], ['progress', '/en/exams/dtz-b1/results']]) {
           await page.goto(path)
           // Not the loading state, which streams first.
           await expect(page.locator('.ds-root h1')).toBeVisible()
@@ -293,7 +293,7 @@ test.describe('Today, Practise and Progress in the new design (#174)', () => {
     test.slow()
     await seasoned(browser, page)
     await page.setViewportSize({ height: 956, width: 440 })
-    await page.goto('/bn/exam')
+    await page.goto('/bn/exams/dtz-b1')
     await expect(page.locator('.ds-root h1')).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
     await expect(page.locator('.ed-continue-title')).toBeVisible()

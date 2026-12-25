@@ -8,8 +8,8 @@ const password = 'a-long-enough-password'
 const themes = ['coded', 'quiet', 'quiet-blue', 'native'] as const
 const modes = ['light', 'dark'] as const
 
-const DTZ_PAGES = ['/exam', '/exam/day', '/exam/practise', '/exam/words', '/exam/results', '/exam/mock'] as const
-const LID_PAGES = ['/exam/lid', '/exam/lid/cards'] as const
+const DTZ_PAGES = ['/exams/dtz-b1', '/exams/dtz-b1/day', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results', '/exams/dtz-b1/mock'] as const
+const LID_PAGES = ['/exams/lid', '/exams/lid/cards'] as const
 
 async function asAdmin<T>(browser: Browser, work: (request: APIRequestContext) => Promise<T>): Promise<T> {
   const context = await browser.newContext()
@@ -45,7 +45,7 @@ async function signIn(page: Page, email: string) {
 /** Where the installed app's start leads this browser. */
 const startOfApp = async (page: Page) => (await page.request.get('/start', { maxRedirects: 0 })).headers().location
 
-const examLinks = (page: Page) => page.locator('a[href^="/en/exam"]').evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute('href')!))])
+const examLinks = (page: Page) => page.locator('a[href^="/en/exams"]').evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute('href')!))])
 
 for (const [only, its, others] of [
   ['dtz-b1', DTZ_PAGES, LID_PAGES],
@@ -63,7 +63,7 @@ for (const [only, its, others] of [
     }
     for (const at of [`/en${its[0]}`, '/en', '/en/words']) {
       await page.goto(at)
-      for (const href of await examLinks(page)) expect(href.startsWith('/en/exam/lid'), `${at}: ${href}`).toBe(only === 'lid')
+      for (const href of await examLinks(page)) expect(href.startsWith('/en/exams/lid'), `${at}: ${href}`).toBe(only === 'lid')
     }
   })
 }
@@ -92,14 +92,14 @@ test('the start page: the home by default, then the one chosen in the settings, 
   await choice.getByRole('radio', { name: 'Leben in Deutschland' }).check()
   await expect(choice.getByRole('status')).toHaveText('Your start page is saved.')
 
-  expect(await startOfApp(page)).toBe('/en/exam/lid')
+  expect(await startOfApp(page)).toBe('/en/exams/lid')
   await page.goto('/en/login')
-  await expect(page).toHaveURL(/\/en\/exam\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
   await page.goto('/en/words')
-  await expect(page.getByRole('link', { name: 'Vashabid. Exam overview' }).first()).toHaveAttribute('href', '/en/exam/lid')
+  await expect(page.getByRole('link', { name: 'Vashabid. Exam overview' }).first()).toHaveAttribute('href', '/en/exams/lid')
   await page.context().clearCookies()
   await signIn(page, email)
-  await expect(page).toHaveURL(/\/en\/exam\/lid$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid$/)
 
   await asAdmin(browser, async (request) => expect((await request.patch(`/api/users/${id}`, { data: { exams: ['dtz-b1'] } })).ok()).toBe(true))
   expect(await startOfApp(page)).toBe('/en')
@@ -109,7 +109,7 @@ test('the start page: the home by default, then the one chosen in the settings, 
 
 test('the start page is chosen in the settings of the exam too', async ({ browser, page }) => {
   await signIn(page, (await account(browser, 'exam-settings', ['dtz-b1'], 'dtz-b1')).email)
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   // The settings of today's page are open while there is no date.
   const choice = page.getByRole('group', { name: 'Start page' })
   await choice.getByRole('radio', { name: 'Home' }).check()
@@ -129,7 +129,7 @@ test('the start page is chosen with the keyboard, which keeps its place while ea
 
   await expect(choice.getByRole('radio', { name: 'Leben in Deutschland' })).toBeFocused()
   await expect(choice.getByRole('status')).toHaveText('Your start page is saved.')
-  await expect.poll(() => startOfApp(page)).toBe('/en/exam/lid')
+  await expect.poll(() => startOfApp(page)).toBe('/en/exams/lid')
 })
 
 test('the settings with the start page: no axe violation in four themes, light and dark, at 360 px', async ({ browser, page }) => {

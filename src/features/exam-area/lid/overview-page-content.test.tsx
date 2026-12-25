@@ -35,8 +35,8 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
   test('readiness, the last tests with both lines, and a quiz for each topic with questions', () => {
     show(overview)
     expect(screen.getByText('You know 2 of 8 questions.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /5 of 9 right/ })).toHaveAttribute('href', '/exam/lid/test/4')
-    expect(screen.getByRole('link', { name: 'Mensch und Gesellschaft' })).toHaveAttribute('href', '/exam/lid/quiz/gesellschaft')
+    expect(screen.getByRole('link', { name: /5 of 9 right/ })).toHaveAttribute('href', '/exams/lid/test/4')
+    expect(screen.getByRole('link', { name: 'Mensch und Gesellschaft' })).toHaveAttribute('href', '/exams/lid/quiz/gesellschaft')
     expect(screen.queryByRole('link', { name: 'Das Bundesland' })).toBeNull()
   })
 

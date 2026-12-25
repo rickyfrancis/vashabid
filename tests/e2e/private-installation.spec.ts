@@ -548,13 +548,13 @@ test('an invited person with the exam feature comes from the link to the exam ar
   // They were invited for the exam, so that is their goal unless they choose another.
   await expect(page.getByRole('combobox', { name: 'Why are you learning German?' })).toHaveValue('exam')
   await page.getByTestId('onboarding-submit').click()
-  await expect(page).toHaveURL(at('/en/exam'))
+  await expect(page).toHaveURL(at('/en/exams/dtz-b1'))
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
   await page.context().clearCookies()
   await page.goto(at('/en/login'))
   await signIn(page, { email, password: PASSWORD })
-  await expect(page).toHaveURL(at('/en/exam'))
+  await expect(page).toHaveURL(at('/en/exams/dtz-b1'))
 })
 
 test('an admin switches a feature on for one account, and nobody else sees it', async ({ browser, page }) => {

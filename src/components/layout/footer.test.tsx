@@ -35,7 +35,7 @@ describe('Footer', () => {
 
   test.each([
     ['/', 'Vashabid. Home'],
-    ['/exam/lid', 'Vashabid. Exam overview'],
+    ['/exams/lid', 'Vashabid. Exam overview'],
   ])('leads home from the logo, to %s (#213)', (home, name) => {
     render(
       <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">

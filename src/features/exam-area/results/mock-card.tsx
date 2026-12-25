@@ -4,6 +4,7 @@ import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import type { MockListed } from '../mock/types'
 import { LevelsTable } from './levels-table'
+import { examPath } from '@/features/exams/paths'
 
 /** A mock exam among the results (#151): its levels as in the official form, and the way to its result and review. */
 export function MockCard({ mock }: { mock: MockListed }) {
@@ -25,7 +26,7 @@ export function MockCard({ mock }: { mock: MockListed }) {
       ) : (
         <p className="tabular-nums">{t('hoerenLesenOnly', { max: mock.points.hoerenLesenMax, points: mock.points['hoeren-lesen'] ?? 0 })}</p>
       )}
-      <Link className="inline-block font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={`/exam/mock/${mock.id}`}>
+      <Link className="inline-block font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300" href={examPath('dtz-b1', 'mock', mock.id)}>
         {t('mockResult', { name: mock.form.title })}
       </Link>
     </Card>

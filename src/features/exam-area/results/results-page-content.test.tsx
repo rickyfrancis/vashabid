@@ -232,7 +232,7 @@ describe('mock exams among the results (#151)', () => {
     expect(cards[0]).toHaveTextContent('Repetition')
     expect(cards[1]).not.toHaveTextContent('Repetition')
     expect(within(cards[1]).getByText('Overall result: B1')).toBeInTheDocument()
-    expect(within(cards[1]).getByRole('link', { name: 'Result and answers: Übungssatz 1' })).toHaveAttribute('href', '/exam/mock/8')
+    expect(within(cards[1]).getByRole('link', { name: 'Result and answers: Übungssatz 1' })).toHaveAttribute('href', '/exams/dtz-b1/mock/8')
   })
 
   test('points over time: the oldest first, only whole forms, with the pass lines', () => {

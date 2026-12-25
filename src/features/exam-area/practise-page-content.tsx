@@ -15,6 +15,7 @@ import { partsWithMaterial, type WritingMaterial } from './learning/parts'
 import { writingHref } from './study/progress'
 import { speakingParts, type SpeakingPart } from './speaking/run'
 import type { ListedWritingTask } from './writing/types'
+import { examPath } from '@/features/exams/paths'
 
 /** The makers' page with their practice exams: linked to, never copied. */
 const OFFICIAL_PRACTICE =
@@ -41,7 +42,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
           <h2 className="font-display text-2xl font-semibold text-foreground" id="mock-title">{t('mockTitle')}</h2>
           <p className="mt-1 leading-7 text-muted">{t('mockIntro')}</p>
         </div>
-        <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: mock === null ? 'secondary' : 'primary' })} href={mock === null ? '/exam/mock' : `/exam/mock/${mock}`}>
+        <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: mock === null ? 'secondary' : 'primary' })} href={mock === null ? examPath('dtz-b1', 'mock') : examPath('dtz-b1', 'mock', mock)}>
           {t(mock === null ? 'mockLink' : 'mockGoOn')}
         </Link>
       </section>
@@ -81,7 +82,7 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
         <h2 className="font-display text-2xl font-semibold text-foreground" id="voice-title">{t('voiceTitle')}</h2>
         <p className="mt-1 leading-7 text-muted">{t('voiceIntro')}</p>
         {/* Not a `Link`: only a page that is loaded by its own address may ask for the microphone (`recordingPages`). */}
-        <a className={buttonStyles({ className: 'mt-3', variant: 'secondary' })} href={`/${locale}/exam/voice-samples`}>
+        <a className={buttonStyles({ className: 'mt-3', variant: 'secondary' })} href={`/${locale}${examPath('dtz-b1', 'voice-samples')}`}>
           {t('voiceLink')}
         </a>
       </section>
@@ -110,7 +111,7 @@ function ItemArea({ area, overview }: { area: keyof typeof itemAreas; overview: 
         <p className="mt-1 leading-7 text-muted">{t(overview.tasks.length > 0 ? intro : none)}</p>
       </div>
       {overview.open.map(({ attempt, part }) => (
-        <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={`/exam/practise/${area}/attempt/${attempt}`} key={attempt}>
+        <Link className={buttonStyles({ className: 'w-full', size: 'lg' })} href={examPath('dtz-b1', 'practise', area, 'attempt', attempt)} key={attempt}>
           {t('goOnLabel', { part: examParts[part].label })}
         </Link>
       ))}
@@ -120,7 +121,7 @@ function ItemArea({ area, overview }: { area: keyof typeof itemAreas; overview: 
           <ul aria-labelledby={againId} className="divide-y divide-border">
             {overview.again.map(({ id, items, part, topic }) => (
               <li key={id}>
-                <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={`/exam/practise/${area}/${id}`}>
+                <Link className="flex min-h-12 items-center justify-between gap-3 py-2" href={examPath('dtz-b1', 'practise', area, id)}>
                   <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{examParts[part].label}: {examTopics[topic]}</span>
                   <span className="shrink-0 text-sm text-muted">{t('againItems', { count: items })}</span>
                 </Link>
@@ -140,7 +141,7 @@ function ItemArea({ area, overview }: { area: keyof typeof itemAreas; overview: 
 function DictationLink() {
   const t = useTranslations('ExamDictation')
   return (
-    <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href="/exam/practise/dictation">
+    <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'dictation')}>
       {t('practiseLink')}
     </Link>
   )
@@ -151,7 +152,7 @@ function LetterCard({ letters }: { letters: ListedWritingTask[] }) {
   const t = useTranslations('ExamArea.practise')
   const { label } = examParts.schreiben
   const [first] = letters
-  const hrefOf = (id: number) => `/exam/practise/writing/${id}`
+  const hrefOf = (id: number) => examPath('dtz-b1', 'practise', 'writing', id)
   const { max } = levelAreaPoints.schreiben
 
   return (
@@ -197,7 +198,7 @@ function PartCard({ area, part, tasks }: { area: 'listening' | 'reading' | 'spea
   const titleId = `${part}-title`
   const { label } = examParts[part]
   const [first] = tasks
-  const hrefOf = (id: number) => `/exam/practise/${area}/${id}`
+  const hrefOf = (id: number) => examPath('dtz-b1', 'practise', area, id)
 
   return (
     <Card aria-labelledby={titleId} className="p-4" role="region">

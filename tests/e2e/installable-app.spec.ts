@@ -44,7 +44,7 @@ async function signIn(page: Page, email: string) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 /**
@@ -145,7 +145,7 @@ test('offline: the shell opens, a page visited before reads, another shows the o
 })
 
 async function startLetter(page: Page) {
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.getByRole('link', { name: 'Start: Schreiben' }).click()
   await page.getByRole('button', { name: 'Plan and write' }).click()
   await expect(page.getByRole('textbox', { name: 'Your letter' })).toBeEditable()
@@ -242,13 +242,13 @@ test('launched as installed: opens at Today, and offline too once Today was seen
   await signIn(page, await account(browser))
   await controlled(page)
   await page.reload()
-  await expect.poll(() => isKept(page, '/en/exam')).toBe(true)
+  await expect.poll(() => isKept(page, '/en/exams/dtz-b1')).toBe(true)
 
   await page.goto('/start')
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await context.setOffline(true)
   await page.goto('/start')
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
   await context.close()
@@ -260,14 +260,14 @@ test('offline the app opens at the start page, not at the exam visited last (#21
   await signIn(page, await account(browser))
   await controlled(page)
   await page.reload()
-  await expect.poll(() => isKept(page, '/en/exam')).toBe(true)
-  await page.goto('/en/exam/lid')
-  await expect.poll(() => isKept(page, '/en/exam/lid')).toBe(true)
+  await expect.poll(() => isKept(page, '/en/exams/dtz-b1')).toBe(true)
+  await page.goto('/en/exams/lid')
+  await expect.poll(() => isKept(page, '/en/exams/lid')).toBe(true)
 
   await context.setOffline(true)
   await page.goto('/start')
 
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   await expect(page.getByRole('heading', { name: 'You are offline' })).toHaveCount(0)
   await context.close()
 })

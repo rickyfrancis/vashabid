@@ -2,8 +2,8 @@
 import type { Payload } from 'payload'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { POST } from '../../../../app/(frontend)/[locale]/exam/practise/reading/attempt/[attempt]/answers/route'
-import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/reading/words/[slug]/route'
+import { POST } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/reading/attempt/[attempt]/answers/route'
+import { GET } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/reading/words/[slug]/route'
 import { PayloadItemAttempts } from '../item-tasks/repository'
 import { beginReading } from './actions'
 

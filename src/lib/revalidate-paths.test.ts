@@ -3,14 +3,20 @@ import { join } from 'node:path'
 
 import { describe, expect, test } from 'vitest'
 
+import { examAppPath } from '@/features/exams/paths'
+import type { ExamKey } from '@/features/exams/registry'
+
 /** Every call of `revalidatePath` in the code, with the file it is in. */
 const calls = readdirSync('src', { recursive: true })
   .map(String)
   .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
   .flatMap((file) => {
     const text = readFileSync(join('src', file), 'utf8')
-    // A call that is not a literal path and its type shows as `null`.
-    const literals = [...text.matchAll(/revalidatePath\('([^']+)', '(page|layout)'\)/g)].map(([, path, type]) => ({ file, path, type }))
+    // A call that names neither a literal path nor a folder of an exam (`examAppPath`), with its type, shows as `null`.
+    const literals = [...text.matchAll(/revalidatePath\((?:'([^']+)'|examAppPath\(((?:'[^']*'(?:, )?)*)\)), '(page|layout)'\)/g)].map(([, literal, args, type]) => {
+      const [exam, ...segments] = [...(args ?? '').matchAll(/'([^']*)'/g)].map(([, value]) => value)
+      return { file, path: literal ?? examAppPath(exam as ExamKey, ...segments), type }
+    })
     const others = text.split('revalidatePath(').length - 1 - literals.length
     return [...literals, ...Array.from({ length: others }, () => ({ file, path: null, type: null }))]
   })

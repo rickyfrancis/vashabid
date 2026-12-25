@@ -42,18 +42,18 @@ describe('the Words page of the exam area (#145)', () => {
     expect(screen.getByText('Learnt 5 of 47 words, 3 of them known words')).toBeVisible()
     const topics = within(screen.getByRole('region', { name: 'Exam topics' }))
     const wohnen = topics.getByRole('link', { name: /Wohnen/ })
-    expect(wohnen).toHaveAttribute('href', '/exam/words/wohnen')
+    expect(wohnen).toHaveAttribute('href', '/exams/dtz-b1/words/wohnen')
     expect(wohnen).toHaveTextContent('Learnt 2 of 40')
     expect(wohnen).toHaveTextContent('1 known word')
     expect(within(wohnen).getByText('Wohnen')).toHaveAttribute('lang', 'de')
-    expect(topics.getByRole('link', { name: /Other topics/ })).toHaveAttribute('href', '/exam/words/other')
+    expect(topics.getByRole('link', { name: /Other topics/ })).toHaveAttribute('href', '/exams/dtz-b1/words/other')
   })
 
   test('the review is one tap away, and the quick check starts from the start of the exam path', () => {
     inLocale('en', <WordsPageContent examPath={false} overview={overview} />)
 
     expect(screen.getByRole('link', { name: 'Review your words' })).toHaveAttribute('href', '/review')
-    expect(screen.getByRole('link', { name: 'Quick check from the start' })).toHaveAttribute('href', '/exam/words/check')
+    expect(screen.getByRole('link', { name: 'Quick check from the start' })).toHaveAttribute('href', '/exams/dtz-b1/words/check')
   })
 
   test('holds the setting of the exam path, off unless chosen', () => {
@@ -95,8 +95,8 @@ describe('a topic page (#145)', () => {
     ])
     expect(within(items[1]).getByRole('link', { name: 'die Miete' })).toHaveAttribute('href', '/words/die-miete')
     expect(within(items[1]).getByText('die Miete')).toHaveAttribute('lang', 'de')
-    expect(screen.getByRole('link', { name: 'Quick check of this topic' })).toHaveAttribute('href', '/exam/words/check?from=wohnen')
-    expect(screen.getByRole('link', { name: 'All exam topics' })).toHaveAttribute('href', '/exam/words')
+    expect(screen.getByRole('link', { name: 'Quick check of this topic' })).toHaveAttribute('href', '/exams/dtz-b1/words/check?from=wohnen')
+    expect(screen.getByRole('link', { name: 'All exam topics' })).toHaveAttribute('href', '/exams/dtz-b1/words')
   })
 
   test('shows the Bangla meaning where Vashabid has one, the English one otherwise', () => {

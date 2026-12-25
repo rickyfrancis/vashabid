@@ -12,6 +12,7 @@ import { finishSpeakingTask } from '../actions'
 import { UnsavedGuard } from '../../player/unsaved-guard'
 import { PartHeading } from '../../writing/part-heading'
 import type { PracticeView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 type TaskSteps = PracticeView['task']['steps']
 
@@ -132,7 +133,7 @@ export function WithoutTranscript({ model, recording }: { model: string[]; recor
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">{t('failedHint')}</p>
-      <audio aria-label={t('yourRecording')} controls src={`/${locale}/exam/practise/speaking/recordings/${recording}`} />
+      <audio aria-label={t('yourRecording')} controls src={`/${locale}${examPath('dtz-b1', 'practise', 'speaking', 'recordings', recording)}`} />
       <ModelAnswer lines={model} />
     </div>
   )

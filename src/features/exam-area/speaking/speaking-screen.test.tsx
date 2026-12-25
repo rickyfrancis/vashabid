@@ -63,7 +63,7 @@ describeBothDesigns('speaking practice for two (#136)', () => {
     for (const part of ['sprechen-1', 'sprechen-2'] as const) {
       const { unmount } = show(part)
       const link = screen.getByRole('link', { name: 'Practise alone with recordings' })
-      expect(link).toHaveAttribute('href', `/en/exam/practise/speaking/${tasks[part].id}/record`)
+      expect(link).toHaveAttribute('href', `/en/exams/dtz-b1/practise/speaking/${tasks[part].id}/record`)
       unmount()
     }
     show('sprechen-3')
@@ -72,7 +72,7 @@ describeBothDesigns('speaking practice for two (#136)', () => {
 
   test('Teil 3 can be practised with an AI partner instead, on the page that may record (#155)', () => {
     show('sprechen-3')
-    expect(screen.getByRole('link', { name: 'Practise with an AI partner' })).toHaveAttribute('href', `/en/exam/practise/speaking/${tasks['sprechen-3'].id}/record`)
+    expect(screen.getByRole('link', { name: 'Practise with an AI partner' })).toHaveAttribute('href', `/en/exams/dtz-b1/practise/speaking/${tasks['sprechen-3'].id}/record`)
   })
 
   test('two people choose who is A and B, and each step says who speaks, who examines, what and how long', () => {
@@ -314,8 +314,8 @@ describeBothDesigns('speaking practice for two (#136)', () => {
 
     expect(actions.finishSpeakingTask).toHaveBeenCalledExactlyOnceWith(11)
     expect(screen.getByText('It is noted as done for today.')).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/speaking/21')
-    expect(screen.getByRole('link', { name: 'Back to Practise' })).toHaveAttribute('href', '/exam/practise')
+    expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exams/dtz-b1/practise/speaking/21')
+    expect(screen.getByRole('link', { name: 'Back to Practise' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
 
     press('Again, with A and B swapped')
     expect(screen.getByLabelText('Name of B')).toHaveValue('Mina')
@@ -338,7 +338,7 @@ describeBothDesigns('speaking practice for two (#136)', () => {
 
   test('it can be left at any time, and the last task leads to no next one', async () => {
     show('sprechen-1', 'en', null)
-    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exam/practise')
+    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
     await finish()
     expect(screen.queryByRole('link', { name: 'Next task' })).toBeNull()
   })

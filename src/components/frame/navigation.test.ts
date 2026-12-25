@@ -8,20 +8,20 @@ const plainUser = { accountStatus: 'active' as const, exams: [] }
 describe('frameNavigation', () => {
   it('gives an exam account the five tabs of the exam area', () => {
     const { tabs } = frameNavigation(examUser)
-    expect(tabs.map((tab) => tab.href)).toEqual(['/exam', '/exam/practise', '/exam/words', '/exam/lid', '/exam/results'])
+    expect(tabs.map((tab) => tab.href)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/lid', '/exams/dtz-b1/results'])
     expect(tabs.map((tab) => tab.name)).toEqual(['today', 'practise', 'words', 'lid', 'progress'])
   })
 
   it('leaves "Leben in Deutschland" out of the tabs of an account that may not use it (#213)', () => {
     const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['dtz-b1'] })
-    expect(tabs.map((tab) => tab.href)).toEqual(['/exam', '/exam/practise', '/exam/words', '/exam/results'])
-    expect(more.map((item) => item.href)).not.toContain('/exam/lid')
+    expect(tabs.map((tab) => tab.href)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results'])
+    expect(more.map((item) => item.href)).not.toContain('/exams/lid')
   })
 
   it('gives an account with only "Leben in Deutschland" the tabs of the site with it among them, and nothing of the DTZ (#213)', () => {
     const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['lid'] })
-    expect(tabs.map((tab) => tab.href)).toEqual(['/', '/words', '/phrases', '/exam/lid', '/review'])
-    expect([...tabs, ...more].map((item) => item.href).filter((href) => href.startsWith('/exam'))).toEqual(['/exam/lid'])
+    expect(tabs.map((tab) => tab.href)).toEqual(['/', '/words', '/phrases', '/exams/lid', '/review'])
+    expect([...tabs, ...more].map((item) => item.href).filter((href) => href.startsWith('/exams'))).toEqual(['/exams/lid'])
     expect(more.map((item) => item.href)).toEqual(expect.arrayContaining(['/grammar', '/progress']))
   })
 
@@ -63,8 +63,8 @@ describe('isCurrentPage', () => {
   })
 
   it('does not mark the exam start for the pages below it', () => {
-    expect(isCurrentPage('/exam/practise', '/exam')).toBe(false)
-    expect(isCurrentPage('/exam', '/exam')).toBe(true)
-    expect(isCurrentPage('/exam/practise/reading/1', '/exam/practise')).toBe(true)
+    expect(isCurrentPage('/exams/dtz-b1/practise', '/exams/dtz-b1')).toBe(false)
+    expect(isCurrentPage('/exams/dtz-b1', '/exams/dtz-b1')).toBe(true)
+    expect(isCurrentPage('/exams/dtz-b1/practise/reading/1', '/exams/dtz-b1/practise')).toBe(true)
   })
 })

@@ -140,9 +140,9 @@ describe.each([
   })
 
   test('signs the account in as a sign-in does, and leads to its home', async () => {
-    landingPage.mockReturnValue('/bn/exam')
+    landingPage.mockReturnValue('/bn/exams/dtz-b1')
 
-    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exams/dtz-b1')
 
     expect(login).toHaveBeenCalledExactlyOnceWith({ email: 'learner@example.com', password: 'another-long-password' }, expect.any(Headers))
     expect(setAuthCookie).toHaveBeenCalledExactlyOnceWith('new-session')
@@ -252,8 +252,8 @@ describe('accepting an invitation', () => {
     expect(isOnboarded).toHaveBeenCalledWith(7)
 
     isOnboarded.mockResolvedValue(true)
-    landingPage.mockReturnValue('/bn/exam')
-    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exam')
+    landingPage.mockReturnValue('/bn/exams/dtz-b1')
+    await expect(submit()).rejects.toHaveProperty('message', 'redirect to /bn/exams/dtz-b1')
   })
 
   test('a new password leads to the home, onboarding or not (#170)', async () => {

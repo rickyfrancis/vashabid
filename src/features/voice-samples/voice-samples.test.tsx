@@ -241,7 +241,7 @@ describe('a step', () => {
 
     const [address, request] = send.mock.calls[0]
     const url = new URL(String(address), 'https://learn.example.com')
-    expect(url.pathname).toBe('/en/exam/voice-samples/audio')
+    expect(url.pathname).toBe('/en/exams/dtz-b1/voice-samples/audio')
     expect(Object.fromEntries(url.searchParams)).toEqual({ agreed: 'yes', agreedAt, seconds: '61', size: '6', step: 'read-aloud' })
     expect(request).toMatchObject({ headers: { 'Content-Type': 'application/octet-stream' }, method: 'POST', redirect: 'manual' })
     expect(heading()).toBe('Introduce yourself')
@@ -350,7 +350,7 @@ describe('coming back', () => {
     const sent = within(screen.getByRole('region', { name: 'Your sent recordings' }))
     expect(sent.getAllByRole('listitem')).toHaveLength(1)
     expect(sent.getByRole('listitem')).toHaveTextContent('Length 1:01. Deleted on December 31, 2026 at the latest.')
-    expect(container.querySelector('audio')).toHaveAttribute('src', '/en/exam/voice-samples/audio/3')
+    expect(container.querySelector('audio')).toHaveAttribute('src', '/en/exams/dtz-b1/voice-samples/audio/3')
   })
 
   test('a browser that can not play a sent one from its address gets it whole', async () => {
@@ -359,7 +359,7 @@ describe('coming back', () => {
     send.mockResolvedValueOnce(new Response(speech()))
     fireEvent.error(player())
     await pass(0)
-    expect(send.mock.calls.map(([address]) => address)).toEqual(['/en/exam/voice-samples/audio/3'])
+    expect(send.mock.calls.map(([address]) => address)).toEqual(['/en/exams/dtz-b1/voice-samples/audio/3'])
     expect(player()).toHaveAttribute('src', 'blob:1')
     // That one fails too: it is not asked for again and again.
     fireEvent.error(player())
@@ -387,7 +387,7 @@ describe('coming back', () => {
     answerWith({ sample: sample(9, 'introduction') })
     await sendIt()
     expect(heading()).toBe('Thank you!')
-    expect(document.querySelectorAll('audio')[1]).toHaveAttribute('src', '/en/exam/voice-samples/audio/9')
+    expect(document.querySelectorAll('audio')[1]).toHaveAttribute('src', '/en/exams/dtz-b1/voice-samples/audio/9')
   })
 
   test.each([

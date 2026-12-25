@@ -115,7 +115,7 @@ async function learner(browser: Browser, page: Page, name: string, baseURL: stri
 /** Ticks the first entry of the plan in a second tab of the same account, and says what it is called. */
 async function tickElsewhere(page: Page) {
   const other = await page.context().newPage()
-  await other.goto('/en/exam')
+  await other.goto('/en/exams/dtz-b1')
   const box = doneBoxes(other).first()
   const label = (await box.evaluate((input) => (input as HTMLInputElement).labels?.[0]?.textContent ?? '')).trim()
   await box.click()
@@ -184,7 +184,7 @@ test('coming back to the app refreshes the page in place, keeping the scroll pos
 
 test('coming back to the app leaves a round of question cards where it is', async ({ browser, page }, info) => {
   await learner(browser, page, 'round', info.project.use.baseURL)
-  await page.goto('/en/exam/lid/cards')
+  await page.goto('/en/exams/lid/cards')
   await expect(page.getByRole('heading', { name: /^Card 1 of \d+$/ })).toBeVisible()
 
   for (let n = 2; n <= 3; n++) {
@@ -204,7 +204,7 @@ test('coming back to the app leaves a round of question cards where it is', asyn
 
 test('coming back to the app leaves a quiz question and the chosen answer together', async ({ browser, page }, info) => {
   await learner(browser, page, 'round', info.project.use.baseURL)
-  await page.goto('/en/exam/lid/quiz/gesellschaft')
+  await page.goto('/en/exams/lid/quiz/gesellschaft')
   await page.getByRole('radiogroup').getByRole('radio').first().check()
   const before = await page.getByRole('radiogroup').textContent()
 
@@ -257,16 +257,16 @@ async function signOutHere(page: Page) {
 
 test('where a server action redirects, the page it brings is not fetched a second time', async ({ browser, page }, info) => {
   await learner(browser, page, 'redirect', info.project.use.baseURL)
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   const again: string[] = []
   page.on('request', (request) => {
-    if (request.url().includes('/exam/lid/test/') && request.headers().rsc === '1') again.push(request.url())
+    if (request.url().includes('/exams/lid/test/') && request.headers().rsc === '1') again.push(request.url())
   })
   await page.getByRole('button', { name: 'Begin a test' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/lid\/test\/\d+$/)
   await page.waitForTimeout(1500)
   expect(again).toEqual([])
 })
@@ -293,7 +293,7 @@ test('an account changed in another tab leaves nothing of the first one behind',
   await expect(heading(page, 'Progress')).toBeVisible()
   await settle(page)
   const other = await page.context().newPage()
-  await other.goto('/en/exam')
+  await other.goto('/en/exams/dtz-b1')
   await signOutHere(other)
   await expect(other).not.toHaveURL(/sign-out/)
   await learner(browser, other, 'there', info.project.use.baseURL, 'Zweites Konto')
@@ -353,7 +353,7 @@ test('an attempt handed in elsewhere never shows as still open, also not by goin
   const task = await practiceTask(browser, info.project.use.baseURL)
   try {
     await learner(browser, page, 'attempt', info.project.use.baseURL)
-    await page.goto(`/en/exam/practise/reading/${task}`)
+    await page.goto(`/en/exams/dtz-b1/practise/reading/${task}`)
     await page.getByRole('button', { name: 'Practise' }).click()
     await expect(page.getByRole('button', { name: 'Check answers' })).toBeVisible()
     const address = page.url()
@@ -375,7 +375,7 @@ test('nor where the attempt was begun by an action and nothing was written since
   const task = await practiceTask(browser, info.project.use.baseURL)
   try {
     await learner(browser, page, 'redirected', info.project.use.baseURL)
-    await page.goto(`/en/exam/practise/reading/${task}`)
+    await page.goto(`/en/exams/dtz-b1/practise/reading/${task}`)
     // What the attempt's page sends when it opens never arrives: otherwise that write would empty the client cache.
     await page.route('**/*', (route) => {
       const request = route.request()
@@ -435,7 +435,7 @@ test.describe('a running mock exam', () => {
     const context = await browser.newContext({ baseURL: url(), viewport: { height: 956, width: 440 } })
     const page = await context.newPage()
     await learner(browser, page, 'mock', url())
-    await page.goto('/en/exam/mock')
+    await page.goto('/en/exams/dtz-b1/mock')
     const card = page.getByRole('region', { name: `Probesatz ${number}` })
     await card.getByRole('button', { name: `Begin practice exam ${number}` }).click()
     await card.getByRole('button', { name: 'Yes, begin' }).click()

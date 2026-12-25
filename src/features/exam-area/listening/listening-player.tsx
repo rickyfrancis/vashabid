@@ -21,11 +21,12 @@ import { attemptUrl, forgetOldPlayedMarks, useExamPhase } from './listening-scre
 import { ExamControls, PracticeControls } from './recording-controls'
 import { useOwnAudioPolicy } from './use-own-audio-policy'
 import type { ListeningAttemptView, ListeningResult } from './types'
+import { examPath } from '@/features/exams/paths'
 
 type Open = Extract<ListeningAttemptView, { kind: 'open' }>
 type Finished = Extract<ListeningAttemptView, { kind: 'finished' }>
 
-const WAY_OUT = '/exam/practise'
+const WAY_OUT = examPath('dtz-b1', 'practise')
 
 /** The same attempt as `ListeningScreen`, in the player of the new design (#177). */
 export function ListeningPlayer(page: ListeningResult) {
@@ -160,7 +161,7 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
       answerBar={
         <div className="ds-pl-end-row">
           <Link className={buttonClass({ size: 'lg', variant: 'secondary' })} href={WAY_OUT}>{t('toPractise')}</Link>
-          {nextTaskId === null ? null : <Link className={buttonClass({ size: 'lg' })} href={`/exam/practise/listening/${nextTaskId}`}>{t('nextTask')}</Link>}
+          {nextTaskId === null ? null : <Link className={buttonClass({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'listening', nextTaskId)}>{t('nextTask')}</Link>}
         </div>
       }
       area="hoeren"
@@ -194,7 +195,7 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
           <CheckedQuestion checked={each} item={item} key={item.index} late={late[item.index]} onShowInText={proven.has(item.number) ? () => showPassage(item.number) : undefined} targets={targets} />
         ))}
         {attempt.dictation ? (
-          <Link className={buttonClass({ block: true, size: 'lg', variant: 'secondary' })} href={`/exam/practise/dictation/${attempt.task}`}>{t('toDictation')}</Link>
+          <Link className={buttonClass({ block: true, size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'dictation', attempt.task)}>{t('toDictation')}</Link>
         ) : null}
       </Sides>
     </PlayerFrame>

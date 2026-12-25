@@ -81,7 +81,7 @@ async function signIn(browser: Browser): Promise<Page> {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   return page
 }
 
@@ -105,13 +105,13 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   const hoeren = exampleTask('beispiel-hoeren-1')
   const lesen = exampleTask('beispiel-lesen-3')
 
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
   await expect(card.getByRole('link', { name: 'Answer key' })).toBeVisible()
   await fitsTheScreen(page)
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   const mock = page.url().match(/(\d+)$/)![1]
 
   // Hören: time to read, the recording once, no way to stop it.
@@ -126,20 +126,20 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await fitsTheScreen(page)
   await page.screenshot({ path: 'test-results/mock-hoeren.png' })
   // No key and not the questions of its form while the mock is open, and no marks typed in: they would show the key.
-  expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/key`)).status()).toBe(404)
-  expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/questions`)).status()).toBe(404)
-  expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/answer-sheet`)).status()).toBe(200)
+  expect((await page.request.get(`/en/exams/dtz-b1/mock/forms/${formNumber}/key`)).status()).toBe(404)
+  expect((await page.request.get(`/en/exams/dtz-b1/mock/forms/${formNumber}/questions`)).status()).toBe(404)
+  expect((await page.request.get(`/en/exams/dtz-b1/mock/forms/${formNumber}/answer-sheet`)).status()).toBe(200)
 
   // The page is closed until the time of Hören is up: Lesen has begun meanwhile.
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const during = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
   await expect(page.getByText('While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.')).toBeVisible()
   for (const name of ['Answer key', 'Questions to print', 'Enter the marks of a printed answer sheet']) await expect(during.getByRole('link', { name })).toHaveCount(0)
-  await page.goto(`/en/exam/mock/forms/${formNumber}/marks`)
+  await page.goto(`/en/exams/dtz-b1/mock/forms/${formNumber}/marks`)
   await expect(page.getByText('Your mock exam is still going on. You can enter the marks of a printed answer sheet once it has closed.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Score the answer sheet' })).toHaveCount(0)
   await page.waitForTimeout(30_000)
-  await page.goto(`/en/exam/mock/${mock}`)
+  await page.goto(`/en/exams/dtz-b1/mock/${mock}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Lesen' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Parts of the written exam' }).getByText('Lesen')).toHaveAttribute('aria-current', 'step')
 
@@ -192,16 +192,16 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
   await expect(page.getByRole('checkbox', { name: 'Add the grade by AI' })).toHaveCount(0)
   await fitsTheScreen(page)
   await page.screenshot({ fullPage: true, path: 'test-results/mock-result.png' })
-  expect((await page.request.get(`/en/exam/mock/forms/${formNumber}/key`)).status()).toBe(200)
+  expect((await page.request.get(`/en/exams/dtz-b1/mock/forms/${formNumber}/key`)).status()).toBe(200)
 
   // Among the results, beside the exams on paper.
-  await page.goto('/en/exam/results')
+  await page.goto('/en/exams/dtz-b1/results')
   const listed = page.getByRole('article', { name: `Kurzer Probesatz ${formNumber}` })
   await expect(listed.getByText('Mock exam')).toBeVisible()
-  await expect(listed.getByRole('link', { name: `Result and answers: Kurzer Probesatz ${formNumber}` })).toHaveAttribute('href', `/en/exam/mock/${mock}`)
+  await expect(listed.getByRole('link', { name: `Result and answers: Kurzer Probesatz ${formNumber}` })).toHaveAttribute('href', `/en/exams/dtz-b1/mock/${mock}`)
   await fitsTheScreen(page)
 
-  await page.goto('/bn/exam/mock')
+  await page.goto('/bn/exams/dtz-b1/mock')
   await expect(page.getByRole('heading', { level: 1, name: 'মক পরীক্ষা' })).toBeVisible()
   await page.context().close()
 })
@@ -209,11 +209,11 @@ test('a short mock exam: Hören closes by itself, Lesen keeps its answers, Schre
 test('Hören: leaving while the recording plays asks first, and back on the page it says which recording played meanwhile (#166)', async ({ browser }) => {
   test.slow()
   const page = await signIn(browser)
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   const mockPage = page.url()
   const practise = page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Practise' })
   const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
@@ -222,7 +222,7 @@ test('Hören: leaving while the recording plays asks first, and back on the page
   // Before the recording, a link just goes, and so does the way back here.
   await expect(page.getByText('Then the recording starts by itself.')).toBeVisible()
   await practise.click()
-  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/practise$/)
   await page.goBack()
   await expect(page).toHaveURL(mockPage)
 
@@ -260,7 +260,7 @@ test('Hören: leaving while the recording plays asks first, and back on the page
   // Leaving after all: the recording is used up, and the page says so on return.
   await practise.click()
   await ask.getByRole('button', { name: 'Leave' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/practise$/)
   await page.goto(mockPage)
   await expect(page.getByText('Recording 1 of 1 played while you were away. It counts as played and does not play again.')).toBeVisible()
   await expect(page.getByText('All recordings have been played. Check your answers until Hören ends.')).toBeVisible()
@@ -275,11 +275,11 @@ test('Hören: leaving while the recording plays asks first, and back on the page
 /** Begins a mock exam as a new learner, and opens its first recording; the page and the address of the mock. */
 async function playingFirstRecording(browser: Browser, beforePlaying?: (page: Page, mockPage: string) => Promise<void>) {
   const page = await signIn(browser)
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   const mockPage = page.url()
   await beforePlaying?.(page, mockPage)
   await expect
@@ -293,21 +293,21 @@ test('Hören: Back and Leave go back to the page before, however long it takes t
   const { page } = await playingFirstRecording(browser, async (page, mockPage) => {
     // The mock exam, opened from another page of the site; that page answers slowly when Back comes to it.
     let asked = 0
-    await page.route('**/en/exam/practise', async (route) => {
+    await page.route('**/en/exams/dtz-b1/practise', async (route) => {
       asked += 1
       if (asked > 1) await new Promise((resolve) => setTimeout(resolve, 2_000))
       await route.continue()
     })
-    await page.goto('/en/exam/practise')
+    await page.goto('/en/exams/dtz-b1/practise')
     await page.goto(mockPage)
   })
   await page.goBack()
   const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
   await ask.getByRole('button', { name: 'Leave' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/practise$/, { timeout: 10_000 })
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/practise$/, { timeout: 10_000 })
   // And it stays there.
   await page.waitForTimeout(1_000)
-  await expect(page).toHaveURL(/\/en\/exam\/practise$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/practise$/)
   await page.context().close()
 })
 
@@ -319,7 +319,7 @@ test('Hören: after leaving by a change of language, one press of Back leaves th
   await ask.getByRole('button', { name: 'Leave' }).click()
   await expect(page).toHaveURL(mockPage.replace('/en/', '/bn/'))
   await page.goBack()
-  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock$/)
   await page.context().close()
 })
 
@@ -333,7 +333,7 @@ test('Hören: after a recording has ended, one press of Back goes back (#166)', 
   })
   await expect(page.getByText('All recordings have been played. Check your answers until Hören ends.')).toBeVisible({ timeout: 15_000 })
   await page.goBack()
-  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.context().close()
 })
@@ -345,11 +345,11 @@ test('Hören: leaving by Back while the recording plays goes back, and the page 
   const ask = page.getByRole('dialog', { name: 'Leave while the recording plays?' })
   await expect(ask).toBeVisible()
   await ask.getByRole('button', { name: 'Leave' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock$/)
   await page.goto(mockPage)
   await expect(page.getByText('Recording 1 of 1 played while you were away. It counts as played and does not play again.')).toBeVisible()
   // Back from here is Back as ever.
   await page.goBack()
-  await expect(page).toHaveURL(/\/en\/exam\/mock$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock$/)
   await page.context().close()
 })

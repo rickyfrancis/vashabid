@@ -61,11 +61,11 @@ test.afterAll(async ({ browser }) => {
 })
 
 async function beginMock(page: Page, number: number) {
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Probesatz ${number}` })
   await card.getByRole('button', { name: `Begin practice exam ${number}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   await expect(page.locator('[data-player]')).toBeVisible()
 }
 
@@ -123,7 +123,7 @@ test('listening: a recording that fails to load leaves the question in view, loa
     await held
     await route.abort()
   })
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-4']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-4']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page.locator('.ds-pl-rec').getByText(en.ExamListening.loading)).toBeVisible()
   await heldSmall(page)
@@ -137,7 +137,7 @@ test('listening: a recording that fails to load leaves the question in view, loa
 test('listening on a phone held sideways: the recording stops sticking and the questions have the room', async ({ browser }) => {
   const page = await signedIn(browser)
   await page.setViewportSize({ height: 390, width: 844 })
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-4']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-4']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page.getByRole('region', { name: 'Recording' }).getByRole('button', { name: 'Play' })).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
@@ -193,7 +193,7 @@ test('time runs out with the hand-in question open: it closes, the part is hande
 
 test('reading: an English reload after a Bangla visit moves nothing', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto(`/en/exam/practise/reading/${tasks['beispiel-lesen-2']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks['beispiel-lesen-2']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/reading\/attempt\/\d+$/)
   const url = page.url()
@@ -230,7 +230,7 @@ test('reading: an English reload after a Bangla visit moves nothing', async ({ b
 
 test('speaking: the step is said once, in the bar', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}`)
   await page.getByRole('button', { name: 'Begin' }).press('Enter')
   await expect(page.locator('.ds-pl-count')).toBeVisible()
   // On the page it is only for a screen reader, with the heading that takes the focus.
@@ -242,10 +242,10 @@ test('speaking: the step is said once, in the bar', async ({ browser }) => {
 
 test('the question before leaving, with the app’s service worker at work', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto('/en/exam/practise')
+  await page.goto('/en/exams/dtz-b1/practise')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
   expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
   await page.getByRole('button', { name: 'Start recording' }).first().press('Enter')
   await expect(page.getByRole('button', { name: 'Stop recording' })).toBeVisible()
@@ -271,7 +271,7 @@ test('the question before leaving, with the app’s service worker at work', asy
 
 test('with reduced motion asked for, nothing in a player moves', async ({ browser }) => {
   const page = await signedIn(browser)
-  await page.goto(`/en/exam/practise/reading/${tasks['beispiel-lesen-2']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks['beispiel-lesen-2']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page.locator('[data-player]')).toBeVisible()
   const moving = () =>
@@ -293,7 +293,7 @@ test('with reduced motion asked for, nothing in a player moves', async ({ browse
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(await moving()).not.toEqual([])
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(`/en/exam/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
+  await page.goto(`/en/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}/record`)
   await page.getByRole('button', { name: 'Start recording' }).first().press('Enter')
   await expect(page.getByRole('button', { name: 'Stop recording' })).toBeVisible()
   await page.getByRole('link', { name: 'Leave', exact: true }).press('Enter')

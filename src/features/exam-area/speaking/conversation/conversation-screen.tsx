@@ -24,6 +24,7 @@ import { CONVERSATIONS_PER_DAY } from './rules'
 import { TurnComposer, type Unsent } from './turn-composer'
 import { TurnList } from './turn-list'
 import type { ConversationState, ConversationView, PartnerOffer } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** How often the page asks while something is on its way: the partner's turn, a transcript or a grade. */
 const ASK_EVERY_MS = 1_500
@@ -76,7 +77,7 @@ export function ConversationScreen({ account, createRecorder = () => new Browser
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {inPlayer ? null : <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>}
+        {inPlayer ? null : <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>}
         <PartnerModeLink task={task.id} />
       </nav>
       <header className="space-y-2">

@@ -3,6 +3,7 @@
 import { requireExam } from '@/features/account-features/require-feature.server'
 import { tickFinished } from '../auto-tick.server'
 import { speakingServiceFor } from './service'
+import { examPath } from '@/features/exams/paths'
 
 /** What one could say in this step, for two people who asked for it; null when there is no such task. */
 export async function showPossibleAnswers(task: number, stage: string): Promise<null | string[]> {
@@ -14,6 +15,6 @@ export async function showPossibleAnswers(task: number, stage: string): Promise<
 export async function finishSpeakingTask(task: number): Promise<boolean> {
   const { user } = await requireExam('dtz-b1')
   const kept = await speakingServiceFor(user).finish(task, new Date())
-  if (kept) await tickFinished(user, { href: `/exam/practise/speaking/${task}`, kind: 'speaking' })
+  if (kept) await tickFinished(user, { href: examPath('dtz-b1', 'practise', 'speaking', task), kind: 'speaking' })
   return kept
 }

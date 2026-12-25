@@ -18,7 +18,7 @@ beforeEach(() => getSession.mockResolvedValue({ profile: null, user: { accountSt
 describe('the way back from a page that the exam plan opened (#170)', () => {
   test('leads to the exam overview', async () => {
     await show('exam')
-    expect(screen.getByRole('link', { name: 'Back to the exam overview' })).toHaveAttribute('href', '/exam')
+    expect(screen.getByRole('link', { name: 'Back to the exam overview' })).toHaveAttribute('href', '/exams/dtz-b1')
   })
 
   test.each([undefined, 'elsewhere', ['exam', 'exam'], 'https://example.org'])('is not there for %j', async (from) => {

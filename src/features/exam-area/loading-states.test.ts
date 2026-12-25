@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 
 import { describe, expect, test } from 'vitest'
 
-const AREA = 'app/(frontend)/[locale]/exam'
+const AREA = 'app/(frontend)/[locale]/exams/dtz-b1'
 const files = readdirSync(AREA, { recursive: true }).map(String)
 const pages = files.filter((file) => file.endsWith('page.tsx') && !file.includes('[...rest]'))
 

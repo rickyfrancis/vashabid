@@ -49,7 +49,7 @@ async function enterPaper(page: Page, writing: string, name = '') {
 
 test('readiness per area on Results: nothing guessed, first attempts only, the gap to B1', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'readiness', ['dtz-b1', 'lid']))
-  await page.goto('/en/exam/results')
+  await page.goto('/en/exams/dtz-b1/results')
   const readiness = page.getByRole('region', { name: 'How ready you are' })
   await expect(readiness).toBeVisible()
   for (const area of ['Listening', 'Reading', 'Writing', 'Speaking']) {
@@ -79,7 +79,7 @@ test('readiness per area on Results: nothing guessed, first attempts only, the g
 
 test('the exam day page: what to bring, the times, the rules; printable', async ({ browser, page }) => {
   await signIn(page, await account(browser, 'exam-day', ['dtz-b1', 'lid']))
-  await page.goto('/en/exam')
+  await page.goto('/en/exams/dtz-b1')
   await page.getByRole('link', { name: 'Exam day: what to bring and what happens' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Exam day' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'What to bring' }).getByText(/photo ID/)).toBeVisible()
@@ -103,7 +103,7 @@ test('without the exam feature there is neither readiness nor an exam day page',
   await signIn(page, await account(browser, 'no-exam', []))
   for (const path of ['/results', '/day']) {
     // The status is sent before the page is known, as everywhere on the site with a loading state.
-    await page.goto(`/en/exam${path}`)
+    await page.goto(`/en/exams/dtz-b1${path}`)
     await expect(page.getByRole('heading', { name: 'Page not found' }), path).toBeVisible()
     await expect(page.getByText('How ready you are'), path).toHaveCount(0)
   }

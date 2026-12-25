@@ -21,11 +21,12 @@ import { CheckedQuestion, Question } from '../player/question'
 import { passageOf, ReadingTexts } from './reading-text'
 import type { ReadingAttemptView, ReadingResult } from './types'
 import { WordPanel } from './word-panel'
+import { examPath } from '@/features/exams/paths'
 
 type Open = Extract<ReadingAttemptView, { kind: 'open' }>
 type Finished = Extract<ReadingAttemptView, { kind: 'finished' }>
 
-const WAY_OUT = '/exam/practise'
+const WAY_OUT = examPath('dtz-b1', 'practise')
 
 /** The same attempt as `ReadingScreen`, in the player of the new design (#177). */
 export function ReadingPlayer(page: ReadingResult) {
@@ -90,7 +91,7 @@ function OpenAttempt({ attempt, onResult }: { attempt: Open; onResult: (result: 
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<ReadingResult>({
     ask: (changes, end, signal) =>
       askServer<AttemptReply<ReadingResult>>(
-        `/${locale}/exam/practise/reading/attempt/${attempt.id}/answers`,
+        `/${locale}${examPath('dtz-b1', 'practise', 'reading', 'attempt', attempt.id, 'answers')}`,
         { body: JSON.stringify({ answers: changes, end }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
         signal,
       ),
@@ -203,7 +204,7 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
       answerBar={
         <div className="ds-pl-end-row">
           <Link className={buttonClass({ size: 'lg', variant: 'secondary' })} href={WAY_OUT}>{t('toPractise')}</Link>
-          {nextTaskId === null ? null : <Link className={buttonClass({ size: 'lg' })} href={`/exam/practise/reading/${nextTaskId}`}>{t('nextTask')}</Link>}
+          {nextTaskId === null ? null : <Link className={buttonClass({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'reading', nextTaskId)}>{t('nextTask')}</Link>}
         </div>
       }
       area="lesen"

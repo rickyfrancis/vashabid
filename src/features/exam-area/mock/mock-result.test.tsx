@@ -80,7 +80,7 @@ describe.each([['today', MockResult], ['the new design', MockResultPlayer]] as c
       expect(screen.getByText('Overall result: A2')).toBeInTheDocument()
       // Sprechen's points come from the sheet of its criteria only, which can be filled in again.
       expect(screen.queryByRole('textbox', { name: /Points for Speaking/ })).toBeNull()
-      expect(screen.getByRole('link', { name: 'Give the points of Sprechen again' })).toHaveAttribute('href', '/exam/mock/7/speaking')
+      expect(screen.getByRole('link', { name: 'Give the points of Sprechen again' })).toHaveAttribute('href', '/exams/dtz-b1/mock/7/speaking')
     })
 
     test('no points to type in over a letter never written, nor for Sprechen of a form without it', () => {
@@ -127,7 +127,7 @@ describe.each([['today', MockResult], ['the new design', MockResultPlayer]] as c
     test('Sprechen alone: how far parts 1 and 2 are, their points by AI, and what Sprechen still needs (#151)', () => {
       show(result)
       expect(screen.queryByRole('region', { name: 'Sprechen alone: parts 1 and 2' })).toBeNull()
-      expect(screen.getByRole('link', { name: 'Do Sprechen' })).toHaveAttribute('href', '/exam/mock/7/speaking')
+      expect(screen.getByRole('link', { name: 'Do Sprechen' })).toHaveAttribute('href', '/exams/dtz-b1/mock/7/speaking')
 
       const begun = { parts: [{ part: 'sprechen-1', points: 38.5, state: 'done', task: 3 }, { part: 'sprechen-2', points: null, state: 'failed', task: 4 }], points: null } as const
       show({ ...result, alone: { ...begun, parts: [...begun.parts] } })

@@ -23,13 +23,13 @@ const show = (ui: React.ReactNode) =>
 describe('the player frame', () => {
   test('names the part, says how far one is, and keeps the bars around the task', () => {
     show(
-      <PlayerFrame answerBar={<button type="button">Check</button>} area="lesen" onLeave="/exam/practise" progress={{ done: 3, label: '3 of 5 answered', total: 5 }} title="Lesen Teil 2">
+      <PlayerFrame answerBar={<button type="button">Check</button>} area="lesen" onLeave="/exams/dtz-b1/practise" progress={{ done: 3, label: '3 of 5 answered', total: 5 }} title="Lesen Teil 2">
         <p>The task</p>
       </PlayerFrame>,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Lesen Teil 2' })).toHaveAttribute('lang', 'de')
     expect(screen.getByRole('progressbar', { name: '3 of 5 answered' })).toHaveAttribute('aria-valuenow', '3')
-    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exam/practise')
+    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
     expect(screen.getByRole('button', { name: 'Check' })).toBeInTheDocument()
   })
 

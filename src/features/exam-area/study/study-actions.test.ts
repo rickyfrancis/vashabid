@@ -34,6 +34,6 @@ describe('marking a letter (#206)', () => {
     expect(await setStudied('beispiel-heizung', true)).toBe('studied')
     // Real folders: a pattern of a folder that is not there revalidates nothing.
     for (const [pattern] of revalidatePath.mock.calls) expect(existsSync(`app${pattern}`), pattern).toBe(true)
-    expect(revalidatePath.mock.calls.map(([pattern]) => pattern)).toEqual(['/(frontend)/[locale]/exam/practise/learning', '/(frontend)/[locale]/exam/practise/(overview)'])
+    expect(revalidatePath.mock.calls.map(([pattern]) => pattern)).toEqual(['/(frontend)/[locale]/exams/dtz-b1/practise/learning', '/(frontend)/[locale]/exams/dtz-b1/practise/(overview)'])
   })
 })

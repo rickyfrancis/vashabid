@@ -6,14 +6,15 @@ import { useTranslations } from 'next-intl'
 import type { ExamKey } from '@/features/exams/registry'
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { cn } from '@/lib/cn'
+import { examPath } from '@/features/exams/paths'
 
 /** Words leads to the exam word list (#145); the review is one tap away from there. LiD is "Leben in Deutschland" (#152). */
 const items = [
-  { exam: 'dtz-b1', href: '/exam', icon: CalendarCheck, name: 'today' },
-  { exam: 'dtz-b1', href: '/exam/practise', icon: Dumbbell, name: 'practise' },
-  { exam: 'dtz-b1', href: '/exam/words', icon: BookA, name: 'words' },
-  { exam: 'lid', href: '/exam/lid', icon: Landmark, name: 'lid' },
-  { exam: 'dtz-b1', href: '/exam/results', icon: ChartNoAxesColumn, name: 'results' },
+  { exam: 'dtz-b1', href: examPath('dtz-b1'), icon: CalendarCheck, name: 'today' },
+  { exam: 'dtz-b1', href: examPath('dtz-b1', 'practise'), icon: Dumbbell, name: 'practise' },
+  { exam: 'dtz-b1', href: examPath('dtz-b1', 'words'), icon: BookA, name: 'words' },
+  { exam: 'lid', href: examPath('lid'), icon: Landmark, name: 'lid' },
+  { exam: 'dtz-b1', href: examPath('dtz-b1', 'results'), icon: ChartNoAxesColumn, name: 'results' },
 ] as const
 
 /**
@@ -23,7 +24,7 @@ const items = [
 export function ExamNav({ granted }: { granted: readonly ExamKey[] }) {
   const t = useTranslations('ExamArea')
   const pathname = usePathname()
-  const isCurrent = (href: string) => pathname === href || (href !== '/exam' && pathname.startsWith(`${href}/`))
+  const isCurrent = (href: string) => pathname === href || (href !== examPath('dtz-b1') && pathname.startsWith(`${href}/`))
 
   return (
     <nav

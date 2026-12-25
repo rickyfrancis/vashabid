@@ -12,7 +12,7 @@ import { tone } from './test-support/tones'
 
 const learner: Visitor = { admin: false, id: 7, mayRecord: true }
 const admin: Visitor = { admin: true, id: 1, mayRecord: false }
-const ADDRESS = 'https://learn.example.com/en/exam/voice-samples/audio'
+const ADDRESS = 'https://learn.example.com/en/exams/dtz-b1/voice-samples/audio'
 
 let folder: string
 let rows: InMemoryVoiceSamples

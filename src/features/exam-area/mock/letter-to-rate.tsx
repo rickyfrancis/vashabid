@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
 import { Button, Input } from '@/components/ui'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * The letter of a mock as a file for a person to rate (#151): the task, the letter and an empty rating sheet. The grade
@@ -20,7 +21,7 @@ export function LetterToRate({ hasGrade, mock }: { hasGrade: boolean; mock: numb
   async function download() {
     setState('busy')
     try {
-      const response = await fetch(`/${locale}/exam/mock/${mock}/letter-to-rate`, {
+      const response = await fetch(`/${locale}${examPath('dtz-b1', 'mock', mock, 'letter-to-rate')}`, {
         body: JSON.stringify({ grade: withGrade, name: name.trim() || null }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',

@@ -12,6 +12,7 @@ import { getLearnerState } from '@/features/learning/learner-state.server'
 import { retiredWordsForSession } from '@/features/learning/retired-words.server'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReviewPageContent } from '@/features/learning/review-screen'
+import { examPath } from '@/features/exams/paths'
 
 /** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
 export const unstable_dynamicStaleTime = 0
@@ -43,7 +44,7 @@ export default async function ReviewPage({ params, searchParams }: ReviewPagePro
   // A visitor is only asked to sign up: no player for that.
   if (preview && session?.user && (await newDesign('players', session.user))) {
     const t = await getTranslations({ locale, namespace: 'Review' })
-    const back = originOf(from) === 'exam' && hasExam(session.user, 'dtz-b1') ? '/exam' : '/'
+    const back = originOf(from) === 'exam' && hasExam(session.user, 'dtz-b1') ? examPath('dtz-b1') : '/'
     return (
       <TaskPlayer area="neutral" onLeave={back} title={t('title')} titleLang={locale}>
         {content}

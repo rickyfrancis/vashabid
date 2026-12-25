@@ -23,7 +23,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('./service', () => ({ speakingPracticeFor }))
 
 const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
-const ADDRESS = 'http://localhost/en/exam/practise/speaking'
+const ADDRESS = 'http://localhost/en/exams/dtz-b1/practise/speaking'
 const ask = async (body: object) => {
   const response = await answerSpeakingRequest(
     new Request(`${ADDRESS}/requests`, { body: JSON.stringify({ account: 7, ...body }), headers: { 'Content-Type': 'application/json' }, method: 'POST' }),

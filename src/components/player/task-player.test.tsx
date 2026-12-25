@@ -21,12 +21,12 @@ const Where = () => <p>{useInPlayer() ? 'in the player' : 'on a page'}</p>
 describe('a task in the player', () => {
   test('sits in the frame, under the name of the part and with the way out', () => {
     show(
-      <TaskPlayer area="schreiben" onLeave="/exam/practise" title="Schreiben">
+      <TaskPlayer area="schreiben" onLeave="/exams/dtz-b1/practise" title="Schreiben">
         <Where />
       </TaskPlayer>,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Schreiben' })).toHaveAttribute('lang', 'de')
-    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exam/practise')
+    expect(screen.getByRole('link', { name: 'Leave' })).toHaveAttribute('href', '/exams/dtz-b1/practise')
     expect(screen.getByText('in the player')).toBeInTheDocument()
   })
 

@@ -13,7 +13,7 @@ describe('Continue (#174): the unfinished task on top of Today', () => {
     expect(continueOf({ listening: none, mock: null, reading: { open: [{ answered: 3, attempt: 7, part: 'lesen-2', total: 5 }] } })).toEqual({
       answered: 3,
       area: 'lesen',
-      href: '/exam/practise/reading/attempt/7',
+      href: '/exams/dtz-b1/practise/reading/attempt/7',
       part: 'lesen-2',
       total: 5,
     })
@@ -23,7 +23,7 @@ describe('Continue (#174): the unfinished task on top of Today', () => {
     expect(continueOf({ listening: { open: [{ answered: 0, attempt: 3, part: 'hoeren-1', total: 4 }] }, mock: null, reading: none })).toEqual({
       answered: 0,
       area: 'hoeren',
-      href: '/exam/practise/listening/attempt/3',
+      href: '/exams/dtz-b1/practise/listening/attempt/3',
       part: 'hoeren-1',
       total: 4,
     })
@@ -33,7 +33,7 @@ describe('Continue (#174): the unfinished task on top of Today', () => {
     expect(continueOf({ listening: { open: [{ answered: 0, attempt: 3, part: 'hoeren-1', total: 4 }] }, mock: 12, reading: { open: [{ answered: 3, attempt: 7, part: 'lesen-2', total: 5 }] } })).toEqual({
       answered: 0,
       area: null,
-      href: '/exam/mock/12',
+      href: '/exams/dtz-b1/mock/12',
       part: null,
       total: 0,
     })

@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe } from 'vitest'
 
 import { TaskPlayer } from '@/components/player/task-player'
 import { act } from '@/test/render'
+import { examPath } from '@/features/exams/paths'
 
 let current: 'player' | 'today' = 'today'
 
@@ -50,7 +51,7 @@ export function describeBothDesigns(name: string, tests: () => void) {
 
 export const inDesign = (screen: ReactNode): ReactNode =>
   current === 'player' ? (
-    <TaskPlayer area="neutral" onLeave="/exam/practise" title="Player">
+    <TaskPlayer area="neutral" onLeave={examPath('dtz-b1', 'practise')} title="Player">
       {screen}
     </TaskPlayer>
   ) : (

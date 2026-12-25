@@ -50,7 +50,7 @@ test.afterAll(async ({ browser }) => {
 
 test('with the players area off a learner sees today’s pages', async ({ browser }) => {
   const page = await signedIn(browser, 'learner')
-  await page.goto(`/en/exam/practise/reading/${tasks['beispiel-lesen-2']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks['beispiel-lesen-2']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/reading\/attempt\/\d+$/)
   await expect(page.getByRole('button', { name: 'Check answers' })).toBeVisible()
@@ -65,7 +65,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
   const page = await signedIn(browser, 'admin')
   const { items } = exampleTask('beispiel-lesen-2') as { items: { answer: string; prompt: string }[] }
   await page.setViewportSize({ height: 740, width: 360 })
-  await page.goto(`/en/exam/practise/reading/${tasks['beispiel-lesen-2']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/reading/${tasks['beispiel-lesen-2']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/reading\/attempt\/\d+$/)
   await expect(page.locator('[data-player]')).toBeVisible()
@@ -153,7 +153,7 @@ test('reading: answers, saves and results in the new player, the same attempt in
 test('listening on a phone: Play stays in view down to the last question', async ({ browser }) => {
   const page = await signedIn(browser, 'admin')
   await page.setViewportSize({ height: 640, width: 440 })
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-4']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-4']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page.locator('[data-player]')).toBeVisible()
   const play = page.getByRole('region', { name: 'Recording' }).getByRole('button', { name: 'Play' })
@@ -169,11 +169,11 @@ test('listening on a phone: Play stays in view down to the last question', async
 /** Begins the short mock exam with a new account. */
 async function beginMock(browser: Browser): Promise<Page> {
   const page = await signedIn(browser, 'admin')
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeVisible()
   return page
 }
@@ -215,7 +215,7 @@ test('listening: the recording with the keyboard, the questions and the result',
   test.slow()
   const page = await signedIn(browser, 'admin')
   const { items } = exampleTask('beispiel-hoeren-1') as { items: { answer: string; prompt: string }[] }
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-1']}`)
   await page.getByRole('button', { name: 'Practise' }).click()
   await expect(page).toHaveURL(/\/listening\/attempt\/\d+$/)
   const recording = page.getByRole('region', { name: 'Recording' })
@@ -257,11 +257,11 @@ test('a mock exam: the question before leaving, the parts in order and the resul
   test.setTimeout(300_000)
   const page = await signedIn(browser, 'admin')
   const hoeren = exampleTask('beispiel-hoeren-1') as { items: { answer: string; prompt: string }[] }
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: 'Yes, begin' }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeFocused()
   await expect(page.getByRole('timer', { name: 'Time left in Hören' })).toBeVisible()
   await expect(page.getByText('Listen. The recording plays once.')).toBeVisible({ timeout: 30_000 })

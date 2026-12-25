@@ -11,7 +11,7 @@ vi.mock('@/features/auth/session.server', () => ({ getSession }))
 vi.mock('../service', () => ({ writingServiceFor }))
 
 const user = { accountStatus: 'active', exams: ['dtz-b1', 'lid'], features: [], id: 7, role: 'learner', uiLocale: 'en' }
-const ADDRESS = 'http://localhost/en/exam/practise/writing'
+const ADDRESS = 'http://localhost/en/exams/dtz-b1/practise/writing'
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])
 
 const upload = (bytes = JPEG, facts: Record<string, string> = {}, type = 'application/octet-stream') =>

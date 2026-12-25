@@ -85,10 +85,10 @@ test.describe('the headers', () => {
         // Here the learner records themself and hears it (#87), also from the server (#133).
         // And Sprechen of a mock exam done alone (#151).
         const media = {
-          'exam/mock/1/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          'exams/dtz-b1/mock/1/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
           // Sprechen practice recorded alone (#149), now visited at an address of its own (#166).
-          'exam/practise/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
-          'exam/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          'exams/dtz-b1/practise/speaking/1/record': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
+          'exams/dtz-b1/voice-samples': "https://upload.wikimedia.org https://tatoeba.org 'self' blob:",
           shadowing: 'https://upload.wikimedia.org https://tatoeba.org blob:',
         }[page]
         const recording = media && {
@@ -97,7 +97,7 @@ test.describe('the headers', () => {
         }
         // These play the site's own audio of a listening task, loaded whole first, without the microphone (#146), as a mock
         // exam does (#151), and a study letter reads its sentences aloud (#197).
-        const listening = /^exam\/(?:practise\/(?:listening\/|dictation|learning\/writing\/letters\/beispiel-heizung$)|mock\/\d+$)/.test(page) && {
+        const listening = /^exams\/dtz-b1\/(?:practise\/(?:listening\/|dictation|learning\/writing\/letters\/beispiel-heizung$)|mock\/\d+$)/.test(page) && {
           policy: SITE_POLICY.replace(/media-src [^;]+/, "media-src https://upload.wikimedia.org https://tatoeba.org 'self' blob:"),
         }
         expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, referrer })

@@ -1,6 +1,7 @@
 import { MAX_SAMPLE_BYTES } from '@/features/voice-samples/steps'
 import type { RecordingKind } from './states'
 import type { RecordRefusal, RecordResult } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** Why a recording was not taken. `lost-connection` and the like: it is still in the page, to be sent again. */
 export type SpokenSendFailure = 'lost-connection' | 'send-failed' | 'signed-out' | 'still-sending' | 'too-many' | RecordRefusal
@@ -30,7 +31,7 @@ export async function sendSpokenRecording({ account, answer, index, kind, locale
   let response: Response
   let result: null | RecordResult | { kind: 'refused'; reason: 'incomplete' | 'other-account' | 'still-sending' | 'too-many' }
   try {
-    response = await fetch(`/${locale}/exam/practise/speaking/recordings?${facts}`, {
+    response = await fetch(`/${locale}${examPath('dtz-b1', 'practise', 'speaking', 'recordings')}?${facts}`, {
       body: recording,
       headers: { 'Content-Type': 'application/octet-stream', ...(account ? { 'x-vb-account': account } : {}) },
       method: 'POST',

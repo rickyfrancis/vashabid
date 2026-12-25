@@ -209,11 +209,11 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const { writing: _, ...before } = docs[0].plannedFrom as unknown as DayBasis
     await payload.update({ collection: 'exam-profiles', data: { plannedFrom: before as never }, id: docs[0].id })
     there.writing = { id: 4 }
-    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/4', false])
+    expect(await named()).toContainEqual(['writing', '/exams/dtz-b1/practise/writing/4', false])
     there.writing = { id: 5 }
-    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/4', false])
+    expect(await named()).toContainEqual(['writing', '/exams/dtz-b1/practise/writing/4', false])
     there.gone = [4]
-    expect(await named()).toContainEqual(['writing', '/exam/practise/writing/5', false])
+    expect(await named()).toContainEqual(['writing', '/exams/dtz-b1/practise/writing/5', false])
   })
 
   test('"Leben in Deutschland" comes to a day that began before it, with at most 15 minutes (#152)', async () => {
@@ -223,7 +223,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     await payload.update({ collection: 'exam-profiles', data: { plannedFrom: before as never }, id: docs[0].id })
     there.lid = { first: false }
     const { entries } = await serviceOf(learner).today(monday)
-    expect(entries.find(({ kind }) => kind === 'lid')).toMatchObject({ href: '/exam/lid', ticked: false })
+    expect(entries.find(({ kind }) => kind === 'lid')).toMatchObject({ href: '/exams/lid', ticked: false })
     expect(entries.find(({ kind }) => kind === 'lid')!.minutes).toBeLessThanOrEqual(15)
     there.lid = null
   })
@@ -300,24 +300,24 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('a plan item is ticked when its task is finished, not by opening it, and a tick taken back by hand stays taken back (#170)', async () => {
     there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
     const service = serviceOf(learner)
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
 
     // A task that is not in today's plan ticks nothing, and neither does another task of the same kind.
-    await service.tickFinished({ href: '/exam/practise/reading/99', kind: 'lesen' }, monday)
-    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'hoeren' }, monday)
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    await service.tickFinished({ href: '/exams/dtz-b1/practise/reading/99', kind: 'lesen' }, monday)
+    await service.tickFinished({ href: '/exams/dtz-b1/practise/reading/21', kind: 'hoeren' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
 
-    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', true])
+    await service.tickFinished({ href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', true])
     // The minutes practised follow, for the weekly email.
     expect(Object.values(await new (await import('./profile-repository')).PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).every((minutes) => minutes > 0)).toBe(true)
 
     await service.tick('2026-06-01', 'lesen', false)
-    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, monday)
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    await service.tickFinished({ href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' }, monday)
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
 
     // Another day does not carry it over.
-    await service.tickFinished({ href: '/exam/practise/reading/21', kind: 'lesen' }, tuesday)
+    await service.tickFinished({ href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' }, tuesday)
     expect((await named()).every(([, , done]) => done === false)).toBe(true)
   })
 
@@ -350,15 +350,15 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
       return profiles
     }
     await Promise.all([
-      tickFinishedTask(meeting(), { href: '/exam/practise/reading/21', kind: 'lesen' }, monday),
-      tickFinishedTask(meeting(), { href: '/exam/practise/listening/31', kind: 'hoeren' }, monday),
+      tickFinishedTask(meeting(), { href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' }, monday),
+      tickFinishedTask(meeting(), { href: '/exams/dtz-b1/practise/listening/31', kind: 'hoeren' }, monday),
     ])
 
     expect(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised()).toEqual({ '2026-06-01': minutes })
   })
 
   test('what was finished before the day had a plan is ticked when the plan begins, and only then (#170)', async () => {
-    there = { ...there, finished: [{ href: '/exam/practise/speaking/9', kind: 'speaking' }, { href: '/exam/practise/reading/99', kind: 'lesen' }], lesen: { id: 21, part: 'lesen-1' }, speaking: { id: 9, part: 'sprechen-2' } }
+    there = { ...there, finished: [{ href: '/exams/dtz-b1/practise/speaking/9', kind: 'speaking' }, { href: '/exams/dtz-b1/practise/reading/99', kind: 'lesen' }], lesen: { id: 21, part: 'lesen-1' }, speaking: { id: 9, part: 'sprechen-2' } }
     expect(await ticked(learner, monday)).toEqual(['speaking'])
     const { PayloadExamProfiles } = await import('./profile-repository')
     expect(Object.values(await new PayloadExamProfiles({ id: learner.id }, async () => payload).practised())[0]).toBeGreaterThan(0)
@@ -371,21 +371,21 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('a topic or task that is gone is replaced, and a task that arrives gets its entry', async () => {
     expect(await named()).toContainEqual(['grammar', '/grammar/articles', false])
     there = { ...there, gone: ['articles'], grammar: perfect, speaking: { id: 9, part: 'sprechen-2' } }
-    expect(await named()).toEqual(expect.arrayContaining([['grammar', '/grammar/perfect', false], ['speaking', '/exam/practise/speaking/9', false]]))
+    expect(await named()).toEqual(expect.arrayContaining([['grammar', '/grammar/perfect', false], ['speaking', '/exams/dtz-b1/practise/speaking/9', false]]))
     there = { ...there, gone: ['articles', 'perfect', 9], grammar: null, speaking: null }
     expect((await named()).map(([kind]) => kind)).toEqual(['review', 'shadowing', 'reading'])
   })
 
   test('a reading task stays for the day, is replaced when it is gone, and stays when it was ticked (#139)', async () => {
     there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
     there = { ...there, lesen: { id: 22, part: 'lesen-2' } }
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
     there = { ...there, gone: [21] }
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/22', false])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/22', false])
     await serviceOf(learner).tick('2026-06-01', 'lesen', true)
     there = { ...there, gone: [21, 22], lesen: null }
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/22', true])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/22', true])
   })
 
   test('a day that began before there was reading practice gets its task too, once', async () => {
@@ -402,7 +402,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     await named()
     expect(await changed()).toBe(before)
     there = { ...there, lesen: { id: 21, part: 'lesen-1' } }
-    expect(await named()).toContainEqual(['lesen', '/exam/practise/reading/21', false])
+    expect(await named()).toContainEqual(['lesen', '/exams/dtz-b1/practise/reading/21', false])
   })
 
   test('what was ticked stays as it was, also when it is gone', async () => {

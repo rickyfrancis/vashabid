@@ -114,7 +114,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the weekly email (real Postgres)', (
     expect(email.text).toContain('75 minutes practised')
     expect(email.text).toContain('1 letter')
     expect(email.text).toContain('Writing (Schreiben): not enough data yet')
-    expect(email.text).toContain('https://www.example.com/en/exam')
+    expect(email.text).toContain('https://www.example.com/en/exams/dtz-b1')
     expect(`${email.text}${email.html}`).not.toContain('geheimer Brief')
   })
 

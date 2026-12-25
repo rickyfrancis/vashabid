@@ -75,7 +75,7 @@ describeBothDesigns('the test "Leben in Deutschland" as the real one (#152)', ()
   test('answers go to the server by place, and handing in shows the result', async () => {
     fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
       const { end } = JSON.parse(String(init.body)) as { end: boolean }
-      expect(url).toBe('/en/exam/lid/test/5/answers')
+      expect(url).toBe('/en/exams/lid/test/5/answers')
       return Response.json(end ? { kind: 'result', result: finished } : { answeredAt: { 0: 1 }, answers: { 0: 'a' }, kind: 'open', msLeft: 59 * 60_000, now: Date.now() })
     })
     show(open)
@@ -104,7 +104,7 @@ describeBothDesigns('the test "Leben in Deutschland" as the real one (#152)', ()
   test('a picture of a question in the test comes from its own address, with its text alternative (fix 5)', () => {
     const pictured = { ...question(2), picture: { alt: 'Ein gelber Kasten an der Straße.', credit: null } }
     show({ ...open, questions: [questions[0], pictured, questions[2]] })
-    expect(screen.getByRole('img', { name: 'Ein gelber Kasten an der Straße.' })).toHaveAttribute('src', '/en/exam/lid/picture/2')
+    expect(screen.getByRole('img', { name: 'Ein gelber Kasten an der Straße.' })).toHaveAttribute('src', '/en/exams/lid/picture/2')
   })
 
   test('a full score of the real test passes and counts for naturalisation; in Bangla too', () => {

@@ -8,8 +8,8 @@ describe('where an account starts (#213)', () => {
   test.each([
     ['the regular home, which is the default', { ...user, startPage: 'home' }, 'home', '/', '/bn'],
     ['the regular home where nothing is stored', user, 'home', '/', '/bn'],
-    ['the DTZ it chose', { ...user, startPage: 'dtz-b1' }, 'dtz-b1', '/exam', '/bn/exam'],
-    ['"Leben in Deutschland" it chose', { ...user, startPage: 'lid' }, 'lid', '/exam/lid', '/bn/exam/lid'],
+    ['the DTZ it chose', { ...user, startPage: 'dtz-b1' }, 'dtz-b1', '/exams/dtz-b1', '/bn/exams/dtz-b1'],
+    ['"Leben in Deutschland" it chose', { ...user, startPage: 'lid' }, 'lid', '/exams/lid', '/bn/exams/lid'],
     ['the home once the exam is taken away', { ...user, exams: ['dtz-b1'], startPage: 'lid' }, 'home', '/', '/bn'],
     ['the home for a suspended account', { ...user, accountStatus: 'suspended', startPage: 'lid' }, 'home', '/', '/bn'],
     ['the home for anything stored that is no start page', { ...user, startPage: '/elsewhere' }, 'home', '/', '/bn'],

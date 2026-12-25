@@ -179,19 +179,19 @@ describe('SeenPages', () => {
   })
 
   it('lets the tabs be fetched ahead again after a write, and after signing in or out', async () => {
-    fetchedAhead.set('en /exam', Date.now())
+    fetchedAhead.set('en /exams/dtz-b1', Date.now())
     const { rerender } = await ping(async () => response(200))
     expect(fetchedAhead.size).toBe(1)
     await act(async () => {
       await window.fetch('/api/users/logout', { method: 'POST' })
     })
     expect(fetchedAhead.size).toBe(0)
-    fetchedAhead.set('en /exam', Date.now())
+    fetchedAhead.set('en /exams/dtz-b1', Date.now())
     rerender(<SeenPages account="none" />)
     expect(fetchedAhead.size).toBe(0)
   })
 
-  it.each(['/en/exam/lid/cards', '/bn/exam/lid/quiz/staat', '/en/exam/mock/7'])('never refreshes %s: its screen holds its own place', async (address) => {
+  it.each(['/en/exams/lid/cards', '/bn/exams/lid/quiz/staat', '/en/exams/dtz-b1/mock/7'])('never refreshes %s: its screen holds its own place', async (address) => {
     path.current = address
     await ping(async () => response(200))
     await shown()
@@ -219,7 +219,7 @@ describe('SeenPages', () => {
   }
   const tap = () => {
     const link = document.createElement('a')
-    link.href = '/en/exam/results'
+    link.href = '/en/exams/dtz-b1/results'
     document.body.append(link)
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
     link.dispatchEvent(event)
@@ -239,7 +239,7 @@ describe('SeenPages', () => {
     expect(forget).toHaveBeenCalled()
     expect(load).not.toHaveBeenCalled()
     expect(tap().defaultPrevented).toBe(true)
-    expect(load).toHaveBeenCalledWith(expect.stringMatching(/\/en\/exam\/results$/))
+    expect(load).toHaveBeenCalledWith(expect.stringMatching(/\/en\/exams\/dtz-b1\/results$/))
     await shown()
     expect(refresh).not.toHaveBeenCalled()
   })

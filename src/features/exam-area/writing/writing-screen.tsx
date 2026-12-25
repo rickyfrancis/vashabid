@@ -27,6 +27,7 @@ import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './req
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
 import type { GradingOffer, LetterView, RefusedWhy, WritingView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 const MAX_POINTS = levelAreaPoints.schreiben.max
 
@@ -80,7 +81,7 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
       {inPlayer ? null : (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-muted" lang="de">{examParts.schreiben.label}</p>
-          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href="/exam/practise">
+          <Link className={buttonStyles({ size: 'sm', variant: 'ghost' })} href={examPath('dtz-b1', 'practise')}>
             <X aria-hidden="true" size={16} />
             {t('toPractise')}
           </Link>

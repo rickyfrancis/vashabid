@@ -11,6 +11,7 @@ import { useArrival } from '../speaking/use-arrival'
 import { finishQuickCheck, nextQuickCheckGroup, quickCheckQuestions } from './actions'
 import type { GroupSource } from './service'
 import type { PathPlace, QuickCheckGroup, QuickCheckOutcome, QuickCheckQuestion } from './types'
+import { examPath } from '@/features/exams/paths'
 
 interface Answer {
   choice: null | string
@@ -295,7 +296,7 @@ function Done({
         ) : (
           <p className="w-full leading-7 text-muted">{t('last')}</p>
         )}
-        <Link className={buttonStyles({ size: 'lg', variant: next === null ? 'primary' : 'secondary' })} href="/exam/words">
+        <Link className={buttonStyles({ size: 'lg', variant: next === null ? 'primary' : 'secondary' })} href={examPath('dtz-b1', 'words')}>
           {t('backToWords')}
         </Link>
       </div>

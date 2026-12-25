@@ -16,7 +16,7 @@ vi.mock('../today-actions', () => actions)
 vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
-  usePathname: () => '/exam',
+  usePathname: () => '/exams/dtz-b1',
 }))
 
 const today: TodayView = {
@@ -27,8 +27,8 @@ const today: TodayView = {
   entries: [
     { href: '/review', kind: 'review', minutes: 3, ticked: true },
     { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
-    { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
-    { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
+    { href: '/exams/dtz-b1/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
+    { href: '/exams/dtz-b1/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 120,
   mock: false,
@@ -74,8 +74,8 @@ describe('Today in the new design (#174)', () => {
     const plan = screen.getByRole('list', { name: 'Today’s plan' })
     expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Grammar: Adjektivendungen', '/grammar/adjective-endings?from=exam'],
-      ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
-      ['Write a letter', '/exam/practise/writing/4'],
+      ['Speaking for two: Sprechen Teil 2', '/exams/dtz-b1/practise/speaking/9'],
+      ['Write a letter', '/exams/dtz-b1/practise/writing/4'],
     ])
     expect(within(plan).getByText('40 min')).toBeVisible()
     const done = screen.getByRole('list', { name: 'Done today' })
@@ -122,17 +122,17 @@ describe('Today in the new design (#174)', () => {
   })
 
   test('Continue is on top where a task is unfinished, and leads to it', () => {
-    show({ continueTo: { answered: 0, area: 'lesen', href: '/exam/practise/reading/attempt/7', part: 'lesen-2', total: 5 } })
+    show({ continueTo: { answered: 0, area: 'lesen', href: '/exams/dtz-b1/practise/reading/attempt/7', part: 'lesen-2', total: 5 } })
     const card = screen.getByRole('region', { name: 'Unfinished' })
     expect(within(card).getByText('Lesen Teil 2')).toBeVisible()
-    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exam/practise/reading/attempt/7')
+    expect(within(card).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/attempt/7')
     // On top: before the plan.
     expect(card.compareDocumentPosition(screen.getByRole('list', { name: 'Today’s plan' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   test('suggests the mock exam only where it is due', () => {
     show({ today: { ...today, mock: true } })
-    expect(screen.getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
+    expect(screen.getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exams/dtz-b1/mock')
     fireEvent.click(screen.getByRole('button', { name: 'Skip this time' }))
     expect(actions.skipMockExam).toHaveBeenCalled()
   })
@@ -161,7 +161,7 @@ describe('Today in the new design (#174)', () => {
 
   test('keeps the way to the exam day page', () => {
     show()
-    expect(screen.getByRole('link', { name: 'Exam day: what to bring and what happens' })).toHaveAttribute('href', '/exam/day')
+    expect(screen.getByRole('link', { name: 'Exam day: what to bring and what happens' })).toHaveAttribute('href', '/exams/dtz-b1/day')
   })
 
   test('Continue says how far the task is', () => {
@@ -267,7 +267,7 @@ describe('Today in the new design (#174)', () => {
   test('the status column has a name of its own and something to reach by keyboard', () => {
     show()
     const column = screen.getByRole('complementary', { name: 'At a glance' })
-    expect(within(column).getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/exam/results')
+    expect(within(column).getByRole('link', { name: 'Details' })).toHaveAttribute('href', '/exams/dtz-b1/results')
   })
 })
 

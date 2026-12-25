@@ -51,7 +51,7 @@ async function signIn(browser: Browser, page: Page) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
 }
 
 /** The layout shift of a cold load of the page, as the browser reports it, until the page has been still for a while. */
@@ -79,7 +79,7 @@ for (const viewport of [{ height: 740, width: 360 }, { height: 800, width: 1280 
     test.slow()
     await page.setViewportSize(viewport)
     await signIn(browser, page)
-    for (const path of ['/en/exam', '/en/exam/practise', `/en/exam/practise/reading/${reading}`, `/en/exam/practise/listening/${listening}`, '/en/exam/lid/quiz/staat']) {
+    for (const path of ['/en/exams/dtz-b1', '/en/exams/dtz-b1/practise', `/en/exams/dtz-b1/practise/reading/${reading}`, `/en/exams/dtz-b1/practise/listening/${listening}`, '/en/exams/lid/quiz/staat']) {
       expect(await layoutShiftOf(browser, page, path), path).toBeLessThan(0.05)
     }
   })

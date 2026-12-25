@@ -103,7 +103,7 @@ describeBothDesigns('without a speech service (#170)', () => {
   test('says that nothing can be written down, and still leads to the task for two', () => {
     open(view({ answer: null, canTranscribe: false }))
     expect(screen.getByText(/Writing down what you say is not available/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Practise with a partner' })).toHaveAttribute('href', '/en/exam/practise/speaking/9')
+    expect(screen.getByRole('link', { name: 'Practise with a partner' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/speaking/9')
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
   })
 
@@ -151,7 +151,7 @@ describeBothDesigns('without a speech service (#170)', () => {
 
   test('an old recording without a transcript counts nothing by being looked at; it can still be counted by hand', async () => {
     open(view({ answer: answer({ steps: [{ ...answer().steps[0], recording: recording({ failure: 'failed', transcription: 'failed' }) }] }) }))
-    expect(document.querySelector('audio')).toHaveAttribute('src', '/en/exam/practise/speaking/recordings/40')
+    expect(document.querySelector('audio')).toHaveAttribute('src', '/en/exams/dtz-b1/practise/speaking/recordings/40')
     expect(screen.getByText('Ich heiße Ada und wohne in Köln.')).toBeInTheDocument()
     expect(finishing.finishSpeakingTask).not.toHaveBeenCalled()
     click('I have practised this task')
@@ -275,7 +275,7 @@ describeBothDesigns('the transcript', () => {
     requests.correctTranscript.mockResolvedValue({ kind: 'saved' })
     requests.readPractice.mockResolvedValue(withTranscript({ confirmed: true, hasSound: false, text: 'Ich heiße Ada.' }))
     open(withTranscript())
-    expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', '/en/exam/practise/speaking/recordings/40')
+    expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', '/en/exams/dtz-b1/practise/speaking/recordings/40')
     expect(screen.getByText(/may have corrected some of your mistakes/)).toBeInTheDocument()
     expect(screen.getByText(/"ss" for "ß"/)).toBeInTheDocument()
     const box = screen.getByRole('textbox', { name: 'What you said' })
@@ -417,7 +417,7 @@ describeBothDesigns('in a mock exam (#151)', () => {
     requests.beginPractice.mockResolvedValue(view())
     open(view({ answer: null }), { mock: 5 })
     expect(screen.getByText(/Each answer is recorded once/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to Sprechen of the mock exam' })).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+    expect(screen.getByRole('link', { name: 'Back to Sprechen of the mock exam' })).toHaveAttribute('href', '/en/exams/dtz-b1/mock/5/speaking')
     expect(screen.queryByRole('link', { name: 'Back to Practise' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Practise with a partner' })).toBeNull()
     click('Start')
@@ -434,12 +434,12 @@ describeBothDesigns('in a mock exam (#151)', () => {
   test('the feedback is the end: no practising again, and the way back to Sprechen', () => {
     open(view({ answer: answer({ failure: 'not-allowed', feedback: finished, state: 'failed' }) }), { mock: 5 })
     expect(screen.queryByRole('button', { name: 'Practise again' })).toBeNull()
-    expect(screen.getAllByRole('link', { name: 'Back to Sprechen of the mock exam' }).at(-1)).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+    expect(screen.getAllByRole('link', { name: 'Back to Sprechen of the mock exam' }).at(-1)).toHaveAttribute('href', '/en/exams/dtz-b1/mock/5/speaking')
   })
 
   test('without a speech service it leads to Sprechen with a partner', () => {
     open(view({ answer: null, canTranscribe: false }), { mock: 5 })
-    expect(screen.getByRole('link', { name: 'Do Sprechen with a partner' })).toHaveAttribute('href', '/en/exam/mock/5/speaking')
+    expect(screen.getByRole('link', { name: 'Do Sprechen with a partner' })).toHaveAttribute('href', '/en/exams/dtz-b1/mock/5/speaking')
   })
 })
 

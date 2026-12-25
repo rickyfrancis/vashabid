@@ -18,6 +18,7 @@ import { passageOf, ReadingTexts } from '../reading/reading-text'
 import { ExamPlayer, PracticePlayer, type Phase } from './player'
 import { useOwnAudioPolicy } from './use-own-audio-policy'
 import type { ListeningAttemptView, ListeningResult } from './types'
+import { examPath } from '@/features/exams/paths'
 
 type Open = Extract<ListeningAttemptView, { kind: 'open' }>
 type Finished = Extract<ListeningAttemptView, { kind: 'finished' }>
@@ -25,7 +26,7 @@ type Finished = Extract<ListeningAttemptView, { kind: 'finished' }>
 const RETRY_MS = 3000
 const TICK_MS = 250
 
-export const attemptUrl = (locale: string, id: number, what: 'answers' | 'audio') => `/${locale}/exam/practise/listening/attempt/${id}/${what}`
+export const attemptUrl = (locale: string, id: number, what: 'answers' | 'audio') => `/${locale}${examPath('dtz-b1', 'practise', 'listening', 'attempt', id, what)}`
 /** This device has begun to play it, whether or not the server heard of it yet. */
 const PLAYED_PREFIX = 'vashabid:listening-played:'
 const playedKey = (id: number) => `${PLAYED_PREFIX}${id}`
@@ -57,7 +58,7 @@ export function ListeningScreen(page: ListeningResult) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground" lang="de">{examParts[attempt.part].label}</h1>
-        <Link className={buttonStyles({ size: 'md', variant: 'ghost' })} href="/exam/practise">
+        <Link className={buttonStyles({ size: 'md', variant: 'ghost' })} href={examPath('dtz-b1', 'practise')}>
           <X aria-hidden="true" size={16} />
           {t('leave')}
         </Link>
@@ -279,10 +280,10 @@ function FinishedAttempt({ attempt, hasJustEnded, late, nextTaskId }: { attempt:
       </section>
       <div className="grid gap-2">
         {attempt.dictation ? (
-          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={`/exam/practise/dictation/${attempt.task}`}>{t('toDictation')}</Link>
+          <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'dictation', attempt.task)}>{t('toDictation')}</Link>
         ) : null}
-        {nextTaskId === null ? null : <Link className={buttonStyles({ size: 'lg' })} href={`/exam/practise/listening/${nextTaskId}`}>{t('nextTask')}</Link>}
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href="/exam/practise">{t('toPractise')}</Link>
+        {nextTaskId === null ? null : <Link className={buttonStyles({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'listening', nextTaskId)}>{t('nextTask')}</Link>}
+        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>
       </div>
     </>
   )

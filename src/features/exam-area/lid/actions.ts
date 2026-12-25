@@ -7,6 +7,7 @@ import { redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { kindOf } from '@/lib/error-kind'
 import { lidServiceFor } from './service'
+import { examAppPath, examPath } from '@/features/exams/paths'
 
 export type LidSettingsState = { status: 'idle' | 'invalid' | 'saved' }
 
@@ -18,7 +19,7 @@ export async function saveLidSettings(_previous: LidSettingsState, form: FormDat
     return typeof value === 'string' && value !== '' ? value : null
   }
   if (!(await lidServiceFor(user).saveSettings({ date: text('lidDate'), state: text('lidState') }))) return { status: 'invalid' }
-  revalidatePath('/(frontend)/[locale]/exam', 'layout')
+  revalidatePath(examAppPath('dtz-b1'), 'layout')
   return { status: 'saved' }
 }
 
@@ -33,5 +34,5 @@ export async function beginLidTest(locale: string): Promise<{ kind: 'failed' | '
     return { kind: 'failed' }
   }
   if (typeof test !== 'number') return { kind: test }
-  return redirect({ href: `/exam/lid/test/${test}`, locale: isLocale(locale) ? locale : defaultLocale })
+  return redirect({ href: examPath('lid', 'test', test), locale: isLocale(locale) ? locale : defaultLocale })
 }

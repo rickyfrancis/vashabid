@@ -37,8 +37,8 @@ const changed = (answers: Record<string, null | string>, at: number): Sent => Ob
 /** A request nobody ever answers. The page can only give it up. */
 const hangs = () => new Promise<never>(() => {})
 async function server(url: string, init: RequestInit = {}) {
-  const word = /^\/(?:en|bn)\/exam\/practise\/reading\/words\/(.+)$/.exec(url)
-  const attempt = /^\/(?:en|bn)\/exam\/practise\/reading\/attempt\/(\d+)\/answers$/.exec(url)
+  const word = /^\/(?:en|bn)\/exams\/dtz-b1\/practise\/reading\/words\/(.+)$/.exec(url)
+  const attempt = /^\/(?:en|bn)\/exams\/dtz-b1\/practise\/reading\/attempt\/(\d+)\/answers$/.exec(url)
   if (!word && !attempt) throw new Error(`asked for ${url}`)
   const work = async (): Promise<unknown> => {
     if (word) return wordMeaning(word[1])
@@ -650,7 +650,7 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       expect(within(second).queryByRole('link')).toBeNull()
       // The new design keeps the keys as they were marked; none of them takes anything.
       for (const radio of answerKeys()) expect(radio).toBeDisabled()
-      expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exam/practise/reading/9')
+      expect(screen.getByRole('link', { name: 'Next task' })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/9')
     })
 
     test('it says when the wrong ones come back, if there are any', () => {

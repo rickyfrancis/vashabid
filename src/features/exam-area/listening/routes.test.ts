@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { POST } from '../../../../app/(frontend)/[locale]/exam/practise/listening/attempt/[attempt]/answers/route'
-import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/listening/attempt/[attempt]/audio/route'
+import { POST } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/listening/attempt/[attempt]/answers/route'
+import { GET } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/listening/attempt/[attempt]/audio/route'
 import { beginListening } from './actions'
 
 const { getSession, service } = vi.hoisted(() => ({

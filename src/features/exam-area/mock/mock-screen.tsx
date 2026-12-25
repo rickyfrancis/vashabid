@@ -24,6 +24,7 @@ import { MockClock, useCountdown } from './mock-clock'
 import { sectionNames } from './names'
 import { mockSections, type HoerenStep } from './rules'
 import type { MockSectionView, MockTask } from './types'
+import { examPath } from '@/features/exams/paths'
 
 export type ItemSection = Extract<MockSectionView, { section: 'hoeren' | 'lesen' }>
 export type Hoeren = Extract<MockSectionView, { section: 'hoeren' }>
@@ -66,7 +67,7 @@ function ItemsSection({ view }: { view: ItemSection }) {
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<null>({
     ask: (changes, isEnd, signal) =>
       askServer<AttemptReply<null>>(
-        `/${locale}/exam/mock/${view.id}/answers`,
+        `/${locale}${examPath('dtz-b1', 'mock', view.id, 'answers')}`,
         {
           body: JSON.stringify({ answers: changes, end: isEnd, section: view.section }),
           headers: { 'Content-Type': 'application/json' },
@@ -231,7 +232,7 @@ export function useRecordings(view: Hoeren) {
   /** Until the server has it, the next reload tells it again. */
   function tellPlayed(task: number) {
     const body = JSON.stringify({ answers: {}, played: task, section: 'hoeren' })
-    void askServer(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+    void askServer(`/${locale}${examPath('dtz-b1', 'mock', view.id, 'answers')}`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
       // Once the site has it, this browser forgets it, as the privacy policy says.
       .then(() => {
         setPlayed((known) => [...known, task])
@@ -257,7 +258,7 @@ export function useRecordings(view: Hoeren) {
     localStorage.removeItem(awayKey(view.id))
     setStep({ at: Date.now(), phase: 'answering', task: current.task })
   }
-  return { away, current, ended, index, play, readingLeft, step, url: `/${locale}/exam/mock/${view.id}/recording/${current?.task}` }
+  return { away, current, ended, index, play, readingLeft, step, url: `/${locale}${examPath('dtz-b1', 'mock', view.id, 'recording', current?.task ?? '')}` }
 }
 
 /**
@@ -310,7 +311,7 @@ export function useSchreiben(view: Schreiben) {
     setFailed(false)
     try {
       const body = JSON.stringify({ answers: {}, choose: task, section: 'schreiben' })
-      const reply = await askServer<{ kind: 'chosen' | 'failed' }>(`/${locale}/exam/mock/${view.id}/answers`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+      const reply = await askServer<{ kind: 'chosen' | 'failed' }>(`/${locale}${examPath('dtz-b1', 'mock', view.id, 'answers')}`, { body, headers: { 'Content-Type': 'application/json' }, method: 'POST' })
       // Not taken: too late, or the page is of another version. The time is up soon or the page is read anew.
       if (reply.kind === 'failed') throw new Error('not chosen')
       router.refresh()

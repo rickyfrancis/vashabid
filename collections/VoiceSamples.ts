@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { examPath } from '../src/features/exams/paths'
 import { audioTypes } from '../src/features/voice-samples/audio-type'
 import { voiceSampleSteps } from '../src/features/voice-samples/steps'
 import { canReadGrammarProgress, isAdminField, nobody } from '../src/lib/payload/access'
@@ -16,7 +17,7 @@ export const VoiceSamples: CollectionConfig = {
   admin: {
     defaultColumns: ['id', 'learner', 'step', 'seconds', 'sentAt', 'deletedAt'],
     description:
-      'Recordings learners sent to test speech recognition with. To get one, open /en/exam/voice-samples/audio/ followed by its ID. They are deleted 30 days after sending.',
+      `Recordings learners sent to test speech recognition with. To get one, open /en${examPath('dtz-b1', 'voice-samples', 'audio')}/ followed by its ID. They are deleted 30 days after sending.`,
     group: 'Learners',
   },
   defaultSort: '-sentAt',

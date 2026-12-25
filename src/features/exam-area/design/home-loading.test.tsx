@@ -5,7 +5,7 @@ import { render, screen } from '@/test/render'
 import enMessages from '../../../../messages/en.json'
 import { ExamHomeLoading, ExamHomeLook } from './home-loading'
 
-vi.mock('@/features/i18n/navigation', () => ({ Link: (props: React.ComponentProps<'a'>) => <a {...props} />, usePathname: () => '/exam' }))
+vi.mock('@/features/i18n/navigation', () => ({ Link: (props: React.ComponentProps<'a'>) => <a {...props} />, usePathname: () => '/exams/dtz-b1' }))
 
 const show = (newLook: boolean) =>
   render(

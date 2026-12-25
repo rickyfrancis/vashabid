@@ -171,7 +171,7 @@ async function toQuestions(page: Page) {
 /** A practice task of reading or listening: in progress, the question before checking, the result. */
 function practice(part: 'listening' | 'reading', key: string): Flow {
   return async (page, locale) => {
-    await page.goto(`/en/exam/practise/${part}/${tasks[key]}`)
+    await page.goto(`/en/exams/dtz-b1/practise/${part}/${tasks[key]}`)
     await button(page, en.ExamReading.begin.practice).click()
     await expect(page).toHaveURL(/\/attempt\/\d+$/)
     await inLanguage(page, locale)
@@ -197,11 +197,11 @@ sweep('listening', practice('listening', 'beispiel-hoeren-1'))
 
 sweep('mock exam', async (page, locale, m) => {
   await page.clock.install()
-  await page.goto('/en/exam/mock')
+  await page.goto('/en/exams/dtz-b1/mock')
   const card = page.getByRole('region', { name: `Probesatz ${formNumber}` })
   await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
   await card.getByRole('button', { name: en.ExamMock.beginYes }).click()
-  await expect(page).toHaveURL(/\/en\/exam\/mock\/\d+$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/mock\/\d+$/)
   await inLanguage(page, locale)
   await player(page)
   await swept(page, 'Hören')
@@ -238,7 +238,7 @@ sweep('mock exam', async (page, locale, m) => {
 })
 
 sweep('writing', async (page, locale, m) => {
-  const address = `/${locale}/exam/practise/writing/${tasks['beispiel-schreiben']}`
+  const address = `/${locale}/exams/dtz-b1/practise/writing/${tasks['beispiel-schreiben']}`
   // A text the browser can not keep and the server does not get is asked about.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('full')) return
@@ -276,7 +276,7 @@ sweep('writing', async (page, locale, m) => {
 })
 
 sweep('speaking for two and alone', async (page, locale, m) => {
-  const address = `/${locale}/exam/practise/speaking/${tasks['beispiel-sprechen-1']}`
+  const address = `/${locale}/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-1']}`
   await page.goto(address)
   await player(page)
   await swept(page, 'setup')
@@ -314,7 +314,7 @@ sweep('speaking for two and alone', async (page, locale, m) => {
 })
 
 sweep('speaking with the AI partner', async (page, locale, m) => {
-  await page.goto(`/${locale}/exam/practise/speaking/${tasks['beispiel-sprechen-3']}/record`)
+  await page.goto(`/${locale}/exams/dtz-b1/practise/speaking/${tasks['beispiel-sprechen-3']}/record`)
   await player(page)
   await button(page, m.ExamConversation.consent.agree).press('Enter')
   await button(page, m.ExamConversation.begin.learner).press('Enter')
@@ -334,7 +334,7 @@ sweep('speaking with the AI partner', async (page, locale, m) => {
 })
 
 sweep('dictation', async (page, locale, m) => {
-  await page.goto(`/en/exam/practise/listening/${tasks['beispiel-hoeren-1']}`)
+  await page.goto(`/en/exams/dtz-b1/practise/listening/${tasks['beispiel-hoeren-1']}`)
   await button(page, en.ExamListening.begin.practice).click()
   await button(page, en.ExamItems.check).click()
   await button(page, en.ExamItems.yesCheck).click()
@@ -352,12 +352,12 @@ sweep('dictation', async (page, locale, m) => {
 })
 
 sweep('Leben in Deutschland', async (page, locale, m) => {
-  await page.goto('/en/exam/lid')
+  await page.goto('/en/exams/lid')
   await page.getByRole('combobox', { name: en.ExamLid.state }).selectOption({ label: 'Bayern' })
   await button(page, en.ExamLid.save).click()
   await expect(page.getByText(en.ExamLid.saved)).toBeVisible()
   const choose = () => page.getByRole('radiogroup').first().getByRole('radio').first().check()
-  await page.goto(`/${locale}/exam/lid/quiz/staat`)
+  await page.goto(`/${locale}/exams/lid/quiz/staat`)
   await player(page)
   await swept(page, 'quiz')
   for (const last of [false, true]) {
@@ -368,9 +368,9 @@ sweep('Leben in Deutschland', async (page, locale, m) => {
   await expect(page.locator('.ds-pl-result')).toBeVisible()
   await swept(page, 'quiz result')
 
-  await page.goto(`/${locale}/exam/lid`)
+  await page.goto(`/${locale}/exams/lid`)
   await button(page, m.ExamLid.beginTest).click()
-  await expect(page).toHaveURL(/\/exam\/lid\/test\/\d+$/)
+  await expect(page).toHaveURL(/\/exams\/dtz-b1\/lid\/test\/\d+$/)
   await player(page)
   await choose()
   await expect(page.locator('.ds-pl-save[data-state="saved"]')).toBeAttached()
@@ -383,7 +383,7 @@ sweep('Leben in Deutschland', async (page, locale, m) => {
 })
 
 sweep('words', async (page, locale, m) => {
-  await page.goto(`/${locale}/exam/words/check`)
+  await page.goto(`/${locale}/exams/dtz-b1/words/check`)
   await player(page)
   await swept(page, 'quick check')
   await page.getByRole('checkbox').first().press('Space')

@@ -9,6 +9,7 @@ import { SetDateButton } from './settings-context'
 import { ReadinessMeters } from './readiness-meters'
 import { MinutesCard, TodayWeekChart } from './plan-state'
 import type { WeekDay } from './week'
+import { examPath } from '@/features/exams/paths'
 
 /** The count-down as a line: where the exam is, today, over or without a date. */
 export function ExamCountdown({ today: { daysLeft, profile } }: { today: TodayView }) {
@@ -52,7 +53,7 @@ export function StatusColumn({ areas, today, week }: { areas: readonly AreaReadi
       <Card aria-labelledby="ed-status-ready" className="ed-stack" role="region">
         <div className="ed-section-head">
           <h3 className="ds-t-title2" id="ed-status-ready">{r('title')}</h3>
-          <Link className="ed-quiet-link" href="/exam/results">{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
+          <Link className="ed-quiet-link" href={examPath('dtz-b1', 'results')}>{t('readinessDetails')}<ChevronRight aria-hidden="true" className="ds-icon" /></Link>
         </div>
         <ReadinessMeters areas={areas} />
       </Card>

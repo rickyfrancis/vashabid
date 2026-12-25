@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { POST } from '../../../../app/(frontend)/[locale]/exam/practise/dictation/[task]/check/route'
-import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/dictation/[task]/clip/[sentence]/route'
+import { POST } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/dictation/[task]/check/route'
+import { GET } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/dictation/[task]/clip/[sentence]/route'
 
 const { getSession, service } = vi.hoisted(() => ({ getSession: vi.fn(), service: { check: vi.fn(), clip: vi.fn() } }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))

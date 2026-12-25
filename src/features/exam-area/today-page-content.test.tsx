@@ -26,8 +26,8 @@ const today: TodayView = {
   entries: [
     { href: '/review', kind: 'review', minutes: 3, ticked: true },
     { href: '/grammar/adjective-endings', kind: 'grammar', minutes: 40, ticked: false },
-    { href: '/exam/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
-    { href: '/exam/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
+    { href: '/exams/dtz-b1/practise/speaking/9', kind: 'speaking', minutes: 20, ticked: false },
+    { href: '/exams/dtz-b1/practise/writing/4', kind: 'writing', minutes: 30, ticked: false },
   ],
   minutes: 120,
   mock: false,
@@ -56,8 +56,8 @@ describe('the page Today (#136)', () => {
     expect(within(plan).getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Review your words', '/review?from=exam'],
       ['Grammar: Adjektivendungen', '/grammar/adjective-endings?from=exam'],
-      ['Speaking for two: Sprechen Teil 2', '/exam/practise/speaking/9'],
-      ['Write a letter', '/exam/practise/writing/4'],
+      ['Speaking for two: Sprechen Teil 2', '/exams/dtz-b1/practise/speaking/9'],
+      ['Write a letter', '/exams/dtz-b1/practise/writing/4'],
     ])
     expect(within(plan).getByText('12 cards today')).toBeVisible()
     expect(within(plan).getByText('40 min')).toBeVisible()
@@ -77,17 +77,17 @@ describe('the page Today (#136)', () => {
   })
 
   test('a reading task is named by its part (#139)', () => {
-    const entries = [{ href: '/exam/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
+    const entries = [{ href: '/exams/dtz-b1/practise/reading/21', kind: 'lesen' as const, minutes: 20, ticked: false }]
     show({ basis: { ...today.basis, lesen: { id: 21, part: 'lesen-4' } }, entries })
-    expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exam/practise/reading/21')
+    expect(screen.getByRole('link', { name: 'Reading task: Lesen Teil 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/reading/21')
   })
 
   test.each([
     ['en', 'Listening task: Hören Teil 2'],
     ['bn', 'শোনার টাস্ক: Hören Teil 2'],
   ] as const)('names the listening task of the day by its part (#146, %s)', (locale, name) => {
-    show({ basis: { ...today.basis, hoeren: { id: 31, part: 'hoeren-2' } }, entries: [{ href: '/exam/practise/listening/31', kind: 'hoeren', minutes: 10, ticked: false }] }, locale)
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/exam/practise/listening/31')
+    show({ basis: { ...today.basis, hoeren: { id: 31, part: 'hoeren-2' } }, entries: [{ href: '/exams/dtz-b1/practise/listening/31', kind: 'hoeren', minutes: 10, ticked: false }] }, locale)
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/exams/dtz-b1/practise/listening/31')
   })
 
   test.each([
@@ -201,7 +201,7 @@ describe('a suggested mock exam (#161)', () => {
   test('stands apart from the plan, leads to the mock exams and can be skipped', async () => {
     show({ mock: true })
     const suggestion = screen.getByRole('region', { name: 'A mock exam this week' })
-    expect(within(suggestion).getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exam/mock')
+    expect(within(suggestion).getByRole('link', { name: 'Take a mock exam' })).toHaveAttribute('href', '/exams/dtz-b1/mock')
     await act(async () => void fireEvent.click(within(suggestion).getByRole('button', { name: 'Skip this time' })))
     // The server takes the day: a page left open since yesterday skips nothing of the wrong day.
     expect(actions.skipMockExam).toHaveBeenCalledWith()

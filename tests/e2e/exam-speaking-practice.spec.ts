@@ -68,7 +68,7 @@ async function learner(browser: Browser, baseURL: string, features: string[]) {
   await page.locator('input[name=email]').fill(email)
   await page.locator('input[name=password]').fill(password)
   await page.getByTestId('login-submit').click()
-  await expect(page).toHaveURL(/\/en\/exam$/)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1$/)
   return { context, page }
 }
 
@@ -135,9 +135,9 @@ test.describe('speaking alone', () => {
     test.setTimeout(120_000)
     const { context, page } = await learner(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Auf dem Markt')
-    await page.goto(`/en/exam/practise/speaking/${id}`)
+    await page.goto(`/en/exams/dtz-b1/practise/speaking/${id}`)
     await page.getByRole('link', { name: 'Practise alone with recordings' }).click()
-    await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}/record$`))
+    await expect(page).toHaveURL(new RegExp(`/en/exams/dtz-b1/practise/speaking/${id}/record$`))
     await page.getByRole('button', { name: 'Start' }).click()
 
     // Ten words at least over the task, or nobody is asked; and a little more than the speech recognition heard.
@@ -164,7 +164,7 @@ test.describe('speaking alone', () => {
     test.setTimeout(120_000)
     const { context, page } = await learner(browser, baseURL, ['dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Über sich sprechen')
-    await page.goto(`/en/exam/practise/speaking/${id}/record`)
+    await page.goto(`/en/exams/dtz-b1/practise/speaking/${id}/record`)
     await page.getByRole('button', { name: 'Start' }).click()
     await expect(page.getByText(/^Question 2 of 3$/)).toHaveCount(0)
 
@@ -186,9 +186,9 @@ test.describe('speaking alone', () => {
     test.setTimeout(150_000)
     const { context, page } = await learner(browser, baseURL, ['ai', 'dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
-    await page.goto(`/en/exam/practise/speaking/${id}`)
+    await page.goto(`/en/exams/dtz-b1/practise/speaking/${id}`)
     await page.getByRole('link', { name: 'Practise with an AI partner' }).click()
-    await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}/record$`))
+    await expect(page).toHaveURL(new RegExp(`/en/exams/dtz-b1/practise/speaking/${id}/record$`))
     await expect(page.getByRole('list', { name: 'The points on your sheet' })).toContainText('Wohin?')
     await page.getByRole('button', { name: 'Yes, talk with the AI partner' }).click()
     await page.getByRole('button', { name: 'I begin' }).click()
@@ -240,7 +240,7 @@ test.describe('speaking alone', () => {
     await page.screenshot({ fullPage: true, path: 'test-results/speaking-with-ai-partner.png' })
 
     // Results: Teil 3 next to Teil 1 and 2.
-    await page.goto('/en/exam/results')
+    await page.goto('/en/exams/dtz-b1/results')
     await expect(page.getByRole('region', { name: 'Sprechen Teil 3' })).toBeVisible()
     await context.close()
   })
@@ -248,11 +248,11 @@ test.describe('speaking alone', () => {
   test('Teil 3 without AI: partner mode only, and the page says why (#155)', async ({ browser }) => {
     const { context, page } = await learner(browser, baseURL, ['dtz-b1', 'lid'])
     const id = await taskId(browser, baseURL, 'Einen Ausflug mit dem Kurs planen')
-    await page.goto(`/en/exam/practise/speaking/${id}/record`)
+    await page.goto(`/en/exams/dtz-b1/practise/speaking/${id}/record`)
     await expect(page.getByText(/AI is not switched on for your account/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'I begin' })).toHaveCount(0)
     await page.getByRole('link', { name: 'Practise with a partner' }).first().click()
-    await expect(page).toHaveURL(new RegExp(`/en/exam/practise/speaking/${id}$`))
+    await expect(page).toHaveURL(new RegExp(`/en/exams/dtz-b1/practise/speaking/${id}$`))
     await fitsTheScreen(page)
     await context.close()
   })

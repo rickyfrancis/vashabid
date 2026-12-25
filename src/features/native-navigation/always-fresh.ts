@@ -1,3 +1,7 @@
+import { examPath } from '@/features/exams/paths'
+
+const [dtz, lid] = [examPath('dtz-b1').slice(1), examPath('lid').slice(1)]
+
 /**
  * The pages that export `unstable_dynamicStaleTime = 0` (#190), by address. `always-fresh.test.ts` holds it to the
  * pages' folders, so a page can't have one without the other.
@@ -5,12 +9,12 @@
 const FRESH = [
   'review',
   'batches/*/reading',
-  'exam/lid/(cards|quiz/*|test/*)',
-  'exam/mock(/*(/speaking(/*/record)?)?|/forms/*/marks)?',
-  'exam/words/*',
-  'exam/practise/(dictation|listening|reading|speaking|writing)/*',
-  'exam/practise/(listening|reading)/attempt/*',
-  'exam/practise/speaking/*/record',
+  `${lid}/(cards|quiz/*|test/*)`,
+  `${dtz}/mock(/*(/speaking(/*/record)?)?|/forms/*/marks)?`,
+  `${dtz}/words/*`,
+  `${dtz}/practise/(dictation|listening|reading|speaking|writing)/*`,
+  `${dtz}/practise/(listening|reading)/attempt/*`,
+  `${dtz}/practise/speaking/*/record`,
 ]
 
 const ADDRESS = new RegExp(`^(/(en|bn))?/(${FRESH.join('|').replaceAll('*', '[^/]+')})/?$`)

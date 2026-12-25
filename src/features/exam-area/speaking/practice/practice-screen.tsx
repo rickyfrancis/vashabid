@@ -21,6 +21,7 @@ import { SpokenRecorder } from './recorder'
 import { beginPractice, gradeSpokenAgain, handInSpoken, readPractice, transcribeAgain } from './requests'
 import { TranscriptEditor } from './transcript'
 import type { AnswerView, GradingOffer, PracticeView, StepView } from './types'
+import { examPath } from '@/features/exams/paths'
 
 /** How often the page asks while something is on its way: a transcript or a grade. */
 const ASK_EVERY_MS = 3000
@@ -67,15 +68,15 @@ export function SpeakingPractice({ account, createRecorder = () => new BrowserRe
     const timer = setInterval(() => void readPractice(account, task.id, mock).then(show, () => {}), ASK_EVERY_MS)
     return () => clearInterval(timer)
   }, [account, isWaiting, mock, task.id])
-  const partner = mock ? `/exam/mock/${mock}/speaking` : `/exam/practise/speaking/${task.id}`
+  const partner = mock ? examPath('dtz-b1', 'mock', mock, 'speaking') : examPath('dtz-b1', 'practise', 'speaking', task.id)
 
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {inPlayer && !mock ? null : mock ? (
-          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/exam/mock/${mock}/speaking`}>{inMock('toSpeaking')}</Link>
+          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={examPath('dtz-b1', 'mock', mock, 'speaking')}>{inMock('toSpeaking')}</Link>
         ) : (
-          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href="/exam/practise">{t('toPractise')}</Link>
+          <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={examPath('dtz-b1', 'practise')}>{t('toPractise')}</Link>
         )}
         {canTranscribe && !mock ? <Link className="font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={partner}>{t('withPartner')}</Link> : null}
       </nav>
@@ -297,7 +298,7 @@ function Feedback({ account, answer, canBegin, createRecorder, mock, offer, onOf
         <ActionButton onAct={() => beginPractice(account, task)} onView={onView} variant="secondary">{t('practiseAgain')}</ActionButton>
       ) : null}
       {mock ? (
-        <Link className="block font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={`/exam/mock/${mock}/speaking`}>{inMock('toSpeaking')}</Link>
+        <Link className="block font-semibold text-brand-800 underline underline-offset-4 dark:text-brand-200" href={examPath('dtz-b1', 'mock', mock, 'speaking')}>{inMock('toSpeaking')}</Link>
       ) : null}
     </div>
   )

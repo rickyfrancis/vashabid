@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
-import { GET } from '../../../../app/(frontend)/[locale]/exam/practise/learning/writing/letters/[key]/audio/[sentence]/route'
+import { GET } from '../../../../app/(frontend)/[locale]/exams/dtz-b1/practise/learning/writing/letters/[key]/audio/[sentence]/route'
 
 const { getSession, studyLetter } = vi.hoisted(() => ({ getSession: vi.fn(), studyLetter: vi.fn() }))
 vi.mock('@/features/auth/session.server', () => ({ getSession }))

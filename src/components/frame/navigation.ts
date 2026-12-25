@@ -1,4 +1,5 @@
 import { examsOf, hasExam } from '@/features/account-features/features'
+import { examPath } from '@/features/exams/paths'
 
 type NavUser = Parameters<typeof examsOf>[0]
 
@@ -31,16 +32,16 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
     item('/search', 'search'),
     item('/translate', 'translate'),
   ]
-  const lid = hasExam(user, 'lid') ? [item('/exam/lid', 'lid')] : []
+  const lid = hasExam(user, 'lid') ? [item(examPath('lid'), 'lid')] : []
   if (hasExam(user, 'dtz-b1')) {
     return {
       more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review')],
       tabs: [
-        item('/exam', 'today'),
-        item('/exam/practise', 'practise'),
-        item('/exam/words', 'words'),
+        item(examPath('dtz-b1'), 'today'),
+        item(examPath('dtz-b1', 'practise'), 'practise'),
+        item(examPath('dtz-b1', 'words'), 'words'),
         ...lid,
-        item('/exam/results', 'progress'),
+        item(examPath('dtz-b1', 'results'), 'progress'),
       ],
     }
   }
@@ -55,6 +56,6 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
 
 /** Whether `href` is the page shown or a section above it. The exam start only counts for itself: its tabs are below it. */
 export function isCurrentPage(pathname: string, href: string): boolean {
-  if (href === '/' || href === '/exam') return pathname === href
+  if (href === '/' || href === examPath('dtz-b1')) return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }

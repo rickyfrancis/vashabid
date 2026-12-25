@@ -1,6 +1,7 @@
 import type { ExamPart } from '@/features/exam/parts'
 import type { SpeakingPart } from './speaking/run'
 import { dayNumber, type Day } from './days'
+import { examPath } from '@/features/exams/paths'
 
 /**
  * What there is to do on a day. It is kept for the day, so that the plan does not move while one works on it; only what is
@@ -55,17 +56,17 @@ const CARDS_PER_MINUTE = 4
 const rules: Record<PlanKind, (basis: DayBasis) => { href: null | string; least: number; most: number }> = {
   grammar: ({ grammar }) => ({ href: grammar && `/grammar/${grammar.slug}`, least: 15, most: 40 }),
   // At most 15 minutes, unless the test comes before the German one (#152).
-  lid: ({ lid }) => ({ href: lid ? '/exam/lid' : null, least: 5, most: lid?.first ? 30 : 15 }),
-  hoeren: ({ hoeren }) => ({ href: hoeren ? `/exam/practise/listening/${hoeren.id}` : null, least: 10, most: 20 }),
-  lesen: ({ lesen }) => ({ href: lesen ? `/exam/practise/reading/${lesen.id}` : null, least: 10, most: 20 }),
+  lid: ({ lid }) => ({ href: lid ? examPath('lid') : null, least: 5, most: lid?.first ? 30 : 15 }),
+  hoeren: ({ hoeren }) => ({ href: hoeren ? examPath('dtz-b1', 'practise', 'listening', hoeren.id) : null, least: 10, most: 20 }),
+  lesen: ({ lesen }) => ({ href: lesen ? examPath('dtz-b1', 'practise', 'reading', lesen.id) : null, least: 10, most: 20 }),
   reading: ({ readingBatch }) => ({ href: readingBatch === null ? null : `/batches/${readingBatch}/reading`, least: 5, most: 15 }),
   review: ({ cards }) => {
     const needed = Math.ceil(cards / CARDS_PER_MINUTE)
     return { href: cards > 0 ? '/review' : null, least: Math.min(5, needed), most: Math.min(40, needed) }
   },
   shadowing: ({ shadowing }) => ({ href: shadowing ? '/shadowing' : null, least: 5, most: 15 }),
-  speaking: ({ speaking }) => ({ href: speaking && `/exam/practise/speaking/${speaking.id}`, least: 10, most: 20 }),
-  writing: ({ writing }) => ({ href: writing && `/exam/practise/writing/${writing.id}`, least: 15, most: 40 }),
+  speaking: ({ speaking }) => ({ href: speaking && examPath('dtz-b1', 'practise', 'speaking', speaking.id), least: 10, most: 20 }),
+  writing: ({ writing }) => ({ href: writing && examPath('dtz-b1', 'practise', 'writing', writing.id), least: 15, most: 40 }),
 }
 
 /** The fewest minutes worth giving to anything, where there is no time for its usual ones. */
