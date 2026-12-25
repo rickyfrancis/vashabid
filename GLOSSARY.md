@@ -499,6 +499,11 @@ The *Deutsch-Test für Zuwanderer* (DTZ), the A2 to B1 exam that Vashabid practi
 *Hören*, *Lesen*, *Schreiben* and *Sprechen*, each *Teil* with its number (*Hören Teil 1*).
 _Avoid_: test (the placement test is something else), quiz
 
+**Exam key**:
+The short, fixed name by which code and data tell the site's exams apart (`dtz-b1`, `lid`), from the registry of exams.
+Every exam content and attempt has one. "Leben in Deutschland" is an exam of its own here (ADR 0012).
+_Avoid_: exam kind, exam id
+
 **Level area**:
 What the exam gives one level for: *Hören* and *Lesen* together (45 points), *Schreiben* (20) or *Sprechen* (100).
 _Avoid_: exam area (the part of the site for exam practice), section, skill, module

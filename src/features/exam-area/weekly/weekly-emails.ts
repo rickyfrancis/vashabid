@@ -144,9 +144,9 @@ export class WeeklyEmails {
     const profiles = new PayloadExamProfiles(learner, this.payload)
     const [[counts], areas, practised, profile, lastMock] = await Promise.all([
       this.rows(sql`SELECT
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'items' AND ${within('finished_at')})::int AS "practice",
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'mock' AND ${within('finished_at')})::int AS "mocks",
-        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "kind" = 'lid' AND ${within('finished_at')})::int AS "lid_tests",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'items' AND ${within('finished_at')})::int AS "practice",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'mock' AND ${within('finished_at')})::int AS "mocks",
+        (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'lid' AND "kind" = 'lid' AND ${within('finished_at')})::int AS "lid_tests",
         (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${within('handed_in_at')})::int AS "letters",
         (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${within('handed_in_at')})::int AS "spoken",
         (SELECT count(*) FROM "review_logs" WHERE ${own} AND ${within('reviewed_at')})::int AS "reviews"`),

@@ -104,6 +104,7 @@ export class PayloadItemAttempts {
   constructor(
     learner: ActingLearner,
     private readonly payload = getPayloadClient,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {
     this.learnerId = Number(learner.id)
   }
@@ -123,7 +124,7 @@ export class PayloadItemAttempts {
       overrideAccess: true,
       pagination: false,
       sort: 'id',
-      where: { and: [{ learner: { equals: this.learnerId } }, { kind: { equals: 'items' } }, where] },
+      where: { and: [{ exam: { equals: this.exam } }, { learner: { equals: this.learnerId } }, { kind: { equals: 'items' } }, where] },
     })
     return (docs as ExamAttempt[]).flatMap((doc) =>
       doc.part && doc.startedAt
@@ -171,14 +172,14 @@ export class PayloadItemAttempts {
     await this.execute(sql`
       UPDATE "exam_attempts" SET "mode" = ${mode}, "asked" = ${JSON.stringify(asked)}::jsonb, "day" = ${storedDay(siteDay(now))}::timestamptz,
         "started_at" = ${now.toISOString()}::timestamptz, "deadline" = ${deadline?.toISOString() ?? null}::timestamptz, "updated_at" = now()
-      WHERE "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "task_id" = ${task} AND "finished_at" IS NULL
+      WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'items' AND "task_id" = ${task} AND "finished_at" IS NULL
         AND "mode" = 'practice' AND "answers" = '{}'::jsonb
     `)
     await this.execute(sql`
-      INSERT INTO "exam_attempts" ("learner_id", "kind", "task_id", "part", "mode", "attempt_number", "asked", "answers", "day", "started_at", "deadline", "updated_at", "created_at")
-      SELECT ${this.learnerId}, 'items', ${task}, ${part}, ${mode}, coalesce(max("attempt_number"), 0) + 1, ${JSON.stringify(asked)}::jsonb, '{}'::jsonb,
+      INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "task_id", "part", "mode", "attempt_number", "asked", "answers", "day", "started_at", "deadline", "updated_at", "created_at")
+      SELECT ${this.learnerId}, ${this.exam}, 'items', ${task}, ${part}, ${mode}, coalesce(max("attempt_number"), 0) + 1, ${JSON.stringify(asked)}::jsonb, '{}'::jsonb,
         ${storedDay(siteDay(now))}::timestamptz, ${now.toISOString()}::timestamptz, ${deadline?.toISOString() ?? null}::timestamptz, now(), now()
-      FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "task_id" = ${task}
+      FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'items' AND "task_id" = ${task}
       HAVING count(*) FILTER (WHERE "finished_at" IS NULL) = 0
       ON CONFLICT DO NOTHING
     `)
@@ -193,7 +194,7 @@ export class PayloadItemAttempts {
       drizzle.transaction(async (tx) => {
         const { rows } = await tx.execute(sql`
           SELECT "answers", "answered_at", "deadline" FROM "exam_attempts"
-          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL FOR UPDATE
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'items' AND "finished_at" IS NULL FOR UPDATE
         `)
         if (!rows[0]) return null
         const { answered_at: answeredAt, answers, deadline } = rows[0]
@@ -221,7 +222,7 @@ export class PayloadItemAttempts {
   async markPlayed(id: number, now: Date): Promise<void> {
     await this.execute(sql`
       UPDATE "exam_attempts" SET "played_at" = ${now.toISOString()}::timestamptz, "updated_at" = now()
-      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'items' AND "finished_at" IS NULL AND "played_at" IS NULL
+      WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'items' AND "finished_at" IS NULL AND "played_at" IS NULL
     `)
   }
 

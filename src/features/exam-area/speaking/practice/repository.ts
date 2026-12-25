@@ -3,6 +3,7 @@ import 'server-only'
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import type { AudioType } from '@/features/voice-samples/audio-type'
 import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
@@ -99,6 +100,7 @@ export class SpokenAnswerRepository {
   constructor(
     private readonly learner: ActingLearner,
     private readonly payload: () => Promise<Payload>,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {}
 
   private async run(query: SQL): Promise<Record<string, unknown>[]> {
@@ -129,6 +131,7 @@ export class SpokenAnswerRepository {
       FROM "exam_attempts" CROSS JOIN LATERAL jsonb_array_elements("exam_attempts"."form_tasks") WITH ORDINALITY AS "form"("task", "place")
       JOIN "exam_tasks" ON "exam_tasks"."id" = ("form"."task" ->> 'id')::int
       WHERE "exam_attempts"."id" = ${mock} AND "exam_attempts"."learner_id" = ${Number(this.learner.id)} AND "exam_attempts"."kind" = 'mock'
+        AND "exam_attempts"."exam" = ${this.exam} AND "exam_tasks"."exam" = ${this.exam}
         AND "exam_attempts"."finished_at" IS NOT NULL
       ORDER BY "form"."place"
     `)

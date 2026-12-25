@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { sha256 } from '@/lib/exam-audio/manifest'
 import { getPayloadClient } from '@/lib/payload/getPayload'
@@ -25,6 +26,7 @@ export class DictationService {
     private readonly payload: () => Promise<Payload>,
     private readonly listening: ListeningService,
     private readonly audio: ExamAudioRepository,
+    private readonly exam: ExamKey = 'dtz-b1',
   ) {}
 
   async tasks(now: Date): Promise<DictationTask[]> {
@@ -69,7 +71,7 @@ export class DictationService {
     const checked = checkDictation(text, given)
     await (await this.payload()).create({
       collection: 'exam-dictations',
-      data: { given, isRight: checked.isRight, learner: Number(this.learner.id), sentence, sentenceHash: sha256(text), task: found.task.id },
+      data: { exam: this.exam, given, isRight: checked.isRight, learner: Number(this.learner.id), sentence, sentenceHash: sha256(text), task: found.task.id },
       overrideAccess: true,
     })
     return { ...checked, given, sentence: text }
@@ -101,7 +103,7 @@ export class DictationService {
       select: { given: true, sentence: true, sentenceHash: true },
       // In the order they were written.
       sort: 'id',
-      where: { and: [{ learner: { equals: this.learner.id } }, { task: { equals: task } }] },
+      where: { and: [{ exam: { equals: this.exam } }, { learner: { equals: this.learner.id } }, { task: { equals: task } }] },
     })
     const last = new Map<number, string>()
     for (const { given, sentence, sentenceHash } of docs) if (texts.get(sentence)?.hash === sentenceHash) last.set(sentence, given ?? '')

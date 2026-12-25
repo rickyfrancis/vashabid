@@ -102,7 +102,7 @@ describe.skipIf(!process.env.DATABASE_URL)('handwritten letters (real Postgres)'
   /** Begins the letter and says it is written by hand. */
   /** Makes a letter the letter of a mock exam (#151), as the mock begins it. */
   async function ofAMock(letter: number, who: TestAccount = learner) {
-    const { id } = await payload.create({ collection: 'exam-attempts', data: { day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: who.id }, overrideAccess: true })
+    const { id } = await payload.create({ collection: 'exam-attempts', data: { exam: 'dtz-b1', day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: who.id }, overrideAccess: true })
     await payload.db.updateOne({ collection: 'exam-submissions', data: { mock: id }, id: letter })
   }
 

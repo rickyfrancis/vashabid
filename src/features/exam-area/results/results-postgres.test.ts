@@ -67,7 +67,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the points of practice exams (real P
   })
 
   test('a finished speaking task is no practice exam, and is not deleted as one', async () => {
-    const { id } = await payload.create({ collection: 'exam-attempts', data: { day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: learner.id }, overrideAccess: true })
+    const { id } = await payload.create({ collection: 'exam-attempts', data: { exam: 'dtz-b1', day: '2026-06-01T00:00:00.000Z', kind: 'speaking', learner: learner.id }, overrideAccess: true })
     expect(await of(learner).findPapers()).toEqual([])
     expect(await of(learner).deletePaper(id)).toBe(false)
     expect(await of(learner).savePaper(id, paper)).toBe(false)

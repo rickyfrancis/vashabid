@@ -3,6 +3,7 @@ import 'server-only'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
+import type { ExamKey } from '@/features/exams/registry'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
@@ -61,6 +62,7 @@ export class PayloadLidTests {
   constructor(
     learner: { id: number | string },
     private readonly payload: () => Promise<Payload> = getPayloadClient,
+    private readonly exam: ExamKey = 'lid',
   ) {
     this.learnerId = Number(learner.id)
   }
@@ -73,7 +75,7 @@ export class PayloadLidTests {
     const { rows } = await withoutAnswers(
       (await this.drizzle()).execute(sql`
         SELECT "id", "asked", "answers", "answered_at", "results", "started_at", "deadline", "finished_at" FROM "exam_attempts"
-        WHERE "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND ${where} ${tail}
+        WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'lid' AND ${where} ${tail}
       `),
     )
     return rows.map(stored)
@@ -98,12 +100,12 @@ export class PayloadLidTests {
       drizzle.transaction(async (tx) => {
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('lid-test'), ${this.learnerId})`)
         const { rows } = await tx.execute(sql`
-          SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND "finished_at" IS NULL ORDER BY "id" DESC LIMIT 1
+          SELECT "id" FROM "exam_attempts" WHERE "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'lid' AND "finished_at" IS NULL ORDER BY "id" DESC LIMIT 1
         `)
         if (rows[0]) return Number(rows[0].id)
         const { rows: made } = await tx.execute(sql`
-          INSERT INTO "exam_attempts" ("learner_id", "kind", "asked", "answers", "answered_at", "day", "started_at", "deadline", "updated_at", "created_at")
-          VALUES (${this.learnerId}, 'lid', ${JSON.stringify(asked)}::jsonb, '{}'::jsonb, '{}'::jsonb, ${storedDay(siteDay(now))}::timestamptz,
+          INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "asked", "answers", "answered_at", "day", "started_at", "deadline", "updated_at", "created_at")
+          VALUES (${this.learnerId}, ${this.exam}, 'lid', ${JSON.stringify(asked)}::jsonb, '{}'::jsonb, '{}'::jsonb, ${storedDay(siteDay(now))}::timestamptz,
             ${now.toISOString()}::timestamptz, ${deadline.toISOString()}::timestamptz, now(), now())
           RETURNING "id"
         `)
@@ -119,7 +121,7 @@ export class PayloadLidTests {
       drizzle.transaction(async (tx) => {
         const { rows } = await tx.execute(sql`
           SELECT "answers", "answered_at", "deadline" FROM "exam_attempts"
-          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "kind" = 'lid' AND "finished_at" IS NULL FOR UPDATE
+          WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'lid' AND "finished_at" IS NULL FOR UPDATE
         `)
         if (!rows[0]) return null
         const { answered_at: answeredAt, answers, deadline } = rows[0]

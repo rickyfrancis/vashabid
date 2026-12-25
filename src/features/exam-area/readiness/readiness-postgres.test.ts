@@ -157,7 +157,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
 
   test('papers: Schreiben and Sprechen, a paper of the same name again as a repeat; Hören and Lesen together are not split', async () => {
     const paper = (day: string, name: null | string) =>
-      payload.create({ collection: 'exam-attempts', data: { day: `${day}T00:00:00.000Z`, hoerenLesen: 30, kind: 'paper', learner: learner.id, name, schreiben: 10, sprechen: 70 }, overrideAccess: true })
+      payload.create({ collection: 'exam-attempts', data: { exam: 'dtz-b1', day: `${day}T00:00:00.000Z`, hoerenLesen: 30, kind: 'paper', learner: learner.id, name, schreiben: 10, sprechen: 70 }, overrideAccess: true })
     await paper('2026-06-01', 'Satz 1')
     await paper('2026-06-03', 'Satz 1')
     await paper('2026-06-04', null)
@@ -174,7 +174,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
 
   test('a paper entered later for an earlier day is the first of its name, and the later one the repeat', async () => {
     const paper = (day: string) =>
-      payload.create({ collection: 'exam-attempts', data: { day: `${day}T00:00:00.000Z`, kind: 'paper', learner: learner.id, name: 'Satz 1', schreiben: 10 }, overrideAccess: true })
+      payload.create({ collection: 'exam-attempts', data: { exam: 'dtz-b1', day: `${day}T00:00:00.000Z`, kind: 'paper', learner: learner.id, name: 'Satz 1', schreiben: 10 }, overrideAccess: true })
     await paper('2026-06-10')
     await paper('2026-06-01')
     expect(ofArea(await of(learner).evidence(), 'schreiben').map(({ day, first }) => `${day} ${first}`)).toEqual(['2026-06-01 true', '2026-06-10 false'])
@@ -219,8 +219,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the evidence of readiness (real Post
   })
 
   test('tests of "Leben in Deutschland": the right answers of the questions asked', async () => {
-    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
-      VALUES (${learner.id}, 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1, 2, 3]'::jsonb,
+    await run(sql`INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "day", "started_at", "finished_at", "asked", "answers", "results", "updated_at", "created_at")
+      VALUES (${learner.id}, 'lid', 'lid', '2026-06-02T00:00:00.000Z', '2026-06-02T10:00:00.000Z', '2026-06-02T10:30:00.000Z', '[1, 2, 3]'::jsonb,
         '{"0": "a", "1": "b", "2": null}'::jsonb, '{"0": "a", "1": "c", "2": "d"}'::jsonb, now(), now())`)
     expect(ofArea(await of(learner).evidence(), 'lid')).toEqual([{ area: 'lid', day: '2026-06-02', first: true, kind: 'lid-test', max: 3, points: 1 }])
   })

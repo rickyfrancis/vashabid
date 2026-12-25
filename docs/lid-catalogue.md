@@ -64,7 +64,8 @@ site's limit for images, and of the type its name says.
 
 ## The import
 
-`pnpm import:lid` reads the whole folder, and imports nothing if it has a mistake. Each question is recognised by its
+`pnpm import:lid` reads the whole folder, and imports nothing if it has a mistake. Every question is stored as content of
+the exam `lid`, "Leben in Deutschland" (ADR 0012); the folder names no exam. Each question is recognised by its
 number and state (`allgemein-4`, `bayern-1`). The folder is always the **whole** catalogue: a question that is no longer
 in it is retired (archived, never deleted) at the next import, and comes back when it does. Importing the same folder
 again changes nothing. A question an editor changed in the admin area keeps its changes; where the folder brings other
