@@ -1556,7 +1556,11 @@
       "practise": "অনুশীলন",
       "words": "শব্দ",
       "results": "ফলাফল",
-      "lid": "LiD"
+      "overview": "সারসংক্ষেপ",
+      "cards": "কার্ড",
+      "quiz": "কুইজ",
+      "test": "টেস্ট",
+      "exams": "পরীক্ষা"
     },
     "today": {
       "title": "আজ",
@@ -3460,7 +3464,12 @@
       "search": "খুঁজুন",
       "translate": "অনুবাদক",
       "exams": "পরীক্ষা",
-      "siteProgress": "অগ্রগতি"
+      "siteProgress": "অগ্রগতি",
+      "overview": "সারসংক্ষেপ",
+      "cards": "কার্ড",
+      "quiz": "কুইজ",
+      "test": "টেস্ট",
+      "results": "অগ্রগতি"
     },
     "account": {
       "signedInAs": "{name} হিসেবে সাইন ইন করা আছে",

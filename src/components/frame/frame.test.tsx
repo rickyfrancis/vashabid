@@ -113,10 +113,23 @@ describe('FrameShell', () => {
     show(exam, '/exams/dtz-b1/practise/reading/1')
     const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
     expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/lid', '/exams/dtz-b1/results',
+      '/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results', '/exams',
     ])
     expect(tabs.getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
     expect(tabs.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each([
+    ['/exams/lid', 'Overview'],
+    ['/exams/lid/cards', 'Cards'],
+    ['/exams/lid/quiz/staat', 'Quiz'],
+    ['/exams/lid/test/4', 'Test'],
+  ])('shows the tabs of the exam one is in and marks the current one: %s (#216)', (at, name) => {
+    show(exam, at)
+    const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
+    expect(tabs.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['Overview', 'Cards', 'Quiz', 'Test', 'Exams'])
+    const current = tabs.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.textContent?.trim())).toEqual([name])
   })
 
   it('opens the account sheet with the account, settings, language, appearance and sign out', () => {

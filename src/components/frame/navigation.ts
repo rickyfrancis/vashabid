@@ -1,27 +1,32 @@
 import { examsOf, hasExam } from '@/features/account-features/features'
 import { examPath, examsHubPath } from '@/features/exams/paths'
+import { exams } from '@/features/exams/registry'
+import { examOfAddress, examTabs, type ShownExamTab } from '@/features/exams/tabs'
 
 type NavUser = Parameters<typeof examsOf>[0]
 
 export type NavName =
-  | 'batches' | 'browseWords' | 'exams' | 'grammar' | 'home' | 'lid' | 'phrases' | 'practise' | 'progress' | 'review'
-  | 'scenarios' | 'search' | 'siteProgress' | 'shadowing' | 'today' | 'translate' | 'words'
+  | 'batches' | 'browseWords' | 'grammar' | 'home' | 'lid' | 'phrases' | 'progress' | 'review' | 'scenarios' | 'search'
+  | 'siteProgress' | 'shadowing' | 'translate' | 'words' | ShownExamTab['label']
 
 export interface NavItem {
   href: string
   name: NavName
+  /** An exam's tab brings its icon and says itself when it is current (#216); the site's places go by name and address. */
+  icon?: ShownExamTab['icon']
+  isCurrent?: (pathname: string) => boolean
 }
 
 const item = (href: string, name: NavName): NavItem => ({ href, name })
 
 /**
- * The frame's navigation. `tabs` are the places of the bottom bar, the rail and the sidebar (an exam account's five, #172);
- * `more` are the other sections of the site, which stay reachable in the sidebar and the account sheet. An exam
- * account's Progress is its tab; the site's own progress page is linked from the general Home, so no name stands twice.
- * The five are the DTZ's (#213): "Leben in Deutschland" is among them only for an account that may use it, and an account
- * with only that has the site's own tabs, with it in the place of Grammar.
+ * The frame's navigation on the page at `pathname` (without its locale). `tabs` are the places of the bottom bar, the
+ * rail and the sidebar; `more` are the other sections of the site, which stay reachable in the sidebar and the account
+ * sheet. The tabs are those of the exam one is in, or else of the account's first exam, as the registry declares them
+ * (#216); an exam account's Progress is such a tab, so the site's own progress page is linked from the general Home.
+ * An account with only "Leben in Deutschland" has the site's own tabs outside that exam, with it in the place of Grammar.
  */
-export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem[] } {
+export function frameNavigation(user: NavUser, pathname = '/'): { more: NavItem[]; tabs: NavItem[] } {
   const signedIn = Boolean(user)
   const sections = [
     item('/batches', 'batches'),
@@ -32,32 +37,30 @@ export function frameNavigation(user: NavUser): { more: NavItem[]; tabs: NavItem
     item('/search', 'search'),
     item('/translate', 'translate'),
   ]
-  // With more than one exam the hub, which lists them, is among the other sections (#215).
-  const hub = examsOf(user).length > 1 ? [item(examsHubPath, 'exams')] : []
-  const lid = hasExam(user, 'lid') ? [item(examPath('lid'), 'lid')] : []
-  if (hasExam(user, 'dtz-b1')) {
+  const granted = examsOf(user)
+  const here = examOfAddress(pathname)
+  const shownExam = here && granted.includes(here) ? here : hasExam(user, 'dtz-b1') ? 'dtz-b1' : null
+  if (shownExam) {
+    // Without the DTZ no tab of another exam stands for Progress: the site's own page stays listed.
+    const progress = hasExam(user, 'dtz-b1') ? [] : [item('/progress', 'progress')]
     return {
-      more: [item('/', 'home'), ...hub, item('/words', 'browseWords'), ...sections, item('/review', 'review')],
-      tabs: [
-        item(examPath('dtz-b1'), 'today'),
-        item(examPath('dtz-b1', 'practise'), 'practise'),
-        item(examPath('dtz-b1', 'words'), 'words'),
-        ...lid,
-        item(examPath('dtz-b1', 'results'), 'progress'),
-      ],
+      more: [item('/', 'home'), item('/words', 'browseWords'), ...sections, item('/review', 'review'), ...progress],
+      tabs: examTabs(shownExam, granted).map(({ href, icon, isCurrent, label }) => ({ href, icon, isCurrent, name: label })),
     }
   }
   // A visitor has no app tabs: the signed-out header lists every section.
   if (!signedIn) return { more: [item('/', 'home'), item('/words', 'browseWords'), ...sections], tabs: [] }
   // The site's own words page is "Browse words" (/words); the exam account's Words is the exam word list.
-  const tabs = [item('/', 'home'), item('/words', 'words'), item('/phrases', 'phrases'), ...(lid.length > 0 ? lid : [item('/grammar', 'grammar')])]
+  const tabs = [item('/', 'home'), item('/words', 'words'), item('/phrases', 'phrases'), granted.includes('lid') ? item(examPath('lid'), 'lid') : item('/grammar', 'grammar')]
   const rest = sections.filter(({ href }) => !tabs.some((tab) => tab.href === href))
   tabs.push(item('/review', 'review'))
   return { more: [...rest, item('/progress', 'progress')], tabs }
 }
 
-/** Whether `href` is the page shown or a section above it. The exam start only counts for itself: its tabs are below it. */
+/** Whether `href` is the page shown or a section above it. The hub and an exam's home only count for themselves. */
 export function isCurrentPage(pathname: string, href: string): boolean {
-  if (href === '/' || href === examsHubPath || href === examPath('dtz-b1')) return pathname === href
+  if (href === '/' || href === examsHubPath || href === exams['dtz-b1'].home) return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
+
+export const isCurrentItem = (pathname: string, { href, isCurrent }: NavItem): boolean => isCurrent?.(pathname) ?? isCurrentPage(pathname, href)

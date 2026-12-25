@@ -51,28 +51,35 @@ beforeEach(() => {
 
 describe('the navigation of the exam area (#136)', () => {
   test.each([
-    ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results'], 'All of Vashabid'],
-    ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল'], 'পুরো ভাষাবিদ'],
-  ] as const)('holds five links and one to the rest of the site (%s)', (locale, label, names, rest) => {
+    ['en', 'Exam practice', ['Today', 'Practise', 'Words', 'Results', 'Exams'], 'All of Vashabid'],
+    ['bn', 'পরীক্ষার প্রস্তুতি', ['আজ', 'অনুশীলন', 'শব্দ', 'ফলাফল', 'পরীক্ষা'], 'পুরো ভাষাবিদ'],
+  ] as const)('holds the tabs of the DTZ, the hub and one link to the rest of the site (%s)', (locale, label, names, rest) => {
     show('/exams/dtz-b1', session(['dtz-b1', 'lid']), locale)
 
     expect(linksIn(screen.getByRole('navigation', { name: label }))).toEqual([
       [names[0], '/exams/dtz-b1'],
       [names[1], '/exams/dtz-b1/practise'],
       [names[2], '/exams/dtz-b1/words'],
-      // "Leben in Deutschland" (#152): short on the bar, whole for a screen reader, German in both languages.
-      ['LiD Leben in Deutschland', '/exams/lid'],
       [names[3], '/exams/dtz-b1/results'],
+      [names[4], '/exams'],
     ])
     expect(screen.getByRole('link', { name: rest })).toHaveAttribute('href', '/')
     // It stands in the place of the site's own header.
     expect(screen.queryByTestId('site-header')).toBeNull()
   })
 
+  test('holds the tabs of "Leben in Deutschland" on its pages (#216)', () => {
+    show('/exams/lid/cards', session(['dtz-b1', 'lid']))
+
+    expect(linksIn(screen.getByRole('navigation', { name: 'Exam practice' }))).toEqual([
+      ['Overview', '/exams/lid'], ['Cards', '/exams/lid/cards'], ['Quiz', '/exams/lid#quiz'], ['Test', '/exams/lid#test'], ['Exams', '/exams'],
+    ])
+  })
+
   test.each([
     ['dtz-b1', ['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results']],
-    ['lid', ['/exams/lid']],
-  ] as const)('leads an account with only %s to nothing of the other exam (#213)', (exam, hrefs) => {
+    ['lid', ['/exams/lid', '/exams/lid/cards', '/exams/lid#quiz', '/exams/lid#test']],
+  ] as const)('leads an account with only %s to nothing of the other exam, and has no tab for the hub (#213)', (exam, hrefs) => {
     show(exams[exam].home, session([exam]))
 
     expect(linksIn(screen.getByRole('navigation', { name: 'Exam practice' })).map(([, href]) => href)).toEqual(hrefs)
@@ -90,7 +97,8 @@ describe('the navigation of the exam area (#136)', () => {
     ['/exams/dtz-b1/practise/speaking/12', 'Practise'],
     ['/exams/dtz-b1/words/wohnen', 'Words'],
     ['/exams/dtz-b1/results', 'Results'],
-    ['/exams/lid/quiz/staat', 'LiD Leben in Deutschland'],
+    ['/exams/lid/quiz/staat', 'Quiz'],
+    ['/exams/lid/test/4', 'Test'],
   ])('marks where one is: %s', (at, name) => {
     show(at, session(['dtz-b1', 'lid']))
 

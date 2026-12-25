@@ -1556,7 +1556,11 @@
       "practise": "Practise",
       "words": "Words",
       "results": "Results",
-      "lid": "LiD"
+      "overview": "Overview",
+      "cards": "Cards",
+      "quiz": "Quiz",
+      "test": "Test",
+      "exams": "Exams"
     },
     "today": {
       "title": "Today",
@@ -3460,7 +3464,12 @@
       "search": "Search",
       "translate": "Translate",
       "exams": "Exams",
-      "siteProgress": "Progress"
+      "siteProgress": "Progress",
+      "overview": "Overview",
+      "cards": "Cards",
+      "quiz": "Quiz",
+      "test": "Test",
+      "results": "Progress"
     },
     "account": {
       "signedInAs": "Signed in as {name}",

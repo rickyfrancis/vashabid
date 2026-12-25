@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 
 import { Logo } from '@/components/ds'
 import type { DesignPreferences } from '@/features/design/preferences'
-import { Link } from '@/features/i18n/navigation'
+import { Link, usePathname } from '@/features/i18n/navigation'
 import { FrameNavigation } from '@/features/native-navigation/frame-navigation'
 import { AccountButton, AccountSheetProvider } from './account-sheet'
 import { FrameFooter } from './frame-footer'
@@ -39,7 +39,7 @@ export function FrameShell({
   user: FrameUser | null
 }) {
   const t = useTranslations('Frame')
-  const { more, tabs } = frameNavigation(user)
+  const { more, tabs } = frameNavigation(user, usePathname())
   const navigation = useTranslations('Navigation')
   const logo = { href: home, label: `Vashabid. ${navigation(home === '/' ? 'home' : 'examHome')}` }
 
@@ -70,7 +70,8 @@ export function FrameShell({
           <FrameFooter />
         </div>
         {user ? <TabBar items={tabs} /> : null}
-        <FrameNavigation tabs={tabs.map(({ href }) => href)} />
+        {/* Two tabs may lead to places of one page: it is fetched once. */}
+        <FrameNavigation tabs={[...new Set(tabs.map(({ href }) => href.split('#')[0]))]} />
       </AccountSheetProvider>
     </FrameBody>
   )

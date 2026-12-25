@@ -13,7 +13,7 @@ import { FrameLanguage } from './frame-language'
 import { FrameLink } from './frame-link'
 import { FrameSupportMode } from './frame-support-mode'
 import type { NavItem } from './navigation'
-import { navIcons } from './nav-icons'
+import { navIcon } from './nav-icons'
 
 const Opener = createContext<{ name: null | string; open: () => void }>({ name: null, open: () => {} })
 
@@ -86,7 +86,7 @@ export function AccountSheetProvider({
             <h3 className="ds-account-h" id="account-sections">{t('moreSections')}</h3>
             <ul className="ds-account-sections">
               {more.map((item) => {
-                const Icon = navIcons[item.name]
+                const Icon = navIcon(item)
                 return (
                   <li key={item.href}>
                     <FrameLink className="ds-account-row" href={item.href} onClick={close}>

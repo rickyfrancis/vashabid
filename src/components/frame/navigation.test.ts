@@ -6,33 +6,50 @@ const examUser = { accountStatus: 'active' as const, exams: ['dtz-b1' as const, 
 const plainUser = { accountStatus: 'active' as const, exams: [] }
 
 describe('frameNavigation', () => {
-  it('gives an exam account the five tabs of the exam area', () => {
-    const { tabs } = frameNavigation(examUser)
-    expect(tabs.map((tab) => tab.href)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/lid', '/exams/dtz-b1/results'])
-    expect(tabs.map((tab) => tab.name)).toEqual(['today', 'practise', 'words', 'lid', 'progress'])
+  const hrefs = (items: { href: string }[]) => items.map((item) => item.href)
+
+  it('gives an exam account the tabs of the DTZ and the hub, also on a page of the site (#216)', () => {
+    for (const at of ['/', '/words', '/exams', '/exams/dtz-b1/words']) {
+      const { tabs } = frameNavigation(examUser, at)
+      expect(hrefs(tabs)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results', '/exams'])
+      expect(tabs.map((tab) => tab.name)).toEqual(['today', 'practise', 'words', 'results', 'exams'])
+    }
   })
 
-  it('leaves "Leben in Deutschland" out of the tabs of an account that may not use it (#213)', () => {
-    const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['dtz-b1'] })
-    expect(tabs.map((tab) => tab.href)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results'])
-    expect(more.map((item) => item.href)).not.toContain('/exams/lid')
+  it('gives the pages of "Leben in Deutschland" its own tabs (#216)', () => {
+    const { tabs, more } = frameNavigation(examUser, '/exams/lid/cards')
+    expect(hrefs(tabs)).toEqual(['/exams/lid', '/exams/lid/cards', '/exams/lid#quiz', '/exams/lid#test', '/exams'])
+    expect(tabs.map((tab) => tab.name)).toEqual(['overview', 'cards', 'quiz', 'test', 'exams'])
+    expect(hrefs(more)).toEqual(expect.arrayContaining(['/', '/words', '/review']))
+  })
+
+  it('leaves "Leben in Deutschland" out for an account that may not use it, and the hub with one exam (#213)', () => {
+    const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['dtz-b1'] }, '/exams/dtz-b1')
+    expect(hrefs(tabs)).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results'])
+    expect(hrefs([...tabs, ...more]).filter((href) => href === '/exams' || href.startsWith('/exams/lid'))).toEqual([])
   })
 
   it('gives an account with only "Leben in Deutschland" the tabs of the site with it among them, and nothing of the DTZ (#213)', () => {
-    const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['lid'] })
-    expect(tabs.map((tab) => tab.href)).toEqual(['/', '/words', '/phrases', '/exams/lid', '/review'])
-    expect([...tabs, ...more].map((item) => item.href).filter((href) => href.startsWith('/exams'))).toEqual(['/exams/lid'])
-    expect(more.map((item) => item.href)).toEqual(expect.arrayContaining(['/grammar', '/progress']))
+    const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['lid'] }, '/words')
+    expect(hrefs(tabs)).toEqual(['/', '/words', '/phrases', '/exams/lid', '/review'])
+    expect(hrefs([...tabs, ...more]).filter((href) => href.startsWith('/exams'))).toEqual(['/exams/lid'])
+    expect(hrefs(more)).toEqual(expect.arrayContaining(['/grammar', '/progress']))
   })
 
-  it('leads an account with more than one exam to the hub among the other sections, one with a single exam not (#215)', () => {
-    const hub = (exams: ('dtz-b1' | 'lid')[]) => {
-      const { tabs, more } = frameNavigation({ accountStatus: 'active', exams })
-      return { more: more.filter(({ name }) => name === 'exams'), tabs: tabs.filter(({ name }) => name === 'exams') }
-    }
+  it('gives that account the tabs of "Leben in Deutschland" on its pages, with the site among the other sections (#216)', () => {
+    const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: ['lid'] }, '/exams/lid')
+    expect(hrefs(tabs)).toEqual(['/exams/lid', '/exams/lid/cards', '/exams/lid#quiz', '/exams/lid#test'])
+    expect(hrefs(more)).toEqual(expect.arrayContaining(['/', '/words', '/phrases', '/grammar', '/review', '/progress']))
+  })
 
-    expect(hub(['dtz-b1', 'lid'])).toEqual({ more: [{ href: '/exams', name: 'exams' }], tabs: [] })
-    expect([hub(['dtz-b1']), hub(['lid'])]).toEqual([{ more: [], tabs: [] }, { more: [], tabs: [] }])
+  it('lists no address twice', () => {
+    for (const exams of [['dtz-b1', 'lid'], ['dtz-b1'], ['lid']] as const) {
+      for (const at of ['/', '/exams/dtz-b1', '/exams/lid']) {
+        const { tabs, more } = frameNavigation({ accountStatus: 'active', exams: [...exams] }, at)
+        const all = hrefs([...tabs, ...more])
+        expect(new Set(all).size, `${exams} ${at}`).toBe(all.length)
+      }
+    }
   })
 
   it('marks the hub only on the hub (#215)', () => {
@@ -51,8 +68,8 @@ describe('frameNavigation', () => {
 
   it('keeps every page of the old header reachable for an exam account', () => {
     const { tabs, more } = frameNavigation(examUser)
-    const hrefs = [...tabs, ...more].map((item) => item.href)
-    expect(hrefs).toEqual(
+    const all = [...tabs, ...more].map((item) => item.href)
+    expect(all).toEqual(
       expect.arrayContaining(['/words', '/batches', '/phrases', '/grammar', '/scenarios', '/shadowing', '/search', '/translate']),
     )
   })
