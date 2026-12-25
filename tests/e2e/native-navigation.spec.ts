@@ -258,9 +258,14 @@ async function signOutHere(page: Page) {
 test('where a server action redirects, the page it brings is not fetched a second time', async ({ browser, page }, info) => {
   await learner(browser, page, 'redirect', info.project.use.baseURL)
   await page.goto('/en/exams/lid')
-  await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Saved.')).toBeVisible()
+  // In the new design the state is in the exam's settings sheet (#216).
+  await page.getByRole('button', { name: 'Test date and federal state' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Settings' })
+  await sheet.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
+  await sheet.getByRole('button', { name: 'Save' }).click()
+  await expect(sheet.getByText('Saved.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
   const again: string[] = []
   page.on('request', (request) => {
     if (request.url().includes('/exams/lid/test/') && request.headers().rsc === '1') again.push(request.url())

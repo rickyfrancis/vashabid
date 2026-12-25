@@ -72,9 +72,9 @@ export function FrameShell({
           {granted.length > 0 ? (
             <HeaderSwitch
               exam={
-                <div className="ds-chrome mx-auto w-full max-w-4xl px-4 pt-3 sm:px-8" data-testid="exam-bar">
+                <nav aria-label={t('thisExam')} className="ds-chrome mx-auto w-full max-w-4xl px-4 pt-3 sm:px-8" data-testid="exam-bar">
                   <ExamIdentity granted={granted} />
-                </div>
+                </nav>
               }
               site={null}
             />

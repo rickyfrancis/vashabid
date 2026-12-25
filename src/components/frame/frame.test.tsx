@@ -134,6 +134,8 @@ describe('FrameShell', () => {
 
   it('says on an exam’s pages which exam this is, with a switcher and the way to the site (#216)', () => {
     show(exam, '/exams/lid/cards')
+    // A landmark of its own, so that all of the page is inside one.
+    expect(screen.getByRole('navigation', { name: 'This exam' })).toBe(screen.getByTestId('exam-bar'))
     const bar = within(screen.getByTestId('exam-bar'))
     expect(bar.getByText('Leben in Deutschland')).toHaveAttribute('lang', 'de')
     expect(bar.getByRole('button', { name: 'Switch exam' })).toBeInTheDocument()

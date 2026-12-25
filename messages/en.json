@@ -3511,7 +3511,8 @@
       "signIn": "Sign in",
       "signUp": "Create an account",
       "browse": "Browse words"
-    }
+    },
+    "thisExam": "This exam"
   },
   "Player": {
     "leave": "Leave",
