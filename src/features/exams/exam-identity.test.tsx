@@ -18,12 +18,12 @@ function show(at: string, granted: ExamKey[], locale: 'bn' | 'en' = 'en') {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages}>
       <ExamIdentity granted={granted} />
-      <a href="/elsewhere">elsewhere</a>
+      <button type="button">elsewhere</button>
     </NextIntlClientProvider>,
   )
 }
 const button = () => screen.getByRole('button', { name: 'Switch exam' })
-const links = () => screen.queryAllByRole('link').map((link) => [link.textContent?.trim(), link.getAttribute('href')]).filter(([, href]) => href !== '/elsewhere' && href !== '/')
+const links = () => screen.queryAllByRole('link').map((link) => [link.textContent?.trim(), link.getAttribute('href')]).filter(([, href]) => href !== '/')
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -70,7 +70,7 @@ describe('what says which exam one is in (#216)', () => {
   test('it closes when the keyboard leaves it, and when a link of it is followed', () => {
     show('/exams/lid', ['dtz-b1', 'lid'])
     fireEvent.click(button())
-    fireEvent.blur(button(), { relatedTarget: screen.getByRole('link', { name: 'elsewhere' }) })
+    fireEvent.blur(button(), { relatedTarget: screen.getByRole('button', { name: 'elsewhere' }) })
     expect(button()).toHaveAttribute('aria-expanded', 'false')
 
     fireEvent.click(button())
@@ -81,6 +81,6 @@ describe('what says which exam one is in (#216)', () => {
   test('an account with one exam has nothing to switch to', () => {
     show('/exams/lid', ['lid'])
     expect(screen.getByText('Leben in Deutschland')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Switch exam' })).toBeNull()
   })
 })

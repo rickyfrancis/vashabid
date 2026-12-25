@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { usePathname } from '@/features/i18n/navigation'
 import { FrameLink } from './frame-link'
 import { isCurrentItem, type NavItem } from './navigation'
-import { navIcon } from './nav-icons'
+import { NavIcon } from './nav-icons'
 
 /** The bottom tabs of a phone (below 600 px): the account's main places, thumb height, above the safe area. */
 export function TabBar({ items }: { items: NavItem[] }) {
@@ -17,13 +17,12 @@ export function TabBar({ items }: { items: NavItem[] }) {
       <ul>
         {items.map((item) => {
           const { href, name } = item
-          const Icon = navIcon(item)
           const current = isCurrentItem(pathname, item)
           return (
             <li key={href}>
               <FrameLink aria-current={current ? 'page' : undefined} className="ds-tabbar-item" href={href}>
                 <span className="ds-tabbar-pill">
-                  <Icon aria-hidden="true" className="ds-icon" />
+                  <NavIcon item={item} />
                 </span>
                 <span>{t(`nav.${name}`)}</span>
               </FrameLink>

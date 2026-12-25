@@ -15,7 +15,7 @@ test('the hub lists the exams of the account, and the header leads there where t
   const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1', 'lid'] })
 
   await page.goto('/en/words')
-  await page.getByTestId('site-header').getByRole('link', { name: 'Exam practice' }).click()
+  await page.getByTestId('site-header').getByRole('link', { name: 'Exams' }).click()
   await expect(page).toHaveURL(/\/en\/exams$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Your exams' })).toBeVisible()
   const main = page.getByRole('main')
@@ -102,7 +102,7 @@ test('a form posted to an old page, as without scripts, moves to the new address
 test('a date that is saved shows on the hub, on a way through the app that saw it before', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1', 'lid'] })
   const toHub = async () => {
-    await page.getByTestId('site-header').getByRole('link', { name: 'Exam practice' }).click()
+    await page.getByTestId('site-header').getByRole('link', { name: 'Exams' }).click()
     await expect(page).toHaveURL(/\/en\/exams$/)
   }
   const main = page.getByRole('main')

@@ -7,16 +7,15 @@ import { Logo } from '@/components/ds'
 import { AccountButton } from './account-sheet'
 import { FrameLink } from './frame-link'
 import { isCurrentItem, type NavItem } from './navigation'
-import { navIcon } from './nav-icons'
+import { NavIcon } from './nav-icons'
 
 function NavLink({ item }: { item: NavItem }) {
   const t = useTranslations('Frame')
   const pathname = usePathname()
-  const Icon = navIcon(item)
   return (
     <FrameLink aria-current={isCurrentItem(pathname, item) ? 'page' : undefined} className="ds-nav-item" href={item.href}>
       <span className="ds-nav-pill">
-        <Icon aria-hidden="true" className="ds-icon" />
+        <NavIcon item={item} />
       </span>
       <span className="ds-nav-label">{t(`nav.${item.name}`)}</span>
     </FrameLink>

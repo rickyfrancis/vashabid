@@ -119,13 +119,19 @@ describe('the navigation of the exam area (#136)', () => {
 
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
     // With more than one exam it is to the hub, which lists them (#215).
-    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exams']])
+    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exams', '/exams']])
   })
 
   test('that link leads straight to the exam of an account with one (#215)', () => {
     show('/words', session(['dtz-b1']))
 
-    expect(linksToExam().map((link) => link.getAttribute('href'))).toEqual(['/exams/dtz-b1'])
+    expect(linksToExam().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([['Exam practice', '/exams/dtz-b1']])
+  })
+
+  test('that link is "Exams" in Bangla too (#216)', () => {
+    show('/words', session(['dtz-b1', 'lid']), 'bn')
+
+    expect(linksToExam().map((link) => link.textContent?.trim())).toEqual(['পরীক্ষা'])
   })
 
   test('the hub belongs to no exam: it stands in the site’s frame (#215)', () => {
