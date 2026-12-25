@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node
 import path from 'node:path'
 
 import { examPartKeys, examParts, practicePool, type ExamPart } from '@/features/exam/parts'
-import { examKeys, isExamKey, type ExamKey } from '@/features/exams/registry'
+import { examKeys, exams, isExamKey, type ExamKey } from '@/features/exams/registry'
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
 import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
@@ -114,10 +114,11 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
   }
 
   const exam = readExam(directory, error)
+  for (const file of strayFiles(directory)) error(file, `is not a file of the bundle: the only one of its kind at the top is ${bundleFile}`)
 
   const tasks = read('tasks', checkExamTask)
   const forms = read('forms', checkExamForm)
-  if (tasks.files.size === 0 && findings.every(({ file }) => file === bundleFile)) error('tasks', 'holds no exam tasks')
+  if (tasks.files.size === 0 && findings.every(({ file }) => !file.startsWith('tasks'))) error('tasks', 'holds no exam tasks')
 
   for (const [key, task] of tasks.values) {
     const file = tasks.files.get(key)!
@@ -200,6 +201,16 @@ export function readExamBundle(directory: string, { wordList }: ReadOptions = {}
 
 /** What the whole folder says of itself; optional. */
 const bundleFile = 'bundle.json'
+
+/** What `pnpm exam:study:verify` writes at the top of the folder (`exam-study/report.ts`). */
+const studyReportFile = 'study-report.json'
+
+/** JSON files at the top that nothing reads, such as a misnamed `bundle.json`: its exam would silently not count. */
+const strayFiles = (directory: string): string[] =>
+  readdirSync(directory, { withFileTypes: true })
+    .map(({ name }) => name)
+    .filter((name) => !hidden(name) && name.toLowerCase().endsWith('.json') && name !== bundleFile && name !== studyReportFile)
+    .sort()
 
 /**
  * The exam of the bundle (#214): the field `exam` of its `bundle.json`, DTZ B1 where there is none. Anything else in
@@ -327,7 +338,7 @@ function photoProblem(directory: string, file: string): null | string {
 }
 
 /** The findings as the commands print them: per file, errors before warnings, then how many. */
-export function formatFindings({ findings, forms, phrases, strategyPages, studyLetters, tasks }: ExamBundle): string {
+export function formatFindings({ exam, findings, forms, phrases, strategyPages, studyLetters, tasks }: ExamBundle): string {
   const lines: string[] = []
   const bySeverity = [...findings].sort((a, b) => a.severity.localeCompare(b.severity))
   for (const file of [...new Set(findings.map((finding) => finding.file))].sort()) {
@@ -337,6 +348,7 @@ export function formatFindings({ findings, forms, phrases, strategyPages, studyL
     }
   }
   const count = (severity: Finding['severity']) => findings.filter((finding) => finding.severity === severity).length
+  lines.push(`Exam: ${exam} (${exams[exam].name}).`)
   lines.push(
     `${tasks.length} exam tasks, ${forms.length} exam forms, ${phrases.length} exam phrases, ${studyLetters.length} study letters and ${strategyPages.length} strategy pages read: ${count('error')} errors, ${count('warning')} warnings.`,
   )

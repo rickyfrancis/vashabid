@@ -43,6 +43,8 @@ folder names it in its one field, `exam`:
 
 The keys are those of the registry of exams, [`src/features/exams/registry.ts`](../src/features/exams/registry.ts):
 `dtz-b1` and `lid`. Without the file or the field the content is DTZ B1's. Any other field or an unknown key is an error.
+`pnpm exam:check` and `pnpm import:exam` print it. Any other `.json` file at the top of the folder is an error, so that a
+misnamed `bundle.json` is never ignored (`study-report.json`, which `pnpm exam:study:verify` writes, may stay).
 The import stores the exam with everything it brings, and it replaces only that exam's content: what a folder of one exam
 lacks is never retired in another. So two exams may use the same keys (`form-1`). The parts, topics and rules below are
 those of DTZ B1. The catalogue of "Leben in Deutschland" questions is not part of a bundle

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
-import { readExamBundle } from './bundle'
+import { formatFindings, readExamBundle } from './bundle'
 import { bundleCopy } from './test-support/bundle-copy'
 
 let copy: ReturnType<typeof bundleCopy>
@@ -75,9 +75,9 @@ describe('reading and checking an exam bundle', () => {
     const link = (target: string, file: string) => symlinkSync(target, path.join(copy.directory, file))
     copy.write('elsewhere.json', copy.read('tasks/beispiel-hoeren-1.json'))
     copy.remove('tasks/beispiel-hoeren-1.json')
-    link('../elsewhere.json', 'tasks/beispiel-hoeren-1.json')
+    link('../elsewhere.txt', 'tasks/beispiel-hoeren-1.json')
     link('../nowhere', 'tasks/mehr')
-    link('../elsewhere.json', 'forms/form-1.json')
+    link('../elsewhere.txt', 'forms/form-1.json')
     expect(errors().map(({ file, message }) => [file, message])).toEqual([
       ['tasks/beispiel-hoeren-1.json', 'is a link or no regular file: put the file itself here'],
       ['tasks/mehr', 'is a link or no regular file: put the file itself here'],
@@ -518,5 +518,21 @@ describe('the exam of a bundle (#214)', () => {
     expect(errors()).toEqual([expect.objectContaining({ file: 'bundle.json', message: expect.stringContaining('not valid JSON') })])
     copy.write('bundle.json', '[]')
     expect(errors()).toEqual([expect.objectContaining({ file: 'bundle.json', message: 'must be an object' })])
+  })
+
+  test.each(['Bundle.json', 'bundles.json', 'exam.JSON'])('a stray %s beside the folders is an error, never ignored', (name) => {
+    copy.write(name, { exam: 'lid' })
+    expect(errors()).toEqual([{ file: name, message: 'is not a file of the bundle: the only one of its kind at the top is bundle.json', severity: 'error' }])
+  })
+
+  test('the report of the study grader may stay at the top', () => {
+    copy.write('study-report.json', { letters: {} })
+    expect(errors()).toEqual([])
+  })
+
+  test('what the checker prints names the exam', () => {
+    expect(formatFindings(readExamBundle(copy.directory))).toContain('Exam: dtz-b1 (DTZ B1).')
+    copy.write('bundle.json', { exam: 'lid' })
+    expect(formatFindings(readExamBundle(copy.directory))).toContain('Exam: lid (Leben in Deutschland).')
   })
 })
