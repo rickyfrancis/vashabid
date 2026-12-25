@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { hasExam } from '@/features/account-features/features'
 import { requireExam } from '@/features/account-features/require-feature.server'
 import { LidOverviewContent } from '@/features/exam-area/lid/overview-page-content'
 import { lidServiceFor } from '@/features/exam-area/lid/service'
@@ -14,5 +15,5 @@ export const generateMetadata = ({ params }: LidPageProps): Promise<Metadata> =>
 export default async function LidPage({ params }: LidPageProps) {
   const { user } = await requireExam('lid')
   const { locale } = await params
-  return <LidOverviewContent locale={locale} overview={await lidServiceFor(user).overview(new Date())} />
+  return <LidOverviewContent locale={locale} overview={await lidServiceFor(user).overview(new Date())} takesDtz={hasExam(user, 'dtz-b1')} />
 }

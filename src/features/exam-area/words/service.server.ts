@@ -29,7 +29,7 @@ function secret(): string {
   return value
 }
 
-/** The Words page of the exam area for the signed-in learner with the exam feature (`requireFeature` first). */
+/** The Words page of the exam area for the signed-in learner with the DTZ (`requireExam` first). */
 export function examWordsFor(session: Session) {
   const user = actingUser(session)
   const service = new ExamWordsService({ list: new PayloadExamWords(), placement: new PayloadPlacementWords(), secret: secret() })

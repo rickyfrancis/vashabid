@@ -30,7 +30,7 @@ export const ExamProfiles: CollectionConfig = {
   },
   admin: {
     defaultColumns: ['learner', 'updatedAt'],
-    description: 'How a learner with the exam feature prepares for the exam. Written by the server.',
+    description: 'How a learner granted the exam prepares for the exam. Written by the server.',
     group: 'Learners',
   },
   fields: [

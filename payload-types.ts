@@ -1665,7 +1665,7 @@ export interface ExamPhrase {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * The question catalogue of the test "Leben in Deutschland". Learners with the exam feature learn and practise it.
+ * The question catalogue of the test "Leben in Deutschland". Learners granted the test learn and practise it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "lid-questions".
@@ -2593,7 +2593,7 @@ export interface VoiceSample {
   createdAt: string;
 }
 /**
- * How a learner with the exam feature prepares for the exam. Written by the server.
+ * How a learner granted the exam prepares for the exam. Written by the server.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "exam-profiles".

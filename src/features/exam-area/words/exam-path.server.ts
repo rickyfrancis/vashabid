@@ -12,7 +12,7 @@ import { PayloadExamWords } from './repository'
 
 /**
  * The list words the exam path takes new words from (#145), for the learner context: only for an account with the
- * exam feature that turned it on, and only once a list is imported. Otherwise nothing, and the batch path stays as it is.
+ * DTZ that turned it on, and only once a list is imported. Otherwise nothing, and the batch path stays as it is.
  * Every review action asks: the setting is read each time, the list word ids are kept for a minute (one light query).
  */
 export async function examPathFor(

@@ -13,7 +13,7 @@ import type { LidOverview } from './service'
  * The tab "Leben in Deutschland" (#152): how far the learner is, the question cards, a quiz for each topic, a test as the
  * real one, and its date and the learner's federal state.
  */
-export function LidOverviewContent({ locale, overview }: { locale: string; overview: LidOverview }) {
+export function LidOverviewContent({ locale, overview, takesDtz }: { locale: string; overview: LidOverview; takesDtz: boolean }) {
   const t = useTranslations('ExamLid')
   const format = useFormatter()
   const { known, openTest, questions, settings, tests, topics } = overview
@@ -87,7 +87,7 @@ export function LidOverviewContent({ locale, overview }: { locale: string; overv
         </>
       ) : null}
 
-      <LidSettingsForm date={settings.date} state={settings.state} />
+      <LidSettingsForm date={settings.date} state={settings.state} takesDtz={takesDtz} />
     </ExamPageFrame>
   )
 }

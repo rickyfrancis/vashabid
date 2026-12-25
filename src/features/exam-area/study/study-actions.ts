@@ -16,7 +16,7 @@ async function sessionOf() {
   return session ?? (await requireExam('dtz-b1'))
 }
 
-/** Marks a study letter studied or not, for the signed-in learner with the exam feature, from the session. */
+/** Marks a study letter studied or not, for the signed-in learner with the DTZ, from the session. */
 export async function setStudied(key: string, studied: boolean): Promise<'signedOut' | SetStudiedOutcome> {
   const session = await sessionOf()
   if (!session) return 'signedOut'

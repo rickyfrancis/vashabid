@@ -8,8 +8,11 @@ import { federalStateKeys, federalStates, type FederalState } from '@/features/e
 import { FormField } from '../form-field'
 import { beginLidTest, saveLidSettings, type LidSettingsState } from './actions'
 
-/** The date of the test "Leben in Deutschland" and the learner's federal state (#152). The states keep their German names. */
-export function LidSettingsForm({ date, state }: { date: null | string; state: FederalState | null }) {
+/**
+ * The date of the test "Leben in Deutschland" and the learner's federal state (#152). The states keep their German names.
+ * The date also weighs in the plan for the day, which only an account with the DTZ has (#213).
+ */
+export function LidSettingsForm({ date, state, takesDtz }: { date: null | string; state: FederalState | null; takesDtz: boolean }) {
   const t = useTranslations('ExamLid')
   const [status, save, saving] = useActionState<LidSettingsState, FormData>(saveLidSettings, { status: 'idle' })
 
@@ -20,7 +23,7 @@ export function LidSettingsForm({ date, state }: { date: null | string; state: F
         <FormField
           defaultValue={date ?? ''}
           error={status.status === 'invalid' ? t('invalid') : undefined}
-          hint={t('dateHint')}
+          hint={takesDtz ? t('dateHint') : undefined}
           label={t('date')}
           name="lidDate"
           type="date"

@@ -12,7 +12,7 @@ const options = (values: readonly string[]) => values.map((value) => ({ label: v
 
 /**
  * Exam phrases (#147): phrases for a purpose in a letter or a conversation (complain, suggest, agree …), from the
- * exam bundle like the tasks (ADR 0008). Learners with the exam feature learn them as phrase cards; nobody lists them
+ * exam bundle like the tasks (ADR 0008). Learners granted the DTZ learn them as phrase cards; nobody lists them
  * through the API but editors and admins. Not Wörter's phrases (`phrases`), which are idioms and fixed expressions.
  */
 export const ExamPhrases: CollectionConfig = {

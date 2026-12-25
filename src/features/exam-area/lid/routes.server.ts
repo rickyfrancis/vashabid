@@ -94,7 +94,7 @@ export async function answerLidQuestion(request: Request): Promise<Response> {
   }
 }
 
-/** The picture of a catalogue question, for a learner with the exam feature only: the catalogue is not the site's to give away. */
+/** The picture of a catalogue question, for a learner with "Leben in Deutschland" only: the catalogue is not the site's to give away. */
 export async function lidPicture(question: string): Promise<Response> {
   try {
     const { session } = await examSession('lid')

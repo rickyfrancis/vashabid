@@ -48,7 +48,7 @@ const tokenOf = (account: number, secret: string) => createHmac('sha256', keyFro
  * The weekly email (#161). At most one a week per account: the week is claimed in the database before the email goes,
  * so neither a second server nor a restart sends it again; an email that fails is not sent again that week. It has a
  * budget of its own each day, apart from the account emails; once it is spent, the rest waits. Only to an
- * active account with the exam feature and a confirmed address, which switched it on; nothing without email settings.
+ * active account with the DTZ and a confirmed address, which switched it on; nothing without email settings.
  */
 export class WeeklyEmails {
   private readonly payload: () => Promise<Payload>

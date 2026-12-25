@@ -6,6 +6,7 @@ import { AuthPageContent } from '@/features/auth/auth-page-content'
 import { newDesign } from '@/features/design/rollout.server'
 import { SignInPage } from '@/features/account-flows/pages'
 import { getSession } from '@/features/auth/session.server'
+import { landingPage } from '@/features/exams/start-page'
 import type { Locale } from '@/features/i18n/types'
 import { isSignupOpen } from '@/lib/private-installation'
 
@@ -30,7 +31,8 @@ export default async function SignupPage({ params }: SignupPageProps) {
   // Route protection lives here rather than in `proxy.ts`: the proxy is
   // deliberately just locale routing, and verifying a Payload token in that
   // context is awkward when the page can simply ask.
-  if (await getSession()) redirect(`/${locale}`)
+  const session = await getSession()
+  if (session) redirect(landingPage(session.user, locale))
 
   if (await newDesign('frame', null)) return <SignInPage locale={locale} variant="sign-up" />
   return <AuthPageContent locale={locale} variant="signup" />
