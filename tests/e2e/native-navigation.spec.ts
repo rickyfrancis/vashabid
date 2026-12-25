@@ -155,7 +155,7 @@ test('the first tap on a tab after a quiet moment shows the page at once', async
   await settle(page)
   await watchSkeletons(page)
   await delayRsc(page)
-  for (const name of ['Progress', 'Practise', 'Words', 'LiD']) {
+  for (const name of ['Progress', 'Practise', 'Words', 'Exams']) {
     await tab(page, name).click()
     await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Today', { timeout: 1000 })
     await expect(tab(page, name)).toHaveAttribute('aria-current', 'page', { timeout: 1000 })
