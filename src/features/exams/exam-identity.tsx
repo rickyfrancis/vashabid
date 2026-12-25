@@ -24,8 +24,8 @@ export function ExamIdentity({ granted }: { granted: readonly ExamKey[] }) {
 
   return (
     <div className="min-w-0">
-      <div className="flex flex-wrap items-center gap-x-3">
-        <p className="min-w-0 break-words font-display text-xl font-semibold tracking-tight text-foreground" lang="de">{exams[exam].name}</p>
+      <div className="flex flex-wrap items-start gap-x-3">
+        <p className="min-w-0 break-words py-2 font-display text-xl font-semibold tracking-tight text-foreground" lang="de">{exams[exam].name}</p>
         {/* Keyed by the page: a link followed closes it. */}
         {granted.length > 1 ? <Switcher key={pathname} others={granted.filter((key) => key !== exam)} /> : null}
       </div>
@@ -44,7 +44,6 @@ function Switcher({ others }: { others: readonly ExamKey[] }) {
 
   return (
     <div
-      className="relative"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) close()
       }}
@@ -69,7 +68,8 @@ function Switcher({ others }: { others: readonly ExamKey[] }) {
         {t('switchExam')}
         <ChevronDown aria-hidden="true" size={16} />
       </button>
-      <ul className="absolute left-0 top-full z-40 w-max max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface-raised p-1 shadow-lg" hidden={!open} id={list}>
+      {/* In the page, not over it: nothing below is half covered while it is open. */}
+      <ul className="mb-1 w-max max-w-full rounded-xl border border-border bg-surface-raised p-1" hidden={!open} id={list}>
         {others.map((key) => (
           <li key={key}>
             <Link className={`flex min-h-11 items-center px-3 text-sm font-semibold text-foreground ${focusRing}`} href={examPath(key)} onClick={close}>
