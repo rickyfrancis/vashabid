@@ -42,6 +42,7 @@
 
 ## Known follow-ups
 
-- Remove `oldExamRewrites` and the redirects' `missing` one release after #216.
+- Remove `oldExamRewrites`, the redirects' `missing` and their copy for visits one release after #216.
+- The grep test does not see an address assembled from parts (`['', locale, 'exam'].join('/')`).
 
 - The navigation is still one bar for both exams (#216).

@@ -83,6 +83,22 @@ test('a page from before the move still asks the old addresses and gets the answ
   await page.context().close()
 })
 
+test('a form posted to an old page, as without scripts, moves to the new address', async ({ browser }) => {
+  const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1'] })
+  await page.goto('/en/words')
+
+  const posted = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith('/en/exam/words'))
+  await page.evaluate(() => {
+    const form = Object.assign(document.createElement('form'), { action: '/en/exam/words', method: 'post' })
+    document.body.append(form)
+    form.submit()
+  })
+
+  expect((await posted).status()).toBe(308)
+  await expect(page).toHaveURL(/\/en\/exams\/dtz-b1\/words$/)
+  await page.context().close()
+})
+
 test('a date that is saved shows on the hub, on a way through the app that saw it before', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { features: ['dtz-b1', 'lid'] })
   const toHub = async () => {

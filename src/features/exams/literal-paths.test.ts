@@ -7,14 +7,15 @@ import { describe, expect, test } from 'vitest'
  * Exam addresses come from the registry through `paths.ts` (#215). An old `/exam` address stands nowhere but where old
  * ones are moved on, tests included; a new one is spelled out only in tests, which state what is expected.
  */
-/** Every tracked file of code. Not what is generated from it: the types, and the migrations of the schema. */
-const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+/** Every file of code, new ones not yet added too. Not what is generated from it: the types, and the migrations of the schema. */
+const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\0')
   .filter((file) => /\.([cm]?[jt]sx?|json)$/.test(file) && file !== 'payload-types.ts' && !file.startsWith('migrations/') && existsSync(file))
 
 const MOVES_OLD = [
   'src/features/exams/redirects.ts',
   'src/features/exams/redirects.test.ts',
+  'src/lib/private-installation/return-address.test.ts',
   'src/features/exams/literal-paths.test.ts',
   'public/sw.js',
   'src/features/installable-app/service-worker.test.ts',

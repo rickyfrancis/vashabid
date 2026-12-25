@@ -13,6 +13,23 @@ describe('the address to return to after signing in', () => {
     expect(returnAddress(address)).toBe(address)
   })
 
+  /**
+   * A tab from before #215 signs in again from its old address. The action that leads there is answered in place for such
+   * a tab, so the new address has to be named here: the old one would stay in the address bar.
+   */
+  it.each([
+    ['/en/exam', '/en/exams/dtz-b1'],
+    ['/en/exam/words?tab=1', '/en/exams/dtz-b1/words?tab=1'],
+    ['/bn/exam/lid/quiz/staat', '/bn/exams/lid/quiz/staat'],
+    ['/en/exam/lid/', '/en/exams/lid/'],
+    ['/en/exam/practise/writing/study/how', '/en/exams/dtz-b1/practise/learning/writing/how'],
+    ['/bn/exam/practise/writing/study/beispiel-heizung', '/bn/exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung'],
+    ['/en/exam/voice-samples/audio/12', '/en/exams/dtz-b1/voice-samples'],
+    ['/en/examples', '/en/examples'],
+  ])('of before the exams moved is today’s: %s', (address, today) => {
+    expect(returnAddress(address)).toBe(today)
+  })
+
   it('loses its hash and is tidied', () => {
     expect(returnAddress('/en/a/../words#forms')).toBe('/en/words')
   })

@@ -281,7 +281,11 @@ with email settings (`src/lib/email`); without them its pages are not found and 
   service worker maps them. `public/sw.js` can import neither, so it spells out what it needs.
   **Temporary, until one release after #216:** a request of a page still open from before the move (it sends a body, or
   a script of it reads) is rewritten to the new address (`oldExamRewrites`) instead of redirected, which it would read as
-  a session that ended. Then remove the rewrites and the redirects' `missing`.
+  a session that ended. A visit (`Sec-Fetch-Mode: navigate`) is always redirected. A script's read is told apart by `Sec-Fetch-Dest`, so a
+  browser that sends no `Sec-Fetch-*` headers (Safari before 16.4, or any browser over plain HTTP other than on
+  `localhost`) gets only the saving half: whatever sends a body is rewritten, while an old tab's word lookups and
+  listening audio are redirected and fail until it is reloaded. Then remove the rewrites, and the redirects' `missing`
+  and their copy for visits.
 - **Start page** (#213): `users.startPage`, the regular home or an exam's. `startPageOf` answers which one counts (the
   home once the exam is taken away); sign-in, invitation, reset, `/login`, `/start`, the logo and the home links ask it.
   The page's account stamp states it (`data-home`), the service worker keeps that for `/start` offline and only checks it

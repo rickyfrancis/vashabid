@@ -110,6 +110,30 @@ describe('a request of a page from before the move', () => {
     expect(await moved('/en/exam/words', { 'sec-fetch-dest': destination })).toBe('308 /en/exams/dtz-b1/words')
   })
 
+  /**
+   * A visit, also one that posts a form without scripts: a 308 keeps method and body, so the browser posts it again to the
+   * new page, which is then shown under its own address, with the headers of that address.
+   */
+  test.each([
+    { 'content-type': 'multipart/form-data; boundary=x', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' },
+    { 'content-type': 'application/x-www-form-urlencoded', 'sec-fetch-mode': 'navigate' },
+    { 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'navigate' },
+  ] as Record<string, string>[])('a visit with %j is redirected, never served in place', async (headers) => {
+    for (const [from, to] of [
+      ['/en/exam/practise/speaking/3/record', '/en/exams/dtz-b1/practise/speaking/3/record'],
+      ['/bn/exam/lid', '/bn/exams/lid'],
+      ['/en/exam/practise/writing/study/how', '/en/exams/dtz-b1/practise/learning/writing/how'],
+    ]) {
+      expect(await moved(from!, headers)).toBe(`308 ${to}`)
+      const rewritten = await unstable_getResponseFromNextConfig({
+        headers,
+        nextConfig: { rewrites: async () => ({ afterFiles: [], beforeFiles: oldExamRewrites, fallback: [] }) },
+        url: `https://example.com${from}`,
+      })
+      expect(getRewrittenUrl(rewritten)).toBeNull()
+    }
+  })
+
   test('the new addresses are left alone', async () => {
     expect(await moved('/en/exams/dtz-b1/practise/writing/requests', { 'content-type': 'application/json' })).toBe('200')
   })
