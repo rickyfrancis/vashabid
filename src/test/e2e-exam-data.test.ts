@@ -40,5 +40,6 @@ describe('the exam data helper of the browser tests', () => {
       await admin.execute(sql.raw(`DROP DATABASE IF EXISTS "${name}"`))
       await admin.$client.end()
     }
-  })
+    // Dropping a database waits for a checkpoint: up to 14 s beside the other database tests, 0.2 s alone.
+  }, 60_000)
 })
