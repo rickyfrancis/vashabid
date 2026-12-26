@@ -1011,6 +1011,11 @@
     "readSaveFailed": "Your read mark could not be saved. Try again.",
     "readSignedOut": "Your session has ended. Sign in to mark sentences as read."
   },
+  "WordReadingSentences": {
+    "eyebrow": "Read it in context",
+    "title": "In the reading sentences",
+    "readingLink": "Reading after batch {batch}"
+  },
   "GradedInput": {
     "eyebrow": "Beyond single sentences",
     "title": "Graded input",
