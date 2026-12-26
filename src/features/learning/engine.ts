@@ -460,7 +460,8 @@ export class LearningEngine {
     ])
     if (!entry || entry.known) return null
     const comes = comesUp(learner, entry, word)
-    if (!review) return comes ? { kind: 'waiting' } : null
+    // A session makes the cards of its new words as it starts: until one is answered, the word is still to be learnt.
+    if (!review || review.reps === 0) return comes ? { kind: 'waiting' } : null
     return { due: comes ? review.due : null, kind: 'scheduled', stage: learningStageOf(entry, review) }
   }
 

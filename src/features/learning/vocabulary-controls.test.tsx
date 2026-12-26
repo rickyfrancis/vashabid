@@ -27,15 +27,23 @@ vi.mock('react', async () => {
   const actual = await vi.importActual<typeof import('react')>('react')
   return {
     ...actual,
-    useActionState: (_action: unknown, initial: VocabularyFormState) => [
-      actionState.current ?? initial,
-      vi.fn(),
-      false,
-    ],
+    // As React's: the initial state is the one of the first render.
+    useActionState: (_action: unknown, initial: VocabularyFormState) => {
+      const [first] = actual.useState(initial)
+      return [actionState.current ?? first, vi.fn(), false]
+    },
   }
 })
 
 import { VocabularyControls } from './vocabulary-controls'
+
+function controls(status: VocabularyStatus, locale: 'bn' | 'en' = 'en') {
+  return (
+    <NextIntlClientProvider locale={locale} messages={locale === 'bn' ? bnMessages : enMessages}>
+      <VocabularyControls slug="das-brot" status={status} />
+    </NextIntlClientProvider>
+  )
+}
 
 function renderControls(
   status: VocabularyStatus,
@@ -45,11 +53,7 @@ function renderControls(
   } = {},
 ) {
   actionState.current = after
-  return render(
-    <NextIntlClientProvider locale={locale} messages={locale === 'bn' ? bnMessages : enMessages}>
-      <VocabularyControls slug="das-brot" status={status} />
-    </NextIntlClientProvider>,
-  )
+  return render(controls(status, locale))
 }
 
 describe('VocabularyControls', () => {
@@ -83,6 +87,28 @@ describe('VocabularyControls', () => {
     renderControls('not-in-vocabulary', { after: { status: 'learning' } })
 
     expect(screen.getByTestId('vocabulary-status')).toHaveTextContent('In your vocabulary')
+  })
+
+  test('a newer status from the server replaces the one first shown, in the same form', () => {
+    const { rerender } = renderControls('not-in-vocabulary')
+    const form = screen.getByTestId('vocabulary-controls')
+
+    rerender(controls('learning'))
+
+    expect(screen.queryByRole('button', { name: 'Add to my vocabulary' })).toBeNull()
+    expect(screen.getByTestId('vocabulary-status')).toHaveTextContent('In your vocabulary')
+    expect(screen.getByTestId('vocabulary-controls')).toBe(form)
+  })
+
+  test('a newer status from the server also wins over an earlier save', () => {
+    const { rerender } = renderControls('not-in-vocabulary')
+
+    actionState.current = { status: 'learning' }
+    rerender(controls('not-in-vocabulary'))
+    expect(screen.getByTestId('vocabulary-status')).toHaveTextContent('In your vocabulary')
+
+    rerender(controls('known'))
+    expect(screen.getByTestId('vocabulary-status')).toHaveTextContent('You know this word')
   })
 
   test('says so when the save failed', () => {

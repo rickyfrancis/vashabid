@@ -11,6 +11,10 @@ English and Bangla. A known word, a word not in the vocabulary and a visitor see
 - `ReviewStatePort.findByWord` reads one word's review cards in one statement: the lowest stability and the earliest
   due date over the word card types (meaning, gender and plural, principal parts), for the session's learner only.
   `entryOf`, which the vocabulary status uses, reads through it too instead of every word's review state.
+- A session makes the cards of all of its new words as it starts, so a card alone does not mean the word was taken up:
+  it is waiting to be learnt until one of its cards has been answered (`reps` above 0).
+- `VocabularyControls` shows the newer of the last save and the status the server sends, so a page brought up to date
+  in place (`native-navigation`) cannot offer "Add" under a review status.
 - `LearningEngine.reviewStatusOf` uses the existing `learningStageOf` and `comesUp`. A word that never comes up
   (hidden from the learner, retired or unpublished) keeps its stage and has no date; with no review card it says
   nothing, as it is not waiting for anything.
@@ -24,6 +28,7 @@ English and Bangla. A known word, a word not in the vocabulary and a visitor see
 - `review-status-postgres.test.ts`: the read.
 - `word-review-status.test.tsx`: the component, English and Bangla.
 - `vocabulary-actions.test.ts`: the revalidation.
+- `vocabulary-controls.test.tsx`: a newer status from the server replaces the older one.
 - `tests/e2e/word-review-status.spec.ts`: visitor; added, reviewed, due now and known; Back after a review; 360 px and
   axe on the section in light and dark.
 
@@ -31,6 +36,8 @@ English and Bangla. A known word, a word not in the vocabulary and a visitor see
 
 A word page seen before a review is not shown stale afterwards: an answer is a write to the server, on which
 `native-navigation` forgets every page the router holds. The word page needs no special cache setting.
+
+A card's existence is not an answer: the review makes cards ahead of the learner.
 
 ## Known follow-ups
 

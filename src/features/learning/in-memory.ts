@@ -109,10 +109,10 @@ export class InMemoryReviewStates implements ReviewStatePort {
     return this.states[String(learnerId)] ?? []
   }
 
-  /** These states carry no due date: a word is due since it was introduced. */
+  /** These states carry no due date and no answers: a word counts as answered once, and due since it was introduced. */
   async findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null> {
     const state = (await this.findByLearner(learnerId)).find((each) => String(each.wordId) === String(wordId))
-    return state ? { ...state, due: state.introducedAt } : null
+    return state ? { ...state, due: state.introducedAt, reps: 1 } : null
   }
 }
 
@@ -153,10 +153,12 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
   async findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null> {
     const state = (await this.findByLearner(learnerId)).find((each) => String(each.wordId) === String(wordId))
     if (!state) return null
-    const due = this.of(learnerId)
-      .filter((card) => isWordCard(card) && String(card.wordId) === String(wordId))
-      .map((card) => card.scheduling.due.getTime())
-    return { ...state, due: new Date(Math.min(...due)) }
+    const cards = this.of(learnerId).filter((card) => isWordCard(card) && String(card.wordId) === String(wordId))
+    return {
+      ...state,
+      due: new Date(Math.min(...cards.map((card) => card.scheduling.due.getTime()))),
+      reps: Math.max(...cards.map((card) => card.scheduling.reps)),
+    }
   }
 
   async findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]> {

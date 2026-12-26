@@ -215,18 +215,19 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
     this.own(learnerId)
     const { drizzle } = await this.database()
     const result = await drizzle.execute(sql`
-      SELECT min("due") AS due, min("created_at") AS introduced_at, min("stability") AS stability
+      SELECT min("due") AS due, max("reps") AS reps, min("created_at") AS introduced_at, min("stability") AS stability
       FROM "review_cards"
       WHERE "learner_id" = ${Number(learnerId)} AND "word_id" = ${Number(wordId)}
         AND "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts')
       GROUP BY "word_id"
     `)
-    type Row = { due: Date | string; introduced_at: Date | string; stability: number | string }
+    type Row = { due: Date | string; introduced_at: Date | string; reps: number | string; stability: number | string }
     const [row] = (result.rows ?? []) as Row[]
     if (!row) return null
     return {
       due: new Date(row.due),
       introducedAt: new Date(row.introduced_at),
+      reps: Number(row.reps),
       stabilityDays: Number(row.stability),
       wordId: Number(wordId),
     }

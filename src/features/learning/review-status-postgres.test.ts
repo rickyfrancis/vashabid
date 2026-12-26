@@ -71,11 +71,19 @@ describe.skipIf(!url)("one word's review cards (real Postgres)", () => {
     expect(await first.cards.findByWord(first.id, word.Angst)).toEqual({
       due: new Date('2026-12-03T08:00:00.000Z'),
       introducedAt: NOW,
+      reps: 1,
       stabilityDays: 25,
       wordId: word.Angst,
     })
     expect(await second.cards.findByWord(second.id, word.Angst)).toMatchObject({ due: new Date('2026-11-28T08:00:00.000Z'), stabilityDays: 3 })
     expect(await second.cards.findByWord(second.id, word.haben)).toBeNull()
+  })
+
+  test('says that no card of a new word has been answered', async () => {
+    const untouched = card(word.haben, 'principal-parts', NOW.toISOString(), 0)
+    await second.cards.addMany(second.id, [{ ...untouched, scheduling: { ...untouched.scheduling, lastReview: null, reps: 0, state: 'new' } }])
+
+    expect(await second.cards.findByWord(second.id, word.haben)).toMatchObject({ due: NOW, reps: 0 })
   })
 
   test("refuses to read another learner's cards", async () => {

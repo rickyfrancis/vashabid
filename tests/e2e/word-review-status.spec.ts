@@ -55,6 +55,13 @@ test('a learner sees a word waiting to be learnt, then its stage and next review
   await page.getByRole('link', { name: 'Review', exact: true }).first().click()
   await expect(page).toHaveURL(/\/en\/review$/)
   await page.getByRole('button', { name: 'Start review' }).click()
+  // Left early: the session has made the word's cards, but none is answered.
+  await expect(page.getByTestId('review-card').getByText('Card 1 of 2')).toBeVisible()
+  await page.goBack()
+  await expect(statusOn(page)).toHaveText('Waiting to be learnt')
+
+  await page.getByRole('link', { name: 'Review', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Start review' }).click()
   for (const card of [1, 2]) {
     await expect(page.getByTestId('review-card').getByText(`Card ${card} of 2`)).toBeVisible()
     await page.getByRole('button', { name: 'Show answer' }).click()

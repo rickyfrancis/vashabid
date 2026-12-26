@@ -15,7 +15,13 @@ function learner(id = 7, on: Partial<LearningOptions> = {}): Extract<LearnerCont
   return { dailyNewWordLimit: 20, id, kind: 'learner', options: { ...defaultLearningSetup.options, ...on } }
 }
 
-/** A review card of a word, due at `due` with the FSRS stability `stability` (days). */
+/** A review card of a new word as a session makes it: due at once, never answered. */
+function untouched(cardType: NewReviewCard['cardType'] = 'meaning'): NewReviewCard {
+  const made = card(NOW.toISOString(), 0, cardType)
+  return { ...made, scheduling: { ...made.scheduling, lastReview: null, reps: 0, state: 'new' } }
+}
+
+/** An answered review card of a word, due at `due` with the FSRS stability `stability` (days). */
 function card(due: string, stability: number, cardType: NewReviewCard['cardType'] = 'meaning'): NewReviewCard {
   const scheduling: SchedulerState = {
     difficulty: 5,
@@ -45,6 +51,22 @@ describe("a word's review status", () => {
     await engine.addWord(7, BROT, { known: false }, NOW)
 
     expect(await engine.reviewStatusOf(learner(), BROT)).toEqual({ kind: 'waiting' })
+  })
+
+  test('a word a session took in but the learner left unanswered is still waiting to be learnt', async () => {
+    const { engine, reviews } = setup()
+    await engine.addWord(7, BROT, { known: false }, NOW)
+    await reviews.addMany(7, [untouched(), untouched('gender-and-plural')])
+
+    expect(await engine.reviewStatusOf(learner(), BROT)).toEqual({ kind: 'waiting' })
+  })
+
+  test('one answered card ends the waiting, though others are untouched', async () => {
+    const { engine, reviews } = setup()
+    await engine.addWord(7, BROT, { known: false }, NOW)
+    await reviews.addMany(7, [card('2026-12-03T08:00:00.000Z', 3), untouched('gender-and-plural')])
+
+    expect(await engine.reviewStatusOf(learner(), BROT)).toEqual({ due: NOW, kind: 'scheduled', stage: 'learning' })
   })
 
   test('a reviewed word says its learning stage and the earliest due date of its own review cards', async () => {
@@ -148,6 +170,14 @@ describe("a word page's review status", () => {
   test('says that an added word is waiting to be learnt', async () => {
     const { engine, statusOf } = service()
     await engine.addWord(7, BROT, { known: false }, NOW)
+
+    expect(await statusOf()).toEqual({ kind: 'waiting' })
+  })
+
+  test('says that a word of a session left early is waiting, not due', async () => {
+    const { engine, reviews, statusOf } = service()
+    await engine.addWord(7, BROT, { known: false }, NOW)
+    await reviews.addMany(7, [untouched()])
 
     expect(await statusOf()).toEqual({ kind: 'waiting' })
   })

@@ -55,6 +55,8 @@ export type LearningStage = 'learning' | 'learnt'
 /** One word's review state with when it comes up next: the earliest due date over the same review cards. */
 export interface WordReviewSchedule extends WordReviewState {
   due: Date
+  /** The most answers any of those cards has had: 0 while none has been answered. */
+  reps: number
 }
 
 /** Who the engine answers for: a learner with a vocabulary, or a visitor with a current batch. */
