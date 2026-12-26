@@ -66,6 +66,7 @@ import * as migration_20261220_234859_issue_193_study_letters from './20261220_2
 import * as migration_20261221_005145_issue_195_study_marks from './20261221_005145_issue_195_study_marks';
 import * as migration_20261225_153133_issue_213_exams_and_start_page from './20261225_153133_issue_213_exams_and_start_page';
 import * as migration_20261225_165438_issue_214_exam_keys from './20261225_165438_issue_214_exam_keys';
+import * as migration_20261226_130421_issue_228_reading_token_links_index from './20261226_130421_issue_228_reading_token_links_index';
 
 export const migrations = [
   {
@@ -406,6 +407,11 @@ export const migrations = [
   {
     up: migration_20261225_165438_issue_214_exam_keys.up,
     down: migration_20261225_165438_issue_214_exam_keys.down,
-    name: '20261225_165438_issue_214_exam_keys'
+    name: '20261225_165438_issue_214_exam_keys',
+  },
+  {
+    up: migration_20261226_130421_issue_228_reading_token_links_index.up,
+    down: migration_20261226_130421_issue_228_reading_token_links_index.down,
+    name: '20261226_130421_issue_228_reading_token_links_index'
   },
 ];

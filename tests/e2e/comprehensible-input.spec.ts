@@ -16,8 +16,13 @@ const COMPREHENSIBLE_ON = '01000'
 /** Every option but comprehensible input (hiding words off, so nothing is left out). */
 const COMPREHENSIBLE_OFF = '10110'
 
+// The page's reading sentences (#228) have badges and marks of their own, in an order of their own.
+function examplesSection(page: Page): Locator {
+  return page.getByRole('region', { name: 'German examples' })
+}
+
 function examples(page: Page): Locator {
-  return page.getByRole('region', { name: 'German examples' }).getByRole('listitem')
+  return examplesSection(page).getByRole('listitem')
 }
 
 /** A news sentence by its start (marks add their labels to the text). */
@@ -43,7 +48,7 @@ test('a visitor with current batch 3 sees a batch-1 word’s comprehensible exam
   await visitorWith(context, COMPREHENSIBLE_ON, 3)
   await page.goto('/en/words/der-mann')
 
-  await expect(page.getByTestId('comprehensible-input-note')).toBeVisible()
+  await expect(examplesSection(page).getByTestId('comprehensible-input-note')).toBeVisible()
   const shown = await badges(page)
   expect(shown.length).toBeGreaterThan(1)
   // Comprehensible ones first, then by unknown words.
@@ -59,7 +64,7 @@ test('a visitor with current batch 3 sees a batch-1 word’s comprehensible exam
   await expect(woman.locator('[data-mark="unknown"]')).toHaveCount(0)
 
   // An unknown word is underlined and said in words, not only in colour.
-  const marked = page.locator('[data-mark="unknown"]').first()
+  const marked = examplesSection(page).locator('[data-mark="unknown"]').first()
   await expect(marked).toBeVisible()
   await expect(marked).toContainText('(unknown word)')
   await expect(marked).toHaveCSS('text-decoration-style', 'dotted')

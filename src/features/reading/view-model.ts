@@ -20,10 +20,59 @@ export interface ReadingLearnerView {
 }
 
 /** The token links of the trimmed sentence: spans shift by the leading whitespace trimmed off. */
-function trimmedLinks(sentence: ReadingSentence): ReadingSentence['tokenLinks'] {
+function trimmedLinks(sentence: ShownReadingSentence): ReadingSentence['tokenLinks'] {
   const shift = sentence.germanSentence.length - sentence.germanSentence.trimStart().length
   if (shift === 0) return sentence.tokenLinks
   return (sentence.tokenLinks ?? []).map((token) => ({ ...token, end: token.end - shift, start: token.start - shift }))
+}
+
+/** The stored fields of a reading sentence a page shows. */
+export type ShownReadingSentence = Pick<
+  ReadingSentence,
+  | 'english'
+  | 'germanSentence'
+  | 'id'
+  | 'kind'
+  | 'recordingAttributionUrl'
+  | 'recordingLicense'
+  | 'recordingSpeaker'
+  | 'recordingUrl'
+  | 'tokenLinks'
+>
+
+/**
+ * One reading sentence as a page shows it, its words linked. With
+ * comprehensible input on (`knownWords`) a sentence with token links is
+ * judged and marked; `currentWordID` is the word of a word page, the one
+ * being learnt there (none on the reading page).
+ */
+export function toReadingSentence(
+  sentence: ShownReadingSentence,
+  wordsByID: ReadonlyMap<number, SentenceWord>,
+  knownWords: null | ReadonlySet<number>,
+  currentWordID: null | number = null,
+): ReadingSentenceViewModel {
+  const germanSentence = cleanText(sentence.germanSentence) ?? ''
+  const tokenLinks = trimmedLinks(sentence)
+  const judgement =
+    knownWords && tokenLinks && tokenLinks.length > 0 ? judgeSentence(tokenLinks, knownWords, currentWordID) : null
+  return {
+    ...(judgement
+      ? { comprehension: { comprehensible: judgement.comprehensible, unknownWords: judgement.unknownWords } }
+      : {}),
+    englishTranslation: cleanText(sentence.english?.translation),
+    germanSentence,
+    id: sentence.id,
+    kind: sentence.kind,
+    ...toSentenceRecording(sentence),
+    segments: sentenceSegments(
+      germanSentence,
+      tokenLinks,
+      wordsByID,
+      currentWordID,
+      judgement ? { newWord: judgement.newWordTokens, unknown: judgement.unknownTokens } : undefined,
+    ),
+  }
 }
 
 /**
@@ -50,35 +99,12 @@ export function toReadingSentences(
   const shown = [...sentences]
     .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.id - b.id)
     .flatMap((sentence): ReadingSentenceViewModel[] => {
-      const germanSentence = cleanText(sentence.germanSentence)
-      if (!germanSentence) return []
+      if (!cleanText(sentence.germanSentence)) return []
       if (hidesExample(wordsInSentence(sentence.tokenLinks, wordsByID), options)) {
         hidden++
         return []
       }
-      const tokenLinks = trimmedLinks(sentence)
-      const judgement =
-        knownWords && tokenLinks && tokenLinks.length > 0 ? judgeSentence(tokenLinks, knownWords, null) : null
-      return [
-        {
-          ...(judgement
-            ? { comprehension: { comprehensible: judgement.comprehensible, unknownWords: judgement.unknownWords } }
-            : {}),
-          englishTranslation: cleanText(sentence.english?.translation),
-          germanSentence,
-          id: sentence.id,
-          kind: sentence.kind,
-          ...(readIds ? { read: readIds.has(sentence.id) } : {}),
-          ...toSentenceRecording(sentence),
-          segments: sentenceSegments(
-            germanSentence,
-            tokenLinks,
-            wordsByID,
-            null,
-            judgement ? { newWord: judgement.newWordTokens, unknown: judgement.unknownTokens } : undefined,
-          ),
-        },
-      ]
+      return [{ ...toReadingSentence(sentence, wordsByID, knownWords), ...(readIds ? { read: readIds.has(sentence.id) } : {}) }]
     })
   if (!knownWords) return { hidden, readCount: null, sentences: shown }
 

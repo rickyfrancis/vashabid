@@ -46,6 +46,8 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  * - **Examples' token links**, a GIN index (`jsonb_path_ops`): shared-sentence
  *   cards find the examples that contain a word (`token_links @> '[{"word": n}]'`)
  *   among the 133,000 examples of the full import.
+ * - **Reading sentences' token links** (#228), the same index: a word page
+ *   finds the reading sentences that contain its word among 15,000.
  * - **Examples in the order of their list** (#115), the default sort of the
  *   collection with what `withPagesReadByID` adds to it, for the examples and
  *   for their latest versions (the admin's list): a late page takes its ids
@@ -123,6 +125,15 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
       ),
     }),
     table: schema.tables.examples,
+  })
+  extendTable({
+    extraConfig: (table) => ({
+      reading_pool_token_links_gin: index('reading_pool_token_links_gin').using(
+        'gin',
+        sql`${table.tokenLinks} jsonb_path_ops`,
+      ),
+    }),
+    table: schema.tables.reading_pool,
   })
   extendTable({
     extraConfig: (table) => ({
