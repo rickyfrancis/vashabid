@@ -41,10 +41,10 @@ const two: WordReadingSentenceViewModel[] = [
   sentence(2, 7, 'Der Hund schläft.'),
 ]
 
-function renderSection(sentences: WordReadingSentenceViewModel[]) {
+function renderSection(sentences: WordReadingSentenceViewModel[], noteShownAbove = false) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-      <WordReadingSentences sentences={sentences} />
+      <WordReadingSentences noteShownAbove={noteShownAbove} sentences={sentences} />
     </NextIntlClientProvider>,
   )
 }
@@ -73,6 +73,13 @@ describe('reading sentences on a word page', () => {
 
     expect(screen.getByText('Comprehensible')).toBeInTheDocument()
     expect(screen.getByText(/Comprehensible input is on/)).toBeInTheDocument()
+  })
+
+  test('does not repeat the comprehensible input note the examples already show', () => {
+    renderSection([{ ...two[0], comprehension: { comprehensible: true, unknownWords: 0 } }], true)
+
+    expect(screen.getByText('Comprehensible')).toBeInTheDocument()
+    expect(screen.queryByTestId('comprehensible-input-note')).not.toBeInTheDocument()
   })
 
   test('is left out without a sentence', () => {

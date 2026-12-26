@@ -392,7 +392,10 @@ export function WordDetailPageContent({
               hiddenExamples={word.hiddenExamples}
               newsSentences={word.newsSentences}
             />
-            <WordReadingSentences sentences={readingSentences} />
+            <WordReadingSentences
+              noteShownAbove={word.examples.some((example) => example.comprehension)}
+              sentences={readingSentences}
+            />
             {phrases ? (
               <WordPhrases
                 headword={word.article ? `${word.article} ${word.headword}` : word.headword}

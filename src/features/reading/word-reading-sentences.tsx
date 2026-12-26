@@ -16,7 +16,14 @@ import type { WordReadingSentenceViewModel } from './word-reading-sentences-serv
  * with its translation, its recording and credit as on the reading page, and
  * a link to its batch's reading page. Left out without a sentence.
  */
-export function WordReadingSentences({ sentences }: { sentences: readonly WordReadingSentenceViewModel[] }) {
+export function WordReadingSentences({
+  noteShownAbove = false,
+  sentences,
+}: {
+  /** The page already says that comprehensible input is on (under the examples): not said twice. */
+  noteShownAbove?: boolean
+  sentences: readonly WordReadingSentenceViewModel[]
+}) {
   const t = useTranslations('WordReadingSentences')
   const words = useTranslations('WordExamples')
   const hintID = useId()
@@ -39,7 +46,7 @@ export function WordReadingSentences({ sentences }: { sentences: readonly WordRe
           </h2>
         </div>
       </div>
-      {sentences.some((sentence) => sentence.comprehension) ? <ComprehensibleInputNote /> : null}
+      {!noteShownAbove && sentences.some((sentence) => sentence.comprehension) ? <ComprehensibleInputNote /> : null}
       <p className="sr-only" id={hintID}>
         {words('linksHint')}
       </p>

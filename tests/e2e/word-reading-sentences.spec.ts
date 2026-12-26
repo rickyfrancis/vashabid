@@ -60,7 +60,8 @@ test('with comprehensible input on, the sentences say how they read', async ({ c
   await context.addCookies([{ name: 'vashabid_learning_options', url: 'http://localhost', value: '01000.3' }])
   await page.goto('/en/words/ihnen')
 
-  await expect(section(page).getByTestId('comprehensible-input-note')).toBeVisible()
+  // Said once on the page, under the examples.
+  await expect(page.getByTestId('comprehensible-input-note')).toHaveCount(1)
   await expect(section(page).getByTestId('comprehension')).toHaveCount(3)
 })
 
