@@ -2,7 +2,9 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import { SENTENCE_SPACE, sentenceIdentity } from '@/features/learning/shared-sentences'
 import { hiddenUsageLabels } from '@/features/learning-options/hidden-words'
+import type { StoredSentenceWord } from '@/features/words/sentence-word-repository'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import type { ShownReadingSentence } from './view-model'
 
 /** The most reading sentences one word page shows. */
 export const WORD_PAGE_READING_SENTENCE_LIMIT = 3
@@ -11,18 +13,46 @@ interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rows?: unknown[] }>
 }
 
-export class PayloadWordReadingSentences {
+/** Which reading sentences a word page asks for. */
+export interface WordReadingSentencesQuery {
+  hideVulgarAndOffensiveWords: boolean
+  /** The German texts of the examples the page shows: not repeated. */
+  shownSentences: readonly string[]
+  slug: string
+}
+
+/** A word's reading sentences, with every word their token links name. */
+export interface FoundReadingSentences {
+  sentences: (ShownReadingSentence & { batch: number })[]
+  /** The word's id; null when there is no sentence. */
+  wordId: null | number
+  words: StoredSentenceWord[]
+}
+
+export interface WordReadingSentencesPort {
+  /** The first published, active reading sentences that contain the word: earliest batch first, then their order. */
+  findContaining(query: WordReadingSentencesQuery): Promise<FoundReadingSentences>
+}
+
+type SentenceRow = {
+  batch: number | string
+  english_translation: null | string
+  german_sentence: string
+  id: number
+  kind: ShownReadingSentence['kind']
+  recording_attribution_url: null | string
+  recording_license: null | string
+  recording_speaker: null | string
+  recording_url: null | string
+  token_links: ShownReadingSentence['tokenLinks']
+  word_id: number
+  words: null | StoredSentenceWord[]
+}
+
+export class PayloadWordReadingSentences implements WordReadingSentencesPort {
   constructor(private readonly payload = getPayloadClient) {}
 
-  async findContaining({
-    hideVulgarAndOffensiveWords,
-    shownSentences,
-    slug,
-  }: {
-    hideVulgarAndOffensiveWords: boolean
-    shownSentences: readonly string[]
-    slug: string
-  }): Promise<{ germanSentence: string }[]> {
+  async findContaining({ hideVulgarAndOffensiveWords, shownSentences, slug }: WordReadingSentencesQuery) {
     const hiddenLabels = JSON.stringify(hideVulgarAndOffensiveWords ? hiddenUsageLabels : [])
     // JSON, as drizzle would expand a JS array into one parameter per element.
     const shown = JSON.stringify(shownSentences.map(sentenceIdentity))
@@ -43,22 +73,54 @@ export class PayloadWordReadingSentences {
         JOIN "words_meanings_usage_labels" l ON l."parent_id" = m."id"
         WHERE l."value"::text IN (SELECT "label" FROM hidden_labels)
       )
-      SELECT r."german_sentence" AS "germanSentence"
-      FROM "reading_pool" r
-      WHERE r."token_links" @> (
-          SELECT jsonb_build_array(jsonb_build_object('word', w."id")) FROM "words" w WHERE w."slug" = ${slug}
-        )
-        AND r."_status" = 'published' AND r."lifecycle_status" = 'active'
-        -- The same sentence as sentenceIdentity compares it.
-        AND regexp_replace(regexp_replace(normalize(r."german_sentence", NFC), ${edges}, '', 'g'), ${spaces}, ' ', 'g')
-          NOT IN (SELECT value FROM jsonb_array_elements_text(${shown}::jsonb))
-        AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(r."token_links") token
-          JOIN hidden h ON h."word_id"::text = token->>'word'
-        )
-      ORDER BY r."batch", r."order", r."id"
-      LIMIT ${WORD_PAGE_READING_SENTENCE_LIMIT}
+      , found AS (
+        SELECT r."id", r."batch", r."order", r."german_sentence", r."english_translation", r."kind", r."token_links",
+          r."recording_url", r."recording_speaker", r."recording_license", r."recording_attribution_url", p."id" AS "word_id"
+        FROM (SELECT "id" FROM "words" WHERE "slug" = ${slug}) p
+        JOIN "reading_pool" r ON r."token_links" @> jsonb_build_array(jsonb_build_object('word', p."id"))
+        WHERE r."_status" = 'published' AND r."lifecycle_status" = 'active'
+          -- The same sentence as sentenceIdentity compares it.
+          AND regexp_replace(regexp_replace(normalize(r."german_sentence", NFC), ${edges}, '', 'g'), ${spaces}, ' ', 'g')
+            NOT IN (SELECT value FROM jsonb_array_elements_text(${shown}::jsonb))
+          AND NOT EXISTS (
+            SELECT 1 FROM jsonb_array_elements(r."token_links") token
+            JOIN hidden h ON h."word_id"::text = token->>'word'
+          )
+        ORDER BY r."batch", r."order", r."id"
+        LIMIT ${WORD_PAGE_READING_SENTENCE_LIMIT}
+      )
+      SELECT f."id", f."batch", f."german_sentence", f."english_translation", f."kind"::text AS "kind", f."token_links",
+        f."recording_url", f."recording_speaker", f."recording_license", f."recording_attribution_url", f."word_id",
+        (
+          SELECT jsonb_agg(jsonb_build_object(
+            'id', w."id", 'headword', w."headword", 'slug', w."slug", '_status', w."_status",
+            'lifecycleStatus', w."lifecycle_status"
+          ))
+          FROM "words" w
+          WHERE w."id" IN (
+            SELECT (token->>'word')::integer FROM jsonb_array_elements(f."token_links") token
+          )
+        ) AS "words"
+      FROM found f
+      ORDER BY f."batch", f."order", f."id"
     `)
-    return (rows ?? []) as { germanSentence: string }[]
+    const found = (rows ?? []) as SentenceRow[]
+    const words = new Map(found.flatMap((row) => row.words ?? []).map((word) => [word.id, word] as const))
+    return {
+      sentences: found.map((row) => ({
+        batch: Number(row.batch),
+        english: { translation: row.english_translation },
+        germanSentence: row.german_sentence,
+        id: row.id,
+        kind: row.kind,
+        recordingAttributionUrl: row.recording_attribution_url,
+        recordingLicense: row.recording_license,
+        recordingSpeaker: row.recording_speaker,
+        recordingUrl: row.recording_url,
+        tokenLinks: row.token_links,
+      })),
+      wordId: found[0]?.word_id ?? null,
+      words: [...words.values()],
+    }
   }
 }
