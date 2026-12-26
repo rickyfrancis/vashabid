@@ -52,6 +52,11 @@ export interface WordReviewState {
 
 export type LearningStage = 'learning' | 'learnt'
 
+/** One word's review state with when it comes up next: the earliest due date over the same review cards. */
+export interface WordReviewSchedule extends WordReviewState {
+  due: Date
+}
+
 /** Who the engine answers for: a learner with a vocabulary, or a visitor with a current batch. */
 export type LearnerContext =
   | {
@@ -116,4 +121,6 @@ export interface ContentIndexPort {
 /** Each word's review state, from the learner's review cards (`PayloadReviewCards`). */
 export interface ReviewStatePort {
   findByLearner(learnerId: LearnerId): Promise<WordReviewState[]>
+  /** The same for one word, reading only its cards; null when it has none. */
+  findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null>
 }

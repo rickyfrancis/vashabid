@@ -8,6 +8,7 @@ import type {
   VocabularyEntry,
   VocabularyRepositoryPort,
   WordId,
+  WordReviewSchedule,
   WordReviewState,
 } from './types'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
@@ -107,6 +108,12 @@ export class InMemoryReviewStates implements ReviewStatePort {
   async findByLearner(learnerId: LearnerId): Promise<WordReviewState[]> {
     return this.states[String(learnerId)] ?? []
   }
+
+  /** These states carry no due date: a word is due since it was introduced. */
+  async findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null> {
+    const state = (await this.findByLearner(learnerId)).find((each) => String(each.wordId) === String(wordId))
+    return state ? { ...state, due: state.introducedAt } : null
+  }
 }
 
 const isWordCard = (card: ReviewCard) => isWordCardType(card.cardType)
@@ -141,6 +148,15 @@ export class InMemoryReviewCards implements ReviewCardRepositoryPort {
       })
     }
     return [...byWord.values()]
+  }
+
+  async findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null> {
+    const state = (await this.findByLearner(learnerId)).find((each) => String(each.wordId) === String(wordId))
+    if (!state) return null
+    const due = this.of(learnerId)
+      .filter((card) => isWordCard(card) && String(card.wordId) === String(wordId))
+      .map((card) => card.scheduling.due.getTime())
+    return { ...state, due: new Date(Math.min(...due)) }
   }
 
   async findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]> {

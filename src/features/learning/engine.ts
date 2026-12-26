@@ -37,6 +37,11 @@ export interface VocabularyEntryView {
   stage: LearningStage
 }
 
+/** A word in review: its learning stage, and when its next card is due (null: none of them comes up). Or not yet in review. */
+export type WordReviewStatus =
+  | { kind: 'scheduled'; due: Date | null; stage: LearningStage }
+  | { kind: 'waiting' }
+
 export type AddWordOutcome = 'added' | 'already-in-vocabulary' | 'marked-known'
 
 const key = (id: WordId) => String(id)
@@ -46,7 +51,7 @@ const key = (id: WordId) => String(id)
  * vocabulary, neither known nor retired, and not hidden from this learner.
  */
 function comesUp(
-  learner: LearnerContext,
+  learner: Pick<LearnerContext, 'options'>,
   entry: VocabularyEntry | null | undefined,
   word: IndexWord | null | undefined,
 ): boolean {
@@ -434,14 +439,29 @@ export class LearningEngine {
     const entry = await this.ports.vocabulary.findEntry(learnerId, wordId)
     if (!entry) return null
 
-    const reviews = await this.ports.reviews.findByLearner(learnerId)
-    const review = reviews.find((state) => key(state.wordId) === key(wordId))
+    const review = await this.ports.reviews.findByWord(learnerId, wordId)
     return {
       addedAt: entry.addedAt,
       addedHow: entry.addedHow,
       known: entry.known,
       stage: learningStageOf(entry, review),
     }
+  }
+
+  /** Where one word of a learner's vocabulary stands in review (a word page, #226); null when there is nothing to say. */
+  async reviewStatusOf(
+    learner: Pick<Extract<LearnerContext, { kind: 'learner' }>, 'id' | 'options'>,
+    wordId: WordId,
+  ): Promise<null | WordReviewStatus> {
+    const [entry, word, review] = await Promise.all([
+      this.ports.vocabulary.findEntry(learner.id, wordId),
+      this.ports.content.findWord(wordId),
+      this.ports.reviews.findByWord(learner.id, wordId),
+    ])
+    if (!entry || entry.known) return null
+    const comes = comesUp(learner, entry, word)
+    if (!review) return comes ? { kind: 'waiting' } : null
+    return { due: comes ? review.due : null, kind: 'scheduled', stage: learningStageOf(entry, review) }
   }
 
   /**

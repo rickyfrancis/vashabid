@@ -11,7 +11,7 @@ import { PayloadContentIndex } from './repository'
 const visitorEngine = () =>
   new LearningEngine({
     content: new PayloadContentIndex(),
-    reviews: { findByLearner: async () => [] },
+    reviews: { findByLearner: async () => [], findByWord: async () => null },
     vocabulary: {
       add: async () => {},
       addMany: async () => 0,
