@@ -11,7 +11,7 @@ test('the compounds are grouped by where the word stands, with the linking lette
   const end = compounds.getByRole('list', { name: 'Ending in Frau' })
   await expect(end.getByRole('listitem').filter({ hasText: 'Hausfrau' })).toHaveText('Hausfrau')
   await expect(end).not.toContainText('Frauenarzt')
-  await expect(compounds.getByText('Compound nouns that end in it take its gender and plural.')).toBeVisible()
+  await expect(compounds.getByText('Compound nouns that end in it usually take its gender and plural.')).toBeVisible()
 
   const start = compounds.getByRole('list', { name: 'Starting with Frau' })
   await expect(start.getByRole('listitem').filter({ hasText: 'Frauenarzt' })).toHaveText(

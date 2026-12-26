@@ -91,7 +91,7 @@ describe('the word page compounds (#231)', () => {
   test('the end group of a noun says that the compound takes its gender and plural', () => {
     show([compound('Zahnarzt', 'last')])
 
-    expect(screen.getByText('Compound nouns that end in it take its gender and plural.')).toBeVisible()
+    expect(screen.getByText('Compound nouns that end in it usually take its gender and plural.')).toBeVisible()
   })
 
   test('the end group of a word that is not a noun says nothing about gender', () => {

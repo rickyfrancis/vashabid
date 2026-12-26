@@ -304,7 +304,7 @@
     "startTitle": "Starting with <de>{word}</de>",
     "otherTitle": "Other compounds with <de>{word}</de>",
     "allTitle": "Compounds with <de>{word}</de>",
-    "genderNote": "Compound nouns that end in it take its gender and plural.",
+    "genderNote": "Compound nouns that end in it usually take its gender and plural.",
     "linking": "linking letters <letters>-{linking}-</letters>"
   },
   "WordRelations": {

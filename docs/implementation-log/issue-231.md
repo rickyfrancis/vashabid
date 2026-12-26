@@ -6,7 +6,7 @@ Word page. No migration, no import, collection or seed change.
 
 - The "Compounds" section has up to three groups: compounds that end in the word, compounds that start with it, and the
   rest (middle or no position). Empty groups are left out; every compound shown before is still shown.
-- A noun's end group says that compound nouns ending in it take its gender and plural.
+- A noun's end group says that compound nouns ending in it usually take its gender and plural (not *der Kaufmann, die Kaufleute*).
 - A compound with linking letters shows them ("Frauenarzt · linking letters -en-"), after the link, so the link's name
   stays the compound.
 
