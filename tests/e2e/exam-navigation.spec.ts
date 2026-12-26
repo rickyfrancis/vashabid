@@ -103,6 +103,22 @@ for (const [look, isNew] of [['the older pages', false], ['the new design', true
       await page.context().close()
     })
 
+    test('with the switcher open, a press on a link below it leads there, by mouse and by touch', async ({ browser }) => {
+      for (const press of ['click', 'tap'] as const) {
+        const page = await signedIn(browser, base, 'learner', { features: both, hasTouch: true, viewport: phone })
+        await page.goto('/en/exams/dtz-b1')
+        await page.waitForLoadState('networkidle')
+        const header = page.getByTestId(isNew ? 'exam-bar' : 'exam-header')
+        const button = header.getByRole('button', { name: 'Switch exam' })
+        await button[press]()
+        await expect(button).toHaveAttribute('aria-expanded', 'true')
+        // It stands below the open list, and moves up when the list closes.
+        await header.getByRole('link', { name: 'All of Vashabid' })[press]()
+        await expect(page, press).toHaveURL(/\/en$/)
+        await page.context().close()
+      }
+    })
+
     test('the plan of Today leads into "Leben in Deutschland", and the way back returns to Today', async ({ browser }) => {
       const page = await learner(browser, both)
       await page.goto('/en/exams/dtz-b1')

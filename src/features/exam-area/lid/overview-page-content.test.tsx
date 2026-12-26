@@ -126,6 +126,18 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
     link.remove()
   })
 
+  test.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }])('a press that opens the link elsewhere (%o) leaves the keyboard where it is (#216)', async (press) => {
+    show(overview)
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: `${location.pathname}#test`, textContent: 'tab' }))
+    link.addEventListener('click', (event) => event.preventDefault())
+
+    fireEvent.click(link, press)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+
+    expect(document.getElementById('test')).not.toHaveFocus()
+    link.remove()
+  })
+
   test('opened at a place on the page, the keyboard starts there (#216)', async () => {
     location.hash = '#test'
     show(overview)

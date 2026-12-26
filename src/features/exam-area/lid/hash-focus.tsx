@@ -18,6 +18,8 @@ export function HashFocus({ ids }: { ids: readonly string[] }) {
       timer = setTimeout(() => document.getElementById(id)?.focus())
     }
     const onClick = (event: MouseEvent) => {
+      // A press that opens the link elsewhere leaves this page as it is.
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null
       if (link instanceof HTMLAnchorElement && link.pathname === window.location.pathname) go(link.hash)
     }

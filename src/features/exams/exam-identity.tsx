@@ -42,22 +42,36 @@ function Switcher({ others }: { others: readonly ExamKey[] }) {
   const list = useId()
   const close = () => setOpen(false)
   const all = useRef<HTMLDivElement>(null)
-  // A press elsewhere closes it, also where it moves no focus.
+  // Whether a pointer was used since the last key: then a click closes it, not the blur.
+  const byPointer = useRef(false)
+  /**
+   * The list is in the page, so closing it moves what is below. A press elsewhere therefore closes it at its click,
+   * whose target is decided by then, and a scroll by touch, which has none, leaves it open.
+   */
   useEffect(() => {
     if (!open) return
-    const outside = (event: PointerEvent) => {
+    byPointer.current = false
+    const press = () => (byPointer.current = true)
+    const key = () => (byPointer.current = false)
+    const outside = (event: MouseEvent) => {
       if (!all.current?.contains(event.target as Node)) setOpen(false)
     }
-    document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
+    document.addEventListener('pointerdown', press, true)
+    document.addEventListener('keydown', key, true)
+    document.addEventListener('click', outside)
+    return () => {
+      document.removeEventListener('pointerdown', press, true)
+      document.removeEventListener('keydown', key, true)
+      document.removeEventListener('click', outside)
+    }
   }, [open])
 
   return (
     <div
-      // Only when the focus goes somewhere else: Safari gives a pressed link none, and closing then would take the
-      // link away before its click.
+      // For the keyboard, and only when the focus goes somewhere else: Safari gives a pressed link none, and closing
+      // then would take the link away before its click.
       onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
+        if (!byPointer.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return

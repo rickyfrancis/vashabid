@@ -85,10 +85,32 @@ describe('what says which exam one is in (#216)', () => {
     fireEvent.blur(button(), { relatedTarget: null })
     expect(button()).toHaveAttribute('aria-expanded', 'true')
 
-    fireEvent.pointerDown(screen.getByRole('link', { name: 'All exams' }))
+    fireEvent.click(screen.getByRole('button', { name: 'elsewhere' }))
+    expect(button()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  /** The list is in the page: closing it moves what is below, so not before the press has found its target. */
+  test('a press outside closes it only with its click: not at the press, nor at the blur the press brings', () => {
+    show('/exams/lid', ['dtz-b1', 'lid'])
+    fireEvent.click(button())
+    const elsewhere = screen.getByRole('button', { name: 'elsewhere' })
+
+    fireEvent.pointerDown(elsewhere)
+    fireEvent.blur(button(), { relatedTarget: elsewhere })
+    // A scroll by touch ends here, with no click.
+    fireEvent.pointerCancel(elsewhere)
     expect(button()).toHaveAttribute('aria-expanded', 'true')
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'elsewhere' }))
+    fireEvent.click(elsewhere)
+    expect(button()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  test('after a press the keyboard still closes it by leaving', () => {
+    show('/exams/lid', ['dtz-b1', 'lid'])
+    fireEvent.click(button())
+    fireEvent.pointerDown(button())
+    fireEvent.keyDown(button(), { key: 'Tab' })
+    fireEvent.blur(button(), { relatedTarget: screen.getByRole('button', { name: 'elsewhere' }) })
     expect(button()).toHaveAttribute('aria-expanded', 'false')
   })
 

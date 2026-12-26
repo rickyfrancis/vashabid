@@ -30,7 +30,7 @@ export async function copyOf(request: APIRequestContext, key: string, pool = 'pr
 export const accounts: number[] = []
 
 /** An account of its own, signed in: a theme it chooses changes nobody else's. */
-export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', { features = ['ai', 'dtz-b1', 'lid'], ...options }: { features?: string[]; serviceWorkers?: 'block'; viewport?: { height: number; width: number } } = {}): Promise<Page> {
+export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', { features = ['ai', 'dtz-b1', 'lid'], ...options }: { features?: string[]; hasTouch?: boolean; serviceWorkers?: 'block'; viewport?: { height: number; width: number } } = {}): Promise<Page> {
   const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, base, async (request) => {
     const user = await request.post('/api/users', {
