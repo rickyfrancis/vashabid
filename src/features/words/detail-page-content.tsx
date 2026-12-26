@@ -18,6 +18,8 @@ import type { ReactNode } from 'react'
 
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
+import { WordExamListBadge } from '@/features/exam-area/words/word-exam-list-badge'
+import type { WordExamList } from '@/features/exam-area/words/word-exam-lists.server'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { Link } from '@/features/i18n/navigation'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
@@ -206,6 +208,7 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 
 export function WordDetailPageContent({
   confusables = null,
+  examLists = null,
   memoryHooks = null,
   outsideLinks = [],
   phrases = null,
@@ -214,6 +217,8 @@ export function WordDetailPageContent({
 }: {
   /** The words it is easily confused with, through mistakes (#33); null leaves them out. */
   confusables?: null | WordConfusablesViewModel
+  /** The exams of the account whose word list has it (#229); null shows no badge. */
+  examLists?: null | readonly WordExamList[]
   /** Its memory hook and gender image (#86); null leaves them out. */
   memoryHooks?: null | WordHooks
   /** Its outside links (#28), filled from the templates; none leaves the section out. */
@@ -288,6 +293,7 @@ export function WordDetailPageContent({
                   ))}
                 </ul>
               ) : null}
+              {examLists ? <WordExamListBadge lists={examLists} /> : null}
               {vocabularyStatus ? (
                 <div className="mt-7">
                   <VocabularyControls slug={word.slug} status={vocabularyStatus} />
