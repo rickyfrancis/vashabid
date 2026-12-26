@@ -47,6 +47,8 @@ import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import { WordConfusables } from '@/features/mistakes/word-confusables'
 import type { WordConfusablesViewModel } from '@/features/mistakes/types'
 import { WordFalseFriend } from '@/features/false-friends/word-false-friend'
+import type { WordQuizQuestion } from '@/features/word-quiz/questions'
+import { WordQuiz } from '@/features/word-quiz/word-quiz'
 import type { FalseFriendViewModel } from '@/features/false-friends/types'
 import type {
   WordDetailLanguageViewModel,
@@ -217,6 +219,7 @@ export function WordDetailPageContent({
   memoryHooks = null,
   outsideLinks = [],
   phrases = null,
+  quiz = [],
   readingSentences = [],
   vocabularyStatus = null,
   word,
@@ -233,6 +236,8 @@ export function WordDetailPageContent({
   outsideLinks?: readonly OutsideLinkGroup[]
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
   phrases?: null | WordPhrasesViewModel
+  /** Its practice quiz (#224); none leaves the section out. */
+  quiz?: readonly WordQuizQuestion[]
   /** Reading sentences that contain it (#228); none leaves the section out. */
   readingSentences?: readonly WordReadingSentenceViewModel[]
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
@@ -517,6 +522,7 @@ export function WordDetailPageContent({
                 </div>
               </section>
             ) : null}
+            <WordQuiz key={word.slug} questions={quiz} />
             <WordOutsideLinks groups={outsideLinks} />
           </div>
 

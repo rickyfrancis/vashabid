@@ -22,6 +22,7 @@ import { OutsideLinkService } from '@/features/outside-links/service'
 import { MistakeService } from '@/features/mistakes/service'
 import { FalseFriendService } from '@/features/false-friends/service'
 import { WordReadingSentencesService } from '@/features/reading/word-reading-sentences-service'
+import { WordQuizService } from '@/features/word-quiz/service'
 
 type WordDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -50,7 +51,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists, readingSentences] =
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists, readingSentences, quiz] =
     await Promise.all([
       new VocabularyService(
         (actor) => learningEngineFor(actor),
@@ -74,6 +75,8 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
         knownWords,
         shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),
       }),
+      // Its practice quiz (#224).
+      new WordQuizService().forWord(word, options),
     ])
 
   return (
@@ -84,6 +87,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
       memoryHooks={memoryHooks}
       outsideLinks={outsideLinks}
       phrases={phrases}
+      quiz={quiz}
       readingSentences={readingSentences}
       vocabularyStatus={vocabularyStatus}
       word={word}
