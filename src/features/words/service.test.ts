@@ -165,6 +165,17 @@ describe('WordService', () => {
     })
   })
 
+  test.each([
+    ['spoken', 'spoken'],
+    ['written', 'written'],
+    ['neutral', null],
+    [null, null],
+  ] as const)('a word flagged %s is more common in %s', (registerFlag, moreCommonIn) => {
+    expect(
+      service.toDetailPage(word({ measures: { registerFlag } }), [], [])?.moreCommonIn,
+    ).toBe(moreCommonIn)
+  })
+
   test('rejects a malformed document without a headword', () => {
     expect(service.toHomeCard(word({ headword: '  ' }))).toBeNull()
     expect(service.toBrowseCard(word({ headword: '  ' }), [])).toBeNull()

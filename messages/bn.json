@@ -278,7 +278,10 @@
     "cefrEstimatedShort": "আনুমানিক",
     "cefrEstimatedTitle": "আনুমানিক CEFR স্তর",
     "coverageSpokenLabel": "চলচ্চিত্র ও টিভির জার্মানের কভারেজ",
-    "coverageWrittenLabel": "সংবাদের কভারেজ"
+    "coverageWrittenLabel": "সংবাদের কভারেজ",
+    "moreCommonInSpeech": "কথাবার্তায় বেশি দেখা যায়",
+    "moreCommonInWriting": "লেখায় বেশি দেখা যায়",
+    "moreCommonInSource": "চলচ্চিত্র ও টিভির সাবটাইটেলের সঙ্গে সংবাদের তুলনা করে মাপা।"
   },
   "WordMeanings": {
     "eyebrow": "Wörter অভিধান থেকে",
@@ -1103,6 +1106,15 @@
     "confusablesDescription": "যে ভুলগুলোতে <de>{word}</de> অন্য একটি শব্দের সঙ্গে গুলিয়ে যায়, আর কী দিয়ে দুটোকে আলাদা করা যায়।",
     "confusedWith": "<de>{word}</de> নাকি <link></link>?",
     "otherMistakes": "<de>{word}</de> নিয়ে আরও ভুল"
+  },
+  "WordFalseFriend": {
+    "title": "ভুয়া বন্ধু (False friend)",
+    "meansNot": "<de>{german}</de> শব্দের অর্থ “<en>{means}</en>”, “<en>{notMeans}</en>” নয়।",
+    "means": "<de>{german}</de> শব্দের অর্থ “<en>{means}</en>”।",
+    "notMeans": "<de>{german}</de> শব্দের অর্থ “<en>{notMeans}</en>” নয়।",
+    "lookAlike": "<de>{german}</de> দেখতে একটি ইংরেজি শব্দের মতো, কিন্তু অর্থ আলাদা।",
+    "inGerman": "জার্মানে “<en>{notMeans}</en>” হলো <de>{word}</de>।",
+    "allLink": "সব ভুয়া বন্ধু দেখুন"
   },
   "FalseFriends": {
     "eyebrow": "ইংরেজি–জার্মান ফাঁদ",

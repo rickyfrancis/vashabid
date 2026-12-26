@@ -139,6 +139,11 @@ export interface WordDetailPageViewModel
   grammar: WordDetailGrammarViewModel[]
   headword: string
   lemma: string
+  /**
+   * Where the word is notably more frequent, film and TV subtitles against
+   * the news; null when neither, or unmeasured. A measured figure.
+   */
+  moreCommonIn: 'spoken' | 'written' | null
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: WordDetailScenarioViewModel[]
   slug: string

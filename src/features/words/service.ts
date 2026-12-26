@@ -58,6 +58,11 @@ export function wordFrequency(word: Word): WordFrequencyViewModel | null {
     : null
 }
 
+function moreCommonIn(word: Word): 'spoken' | 'written' | null {
+  const flag = word.measures?.registerFlag
+  return flag === 'spoken' || flag === 'written' ? flag : null
+}
+
 function relationshipID(value: number | Word): number {
   return typeof value === 'number' ? value : value.id
 }
@@ -395,6 +400,7 @@ export class WordService {
       cefrLevel: word.cefrLevel,
       coverage: wordCoverage(word),
       frequency: wordFrequency(word),
+      moreCommonIn: moreCommonIn(word),
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
         .filter((scenario) => scenario !== null),

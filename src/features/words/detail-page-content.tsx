@@ -44,6 +44,8 @@ import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import { WordConfusables } from '@/features/mistakes/word-confusables'
 import type { WordConfusablesViewModel } from '@/features/mistakes/types'
+import { WordFalseFriend } from '@/features/false-friends/word-false-friend'
+import type { FalseFriendViewModel } from '@/features/false-friends/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -209,6 +211,7 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 export function WordDetailPageContent({
   confusables = null,
   examLists = null,
+  falseFriends = [],
   memoryHooks = null,
   outsideLinks = [],
   phrases = null,
@@ -219,6 +222,8 @@ export function WordDetailPageContent({
   confusables?: null | WordConfusablesViewModel
   /** The exams of the account whose word list has it (#229); null shows no badge. */
   examLists?: null | readonly WordExamList[]
+  /** The false friends it is (#225); none leaves the warning out. */
+  falseFriends?: FalseFriendViewModel[]
   /** Its memory hook and gender image (#86); null leaves them out. */
   memoryHooks?: null | WordHooks
   /** Its outside links (#28), filled from the templates; none leaves the section out. */
@@ -340,6 +345,7 @@ export function WordDetailPageContent({
                 <WordFrequencyFacts
                   coverage={word.coverage}
                   frequency={word.frequency}
+                  moreCommonIn={word.moreCommonIn}
                 />
                 {usageLabels.length > 0 ? (
                   <div className="flex items-center justify-between gap-4 py-3">
@@ -379,6 +385,7 @@ export function WordDetailPageContent({
               </div>
               <div className="mt-6">
                 <Meanings support={word.support} />
+                <WordFalseFriend falseFriends={falseFriends} />
               </div>
             </section>
 

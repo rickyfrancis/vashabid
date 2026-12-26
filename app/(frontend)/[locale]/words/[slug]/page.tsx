@@ -20,6 +20,7 @@ import { getWordHooks } from '@/features/memory-hooks/memory-hooks.server'
 import { PhraseService } from '@/features/phrases/service'
 import { OutsideLinkService } from '@/features/outside-links/service'
 import { MistakeService } from '@/features/mistakes/service'
+import { FalseFriendService } from '@/features/false-friends/service'
 
 type WordDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -48,7 +49,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, examLists] = await Promise.all([
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists] = await Promise.all([
     new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
@@ -61,6 +62,8 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     new MistakeService().getWordConfusables(slug),
     // Its memory hook and gender image (#86).
     getWordHooks(word),
+    // Whether it is a false friend (#225).
+    new FalseFriendService().getForWord(slug),
     // The exam word lists of the account's exams that have it (#229).
     wordExamListsFor(session?.user, slug),
   ])
@@ -69,6 +72,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     <WordDetailPageContent
       confusables={confusables}
       examLists={examLists}
+      falseFriends={falseFriends}
       memoryHooks={memoryHooks}
       outsideLinks={outsideLinks}
       phrases={phrases}

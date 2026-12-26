@@ -26,14 +26,17 @@ function Fact({ children, label }: { children: React.ReactNode; label: string })
 
 /**
  * A word's measured figures at a glance: rank, batch (linking to the batch
- * page) and the coverage of the words up to it. Rows of a `<dl>`.
+ * page), the coverage of the words up to it and, for a flagged word, whether
+ * it is more common in speech or in writing. Rows of a `<dl>`.
  */
 export function WordFrequencyFacts({
   coverage,
   frequency,
+  moreCommonIn = null,
 }: {
   coverage: CoverageViewModel | null
   frequency: WordFrequencyViewModel | null
+  moreCommonIn?: 'spoken' | 'written' | null
 }) {
   const t = useTranslations('WordFigures')
   const percent = useCoveragePercent()
@@ -58,6 +61,14 @@ export function WordFrequencyFacts({
           <Fact label={t('coverageSpokenLabel')}>{percent(coverage.spoken)}</Fact>
           <Fact label={t('coverageWrittenLabel')}>{percent(coverage.written)}</Fact>
         </>
+      ) : null}
+      {moreCommonIn ? (
+        <div className="py-3">
+          <dt className="font-semibold text-foreground">
+            {t(moreCommonIn === 'spoken' ? 'moreCommonInSpeech' : 'moreCommonInWriting')}
+          </dt>
+          <dd className="mt-1 text-muted">{t('moreCommonInSource')}</dd>
+        </div>
       ) : null}
     </>
   )
