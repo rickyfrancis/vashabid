@@ -42,6 +42,8 @@ import { WordMainPhrase, WordPhrases } from '@/features/phrases/word-phrases'
 import type { WordPhrasesViewModel } from '@/features/phrases/types'
 import { WordConfusables } from '@/features/mistakes/word-confusables'
 import type { WordConfusablesViewModel } from '@/features/mistakes/types'
+import { WordFalseFriend } from '@/features/false-friends/word-false-friend'
+import type { FalseFriendViewModel } from '@/features/false-friends/types'
 import type {
   WordDetailLanguageViewModel,
   WordDetailPageViewModel,
@@ -206,6 +208,7 @@ function Mistakes({ support }: { support: WordDetailPageViewModel['support'] }) 
 
 export function WordDetailPageContent({
   confusables = null,
+  falseFriends = [],
   memoryHooks = null,
   outsideLinks = [],
   phrases = null,
@@ -214,6 +217,8 @@ export function WordDetailPageContent({
 }: {
   /** The words it is easily confused with, through mistakes (#33); null leaves them out. */
   confusables?: null | WordConfusablesViewModel
+  /** The false friends it is (#225); none leaves the warning out. */
+  falseFriends?: FalseFriendViewModel[]
   /** Its memory hook and gender image (#86); null leaves them out. */
   memoryHooks?: null | WordHooks
   /** Its outside links (#28), filled from the templates; none leaves the section out. */
@@ -373,6 +378,7 @@ export function WordDetailPageContent({
               </div>
               <div className="mt-6">
                 <Meanings support={word.support} />
+                <WordFalseFriend falseFriends={falseFriends} />
               </div>
             </section>
 
