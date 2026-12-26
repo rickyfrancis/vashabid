@@ -19,6 +19,7 @@ import { getWordHooks } from '@/features/memory-hooks/memory-hooks.server'
 import { PhraseService } from '@/features/phrases/service'
 import { OutsideLinkService } from '@/features/outside-links/service'
 import { MistakeService } from '@/features/mistakes/service'
+import { WordReadingSentencesService } from '@/features/reading/word-reading-sentences-service'
 
 type WordDetailPageProps = {
   params: Promise<{ locale: Locale; slug: string }>
@@ -47,7 +48,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks] = await Promise.all([
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, readingSentences] = await Promise.all([
     new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
@@ -60,6 +61,12 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     new MistakeService().getWordConfusables(slug),
     // Its memory hook and gender image (#86).
     getWordHooks(word),
+    // Reading sentences that contain it (#228), leaving out what the examples show.
+    new WordReadingSentencesService().forWord(slug, {
+      hideVulgarAndOffensiveWords: options.hideVulgarAndOffensiveWords,
+      knownWords,
+      shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),
+    }),
   ])
 
   return (
@@ -68,6 +75,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
       memoryHooks={memoryHooks}
       outsideLinks={outsideLinks}
       phrases={phrases}
+      readingSentences={readingSentences}
       vocabularyStatus={vocabularyStatus}
       word={word}
     />

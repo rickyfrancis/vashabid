@@ -27,6 +27,8 @@ import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
 import { WordExamples } from './word-examples'
+import { WordReadingSentences } from '@/features/reading/word-reading-sentences'
+import type { WordReadingSentenceViewModel } from '@/features/reading/word-reading-sentences-service'
 import { VerbFormsSection } from './verb-forms-section'
 import { WordMeanings } from './word-meanings'
 import { WordRelations } from './word-relations'
@@ -209,6 +211,7 @@ export function WordDetailPageContent({
   memoryHooks = null,
   outsideLinks = [],
   phrases = null,
+  readingSentences = [],
   vocabularyStatus = null,
   word,
 }: {
@@ -220,6 +223,8 @@ export function WordDetailPageContent({
   outsideLinks?: readonly OutsideLinkGroup[]
   /** Its main phrase and the phrases with it (#26); null leaves them out. */
   phrases?: null | WordPhrasesViewModel
+  /** Reading sentences that contain it (#228); none leaves the section out. */
+  readingSentences?: readonly WordReadingSentenceViewModel[]
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
   vocabularyStatus?: VocabularyStatus | null
   word: WordDetailPageViewModel
@@ -387,6 +392,7 @@ export function WordDetailPageContent({
               hiddenExamples={word.hiddenExamples}
               newsSentences={word.newsSentences}
             />
+            <WordReadingSentences sentences={readingSentences} />
             {phrases ? (
               <WordPhrases
                 headword={word.article ? `${word.article} ${word.headword}` : word.headword}
