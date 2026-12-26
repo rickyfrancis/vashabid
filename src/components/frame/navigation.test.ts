@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { frameNavigation, isCurrentPage } from './navigation'
+import { frameNavigation, isCurrentPage, pagesAhead } from './navigation'
 
 const examUser = { accountStatus: 'active' as const, exams: ['dtz-b1' as const, 'lid' as const] }
 const plainUser = { accountStatus: 'active' as const, exams: [] }
@@ -82,6 +82,16 @@ describe('frameNavigation', () => {
     expect(hrefs(plainUser)).toEqual(expect.arrayContaining(['/review', '/progress']))
     expect(hrefs(null)).not.toContain('/review')
     expect(hrefs(null)).not.toContain('/progress')
+  })
+})
+
+describe('pagesAhead (#216)', () => {
+  const ahead = (exams: ('dtz-b1' | 'lid')[], at: string) => pagesAhead({ accountStatus: 'active', exams }, frameNavigation({ accountStatus: 'active', exams }, at).tabs)
+
+  it('are the tabs, each page once, and the homes of the other exams of the account', () => {
+    expect(ahead(['dtz-b1', 'lid'], '/exams/dtz-b1')).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results', '/exams', '/exams/lid'])
+    expect(ahead(['dtz-b1', 'lid'], '/exams/lid')).toEqual(['/exams/lid', '/exams/lid/cards', '/exams', '/exams/dtz-b1'])
+    expect(ahead(['dtz-b1'], '/words')).toEqual(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results'])
   })
 })
 

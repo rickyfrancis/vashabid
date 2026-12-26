@@ -10,6 +10,7 @@ import { SITE_TIME_ZONE } from '../days'
 import { SettingsScope } from '../design/settings-context'
 import { ExamPageFrame } from '../exam-page-frame'
 import { OriginLink } from '../origin-link'
+import { HashFocus } from './hash-focus'
 import { BeginTestForm, LidSettingsForm } from './overview-forms'
 import type { LidOverview } from './service'
 import { LidSettingsSheet, OpenLidSettings } from './settings-sheet'
@@ -36,7 +37,7 @@ export function LidOverviewContent({ locale, overview, sheet, startPage, takesDt
     <ExamPageFrame intro={t('intro')} lang="de" title={t('title')}>
       {sheet ? <LidSettingsSheet date={settings.date} preferences={sheet.preferences} startPage={startPage} state={settings.state} takesDtz={takesDtz} /> : null}
       {takesDtz ? <BackToToday /> : null}
-      {hasQuestions ? null : <p className="leading-7 text-muted">{t('noCatalogue')}</p>}
+      <HashFocus ids={['quiz', 'test']} />
 
       {hasQuestions ? (
         <>
@@ -75,7 +76,7 @@ export function LidOverviewContent({ locale, overview, sheet, startPage, takesDt
               </span>
               <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
             </OriginLink>
-            <h3 className="scroll-mt-20 pt-2 font-semibold text-foreground" id="quiz">{t('quizTitle')}</h3>
+            <h3 className="scroll-mt-20 pt-2 font-semibold text-foreground" id="quiz" tabIndex={-1}>{t('quizTitle')}</h3>
             <p className="text-sm text-muted">{t('quizHint')}</p>
             <Card className="px-4">
               <ul className="divide-y divide-border">
@@ -91,16 +92,28 @@ export function LidOverviewContent({ locale, overview, sheet, startPage, takesDt
                 )}
               </ul>
             </Card>
-            {settings.state === null ? <p className="text-sm text-muted">{t('stateTopicNeedsState')}</p> : null}
+            {settings.state === null ? <p className="text-sm text-muted">{t(sheet ? 'stateTopicNeedsStateSheet' : 'stateTopicNeedsState')}</p> : null}
           </section>
 
-          <section aria-labelledby="lid-test" className="scroll-mt-20 space-y-2" id="test">
+          <section aria-labelledby="lid-test" className="scroll-mt-20 space-y-2" id="test" tabIndex={-1}>
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-test">{t('testTitle')}</h2>
             <p className="leading-7 text-muted">{t('testHint')}</p>
             <BeginTestForm isOpen={openTest !== null} locale={locale} />
           </section>
         </>
-      ) : null}
+      ) : (
+        // The tabs "Quiz" and "Test" lead here all the same.
+        <>
+          <section aria-labelledby="lid-quiz-none" className="scroll-mt-20 space-y-2" id="quiz" tabIndex={-1}>
+            <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-quiz-none">{t('quizTitle')}</h2>
+            <p className="leading-7 text-muted">{t('noCatalogue')}</p>
+          </section>
+          <section aria-labelledby="lid-test-none" className="scroll-mt-20 space-y-2" id="test" tabIndex={-1}>
+            <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-test-none">{t('testTitle')}</h2>
+            <p className="leading-7 text-muted">{t('noQuestions')}</p>
+          </section>
+        </>
+      )}
 
       {sheet ? (
         <OpenLidSettings />

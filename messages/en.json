@@ -3069,7 +3069,8 @@
     "wrongTitle": "Your wrong answers",
     "allRight": "Every answer was right.",
     "newTest": "Begin a new test",
-    "duringTest": "You have a test running. Nothing is checked until you hand it in or its time is up, as in the real test."
+    "duringTest": "You have a test running. Nothing is checked until you hand it in or its time is up, as in the real test.",
+    "stateTopicNeedsStateSheet": "Choose your federal state in the settings to practise its questions."
   },
   "ExamConversation": {
     "metadataTitle": "Practise speaking with an AI partner",

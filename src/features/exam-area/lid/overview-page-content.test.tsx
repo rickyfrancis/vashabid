@@ -1,14 +1,15 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
-import { fireEvent, render, screen, within } from '@/test/render'
+import { act, fireEvent, render, screen, waitFor, within } from '@/test/render'
 import enMessages from '../../../../messages/en.json'
 import { LidOverviewContent } from './overview-page-content'
 import type { LidOverview } from './service'
 
 vi.mock('@/features/exams/start-page-actions', () => ({ saveStartPage: vi.fn() }))
 vi.mock('@/features/design/actions', () => ({ saveDesignChoice: vi.fn() }))
-vi.mock('./actions', () => ({ beginLidTest: vi.fn(), saveLidSettings: vi.fn() }))
+const { saveLidSettings } = vi.hoisted(() => ({ saveLidSettings: vi.fn() }))
+vi.mock('./actions', () => ({ beginLidTest: vi.fn(), saveLidSettings }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
     <a href={String(href)} {...props}>
@@ -108,6 +109,62 @@ describe('the tab "Leben in Deutschland" (#152)', () => {
     expect(sheet.getByRole('link', { name: 'Account and settings' })).toHaveAttribute('href', '/settings')
     // Nothing of the DTZ's settings.
     expect(sheet.queryByText('Minutes a day')).toBeNull()
+  })
+
+  test.each(['quiz', 'test'])('a link to the place "%s" on the page puts the keyboard there, also when followed again (#216)', async (id) => {
+    show(overview)
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: `${location.pathname}#${id}`, textContent: 'tab' }))
+    link.addEventListener('click', (event) => event.preventDefault())
+    const target = document.getElementById(id)!
+    expect(target).toHaveAttribute('tabindex', '-1')
+
+    fireEvent.click(link)
+    await waitFor(() => expect(target).toHaveFocus())
+    target.blur()
+    fireEvent.click(link)
+    await waitFor(() => expect(target).toHaveFocus())
+    link.remove()
+  })
+
+  test('opened at a place on the page, the keyboard starts there (#216)', async () => {
+    location.hash = '#test'
+    show(overview)
+    await waitFor(() => expect(document.getElementById('test')).toHaveFocus())
+    location.hash = ''
+  })
+
+  test('without questions, the places the tabs lead to are there and say so (#216)', () => {
+    show({ ...overview, questions: 0, tests: [], topics: {} })
+
+    expect(document.getElementById('quiz')).toHaveTextContent('There are no questions yet.')
+    expect(document.getElementById('test')).toHaveTextContent('There are no questions for a test yet.')
+    expect(screen.queryByRole('button', { name: 'Begin a test' })).toBeNull()
+  })
+
+  test.each([['older page', false], ['settings sheet', true]])('a refused date keeps what was sent, on the %s (#216)', async (_where, newLook) => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute('open', '')
+    }
+    saveLidSettings.mockResolvedValueOnce({ status: 'invalid', values: { date: '20260-03-05', state: 'bayern' } })
+    show({ ...overview, settings: { date: '2027-01-01', state: 'berlin' } }, true, newLook)
+    if (newLook) fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const date = screen.getByLabelText<HTMLInputElement>(/Date of your test/)
+
+    await act(async () => {
+      fireEvent.submit(date.closest('form')!)
+    })
+
+    expect(await screen.findByText('Please enter a valid date.')).toBeInTheDocument()
+    expect(screen.getByLabelText<HTMLInputElement>(/Date of your test/).value).toBe('20260-03-05')
+    expect(screen.getByLabelText<HTMLSelectElement>('Your federal state').value).toBe('bayern')
+  })
+
+  test.each([
+    ['on the older page', false, 'Choose your federal state below to practise its questions.'],
+    ['in the new design', true, 'Choose your federal state in the settings to practise its questions.'],
+  ])('says where the state is chosen %s (#216)', (_where, newLook, text) => {
+    show(overview, true, newLook)
+    expect(screen.getByText(text)).toBeInTheDocument()
   })
 
   test('a running test goes on without a state; a new one is offered otherwise (fix 4)', () => {

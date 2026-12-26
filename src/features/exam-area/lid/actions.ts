@@ -10,7 +10,8 @@ import { keptFrom } from '../origin'
 import { lidServiceFor } from './service'
 import { examPath, examsHubAppPath } from '@/features/exams/paths'
 
-export type LidSettingsState = { status: 'idle' | 'invalid' | 'saved' }
+/** With a refusal, what was sent, for the form to show again. */
+export type LidSettingsState = { status: 'idle' | 'saved' } | { status: 'invalid'; values: { date: string; state: string } }
 
 /** The date of the test "Leben in Deutschland" and the learner's federal state (#152); either may be left empty. */
 export async function saveLidSettings(_previous: LidSettingsState, form: FormData): Promise<LidSettingsState> {
@@ -19,7 +20,8 @@ export async function saveLidSettings(_previous: LidSettingsState, form: FormDat
     const value = form.get(name)
     return typeof value === 'string' && value !== '' ? value : null
   }
-  if (!(await lidServiceFor(user).saveSettings({ date: text('lidDate'), state: text('lidState') }))) return { status: 'invalid' }
+  const [date, state] = [text('lidDate'), text('lidState')]
+  if (!(await lidServiceFor(user).saveSettings({ date, state }))) return { status: 'invalid', values: { date: date ?? '', state: state ?? '' } }
   revalidatePath(examsHubAppPath, 'layout')
   return { status: 'saved' }
 }

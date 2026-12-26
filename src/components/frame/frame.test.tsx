@@ -32,7 +32,8 @@ vi.mock('@/features/design/theme-picker', async () => {
     },
   }
 })
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+const { query } = vi.hoisted(() => ({ query: { current: '' } }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(query.current) }))
 
 import { SignupProvider } from '@/features/auth/signup-link'
 import { SiteLoading } from '@/components/layout/site-loading'
@@ -130,6 +131,17 @@ describe('FrameShell', () => {
     expect(tabs.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['Overview', 'Cards', 'Quiz', 'Test', 'Exams'])
     const current = tabs.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
     expect(current.map((link) => link.textContent?.trim())).toEqual([name])
+  })
+
+  it('keeps the way back to Today on the tabs and the sidebar of "Leben in Deutschland" (#216)', () => {
+    query.current = 'from=today'
+    show(exam, '/exams/lid')
+    query.current = ''
+
+    for (const name of ['Tabs', 'Main navigation']) {
+      const hrefs = within(screen.getByRole('navigation', { name })).getAllByRole('link').map((link) => link.getAttribute('href'))
+      expect(hrefs, name).toEqual(['/exams/lid?from=today', '/exams/lid/cards?from=today', '/exams/lid?from=today#quiz', '/exams/lid?from=today#test', '/exams'])
+    }
   })
 
   it('says on an exam’s pages which exam this is, with a switcher and the way to the site (#216)', () => {

@@ -68,6 +68,15 @@ describe('the navigation of the exam area (#136)', () => {
     expect(screen.queryByTestId('site-header')).toBeNull()
   })
 
+  test('the tabs of "Leben in Deutschland" keep the way back to Today (#216)', () => {
+    searchParams.current = 'from=today'
+    show('/exams/lid', session(['dtz-b1', 'lid']))
+
+    expect(linksIn(screen.getByRole('navigation', { name: 'Exam practice' })).map(([, href]) => href)).toEqual([
+      '/exams/lid?from=today', '/exams/lid/cards?from=today', '/exams/lid?from=today#quiz', '/exams/lid?from=today#test', '/exams',
+    ])
+  })
+
   test('says which exam this is and switches to the others, where the header stands (#216)', () => {
     show('/exams/lid', session(['dtz-b1', 'lid']))
 

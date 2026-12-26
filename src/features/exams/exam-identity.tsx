@@ -2,7 +2,7 @@
 
 import { ChevronDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { examPath, examsHubPath } from './paths'
@@ -41,17 +41,30 @@ function Switcher({ others }: { others: readonly ExamKey[] }) {
   const button = useRef<HTMLButtonElement>(null)
   const list = useId()
   const close = () => setOpen(false)
+  const all = useRef<HTMLDivElement>(null)
+  // A press elsewhere closes it, also where it moves no focus.
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      if (!all.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
 
   return (
     <div
+      // Only when the focus goes somewhere else: Safari gives a pressed link none, and closing then would take the
+      // link away before its click.
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close()
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return
         close()
         button.current?.focus()
       }}
+      ref={all}
     >
       <button
         aria-controls={list}

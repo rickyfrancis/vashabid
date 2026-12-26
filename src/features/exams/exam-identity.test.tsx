@@ -78,6 +78,20 @@ describe('what says which exam one is in (#216)', () => {
     expect(button()).toHaveAttribute('aria-expanded', 'false')
   })
 
+  /** Safari gives a link that is pressed no focus: the button blurs to nothing before the click lands. */
+  test('stays open while the focus goes nowhere, as on a press of a link in Safari, and closes on a press outside', () => {
+    show('/exams/lid', ['dtz-b1', 'lid'])
+    fireEvent.click(button())
+    fireEvent.blur(button(), { relatedTarget: null })
+    expect(button()).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.pointerDown(screen.getByRole('link', { name: 'All exams' }))
+    expect(button()).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'elsewhere' }))
+    expect(button()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('an account with one exam has nothing to switch to', () => {
     show('/exams/lid', ['lid'])
     expect(screen.getByText('Leben in Deutschland')).toBeInTheDocument()

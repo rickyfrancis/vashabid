@@ -53,6 +53,8 @@ function TestSection({ date, state, takesDtz }: Pick<Props, 'date' | 'state' | '
   const [status, save, saving] = useActionState<LidSettingsState, FormData>(saveLidSettings, { status: 'idle' })
   const form = useRef<HTMLFormElement>(null)
   const dateId = useId()
+  // React empties the form after an answer, back to these.
+  const shown = status.status === 'invalid' ? status.values : { date: date ?? '', state: state ?? '' }
   useEffect(() => {
     if (status.status === 'invalid') form.current?.querySelector<HTMLElement>('input[name=lidDate]')?.focus()
   }, [status])
@@ -67,14 +69,14 @@ function TestSection({ date, state, takesDtz }: Pick<Props, 'date' | 'state' | '
           aria-describedby={[takesDtz ? `${dateId}-hint` : null, status.status === 'invalid' ? `${dateId}-error` : null].filter(Boolean).join(' ') || undefined}
           aria-invalid={status.status === 'invalid' || undefined}
           className="ds-input"
-          defaultValue={date ?? ''}
+          defaultValue={shown.date}
           id={dateId}
           name="lidDate"
           type="date"
         />
         {status.status === 'invalid' ? <p className="ds-field-error" id={`${dateId}-error`}>{t('invalid')}</p> : null}
       </div>
-      <Field defaultValue={state ?? ''} key={state ?? ''} kind="select" label={t('state')} name="lidState">
+      <Field defaultValue={shown.state} key={shown.state} kind="select" label={t('state')} name="lidState">
         <option value="">{t('noStateChosen')}</option>
         {federalStateKeys.map((key) => <option key={key} lang="de" value={key}>{federalStates[key]}</option>)}
       </Field>

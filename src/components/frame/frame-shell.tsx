@@ -5,13 +5,15 @@ import { useTranslations } from 'next-intl'
 import { Logo } from '@/components/ds'
 import { examsOf } from '@/features/account-features/features'
 import { HeaderSwitch } from '@/features/exam-area/header-switch'
+import { keptFrom } from '@/features/exam-area/origin'
+import { useOrigin } from '@/features/exam-area/origin-link'
 import { ExamIdentity } from '@/features/exams/exam-identity'
 import type { DesignPreferences } from '@/features/design/preferences'
 import { Link, usePathname } from '@/features/i18n/navigation'
 import { FrameNavigation } from '@/features/native-navigation/frame-navigation'
 import { AccountButton, AccountSheetProvider } from './account-sheet'
 import { FrameFooter } from './frame-footer'
-import { frameNavigation } from './navigation'
+import { frameNavigation, pagesAhead } from './navigation'
 import { FrameBody } from './shell-mode'
 import { SideNav } from './side-nav'
 import { SignedOutHeader } from './signed-out-header'
@@ -43,6 +45,9 @@ export function FrameShell({
 }) {
   const t = useTranslations('Frame')
   const { more, tabs } = frameNavigation(user, usePathname())
+  const origin = useOrigin()
+  // An exam's own tabs keep the way back to where the learner came from (#216).
+  const shownTabs = tabs.map((tab) => (tab.icon ? { ...tab, href: keptFrom(tab.href, origin) } : tab))
   const navigation = useTranslations('Navigation')
   const granted = examsOf(user)
   const logo = { href: home, label: `Vashabid. ${navigation(home === '/' ? 'home' : 'examHome')}` }
@@ -61,7 +66,7 @@ export function FrameShell({
               </Link>
               <AccountButton />
             </header>
-            <SideNav logo={logo} more={more} tabs={tabs} />
+            <SideNav logo={logo} more={more} tabs={shownTabs} />
           </>
         ) : (
           <SignedOutHeader sections={more} />
@@ -84,9 +89,8 @@ export function FrameShell({
           </main>
           <FrameFooter />
         </div>
-        {user ? <TabBar items={tabs} /> : null}
-        {/* Two tabs may lead to places of one page: it is fetched once. */}
-        <FrameNavigation tabs={[...new Set(tabs.map(({ href }) => href.split('#')[0]))]} />
+        {user ? <TabBar items={shownTabs} /> : null}
+        <FrameNavigation tabs={pagesAhead(user, tabs)} />
       </AccountSheetProvider>
     </FrameBody>
   )

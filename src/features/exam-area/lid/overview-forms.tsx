@@ -16,13 +16,15 @@ import { beginLidTest, saveLidSettings, type LidSettingsState } from './actions'
 export function LidSettingsForm({ date, state, takesDtz }: { date: null | string; state: FederalState | null; takesDtz: boolean }) {
   const t = useTranslations('ExamLid')
   const [status, save, saving] = useActionState<LidSettingsState, FormData>(saveLidSettings, { status: 'idle' })
+  // React empties the form after an answer, back to these.
+  const shown = status.status === 'invalid' ? status.values : { date: date ?? '', state: state ?? '' }
 
   return (
     <details className="rounded-2xl border border-border bg-surface-raised px-4" open={state === null || status.status !== 'idle'}>
       <summary className="cursor-pointer py-4 font-semibold text-foreground">{t('settingsTitle')}</summary>
       <form action={save} className="space-y-4 pb-5" noValidate>
         <FormField
-          defaultValue={date ?? ''}
+          defaultValue={shown.date}
           error={status.status === 'invalid' ? t('invalid') : undefined}
           hint={takesDtz ? t('dateHint') : undefined}
           label={t('date')}
@@ -31,7 +33,7 @@ export function LidSettingsForm({ date, state, takesDtz }: { date: null | string
         />
         <div>
           <label className="mb-1 block text-sm font-semibold text-foreground" htmlFor="lid-state">{t('state')}</label>
-          <Select defaultValue={state ?? ''} id="lid-state" name="lidState">
+          <Select defaultValue={shown.state} id="lid-state" key={shown.state} name="lidState">
             <option value="">{t('noStateChosen')}</option>
             {federalStateKeys.map((key) => (
               <option key={key} lang="de" value={key}>{federalStates[key]}</option>

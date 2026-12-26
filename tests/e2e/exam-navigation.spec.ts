@@ -109,6 +109,15 @@ for (const [look, isNew] of [['the older pages', false], ['the new design', true
       await page.getByRole('link', { name: /Leben in Deutschland: questions and tests/ }).last().click()
       await expect(page).toHaveURL(/\/en\/exams\/lid\?from=today$/)
 
+      // The exam's tabs keep the way, and put the keyboard at the place they lead to, each time.
+      const tabs = page.getByRole('navigation', { name: isNew ? 'Tabs' : 'Exam practice' })
+      for (const name of ['Quiz', 'Quiz', 'Test']) {
+        await tabs.getByRole('link', { name }).press('Enter')
+        await expect(page).toHaveURL(new RegExp(`/en/exams/lid\\?from=today#${name.toLowerCase()}$`))
+        await expect(page.locator(`#${name.toLowerCase()}`)).toBeFocused()
+      }
+      await expect(page.getByRole('link', { name: 'Back to Today' })).toBeVisible()
+
       // Through a quiz and back to the overview, the way stays.
       await page.getByRole('link', { name: 'Staat und Verfassungsorgane' }).click()
       await expect(page).toHaveURL(/\/quiz\/staat\?from=today$/)

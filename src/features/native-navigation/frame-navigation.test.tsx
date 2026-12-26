@@ -78,6 +78,18 @@ describe('FrameNavigation', () => {
     vi.useRealTimers()
   })
 
+  it('never fetches ahead a page that is always fresh: its render may write (#216)', async () => {
+    h.path.current = '/exams/lid'
+    const FrameNavigation = await loadFrameNavigation()
+
+    render(<FrameNavigation tabs={['/exams/lid/cards', '/exams/dtz-b1']} />)
+    await act(async () => {
+      vi.advanceTimersByTime(2000)
+    })
+
+    expect(h.prefetch.mock.calls.map(([href]) => href)).toEqual(['/exams/dtz-b1'])
+  })
+
   it('prefetches every tab except the current path and /shadowing once the document is idle', async () => {
     h.path.current = '/exams/dtz-b1/practise'
     const FrameNavigation = await loadFrameNavigation()

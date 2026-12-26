@@ -64,3 +64,11 @@ export function isCurrentPage(pathname: string, href: string): boolean {
 }
 
 export const isCurrentItem = (pathname: string, { href, isCurrent }: NavItem): boolean => isCurrent?.(pathname) ?? isCurrentPage(pathname, href)
+
+/**
+ * The pages worth fetching ahead of a tap: those of the tabs, each once (two tabs may lead to places of one page), and
+ * the homes of the account's other exams, which the switcher and Today lead to (#216).
+ */
+export const pagesAhead = (user: NavUser, tabs: readonly NavItem[]): string[] => [
+  ...new Set([...tabs.map(({ href }) => href.split(/[?#]/)[0]), ...examsOf(user).map((key) => exams[key].home)]),
+]
