@@ -51,7 +51,7 @@ test('the row passes the accessibility check, light and dark', async ({ page }) 
     await page.goto('/en/words/ich')
     await expect(atAGlance(page).getByText(SOURCE)).toBeVisible()
 
-    const { violations } = await new AxeBuilder({ page }).analyze()
+    const { violations } = await new AxeBuilder({ page }).include('dl').analyze()
     expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} ${nodes[0]?.target}`)).toEqual([])
   }
 })

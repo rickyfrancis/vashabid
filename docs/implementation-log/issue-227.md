@@ -20,7 +20,7 @@ without a flag show nothing.
 
 - `service.test.ts`: spoken, written, neutral, missing.
 - `word-frequency-facts.test.tsx`: both rows, and none.
-- `tests/e2e/word-register-flag.spec.ts`: both lines, the neutral word, Bangla, 360 px, axe in light and dark.
+- `tests/e2e/word-register-flag.spec.ts`: both lines, the neutral word, Bangla, 360 px, axe on the figures list in light and dark.
 
 ## What can be learned
 
