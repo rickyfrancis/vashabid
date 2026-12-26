@@ -203,6 +203,47 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     expect(await examPathFor(sessionWith(['dtz-b1']), async () => payload)).toEqual([id.kommen, id.wohnen, id.mieten])
   })
 
+  test('the badges of a word page: only for an account with an exam, which is not even asked otherwise', async () => {
+    const { wordExamListsFor } = await import('./word-exam-lists.server')
+    const asked = async (): Promise<Payload> => {
+      throw new Error('asked the database')
+    }
+
+    expect(await wordExamListsFor(null, 'kommen', asked)).toBeNull()
+    expect(await wordExamListsFor(sessionWith([]).user, 'kommen', asked)).toBeNull()
+    expect(await wordExamListsFor({ ...sessionWith(['dtz-b1']).user, accountStatus: 'disabled' } as never, 'kommen', asked)).toBeNull()
+  })
+
+  test("the badges of a word page: the first topic in the exam's order, and none for a word off the list", async () => {
+    const { wordExamListsFor } = await import('./word-exam-lists.server')
+    const badges = (slug: string) => wordExamListsFor(sessionWith(['dtz-b1']).user, slug, async () => payload)
+
+    expect(await badges('kommen')).toEqual([{ exam: 'dtz-b1', href: '/exams/dtz-b1/words/mobilitaet' }])
+    // Listed as "wohnen;banken"; Banken comes first in the exam's topics.
+    expect(await badges('mieten')).toEqual([{ exam: 'dtz-b1', href: '/exams/dtz-b1/words/banken' }])
+    expect(await badges('sein')).toBeNull()
+  })
+
+  test('the badges of a word page: one per exam whose list has the word, "Other topics" for a word without one, no link where the exam has no words page', async () => {
+    const { wordExamListsFor } = await import('./word-exam-lists.server')
+    const other = (await payload.create({
+      collection: 'exam-list-entries',
+      data: { _status: 'published', exam: 'lid', importKey: 'lid-fehlen', lemma: 'fehlen', lifecycleStatus: 'active', topics: [], word: id.fehlen, wordType: 'verb' } as never,
+      overrideAccess: true,
+    })) as { id: number }
+    await importList('fehlen,verb,', 'mieten,verb,wohnen;banken', 'wohnen,verb,wohnen', 'kommen,verb,mobilitaet', 'zahlen,verb,banken', 'Miete,noun,wohnen')
+    try {
+      expect(await wordExamListsFor(sessionWith(['lid', 'dtz-b1']).user, 'fehlen', async () => payload)).toEqual([
+        { exam: 'dtz-b1', href: '/exams/dtz-b1/words/other' },
+        { exam: 'lid', href: null },
+      ])
+      expect(await wordExamListsFor(sessionWith(['lid']).user, 'kommen', async () => payload)).toBeNull()
+    } finally {
+      await payload.delete({ collection: 'exam-list-entries', id: other.id, overrideAccess: true })
+      await importList('mieten,verb,wohnen;banken', 'wohnen,verb,wohnen', 'kommen,verb,mobilitaet', 'zahlen,verb,banken', 'Miete,noun,wohnen')
+    }
+  })
+
   test('two tabs end the same quick check at once: each ticked word becomes known once; without its answers, nothing', async () => {
     const [{ PayloadExamWords }, { InMemoryPlacementWords }, { ExamWordsService }, { LearningEngine }, { PayloadContentIndex, PayloadVocabularyRepository }, { PayloadReviewCards }] =
       await Promise.all([
