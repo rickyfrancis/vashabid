@@ -41,4 +41,32 @@ describe('WordFrequencyFacts', () => {
 
     expect(container.querySelector('dl')).toBeEmptyDOMElement()
   })
+
+  test.each([
+    ['spoken', 'More common in speech'],
+    ['written', 'More common in writing'],
+  ] as const)('says a word flagged %s is "%s", after the coverage rows', (moreCommonIn, line) => {
+    const { container } = renderFacts({
+      coverage: { spoken: 10, written: 12 },
+      frequency: { batch: 1, rank: 2 },
+      moreCommonIn,
+    })
+
+    const term = screen.getByText(line)
+    expect(term.tagName).toBe('DT')
+    expect(term.nextSibling).toHaveTextContent(
+      'Measured by comparing film and TV subtitles with the news.',
+    )
+    expect(container.querySelector('dl')?.lastElementChild).toBe(term.parentElement)
+  })
+
+  test('says nothing about speech or writing for a word without a flag', () => {
+    renderFacts({
+      coverage: { spoken: 10, written: 12 },
+      frequency: { batch: 1, rank: 2 },
+      moreCommonIn: null,
+    })
+
+    expect(screen.queryByText(/More common in/)).not.toBeInTheDocument()
+  })
 })

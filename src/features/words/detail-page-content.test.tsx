@@ -46,6 +46,7 @@ const detail: WordDetailPageViewModel = {
   headword: 'Termin',
   dwdsUrl: null,
   lemma: 'Termin',
+  moreCommonIn: null,
   pronunciation: { commonsFileUrl: null, hyphenation: 'Ter·min', ipa: '/tɛʁˈmiːn/', recordingUrl: null },
   meanings: [],
   adjective: null,
