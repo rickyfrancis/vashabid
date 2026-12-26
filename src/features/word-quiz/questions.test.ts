@@ -40,7 +40,7 @@ describe('meaning question', () => {
   test("asks for the word's first English meaning among four", () => {
     const question = meaningOf(haus, others)!
 
-    expect(question).toMatchObject({ answer: 'house', german: 'das Haus', type: 'meaning' })
+    expect(question).toMatchObject({ answer: 'house', german: 'Haus', type: 'meaning' })
     expect(question.options).toHaveLength(4)
     expect(question.options).toContain('house')
     expect(new Set(question.options).size).toBe(4)

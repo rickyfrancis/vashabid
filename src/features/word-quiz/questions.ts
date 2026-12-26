@@ -103,7 +103,8 @@ function meaningQuestion(
 
   const options = [...wrong]
   options.splice(pick(`${word.slug}:place`, 4), 0, answer)
-  return { answer, german: headwordWithArticle(word), options, type: 'meaning' }
+  // Without the article, which the next question may ask.
+  return { answer, german: word.headword, options, type: 'meaning' }
 }
 
 function articleQuestion(word: QuizWord): null | WordQuizQuestion {
