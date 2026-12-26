@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
 import { getSession } from '@/features/auth/session.server'
+import { wordExamListsFor } from '@/features/exam-area/words/word-exam-lists.server'
 import type { Locale } from '@/features/i18n/types'
 import { getKnownWordIds } from '@/features/learning/comprehensible.server'
 import {
@@ -48,7 +49,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends] = await Promise.all([
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists] = await Promise.all([
     new VocabularyService(
       (actor) => learningEngineFor(actor),
       findPublishedWordId,
@@ -63,11 +64,14 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     getWordHooks(word),
     // Whether it is a false friend (#225).
     new FalseFriendService().getForWord(slug),
+    // The exam word lists of the account's exams that have it (#229).
+    wordExamListsFor(session?.user, slug),
   ])
 
   return (
     <WordDetailPageContent
       confusables={confusables}
+      examLists={examLists}
       falseFriends={falseFriends}
       memoryHooks={memoryHooks}
       outsideLinks={outsideLinks}

@@ -16,6 +16,9 @@ const isListWordOf = (exam: ExamKey) => sql`
   e."exam" = ${exam} AND e."lifecycle_status" = 'active' AND e."_status" = 'published'
   AND w."_status" = 'published' AND w."lifecycle_status" = 'active'`
 
+/** The exam topics of the entry `e`. */
+const topicsOfEntry = sql`ARRAY(SELECT t."value"::text FROM "exam_list_entries_topics" t WHERE t."parent_id" = e."id" ORDER BY t."order")`
+
 /**
  * The exam word list as the exam area reads it (#145), straight from the tables: the site reads it itself, as it reads
  * exam tasks; learners can't list it through the API (ADR 0008).
@@ -34,8 +37,7 @@ export class PayloadExamWords implements ExamWordsPort {
 
   async findListWords(): Promise<ListWord[]> {
     const rows = await this.rows<{ topics: ExamTopic[]; word_id: number }>(sql`
-      SELECT e."word_id",
-        ARRAY(SELECT t."value"::text FROM "exam_list_entries_topics" t WHERE t."parent_id" = e."id" ORDER BY t."order") AS "topics"
+      SELECT e."word_id", ${topicsOfEntry} AS "topics"
       FROM "exam_list_entries" e JOIN "words" w ON w."id" = e."word_id"
       WHERE ${isListWordOf(this.exam)}
     `)
@@ -45,6 +47,16 @@ export class PayloadExamWords implements ExamWordsPort {
       byWord.set(word_id, new Set([...(byWord.get(word_id) ?? []), ...topics]))
     }
     return [...byWord].map(([wordId, topics]) => ({ topics: [...topics], wordId }))
+  }
+
+  /** The topics the list gives one word, in no particular order; null when the word is not on the list. */
+  async findTopicsOf(slug: string): Promise<ExamTopic[] | null> {
+    const rows = await this.rows<{ topics: ExamTopic[] }>(sql`
+      SELECT ${topicsOfEntry} AS "topics"
+      FROM "exam_list_entries" e JOIN "words" w ON w."id" = e."word_id"
+      WHERE w."slug" = ${slug} AND ${isListWordOf(this.exam)}
+    `)
+    return rows.length > 0 ? [...new Set(rows.flatMap(({ topics }) => topics))] : null
   }
 
   async findListWordIds(): Promise<number[]> {
