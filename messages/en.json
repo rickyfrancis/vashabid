@@ -3721,5 +3721,15 @@
   },
   "WordExamList": {
     "onList": "On the <german>{exam}</german> word list"
+  },
+  "WordReviewStatus": {
+    "label": "Review status",
+    "waiting": "Waiting to be learnt",
+    "learning": "Stage: learning",
+    "learnt": "Stage: learnt",
+    "now": "Next review: due now",
+    "today": "Next review: today",
+    "tomorrow": "Next review: tomorrow",
+    "nextDate": "Next review: {date}"
   }
 }

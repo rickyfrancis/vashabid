@@ -47,6 +47,12 @@ describe('addToVocabulary', () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/(frontend)/[locale]/batches', 'layout')
   })
 
+  test.each(['false', 'true'])("the word page is revalidated, so its review status is right without a reload (known=%s)", async (known) => {
+    await addToVocabulary({ status: 'not-in-vocabulary' }, form({ known, slug: 'sein' }))
+
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/(frontend)/[locale]/words/[slug]', 'page')
+  })
+
   test('a visitor or a failed save revalidates nothing', async () => {
     mocks.getSession.mockResolvedValueOnce(null)
     expect(await addToVocabulary({ status: 'visitor' }, form({ slug: 'sein' }))).toEqual({
