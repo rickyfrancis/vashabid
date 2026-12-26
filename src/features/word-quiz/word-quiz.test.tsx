@@ -153,6 +153,12 @@ describe('the word quiz', () => {
     expect(card('Listening').getByRole('link', { name: /Wikimedia Commons/ })).toBeTruthy()
   })
 
+  test("names the gap in the page's language, inside the German sentence", () => {
+    show()
+
+    expect(card('Fill the gap').getByRole('img', { name: 'gap' }).getAttribute('lang')).toBe('en')
+  })
+
   test('sends nothing and stores nothing', () => {
     const fetched = vi.spyOn(globalThis, 'fetch')
     const stored = vi.spyOn(Storage.prototype, 'setItem')

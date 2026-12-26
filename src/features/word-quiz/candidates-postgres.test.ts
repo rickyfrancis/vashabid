@@ -39,7 +39,14 @@ describe.skipIf(!process.env.DATABASE_URL)('meaning candidates (real Postgres)',
     repository = new MeaningCandidateRepository(async () => payload)
 
     await word('self', 100)
-    await word('near', 101, { usageLabels: ['vulgar'] })
+    await word('near', 101, {
+      synonyms: [
+        { kind: 'synonym', term: 'Nachbar' },
+        { kind: 'antonym', term: 'fern' },
+      ],
+      topSynonyms: [{ kind: 'synonym', linkedWord: 'nah|adjective', term: 'bei' }],
+      usageLabels: ['vulgar'],
+    })
     await word('far', 9000, {
       meanings: [{ englishTerms: [{ term: 'x' }], meaningId: 'm1', usageLabels: ['offensive'] }],
     })
@@ -68,22 +75,26 @@ describe.skipIf(!process.env.DATABASE_URL)('meaning candidates (real Postgres)',
     )
   })
 
-  test('reads of each only its English meanings, rank and labels', async () => {
+  test('reads of each only what the question compares: its English, synonyms, rank and labels', async () => {
     const found = await repository.findNear({ rank: 101, slug: 'self', wordType: 'noun' })
 
     expect(found.find((candidate) => candidate.slug === 'near')).toEqual({
       english: ['near one', 'near two'],
+      lemma: 'near',
       meanings: [],
       rank: 101,
       slug: 'near',
+      synonyms: ['Nachbar', 'bei', 'nah'],
       usageLabels: ['vulgar'],
     })
   })
 
-  test("reads a meaning's labels, and fills up from one side for a word at the end of the ranks", async () => {
+  test("reads a meaning's labels and terms, and fills up from one side for a word at the end of the ranks", async () => {
     const found = await repository.findNear({ rank: 8000, slug: 'self', wordType: 'noun' })
 
-    expect(found.find((candidate) => candidate.slug === 'far')?.meanings).toEqual([{ usageLabels: ['offensive'] }])
+    expect(found.find((candidate) => candidate.slug === 'far')?.meanings).toEqual([
+      { englishTerms: [expect.objectContaining({ term: 'x' })], usageLabels: ['offensive'] },
+    ])
     expect(found).toHaveLength(16)
   })
 })

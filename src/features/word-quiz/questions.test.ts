@@ -7,18 +7,22 @@ const haus: QuizWord = {
   examples: [],
   headword: 'Haus',
   lemma: 'Haus',
-  meanings: [{ englishTerms: ['home', 'building (dwelling)'] }],
+  meanings: [{ englishTerms: ['home', 'building (dwelling)'], synonyms: [] }],
   noun: { allArticles: ['das'], pluralOnly: false },
   pronunciation: { commonsFileUrl: null, recordingUrl: null },
   slug: 'haus',
+  topSynonyms: { synonyms: [] },
   support: { english: { meanings: ['house', 'a household'] } },
   verb: null,
+  wordSynonyms: { synonyms: [] },
   wordType: 'noun',
 }
 
 const candidate = (slug: string, meanings: string[], extra: Partial<MeaningCandidate> = {}): MeaningCandidate => ({
   english: meanings,
+  lemma: slug,
   meanings: [],
+  synonyms: [],
   rank: 10,
   slug,
   usageLabels: [],
@@ -113,6 +117,97 @@ describe('meaning question', () => {
     )
 
     expect(places.size).toBeGreaterThan(2)
+  })
+})
+
+describe('a wrong option that would also be right', () => {
+  const three = others.slice(0, 3)
+  const offered = (trap: MeaningCandidate, word: QuizWord = haus) => meaningOf(word, [trap, ...three])!.options
+
+  test("is a candidate whose meanings' terms include one of the word's", () => {
+    const auftanken = candidate('auftanken', ['refuel'], { meanings: [{ englishTerms: [{ term: 'home' }] }] })
+
+    expect(offered(auftanken)).not.toContain('refuel')
+  })
+
+  const named = { flagged: false, usageLabels: [] }
+  test.each([
+    ["a meaning's synonym, by its page", { meanings: [{ englishTerms: [], synonyms: [{ ...named, slug: 'bude', term: 'x' }] }] }],
+    ['a synonym of the whole word, by its term', { wordSynonyms: { synonyms: [{ ...named, slug: null, term: 'Bude' }] } }],
+    ['a top synonym', { topSynonyms: { synonyms: [{ ...named, slug: 'bude', term: 'x' }] } }],
+  ])('is a candidate the word names as %s', (_, synonyms) => {
+    const bude = candidate('bude', ['shack'], { lemma: 'Bude' })
+
+    expect(offered(bude, { ...haus, ...synonyms })).not.toContain('shack')
+  })
+
+  test('is a candidate that names the word as its synonym', () => {
+    expect(offered(candidate('bude', ['shack'], { synonyms: ['Haus'] }))).not.toContain('shack')
+  })
+
+  test.each([
+    ['inside one of the word\'s terms', 'idiot', 'complete idiot'],
+    ['around one of the word\'s terms', 'complete idiot', 'idiot'],
+    ['the same words, hyphenated', 'good-bye', 'good bye'],
+  ])('is an option %s', (_, option, term) => {
+    const word = { ...haus, meanings: [], support: { english: { meanings: [term] } } }
+
+    expect(offered(candidate('trap', [option]), word)).not.toContain(option)
+  })
+
+  test('is one of two options whose words contain each other', () => {
+    const options = meaningOf(haus, [candidate('a', ['idiot']), candidate('b', ['complete idiot']), ...three.slice(0, 2)])!.options
+
+    expect(options.filter((option) => option.endsWith('idiot'))).toHaveLength(1)
+  })
+})
+
+describe('a headword with "(pl.)" or a slash', () => {
+  const recording = { commonsFileUrl: null, recordingUrl: 'https://upload.wikimedia.org/x/a.ogg' }
+  const eltern: QuizWord = {
+    ...haus,
+    article: null,
+    headword: 'die Eltern (pl.)',
+    lemma: 'Eltern',
+    noun: { allArticles: [], pluralOnly: true },
+    pronunciation: recording,
+    slug: 'die-eltern-pl',
+    support: { english: { meanings: ['parents'] } },
+  }
+  const kein: QuizWord = {
+    ...haus,
+    article: null,
+    headword: 'kein / keine',
+    lemma: 'kein',
+    noun: null,
+    pronunciation: recording,
+    slug: 'kein-keine',
+    wordType: 'article-determiner',
+  }
+  const listeningOf = (word: QuizWord) => makeWordQuiz(word, []).find((question) => question.type === 'listening')
+
+  test('takes a plural-only noun with or without die', () => {
+    expect(listeningOf(eltern)).toMatchObject({ accepted: ['Eltern', 'die Eltern'], answer: 'die Eltern' })
+  })
+
+  test('takes die for a plural-only noun that has a gender', () => {
+    const pruegel: QuizWord = { ...eltern, article: 'der', headword: 'Prügel (pl.)', lemma: 'Prügel', noun: { allArticles: ['der'], pluralOnly: true } }
+
+    expect(listeningOf(pruegel)).toMatchObject({ accepted: ['Prügel', 'die Prügel'], answer: 'die Prügel' })
+  })
+
+  test('takes every form a slash names', () => {
+    expect(listeningOf(kein)).toMatchObject({ accepted: ['kein', 'keine'], answer: 'kein / keine' })
+  })
+
+  test('asks the meaning of the word without "(pl.)"', () => {
+    expect(meaningOf(eltern, others)).toMatchObject({ german: 'die Eltern' })
+    expect(meaningOf(kein, others)).toMatchObject({ german: 'kein / keine' })
+  })
+
+  test('hints at the gap with every form of a slash, and with the bare plural', () => {
+    expect(gapOf({ ...kein, examples: [example(1, 'Ich habe [keine] Zeit.')] })).toMatchObject({ hint: 'kein / keine' })
+    expect(gapOf({ ...eltern, examples: [example(1, 'Meine [Eltern] sind da.')] })).toMatchObject({ hint: 'Eltern' })
   })
 })
 

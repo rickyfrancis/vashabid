@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, ListChecks, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button, Card, Input } from '@/components/ui'
@@ -293,6 +293,7 @@ function Article({ onVerdict, question, verdict }: QuestionProps<'article'>) {
 function Gap({ onVerdict, question, verdict }: QuestionProps<'gap'>) {
   const t = useTranslations('WordQuiz')
   const sentenceID = useId()
+  const locale = useLocale()
   return (
     <Written
       accepted={question.accepted}
@@ -307,6 +308,8 @@ function Gap({ onVerdict, question, verdict }: QuestionProps<'gap'>) {
             <span
               aria-label={t('gap')}
               className="mx-1 inline-block w-20 border-b-2 border-border-strong align-baseline"
+              // The label is interface text, in a German sentence.
+              lang={locale}
               role="img"
             />
             {question.after}

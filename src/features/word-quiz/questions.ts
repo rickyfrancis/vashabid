@@ -4,6 +4,8 @@ import type { WordDetailPageViewModel } from '@/features/words/types'
 
 type Article = 'das' | 'der' | 'die'
 
+type Synonyms = readonly Pick<WordDetailPageViewModel['wordSynonyms']['synonyms'][number], 'slug' | 'term'>[]
+
 /** What a question is made from: a part of the word page's view model. */
 export interface QuizWord {
   article: WordDetailPageViewModel['article']
@@ -12,12 +14,14 @@ export interface QuizWord {
   })[]
   headword: string
   lemma: string
-  meanings: readonly { englishTerms: readonly string[] }[]
+  meanings: readonly { englishTerms: readonly string[]; synonyms: Synonyms }[]
   noun: null | Pick<NonNullable<WordDetailPageViewModel['noun']>, 'allArticles' | 'pluralOnly'>
   pronunciation: Pick<WordDetailPageViewModel['pronunciation'], 'commonsFileUrl' | 'recordingUrl'>
   slug: string
   support: { english: { meanings: readonly string[] } }
+  topSynonyms: { synonyms: Synonyms }
   verb: null | Pick<NonNullable<WordDetailPageViewModel['verb']>, 'separablePrefix'>
+  wordSynonyms: { synonyms: Synonyms }
   wordType: WordDetailPageViewModel['wordType']
 }
 
@@ -25,8 +29,15 @@ export interface QuizWord {
 export interface MeaningCandidate extends LabelledWord {
   /** Its English meanings, the first one first. */
   english: readonly string[]
+  lemma: string
+  /** Its meanings, with their English terms. */
+  meanings?: readonly (NonNullable<LabelledWord['meanings']>[number] & {
+    englishTerms?: null | readonly { term?: null | string }[]
+  })[]
   rank: number
   slug: string
+  /** The words it names as its synonyms. */
+  synonyms: readonly string[]
 }
 
 export type WordQuizQuestion =
@@ -75,8 +86,58 @@ function comparable(terms: readonly string[]): string[] {
     .filter(Boolean)
 }
 
-function headwordWithArticle({ article, headword }: QuizWord): string {
-  return article ? `${article} ${headword}` : headword
+/** The words of an English term. */
+const wordsOf = (term: string) => term.split(/[\s-]+/).filter(Boolean)
+
+/** Whether all the words of one term are words of the other: "idiot" and "complete idiot". */
+function contains(one: string, other: string): boolean {
+  const [fewer, more] = [wordsOf(one), wordsOf(other)].sort((a, b) => a.length - b.length)
+  return fewer.every((word) => more.includes(word))
+}
+
+/**
+ * The word as written and as it may be written down. Wörter keeps a
+ * plural-only noun as "die Eltern (pl.)", without a gender, and a word of
+ * several forms as "kein / keine".
+ */
+function writtenForms({ article, headword, lemma, noun }: QuizWord) {
+  if (/\(pl\.\)$/.test(headword)) {
+    const bare = headword.replace(/\s*\(pl\.\)$/, '').replace(/^(der|die|das) /, '')
+    return { accepted: [bare, `die ${bare}`], hint: bare, prompt: `die ${bare}`, shown: `die ${bare}` }
+  }
+  if (headword.includes(' / ')) {
+    return { accepted: headword.split(' / '), hint: headword, prompt: headword, shown: headword }
+  }
+  const articles = article ? [...new Set([article, ...(noun?.allArticles ?? [])])] : []
+  return {
+    accepted: [...new Set([headword, lemma, ...articles.map((other) => `${other} ${headword}`)])],
+    hint: lemma,
+    // Without the article, which the next question may ask.
+    prompt: headword,
+    shown: article ? `${article} ${headword}` : headword,
+  }
+}
+
+/** A German word as synonym lists are compared: no case, no article. */
+const german = (term: string) => term.toLowerCase().replace(/^(der|die|das|sich) /, '')
+
+/** Whether the word names the candidate as a synonym, or the candidate the word. */
+function areSynonyms(word: QuizWord): (candidate: MeaningCandidate) => boolean {
+  const named = [...word.meanings, word.wordSynonyms, word.topSynonyms].flatMap(({ synonyms }) => synonyms)
+  const slugs = new Set(named.map((synonym) => synonym.slug))
+  const terms = new Set(named.map((synonym) => german(synonym.term)))
+  const own = new Set([word.lemma, ...writtenForms(word).accepted].map(german))
+
+  return (candidate) =>
+    slugs.has(candidate.slug) ||
+    terms.has(german(candidate.lemma)) ||
+    candidate.synonyms.some((synonym) => own.has(german(synonym)))
+}
+
+/** All a candidate's English: its meanings and each meaning's terms. */
+function englishOf({ english, meanings }: MeaningCandidate): string[] {
+  const terms = (meanings ?? []).flatMap((meaning) => (meaning.englishTerms ?? []).map((row) => row.term ?? ''))
+  return comparable([...english, ...terms])
 }
 
 function meaningQuestion(
@@ -86,25 +147,31 @@ function meaningQuestion(
 ): null | WordQuizQuestion {
   const answer = word.support.english.meanings[0]
   if (!answer) return null
-  const taken = new Set(comparable([...word.support.english.meanings, ...word.meanings.flatMap((m) => m.englishTerms)]))
+  const own = comparable([...word.support.english.meanings, ...word.meanings.flatMap((m) => m.englishTerms)])
+  const synonym = areSynonyms(word)
   const pool = [...candidates]
-    .filter((candidate) => candidate.slug !== word.slug && !(hide && isHiddenWord(candidate)))
+    .filter((candidate) => candidate.slug !== word.slug && !(hide && isHiddenWord(candidate)) && !synonym(candidate))
     .sort((a, b) => a.rank - b.rank || a.slug.localeCompare(b.slug, 'en'))
+  const taken = new Set(own)
+  // What no further option may contain, or be contained in.
+  const near = [...own]
   const wrong: string[] = []
 
   while (wrong.length < 3 && pool.length > 0) {
     const [candidate] = pool.splice(pick(`${word.slug}:wrong:${wrong.length}`, pool.length), 1)
-    const terms = comparable(candidate.english)
-    if (terms.length === 0 || terms.some((term) => taken.has(term))) continue
+    const terms = englishOf(candidate)
+    const shown = comparable(candidate.english.slice(0, 1))
+    if (shown.length === 0 || terms.some((term) => taken.has(term))) continue
+    if (shown.some((term) => near.some((other) => contains(term, other)))) continue
     for (const term of terms) taken.add(term)
+    near.push(...shown)
     wrong.push(candidate.english[0])
   }
   if (wrong.length < 3) return null
 
   const options = [...wrong]
   options.splice(pick(`${word.slug}:place`, 4), 0, answer)
-  // Without the article, which the next question may ask.
-  return { answer, german: word.headword, options, type: 'meaning' }
+  return { answer, german: writtenForms(word).prompt, options, type: 'meaning' }
 }
 
 function articleQuestion(word: QuizWord): null | WordQuizQuestion {
@@ -149,16 +216,16 @@ function gapQuestion(word: QuizWord): null | WordQuizQuestion {
   const changed = gaps.filter((gap) => gap.answer.toLowerCase() !== word.lemma.toLowerCase())
   const pool = changed.length > 0 ? changed : gaps
   if (pool.length === 0) return null
-  return { ...pool[pick(`${word.slug}:gap`, pool.length)], hint: word.lemma, type: 'gap' }
+  return { ...pool[pick(`${word.slug}:gap`, pool.length)], hint: writtenForms(word).hint, type: 'gap' }
 }
 
 function listeningQuestion(word: QuizWord): null | WordQuizQuestion {
   const { commonsFileUrl, recordingUrl } = word.pronunciation
   if (!recordingUrl) return null
-  const articles = word.article ? [...new Set([word.article, ...(word.noun?.allArticles ?? [])])] : []
+  const { accepted, shown } = writtenForms(word)
   return {
-    accepted: [...new Set([word.headword, word.lemma, ...articles.map((article) => `${article} ${word.headword}`)])],
-    answer: headwordWithArticle(word),
+    accepted,
+    answer: shown,
     commonsFileUrl,
     recordingUrl,
     type: 'listening',

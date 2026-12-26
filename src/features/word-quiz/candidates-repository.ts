@@ -14,6 +14,12 @@ export interface QuizCandidateTarget {
   wordType: Word['wordType']
 }
 
+/** The words a word names as its synonyms: as written, and the list word's lemma where it links one. */
+function synonymsOf(word: Word): string[] {
+  const rows = [...(word.synonyms ?? []), ...(word.topSynonyms ?? [])].filter((row) => row.kind !== 'antonym')
+  return [...new Set(rows.flatMap((row) => [row.term, row.linkedWord?.split('|')[0]]).filter((term) => term != null))]
+}
+
 export class MeaningCandidateRepository {
   constructor(private readonly payloadClient: typeof getPayloadClient = getPayloadClient) {}
 
@@ -34,9 +40,12 @@ export class MeaningCandidateRepository {
           pagination: false,
           select: {
             english: { meanings: true },
-            meanings: { usageLabels: true },
+            lemma: true,
+            meanings: { englishTerms: true, usageLabels: true },
             rank: true,
             slug: true,
+            synonyms: { kind: true, linkedWord: true, term: true },
+            topSynonyms: { kind: true, linkedWord: true, term: true },
             usageLabels: true,
           },
           sort,
@@ -58,9 +67,11 @@ export class MeaningCandidateRepository {
 
     return sides.flat().map((word) => ({
       english: cleanRows(word.english?.meanings, 'meaning'),
-      meanings: (word.meanings ?? []).map((meaning) => ({ usageLabels: meaning.usageLabels })),
+      lemma: word.lemma,
+      meanings: (word.meanings ?? []).map(({ englishTerms, usageLabels }) => ({ englishTerms, usageLabels })),
       rank: word.rank as number,
       slug: word.slug,
+      synonyms: synonymsOf(word),
       usageLabels: word.usageLabels,
     }))
   }

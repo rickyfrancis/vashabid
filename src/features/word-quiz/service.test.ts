@@ -12,14 +12,18 @@ const word = {
   noun: { allArticles: ['das' as const], pluralOnly: false },
   pronunciation: { commonsFileUrl: null, recordingUrl: null },
   slug: 'das-haus',
+  topSynonyms: { synonyms: [] },
   support: { english: { meanings: ['house'] } },
   verb: null,
+  wordSynonyms: { synonyms: [] },
   wordType: 'noun' as const,
 }
 
 const found = ['tree', 'table', 'dog'].map((meaning, index) => ({
   english: [meaning],
+  lemma: meaning,
   meanings: [],
+  synonyms: [],
   rank: index,
   slug: meaning,
   usageLabels: [],
