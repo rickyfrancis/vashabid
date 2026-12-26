@@ -109,6 +109,43 @@ describe.skipIf(!url)('the exam words (real Postgres)', () => {
     expect(await new PayloadExamWords(async () => payload).findListWordIds()).toEqual([id.kommen, id.wohnen, id.mieten])
   })
 
+  test('a word on the list: its topics, those of both its entries; null for a word the list lacks', async () => {
+    const { PayloadExamWords } = await import('./repository')
+    const list = new PayloadExamWords(async () => payload)
+    const entry = async (key: string, data: Record<string, unknown>) =>
+      ((await payload.create({
+        collection: 'exam-list-entries',
+        data: { _status: 'published', exam: 'dtz-b1', importKey: key, lemma: key, lifecycleStatus: 'active', wordType: 'verb', ...data } as never,
+        overrideAccess: true,
+      })) as { id: number }).id
+    const added = [
+      // A second entry for one word (a doubt settled twice).
+      await entry('second-kommen', { topics: ['banken'], word: id.kommen }),
+      // A draft, and another exam's list: neither is on this list.
+      await entry('draft-sein', { _status: 'draft', topics: ['banken'], word: id.sein }),
+      await entry('other-gehen', { exam: 'lid', topics: ['wohnen'], word: id.gehen }),
+    ]
+    try {
+      expect((await list.findTopicsOf('kommen'))?.sort()).toEqual(['banken', 'mobilitaet'])
+      expect((await list.findTopicsOf('mieten'))?.sort()).toEqual(['banken', 'wohnen'])
+      // Left the list, its word archived since, a draft, another exam's, and no such word.
+      for (const slug of ['fehlen', 'zahlen', 'sein', 'gehen', 'nirgends']) expect(await list.findTopicsOf(slug)).toBeNull()
+      expect(await new PayloadExamWords(async () => payload, 'lid').findTopicsOf('gehen')).toEqual(['wohnen'])
+    } finally {
+      for (const each of added) await payload.delete({ collection: 'exam-list-entries', id: each, overrideAccess: true })
+    }
+  })
+
+  test('a word on the list without a topic has none', async () => {
+    const { PayloadExamWords } = await import('./repository')
+    await importList('fehlen,verb,', 'mieten,verb,wohnen;banken', 'wohnen,verb,wohnen', 'kommen,verb,mobilitaet', 'zahlen,verb,banken', 'Miete,noun,wohnen')
+    try {
+      expect(await new PayloadExamWords(async () => payload).findTopicsOf('fehlen')).toEqual([])
+    } finally {
+      await importList('mieten,verb,wohnen;banken', 'wohnen,verb,wohnen', 'kommen,verb,mobilitaet', 'zahlen,verb,banken', 'Miete,noun,wohnen')
+    }
+  })
+
   test('the exam path is off by default and kept in the exam profile', async () => {
     const { PayloadExamProfiles } = await import('../profile-repository')
     const profiles = new PayloadExamProfiles(learner, async () => payload)
