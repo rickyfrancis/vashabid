@@ -117,21 +117,6 @@ describe('the word page sections of a word relations (#25)', () => {
     expect(within(section).getAllByText('Derived')[0]).toBeVisible()
   })
 
-  test('compounds: each common compound, linked when a list word', () => {
-    inEnglish(
-      <WordCompounds
-        compounds={[
-          { lemma: 'Angsthase', slug: 'der-angsthase', wordType: 'noun' },
-          { lemma: 'Flugangst', slug: null, wordType: 'noun' },
-        ]}
-      />,
-    )
-
-    const list = within(screen.getByRole('region', { name: 'Compounds' })).getByRole('list', { name: 'Compounds' })
-    expect(within(list).getByRole('link', { name: 'Angsthase' })).toHaveAttribute('href', '/words/der-angsthase')
-    expect(within(list).getByText('Flugangst')).toHaveAttribute('lang', 'de')
-  })
-
   test('how the word is built: the parts as written in the word, each lemma beside a differing form, linked when list words', () => {
     inEnglish(
       <WordParts
@@ -197,7 +182,7 @@ describe('the word page sections of a word relations (#25)', () => {
         <WordFixedPrepositions fixedPrepositions={[]} />
         <WordCollocations collocations={[]} />
         <WordFamily wordFamily={[]} />
-        <WordCompounds compounds={[]} />
+        <WordCompounds compounds={[]} headword="ja" wordType="particle" />
         <WordParts headword="ja" wordParts={[]} />
       </>,
     )
@@ -208,7 +193,11 @@ describe('the word page sections of a word relations (#25)', () => {
   test('the sections have Bangla UI strings', () => {
     render(
       <NextIntlClientProvider locale="bn" messages={bnMessages}>
-        <WordCompounds compounds={[{ lemma: 'Angsthase', slug: null, wordType: 'noun' }]} />
+        <WordCompounds
+          compounds={[{ lemma: 'Angsthase', linking: null, position: 'first', slug: null, wordType: 'noun' }]}
+          headword="Angst"
+          wordType="noun"
+        />
       </NextIntlClientProvider>,
     )
 

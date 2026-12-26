@@ -299,6 +299,14 @@
     "moreSynonymsLabel": "আরও সমার্থক শব্দ",
     "moreAntonymsLabel": "আরও বিপরীত শব্দ"
   },
+  "WordCompounds": {
+    "endTitle": "<de>{word}</de> দিয়ে শেষ",
+    "startTitle": "<de>{word}</de> দিয়ে শুরু",
+    "otherTitle": "<de>{word}</de> যুক্ত অন্যান্য যৌগিক শব্দ",
+    "allTitle": "<de>{word}</de> যুক্ত যৌগিক শব্দ",
+    "genderNote": "যে যৌগিক বিশেষ্য এটি দিয়ে শেষ হয়, সেটি এই শব্দের লিঙ্গ ও বহুবচন নেয়।",
+    "linking": "সংযোগ অক্ষর <letters>-{linking}-</letters>"
+  },
   "WordRelations": {
     "fixedPrepositionsTitle": "নির্দিষ্ট পদান্বয়ী অব্যয়",
     "collocationsTitle": "শব্দজোট",
