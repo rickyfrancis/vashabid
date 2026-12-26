@@ -1107,6 +1107,15 @@
     "confusedWith": "<de>{word}</de> or <link></link>?",
     "otherMistakes": "Other mistakes with <de>{word}</de>"
   },
+  "WordFalseFriend": {
+    "title": "False friend",
+    "meansNot": "<de>{german}</de> means “<en>{means}</en>”, not “<en>{notMeans}</en>”.",
+    "means": "<de>{german}</de> means “<en>{means}</en>”.",
+    "notMeans": "<de>{german}</de> does not mean “<en>{notMeans}</en>”.",
+    "lookAlike": "<de>{german}</de> looks like an English word but means something else.",
+    "inGerman": "In German, “<en>{notMeans}</en>” is <de>{word}</de>.",
+    "allLink": "All false friends"
+  },
   "FalseFriends": {
     "eyebrow": "English–German traps",
     "title": "False friends",
