@@ -14,7 +14,9 @@
 
 - One query (`word-reading-sentences-repository.ts`): the sentences whose token links contain the word
   (`token_links @> '[{"word": n}]'`), with the words they link to. It starts in the page's `Promise.all`.
-- A new GIN index on the reading pool's token links, declared with the examples' in `collections/schema-indexes.ts`.
+- A new GIN index on the reading pool's token links, declared with the examples' in `collections/schema-indexes.ts`;
+  its migration creates only that index.
+- The comprehensible input note is shown once per page: under the examples where they have it, else in this section.
 - One sentence's view is shared with the reading page (`toReadingSentence`).
 
 ## Speed on the full data
@@ -25,17 +27,19 @@ figures as upper ones):
 | Query | Word | Without index | With index |
 |---|---|---|---|
 | first version | frequent (`sein`, `die`) | about 1,300 ms | 220–280 ms |
-| first version | middle, rare | 950–1,400 ms | 60 ms |
-| final | frequent | 39–42 ms | 18–30 ms |
-| final | middle, rare | 33 ms | 1 ms |
+| first version | middle (`neu`, 100 sentences), rare (`verdammt`, 1) | 950–1,400 ms | 60 ms |
+| final | frequent | 41–48 ms | 26–32 ms |
+| final | middle, rare | 31–35 ms | 1 ms |
 
-With hidden words the final query takes 38–45 ms (frequent) and 8–11 ms (others) with the index.
+With hidden words the final query takes, with the index, 26–36 ms (frequent) and 13–15 ms (others).
 
 ## Tests added
 
 - Postgres: order, published and active only, the limit after duplicates and hidden words, the index.
 - Service: the view of each sentence, none, comprehensible input. Component: the section.
-- `tests/e2e/word-reading-sentences.spec.ts` on the seeded reading sentences, also at 360 px in Bangla with axe.
+- `tests/e2e/word-reading-sentences.spec.ts` on the seeded reading sentences, also at 360 px in Bangla with axe, and
+  with words of its own for the hidden-word and news-sentence cases, which the fixture lacks.
+- `comprehensible-input.spec.ts` reads its note and marks within the examples section.
 
 ## What can be learned
 
@@ -47,4 +51,5 @@ With hidden words the final query takes 38–45 ms (frequent) and 8–11 ms (oth
 
 ## Known follow-ups
 
-- The index needs its migration.
+- The query returns the three earliest sentences; comprehensible input sorts those three, it does not look for easier
+  ones further on.
