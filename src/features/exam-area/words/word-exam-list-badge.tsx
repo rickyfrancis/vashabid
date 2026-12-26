@@ -28,6 +28,8 @@ export function WordExamListBadge({ lists }: { lists: readonly WordExamList[] })
               <Link
                 className="inline-flex min-h-11 items-center rounded-full underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 href={href}
+                // A prefetch of the topic page runs its layout, which loads the whole list.
+                prefetch={false}
               >
                 {badge}
               </Link>

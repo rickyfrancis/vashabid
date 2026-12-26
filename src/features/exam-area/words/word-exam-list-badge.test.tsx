@@ -8,8 +8,8 @@ import { WordExamListBadge } from './word-exam-list-badge'
 import type { WordExamList } from './word-exam-lists.server'
 
 vi.mock('@/features/i18n/navigation', () => ({
-  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
-    <a href={String(href)} {...props}>
+  Link: ({ children, href, prefetch, ...props }: React.ComponentProps<'a'> & { prefetch?: boolean }) => (
+    <a data-prefetch={String(prefetch ?? 'auto')} href={String(href)} {...props}>
       {children}
     </a>
   ),
@@ -29,6 +29,12 @@ describe('the exam word list badge of a word page', () => {
     const link = screen.getByRole('link', { name: 'On the DTZ B1 word list' })
     expect(link).toHaveAttribute('href', '/exams/dtz-b1/words/wohnen')
     expect(screen.getByText('DTZ B1')).toHaveAttribute('lang', 'de')
+  })
+
+  test('does not prefetch the list: a word page that is only read must not load it', () => {
+    show([{ exam: 'dtz-b1', href: '/exams/dtz-b1/words/wohnen' }])
+
+    expect(screen.getByRole('link')).toHaveAttribute('data-prefetch', 'false')
   })
 
   test('shows one badge per exam, without a link for an exam that has no words page', () => {
