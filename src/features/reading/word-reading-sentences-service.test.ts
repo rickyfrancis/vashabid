@@ -80,4 +80,18 @@ describe('WordReadingSentencesService', () => {
     const none = repository({ sentences: [], wordId: null, words: [] })
     await expect(new WordReadingSentencesService(none).forWord('nichts', query)).resolves.toEqual([])
   })
+  test('with comprehensible input on, sorts and marks them as the examples are, the page’s word being learnt', async () => {
+    // Knows `ich`: "Ich, Hunde!" is comprehensible, "Ich sehe Hunde." has the unknown `sehen`.
+    const sentences = await new WordReadingSentencesService(repository(found)).forWord('hund', {
+      ...query,
+      knownWords: new Set([2]),
+    })
+
+    expect(sentences.map((entry) => [entry.id, entry.comprehension])).toEqual([
+      [11, { comprehensible: true, unknownWords: 0 }],
+      [10, { comprehensible: false, unknownWords: 1 }],
+    ])
+    expect(sentences[1].segments).toContainEqual({ headword: 'sehen', mark: 'unknown', slug: 'sehen', text: 'sehe' })
+    expect(sentences[1].segments).toContainEqual({ current: true, mark: 'new-word', text: 'Hunde' })
+  })
 })

@@ -1,3 +1,4 @@
+import { sortSentences } from '@/features/learning/comprehensible'
 import { linkedWordIDs } from '@/features/words/sentence-links-view-model'
 import { SentenceWordRepository } from '@/features/words/sentence-word-repository'
 import { PayloadWordReadingSentences, type WordReadingSentencesPort } from './word-reading-sentences-repository'
@@ -27,9 +28,13 @@ export class WordReadingSentencesService {
     // Which of the words read with the sentences are links, by the rule every sentence page uses.
     const words = await new SentenceWordRepository(async () => found.words).findByIDs(linkedWordIDs(found.sentences))
     const wordsByID = new Map(words.map((word) => [word.id, word] as const))
-    return found.sentences.map((sentence) => ({
+    const sentences = found.sentences.map((sentence) => ({
       ...toReadingSentence(sentence, wordsByID, knownWords, found.wordId),
       batch: sentence.batch,
     }))
+    if (!knownWords) return sentences
+    return sortSentences(sentences.map((sentence) => ({ judgement: sentence.comprehension ?? null, sentence }))).map(
+      (entry) => entry.sentence,
+    )
   }
 }
