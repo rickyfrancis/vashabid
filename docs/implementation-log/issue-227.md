@@ -13,7 +13,8 @@ without a flag show nothing.
 - `WordFrequencyFacts` adds one row after the coverage rows. It is plain text among the measured figures, not a usage
   label, and avoids the usage labels' words.
 - What the flag compares was checked against the Wörter snapshot: frequency per million in film and TV subtitles
-  against the news. A flagged word is about four times as frequent on one side.
+  against the news. A flagged word is at least four times as frequent on one side (about 3.8 times for the least
+  marked written word in the snapshot).
 
 ## Tests added
 
