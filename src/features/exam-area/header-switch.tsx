@@ -11,6 +11,6 @@ import { isExamAddress } from '@/features/exams/paths'
 export function HeaderSwitch({ exam, site }: { exam: ReactNode; site: ReactNode }) {
   const pathname = usePathname()
   // Word review, grammar and shadowing opened from the plan stand in the frame too (#170).
-  const fromExam = useOrigin() === 'exam' && isFramedPage(pathname)
+  const fromExam = useOrigin() !== null && isFramedPage(pathname)
   return isExamAddress(pathname) || fromExam ? exam : site
 }

@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
-import { accessibleEverywhere, accounts, asAdmin, copyOf, expectStillOnLoad, look, overflow, signedIn, themes } from './support/player'
+import { accessibleEverywhere, accounts, asAdmin, copyOf, expectStillOnLoad, look, overflow, signedIn, themes, chooseState } from './support/player'
 
 /**
  * The exercise player of the new design for writing, speaking, dictation, Leben in Deutschland and words (#178). The
@@ -155,9 +155,7 @@ test('with the players area off a learner sees today’s pages', async ({ browse
   await expect(page).toHaveURL(/\/dictation\/\d+$/)
   await todays()
   await page.goto('/en/exams/lid')
-  await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Saved.')).toBeVisible()
+  await chooseState(page)
   await page.getByRole('button', { name: 'Begin a test' }).click()
   await expect(page).toHaveURL(/\/en\/exams\/lid\/test\/\d+$/)
   await todays()
@@ -365,9 +363,7 @@ test('Leben in Deutschland: a quiz, the cards, and the test of the clock with a 
   test.setTimeout(600_000)
   const page = await signedIn(browser, base, 'admin')
   await page.goto('/en/exams/lid')
-  await page.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: 'Bayern' })
-  await page.getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByText('Saved.')).toBeVisible()
+  await chooseState(page)
 
   const firstRadio = () => page.getByRole('radiogroup').first().getByRole('radio').first()
   const choose = async () => {

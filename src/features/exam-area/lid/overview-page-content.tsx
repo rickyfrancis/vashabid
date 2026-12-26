@@ -3,26 +3,41 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { Card } from '@/components/ui'
 import { lidTopicKeys, lidTopics } from '@/features/exam/lid'
-import { Link } from '@/features/i18n/navigation'
+import type { DesignPreferences } from '@/features/design/preferences'
+import { StartPageChoice, type StartPageChoiceProps } from '@/features/exams/start-page-choice'
+import { BackToToday } from '../back-to-today'
 import { SITE_TIME_ZONE } from '../days'
+import { SettingsScope } from '../design/settings-context'
 import { ExamPageFrame } from '../exam-page-frame'
+import { OriginLink } from '../origin-link'
+import { HashFocus } from './hash-focus'
 import { BeginTestForm, LidSettingsForm } from './overview-forms'
 import type { LidOverview } from './service'
+import { LidSettingsSheet, OpenLidSettings } from './settings-sheet'
 import { examPath } from '@/features/exams/paths'
 
 /**
  * The tab "Leben in Deutschland" (#152): how far the learner is, the question cards, a quiz for each topic, a test as the
- * real one, and its date and the learner's federal state.
+ * real one, and its date and the learner's federal state: in the new design (`sheet`) in the exam's settings sheet (#216),
+ * on the older page below, each with the start page.
  */
-export function LidOverviewContent({ locale, overview, takesDtz }: { locale: string; overview: LidOverview; takesDtz: boolean }) {
+export function LidOverviewContent({ locale, overview, sheet, startPage, takesDtz }: {
+  locale: string
+  overview: LidOverview
+  sheet: null | { preferences: DesignPreferences }
+  startPage: Omit<StartPageChoiceProps, 'look'>
+  takesDtz: boolean
+}) {
   const t = useTranslations('ExamLid')
   const format = useFormatter()
   const { known, openTest, questions, settings, tests, topics } = overview
   const hasQuestions = questions > 0
 
-  return (
+  const page = (
     <ExamPageFrame intro={t('intro')} lang="de" title={t('title')}>
-      {hasQuestions ? null : <p className="leading-7 text-muted">{t('noCatalogue')}</p>}
+      {sheet ? <LidSettingsSheet date={settings.date} preferences={sheet.preferences} startPage={startPage} state={settings.state} takesDtz={takesDtz} /> : null}
+      {takesDtz ? <BackToToday /> : null}
+      <HashFocus ids={['quiz', 'test']} />
 
       {hasQuestions ? (
         <>
@@ -40,9 +55,9 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
               <ul className="space-y-1">
                 {tests.map(({ finishedAt, id, score }) => (
                   <li key={id}>
-                    <Link className="underline underline-offset-4" href={examPath('lid', 'test', id)}>
+                    <OriginLink className="underline underline-offset-4" href={examPath('lid', 'test', id)}>
                       {format.dateTime(new Date(finishedAt), { day: 'numeric', month: 'short', timeZone: SITE_TIME_ZONE })}: {t('testScore', { right: score.right, total: score.total })}
-                    </Link>
+                    </OriginLink>
                     {' · '}
                     {t(score.passed ? 'passed' : 'notPassed')}
                     {score.naturalisation ? ` · ${t('naturalisation')}` : null}
@@ -54,41 +69,64 @@ export function LidOverviewContent({ locale, overview, takesDtz }: { locale: str
 
           <section aria-labelledby="lid-learn" className="space-y-3">
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-learn">{t('learnTitle')}</h2>
-            <Link className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href={examPath('lid', 'cards')}>
+            <OriginLink className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-border bg-surface-raised px-4 py-3" href={examPath('lid', 'cards')}>
               <span>
                 <span className="block font-semibold text-foreground underline underline-offset-4">{t('cardsLink')}</span>
                 <span className="block text-sm text-muted">{t('cardsHint')}</span>
               </span>
               <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
-            </Link>
-            <h3 className="pt-2 font-semibold text-foreground">{t('quizTitle')}</h3>
+            </OriginLink>
+            <h3 className="scroll-mt-20 pt-2 font-semibold text-foreground" id="quiz" tabIndex={-1}>{t('quizTitle')}</h3>
             <p className="text-sm text-muted">{t('quizHint')}</p>
             <Card className="px-4">
               <ul className="divide-y divide-border">
                 {lidTopicKeys.flatMap((topic) =>
                   topics[topic] ? (
                     <li key={topic}>
-                      <Link className="flex min-h-12 items-center justify-between gap-3 py-3" href={examPath('lid', 'quiz', topic)}>
+                      <OriginLink className="flex min-h-12 items-center justify-between gap-3 py-3" href={examPath('lid', 'quiz', topic)}>
                         <span className="font-semibold text-foreground underline underline-offset-4" lang="de">{lidTopics[topic]}</span>
                         <ChevronRight aria-hidden="true" className="shrink-0 text-muted" size={18} />
-                      </Link>
+                      </OriginLink>
                     </li>
                   ) : [],
                 )}
               </ul>
             </Card>
-            {settings.state === null ? <p className="text-sm text-muted">{t('stateTopicNeedsState')}</p> : null}
+            {settings.state === null ? <p className="text-sm text-muted">{t(sheet ? 'stateTopicNeedsStateSheet' : 'stateTopicNeedsState')}</p> : null}
           </section>
 
-          <section aria-labelledby="lid-test" className="space-y-2">
+          <section aria-labelledby="lid-test" className="scroll-mt-20 space-y-2" id="test" tabIndex={-1}>
             <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-test">{t('testTitle')}</h2>
             <p className="leading-7 text-muted">{t('testHint')}</p>
             <BeginTestForm isOpen={openTest !== null} locale={locale} />
           </section>
         </>
-      ) : null}
+      ) : (
+        // The tabs "Quiz" and "Test" lead here all the same.
+        <>
+          <section aria-labelledby="lid-quiz-none" className="scroll-mt-20 space-y-2" id="quiz" tabIndex={-1}>
+            <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-quiz-none">{t('quizTitle')}</h2>
+            <p className="leading-7 text-muted">{t('noCatalogue')}</p>
+          </section>
+          <section aria-labelledby="lid-test-none" className="scroll-mt-20 space-y-2" id="test" tabIndex={-1}>
+            <h2 className="font-display text-2xl font-semibold text-foreground" id="lid-test-none">{t('testTitle')}</h2>
+            <p className="leading-7 text-muted">{t('noQuestions')}</p>
+          </section>
+        </>
+      )}
 
-      <LidSettingsForm date={settings.date} state={settings.state} takesDtz={takesDtz} />
+      {sheet ? (
+        <OpenLidSettings />
+      ) : (
+        <>
+          <LidSettingsForm date={settings.date} state={settings.state} takesDtz={takesDtz} />
+          <div className="rounded-2xl border border-border bg-surface-raised px-4 py-4">
+            <StartPageChoice {...startPage} look="ui" />
+          </div>
+        </>
+      )}
     </ExamPageFrame>
   )
+  // One state for the two buttons of the sheet.
+  return sheet ? <SettingsScope>{page}</SettingsScope> : page
 }

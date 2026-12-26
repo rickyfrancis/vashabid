@@ -8,7 +8,7 @@ import { originOf } from './origin'
  * a `from` that is on the list of origins. For anybody else, and for any other value, nothing.
  */
 export async function BackToExamFrom({ from }: { from: unknown }) {
-  if (originOf(from) !== 'exam') return null
+  if (originOf(from) === null) return null
   const session = await getSession()
   return hasExam(session?.user, 'dtz-b1') ? <BackToExam /> : null
 }

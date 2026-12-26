@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import en from '../../messages/en.json' with { type: 'json' }
 import { hasBuild, startApp } from './support/app-server'
-import { accounts, asAdmin, axe, copyOf, look, overflow, signedIn as signedInTo, themes } from './support/player'
+import { accounts, asAdmin, axe, chooseState, copyOf, look, overflow, signedIn as signedInTo, themes } from './support/player'
 
 /**
  * What a player shows while it loads, when something fails, without a connection and when the time is up (#187): each
@@ -204,9 +204,7 @@ test('dictation, a Leben in Deutschland quiz and words when a request fails', as
 test('a Leben in Deutschland test without a connection, and with its time up', async ({ browser }) => {
   const page = await signedIn(browser)
   await page.goto('/en/exams/lid')
-  await page.getByRole('combobox', { name: en.ExamLid.state }).selectOption({ label: 'Bayern' })
-  await page.getByRole('button', { exact: true, name: en.ExamLid.save }).click()
-  await expect(page.getByText(en.ExamLid.saved)).toBeVisible()
+  await chooseState(page)
   await page.clock.install()
   await page.goto('/en/exams/lid')
   await page.getByRole('button', { name: en.ExamLid.beginTest }).click()

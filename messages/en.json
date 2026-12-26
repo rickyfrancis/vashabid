@@ -21,7 +21,8 @@
     "review": "Review",
     "progress": "Progress",
     "shadowing": "Shadowing",
-    "exam": "Exam practice"
+    "exam": "Exam practice",
+    "exams": "Exams"
   },
   "Shell": {
     "skipToContent": "Skip to content",
@@ -1556,7 +1557,11 @@
       "practise": "Practise",
       "words": "Words",
       "results": "Results",
-      "lid": "LiD"
+      "overview": "Overview",
+      "cards": "Cards",
+      "quiz": "Quiz",
+      "test": "Test",
+      "exams": "Exams"
     },
     "today": {
       "title": "Today",
@@ -1919,7 +1924,10 @@
       "saved": "Saved.",
       "tooMany": "Choose at most {max, number}.",
       "failed": "That could not be saved. Please try again."
-    }
+    },
+    "switchExam": "Switch exam",
+    "allExams": "All exams",
+    "backToToday": "Back to Today"
   },
   "ExamSpeaking": {
     "metadataTitle": "Speaking for two",
@@ -3061,7 +3069,8 @@
     "wrongTitle": "Your wrong answers",
     "allRight": "Every answer was right.",
     "newTest": "Begin a new test",
-    "duringTest": "You have a test running. Nothing is checked until you hand it in or its time is up, as in the real test."
+    "duringTest": "You have a test running. Nothing is checked until you hand it in or its time is up, as in the real test.",
+    "stateTopicNeedsStateSheet": "Choose your federal state in the settings to practise its questions."
   },
   "ExamConversation": {
     "metadataTitle": "Practise speaking with an AI partner",
@@ -3460,7 +3469,12 @@
       "search": "Search",
       "translate": "Translate",
       "exams": "Exams",
-      "siteProgress": "Progress"
+      "siteProgress": "Progress",
+      "overview": "Overview",
+      "cards": "Cards",
+      "quiz": "Quiz",
+      "test": "Test",
+      "results": "Progress"
     },
     "account": {
       "signedInAs": "Signed in as {name}",
@@ -3498,7 +3512,8 @@
       "signIn": "Sign in",
       "signUp": "Create an account",
       "browse": "Browse words"
-    }
+    },
+    "thisExam": "This exam"
   },
   "Player": {
     "leave": "Leave",

@@ -6,17 +6,16 @@ import { Link, usePathname } from '@/features/i18n/navigation'
 import { Logo } from '@/components/ds'
 import { AccountButton } from './account-sheet'
 import { FrameLink } from './frame-link'
-import { isCurrentPage, type NavItem } from './navigation'
-import { navIcons } from './nav-icons'
+import { isCurrentItem, type NavItem } from './navigation'
+import { NavIcon } from './nav-icons'
 
 function NavLink({ item }: { item: NavItem }) {
   const t = useTranslations('Frame')
   const pathname = usePathname()
-  const Icon = navIcons[item.name]
   return (
-    <FrameLink aria-current={isCurrentPage(pathname, item.href) ? 'page' : undefined} className="ds-nav-item" href={item.href}>
+    <FrameLink aria-current={isCurrentItem(pathname, item) ? 'page' : undefined} className="ds-nav-item" href={item.href}>
       <span className="ds-nav-pill">
-        <Icon aria-hidden="true" className="ds-icon" />
+        <NavIcon item={item} />
       </span>
       <span className="ds-nav-label">{t(`nav.${item.name}`)}</span>
     </FrameLink>

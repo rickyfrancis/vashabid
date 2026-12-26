@@ -3,12 +3,17 @@
 import { useTranslations } from 'next-intl'
 
 import { Logo } from '@/components/ds'
+import { examsOf } from '@/features/account-features/features'
+import { HeaderSwitch } from '@/features/exam-area/header-switch'
+import { keptFrom } from '@/features/exam-area/origin'
+import { useOrigin } from '@/features/exam-area/origin-link'
+import { ExamIdentity } from '@/features/exams/exam-identity'
 import type { DesignPreferences } from '@/features/design/preferences'
-import { Link } from '@/features/i18n/navigation'
+import { Link, usePathname } from '@/features/i18n/navigation'
 import { FrameNavigation } from '@/features/native-navigation/frame-navigation'
 import { AccountButton, AccountSheetProvider } from './account-sheet'
 import { FrameFooter } from './frame-footer'
-import { frameNavigation } from './navigation'
+import { frameNavigation, pagesAhead } from './navigation'
 import { FrameBody } from './shell-mode'
 import { SideNav } from './side-nav'
 import { SignedOutHeader } from './signed-out-header'
@@ -39,8 +44,12 @@ export function FrameShell({
   user: FrameUser | null
 }) {
   const t = useTranslations('Frame')
-  const { more, tabs } = frameNavigation(user)
+  const { more, tabs } = frameNavigation(user, usePathname())
+  const origin = useOrigin()
+  // An exam's own tabs keep the way back to where the learner came from (#216).
+  const shownTabs = tabs.map((tab) => (tab.icon ? { ...tab, href: keptFrom(tab.href, origin) } : tab))
   const navigation = useTranslations('Navigation')
+  const granted = examsOf(user)
   const logo = { href: home, label: `Vashabid. ${navigation(home === '/' ? 'home' : 'examHome')}` }
 
   return (
@@ -57,20 +66,31 @@ export function FrameShell({
               </Link>
               <AccountButton />
             </header>
-            <SideNav logo={logo} more={more} tabs={tabs} />
+            <SideNav logo={logo} more={more} tabs={shownTabs} />
           </>
         ) : (
           <SignedOutHeader sections={more} />
         )}
         <div className="ds-frame-main">
           {notice}
+          {/* On an exam's pages, and on those of the site that stand in its frame: which exam this is (#216). */}
+          {granted.length > 0 ? (
+            <HeaderSwitch
+              exam={
+                <nav aria-label={t('thisExam')} className="ds-chrome mx-auto w-full max-w-4xl px-4 pt-3 sm:px-8" data-testid="exam-bar">
+                  <ExamIdentity granted={granted} />
+                </nav>
+              }
+              site={null}
+            />
+          ) : null}
           <main id="main-content" tabIndex={-1}>
             {children}
           </main>
           <FrameFooter />
         </div>
-        {user ? <TabBar items={tabs} /> : null}
-        <FrameNavigation tabs={tabs.map(({ href }) => href)} />
+        {user ? <TabBar items={shownTabs} /> : null}
+        <FrameNavigation tabs={pagesAhead(user, tabs)} />
       </AccountSheetProvider>
     </FrameBody>
   )

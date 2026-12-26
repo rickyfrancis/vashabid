@@ -139,7 +139,8 @@ function EntryLink({ children, className, href, kind }: { children: React.ReactN
   if (kind === 'shadowing') return <ShadowingLink className={className} from="exam">{children}</ShadowingLink>
   // These pages are the site's, and open inside the exam frame from here (#170).
   const inFrame = kind === 'review' || kind === 'grammar'
-  return <Link className={className} href={inFrame ? withOrigin(href) : href}>{children}</Link>
+  // "Leben in Deutschland" is an exam of its own, which leads back to Today by this (#216).
+  return <Link className={className} href={inFrame ? withOrigin(href) : kind === 'lid' ? withOrigin(href, 'today') : href}>{children}</Link>
 }
 
 function entryName(t: ReturnType<typeof useTranslations<'ExamArea.today'>>, kind: PlanKind, { grammar, hoeren, lesen, speaking }: DayBasis): string {

@@ -80,7 +80,8 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   // The plan for the day has it, or says there was no time for it today.
   await expect(page.getByText(/Leben in Deutschland: questions and tests/).first()).toBeVisible()
 
-  await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'LiD Leben in Deutschland' }).click()
+  await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Exams' }).click()
+  await page.getByRole('main').getByRole('link', { name: /^Leben in Deutschland/ }).click()
   await expect(page).toHaveURL(/\/en\/exams\/lid$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Leben in Deutschland' })).toBeVisible()
   await expect(page.getByText('You know 0 of 8 questions.')).toBeVisible()

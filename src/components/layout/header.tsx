@@ -73,7 +73,7 @@ export function Header({ home: startHref = '/', session }: { home?: string; sess
               {examLink ? (
                 <Link className={navLinkStyles} href={examLink}>
                   <GraduationCap aria-hidden="true" size={17} strokeWidth={1.8} />
-                  {navigation('exam')}
+                  {navigation(secondExam ? 'exams' : 'exam')}
                 </Link>
               ) : null}
               <Link

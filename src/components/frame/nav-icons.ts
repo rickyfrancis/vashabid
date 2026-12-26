@@ -1,26 +1,30 @@
 import {
-  AudioLines, BookA, CalendarCheck, ChartNoAxesColumn, Dumbbell, GraduationCap, House, Landmark, Languages, Layers,
-  LibraryBig, MessagesSquare, NotebookPen, Quote, Repeat, Search, type LucideIcon,
+  AudioLines, BookA, ChartNoAxesColumn, House, Landmark, Languages, Layers, LibraryBig, MessagesSquare, NotebookPen,
+  Quote, Repeat, Search, type LucideIcon,
 } from 'lucide-react'
+import { createElement } from 'react'
 
-import type { NavName } from './navigation'
+import { examTabIcons } from '@/features/exams/tab-icons'
+import type { NavItem, NavName } from './navigation'
 
-export const navIcons: Record<NavName, LucideIcon> = {
+// The exams' own tabs bring their icons from the registry.
+const siteIcons: Record<Exclude<NavName, 'cards' | 'exams' | 'overview' | 'practise' | 'quiz' | 'results' | 'test' | 'today'>, LucideIcon> = {
   batches: Layers,
   browseWords: LibraryBig,
-  exams: GraduationCap,
   grammar: NotebookPen,
   home: House,
   lid: Landmark,
   phrases: Quote,
-  practise: Dumbbell,
   progress: ChartNoAxesColumn,
   review: Repeat,
   scenarios: MessagesSquare,
   search: Search,
   shadowing: AudioLines,
   siteProgress: ChartNoAxesColumn,
-  today: CalendarCheck,
   translate: Languages,
   words: BookA,
 }
+
+/** The icon of a place of the frame's navigation. */
+export const NavIcon = ({ item: { icon, name } }: { item: Pick<NavItem, 'icon' | 'name'> }) =>
+  createElement(icon ? examTabIcons[icon] : siteIcons[name as keyof typeof siteIcons], { 'aria-hidden': true, className: 'ds-icon' })

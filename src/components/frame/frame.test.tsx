@@ -32,7 +32,8 @@ vi.mock('@/features/design/theme-picker', async () => {
     },
   }
 })
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+const { query } = vi.hoisted(() => ({ query: { current: '' } }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(query.current) }))
 
 import { SignupProvider } from '@/features/auth/signup-link'
 import { SiteLoading } from '@/components/layout/site-loading'
@@ -113,10 +114,51 @@ describe('FrameShell', () => {
     show(exam, '/exams/dtz-b1/practise/reading/1')
     const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
     expect(tabs.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/lid', '/exams/dtz-b1/results',
+      '/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/words', '/exams/dtz-b1/results', '/exams',
     ])
     expect(tabs.getByRole('link', { name: 'Practise' })).toHaveAttribute('aria-current', 'page')
     expect(tabs.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each([
+    ['/exams/lid', 'Overview'],
+    ['/exams/lid/cards', 'Cards'],
+    ['/exams/lid/quiz/staat', 'Quiz'],
+    ['/exams/lid/test/4', 'Test'],
+  ])('shows the tabs of the exam one is in and marks the current one: %s (#216)', (at, name) => {
+    show(exam, at)
+    const tabs = within(screen.getByRole('navigation', { name: 'Tabs' }))
+    expect(tabs.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual(['Overview', 'Cards', 'Quiz', 'Test', 'Exams'])
+    const current = tabs.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.textContent?.trim())).toEqual([name])
+  })
+
+  it('keeps the way back to Today on the tabs and the sidebar of "Leben in Deutschland" (#216)', () => {
+    query.current = 'from=today'
+    show(exam, '/exams/lid')
+    query.current = ''
+
+    for (const name of ['Tabs', 'Main navigation']) {
+      const hrefs = within(screen.getByRole('navigation', { name })).getAllByRole('link').map((link) => link.getAttribute('href'))
+      expect(hrefs, name).toEqual(['/exams/lid?from=today', '/exams/lid/cards?from=today', '/exams/lid?from=today#quiz', '/exams/lid?from=today#test', '/exams'])
+    }
+  })
+
+  it('says on an exam’s pages which exam this is, with a switcher and the way to the site (#216)', () => {
+    show(exam, '/exams/lid/cards')
+    // A landmark of its own, so that all of the page is inside one.
+    expect(screen.getByRole('navigation', { name: 'This exam' })).toBe(screen.getByTestId('exam-bar'))
+    const bar = within(screen.getByTestId('exam-bar'))
+    expect(bar.getByText('Leben in Deutschland')).toHaveAttribute('lang', 'de')
+    expect(bar.getByRole('button', { name: 'Switch exam' })).toBeInTheDocument()
+    expect(bar.getByRole('link', { name: 'All of Vashabid' })).toHaveAttribute('href', '/')
+    // Before the page, not inside it, where the player would take it away.
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByTestId('exam-bar'))
+  })
+
+  it.each([['/words', exam], ['/exams', exam], ['/exams/dtz-b1', plain]] as const)('has no such bar on %s (#216)', (at, user) => {
+    show(user, at)
+    expect(screen.queryByTestId('exam-bar')).toBeNull()
   })
 
   it('opens the account sheet with the account, settings, language, appearance and sign out', () => {

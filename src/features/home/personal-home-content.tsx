@@ -2,7 +2,7 @@ import { ArrowRight, Flame } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Card, ListGroup, ListRow, buttonClass } from '@/components/ds'
-import { navIcons } from '@/components/frame/nav-icons'
+import { NavIcon } from '@/components/frame/nav-icons'
 import { Link } from '@/features/i18n/navigation'
 import type { PersonalHome } from './personal-home'
 import { examPath } from '@/features/exams/paths'
@@ -84,11 +84,10 @@ export function PersonalHomeContent({ home, name }: { home: PersonalHome; name: 
       <section aria-label={t('sectionsTitle')} className="ds-home-links-section">
         <ul className="ds-home-links">
           {sections.map(({ href, name: item }) => {
-            const Icon = navIcons[item]
             return (
               <li key={href}>
                 <Link className="ds-home-link" href={href}>
-                  <Icon aria-hidden="true" className="ds-icon" />
+                  <NavIcon item={{ name: item }} />
                   {nav(item)}
                 </Link>
               </li>

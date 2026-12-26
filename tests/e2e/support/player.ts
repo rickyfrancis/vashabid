@@ -30,7 +30,7 @@ export async function copyOf(request: APIRequestContext, key: string, pool = 'pr
 export const accounts: number[] = []
 
 /** An account of its own, signed in: a theme it chooses changes nobody else's. */
-export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', { features = ['ai', 'dtz-b1', 'lid'], ...options }: { features?: string[]; serviceWorkers?: 'block'; viewport?: { height: number; width: number } } = {}): Promise<Page> {
+export async function signedIn(browser: Browser, base: () => string, role: 'admin' | 'learner', { features = ['ai', 'dtz-b1', 'lid'], ...options }: { features?: string[]; hasTouch?: boolean; serviceWorkers?: 'block'; viewport?: { height: number; width: number } } = {}): Promise<Page> {
   const email = `player-${role}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, base, async (request) => {
     const user = await request.post('/api/users', {
@@ -174,4 +174,23 @@ export async function commaStays(phrase: Locator, state: string) {
     })
   })
   expect(Math.abs(comma - last), `${state}: the comma left the phrase's line`).toBeLessThan(8)
+}
+
+/**
+ * Chooses the federal state on the overview of "Leben in Deutschland" (#216): in the new design it is in the exam's
+ * settings sheet, which is closed again; on the older page it stands on the page.
+ */
+export async function chooseState(page: Page, state = 'Bayern') {
+  const opener = page.getByRole('button', { name: 'Test date and federal state' })
+  // One of the two is there once the page is.
+  await expect(opener.or(page.getByRole('combobox', { name: 'Your federal state' }))).toBeVisible()
+  const sheet = (await opener.isVisible()) ? page.getByRole('dialog', { name: 'Settings' }) : null
+  if (sheet) await opener.click()
+  const form = sheet ?? page.getByRole('main')
+  await form.getByRole('combobox', { name: 'Your federal state' }).selectOption({ label: state })
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(form.getByText('Saved.')).toBeVisible()
+  if (!sheet) return
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
 }

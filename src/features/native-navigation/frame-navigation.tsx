@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
 import { usePathname, useRouter } from '@/features/i18n/navigation'
+import { isAlwaysFresh } from './always-fresh'
 import { fetchedAhead as fetched } from './fetched-ahead'
 
 /** As long as Next.js keeps what was fetched ahead (`staleTimes`): fetching a page again within it is a waste. */
@@ -66,7 +67,8 @@ export function FrameNavigation({ tabs }: { tabs: string[] }) {
         window.__NEXT_KEEP_SCREEN = true
         for (const href of list.split(' ')) {
           // Shadowing is loaded as a page of its own (`FrameLink`); the page on screen is here already.
-          if (!href || href === '/shadowing' || href === shown.current) continue
+          // Nor a page that is always fresh: its copy would never be shown, and rendering it may write (#216).
+          if (!href || href === '/shadowing' || href === shown.current || isAlwaysFresh(href)) continue
           const key = `${document.documentElement.lang} ${href}`
           if (Date.now() - (fetched.get(key) ?? -WINDOW_MS) < WINDOW_MS) continue
           fetched.set(key, Date.now())

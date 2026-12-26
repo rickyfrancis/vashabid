@@ -9,8 +9,9 @@ import { InAnswerBar, InBar, useInPlayer } from '@/components/player/task-player
 import { Button, buttonStyles } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { LidAnswer } from '@/features/exam/lid'
-import { Link } from '@/features/i18n/navigation'
 import { askServer } from '../item-tasks/ask-server'
+import { keptFrom } from '../origin'
+import { OriginLink, useOrigin } from '../origin-link'
 import { CheckedAnswer, LidQuestionField } from './question-field'
 import type { LidAnswerReply } from './routes.server'
 import type { QuestionCardView } from './service'
@@ -108,7 +109,7 @@ export function LidPractice(practice: Practice) {
         <div className="space-y-2" role="alert">
           <p className="font-semibold text-error dark:text-accent-300">{t(problem)}</p>
           {problem === 'signedOut' ? <SignInInNewTab /> : null}
-          {problem === 'duringTest' ? <Link className="font-semibold underline underline-offset-4" href={examPath('lid')}>{t('back')}</Link> : null}
+          {problem === 'duringTest' ? <OriginLink className="font-semibold underline underline-offset-4" href={examPath('lid')}>{t('back')}</OriginLink> : null}
         </div>
       ) : null}
       <InAnswerBar>
@@ -138,6 +139,7 @@ function Finished({ heading, practice, right, total }: { heading: React.RefObjec
   const t = useTranslations('ExamLid')
   const locale = useLocale()
   const inPlayer = useInPlayer()
+  const origin = useOrigin()
   useEffect(() => {
     if (total > 0) heading.current?.focus()
   }, [heading, total])
@@ -156,9 +158,9 @@ function Finished({ heading, practice, right, total }: { heading: React.RefObjec
       <div className="flex flex-wrap gap-2">
         {practice.kind === 'quiz' && practice.topic ? (
           // Loaded anew, for a new round.
-          <a className={buttonStyles({ size: 'lg' })} href={`/${locale}${examPath('lid', 'quiz', practice.topic)}`}>{t('again')}</a>
+          <a className={buttonStyles({ size: 'lg' })} href={`/${locale}${keptFrom(examPath('lid', 'quiz', practice.topic), origin)}`}>{t('again')}</a>
         ) : null}
-        <Link className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</Link>
+        <OriginLink className={buttonStyles({ size: 'lg', variant: 'secondary' })} href={examPath('lid')}>{t('back')}</OriginLink>
       </div>
     </div>
   )

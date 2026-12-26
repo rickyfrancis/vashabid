@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test'
 import bn from '../../messages/bn.json' with { type: 'json' }
 import en from '../../messages/en.json' with { type: 'json' }
 import { hasBuild, startApp } from './support/app-server'
-import { accounts, asAdmin, copyOf, look, overflow, signedIn, themes } from './support/player'
+import { accounts, asAdmin, copyOf, look, overflow, signedIn, themes, chooseState } from './support/player'
 
 /**
  * The sweep over the players of the new design (#187): every exercise in progress, with the hand-in question, at the
@@ -353,9 +353,7 @@ sweep('dictation', async (page, locale, m) => {
 
 sweep('Leben in Deutschland', async (page, locale, m) => {
   await page.goto('/en/exams/lid')
-  await page.getByRole('combobox', { name: en.ExamLid.state }).selectOption({ label: 'Bayern' })
-  await button(page, en.ExamLid.save).click()
-  await expect(page.getByText(en.ExamLid.saved)).toBeVisible()
+  await chooseState(page)
   const choose = () => page.getByRole('radiogroup').first().getByRole('radio').first().check()
   await page.goto(`/${locale}/exams/lid/quiz/staat`)
   await player(page)
