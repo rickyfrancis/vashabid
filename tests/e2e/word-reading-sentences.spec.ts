@@ -89,3 +89,66 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(violations).toEqual([])
   })
 }
+
+test('the page leaves out a sentence with a hidden word when hiding is on, and one it shows as news', async ({
+  context,
+  page,
+  request,
+}) => {
+  test.slow()
+  // Words and sentences of its own: no fixture word is vulgar, and none of its news is a reading sentence.
+  const login = await request.post('/api/users/login', {
+    data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
+  })
+  expect(login.ok()).toBe(true)
+  const made: string[] = []
+  const create = async (collection: string, data: Record<string, unknown>) => {
+    const response = await request.post(`/api/${collection}?depth=0`, { data: { _status: 'published', ...data } })
+    expect(response.ok()).toBe(true)
+    const { doc } = (await response.json()) as { doc: { id: number; slug: string } }
+    made.push(`/api/${collection}/${doc.id}`)
+    return doc
+  }
+  const word = (lemma: string, data: Record<string, unknown> = {}) =>
+    create('words', {
+      cefrLevel: 'B2',
+      english: { meanings: [{ meaning: 'test' }] },
+      headword: lemma,
+      lemma,
+      wordType: 'noun',
+      ...data,
+    })
+  // A batch of their own, so no other test's reading page changes.
+  const reading = (germanSentence: string, order: number) =>
+    create('reading-pool', { batch: 98, germanSentence, kind: 'learner-sentence', order })
+
+  await request.delete('/api/words?where[lemma][in]=Leseprobewort,Grobprobewort')
+  try {
+    const probe = await word('Leseprobewort')
+    await word('Grobprobewort', { usageLabels: ['vulgar'] })
+    await reading('Ein Leseprobewort neben einem Grobprobewort.', 1)
+    await reading('Das Leseprobewort steht in der Zeitung.', 2)
+    await reading('Ein Leseprobewort bleibt.', 3)
+    await create('examples', {
+      germanSentence: 'Das Leseprobewort steht in der Zeitung.',
+      kind: 'news-sentence',
+      order: 0,
+      word: probe.id,
+    })
+
+    await page.goto(`/en/words/${probe.slug}`)
+    await expect(page.getByRole('region', { name: 'Seen in the news' })).toContainText('steht in der Zeitung')
+    await expect(section(page).locator('p[lang="de"]')).toHaveText([
+      'Ein Leseprobewort neben einem Grobprobewort.',
+      'Ein Leseprobewort bleibt.',
+    ])
+
+    // The learning options cookie (#35): only "hide vulgar and offensive words".
+    await context.addCookies([{ name: 'vashabid_learning_options', url: 'http://localhost', value: '00001.1' }])
+    await page.reload()
+    await expect(section(page).locator('p[lang="de"]')).toHaveText(['Ein Leseprobewort bleibt.'])
+  } finally {
+    // Sentences before the words they name.
+    for (const path of made.reverse()) await request.delete(path)
+  }
+})
