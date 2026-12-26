@@ -37,6 +37,7 @@ const advokat = friend({ german: 'Advokat', means: 'attorney; lawyer', notMeans:
 const umsatz = friend({ german: 'Umsatz', means: 'turnover', notMeans: 'upset' })
 
 const words: SentenceWord[] = [
+  { headword: 'bekommen', id: 12, linkable: true, slug: 'bekommen' },
   { headword: 'also', id: 31, linkable: true, slug: 'also' },
   { headword: 'aktuell', id: 900, linkable: true, slug: 'aktuell' },
   // Archived: not linked.
@@ -45,7 +46,11 @@ const words: SentenceWord[] = [
 
 function service(stored: FalseFriend[] = [umsatz, also, ueberhaupt, advokat, aktuell, aktualisieren, paragraph]) {
   return new FalseFriendService(
-    { findPublished: async () => stored },
+    {
+      findPublished: async () => stored,
+      findPublishedByWord: async (wordID) => stored.filter((entry) => entry.word === wordID),
+      findWordIdBySlug: async (slug) => words.find((word) => word.linkable && word.slug === slug)?.id ?? null,
+    },
     { findByIDs: async (ids) => words.filter((word) => ids.includes(word.id)) },
   )
 }
@@ -89,5 +94,39 @@ describe('FalseFriendService', () => {
     const page = await service().getPage()
 
     expect(page.falseFriends.find((entry) => entry.german === 'Advokat')).toMatchObject({ wordSlug: null })
+  })
+})
+
+describe('FalseFriendService for a word page', () => {
+  const bekommen = friend({ englishWordGerman: 'werden', german: 'bekommen', means: 'get; receive', notMeans: 'become', word: 12 })
+
+  test('a word that is a false friend: what it means, what it does not mean and that English word in German', async () => {
+    const entries = await service([also, bekommen]).getForWord('bekommen')
+
+    expect(entries).toEqual([
+      {
+        englishWordGerman: 'werden',
+        example: null,
+        german: 'bekommen',
+        id: bekommen.id,
+        means: 'get; receive',
+        notMeans: 'become',
+        wordSlug: 'bekommen',
+      },
+    ])
+  })
+  test('nothing for a word that is no false friend, or an unknown word', async () => {
+    expect(await service([also]).getForWord('bekommen')).toEqual([])
+    expect(await service([also]).getForWord('nirgends')).toEqual([])
+  })
+
+  test('each entry of a word with two, its alternatives read as alternatives and its missing parts empty', async () => {
+    const become = friend({ german: 'bekommen', notMeans: 'become|befit', word: 12 })
+    const receive = friend({ german: 'bekommen', means: ' ', englishWordGerman: '', word: 12 })
+
+    expect(await service([become, receive]).getForWord('bekommen')).toMatchObject([
+      { englishWordGerman: null, means: null, notMeans: 'become / befit' },
+      { englishWordGerman: null, means: null, notMeans: null },
+    ])
   })
 })
