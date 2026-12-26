@@ -159,7 +159,9 @@ test('support switching falls back to English where no Bangla is published', asy
 }) => {
   await page.goto('/en/words')
 
-  const card = page.getByTestId('browse-word-sein')
+  // In the page's own content: a click before the streamed list is in place leaves React's hidden copy of it
+  // outside main for a moment.
+  const card = page.getByRole('main').getByTestId('browse-word-sein')
   await expect(card).toContainText('be')
 
   // The page is there before React has taken it over, and a click then may change nothing: click until it has.
