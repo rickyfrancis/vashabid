@@ -51,33 +51,49 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists, readingSentences, quiz] =
-    await Promise.all([
-      new VocabularyService(
-        (actor) => learningEngineFor(actor),
-        findPublishedWordId,
-      ).statusOf(slug, session ? actingUser(session) : null),
-      // Its main phrase and the phrases with it (#26).
-      new PhraseService().getWordPhrases(slug),
-      // Its outside links, filled from the editors' templates (#28).
-      new OutsideLinkService().forWord({ dwdsUrl: word.dwdsUrl, lemma: word.lemma }),
-      // The words it is easily confused with (#33).
-      new MistakeService().getWordConfusables(slug),
-      // Its memory hook and gender image (#86).
-      getWordHooks(word),
-      // Whether it is a false friend (#225).
-      new FalseFriendService().getForWord(slug),
-      // The exam word lists of the account's exams that have it (#229).
-      wordExamListsFor(session?.user, slug),
-      // Reading sentences that contain it (#228), leaving out what the examples show.
-      new WordReadingSentencesService().forWord(slug, {
-        hideVulgarAndOffensiveWords: options.hideVulgarAndOffensiveWords,
-        knownWords,
-        shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),
-      }),
-      // Its practice quiz (#224).
-      new WordQuizService().forWord(word, options),
-    ])
+  const [
+    vocabularyStatus,
+    phrases,
+    outsideLinks,
+    confusables,
+    memoryHooks,
+    falseFriends,
+    examLists,
+    readingSentences,
+    reviewStatus,
+    quiz,
+  ] = await Promise.all([
+    new VocabularyService(
+      (actor) => learningEngineFor(actor),
+      findPublishedWordId,
+    ).statusOf(slug, session ? actingUser(session) : null),
+    // Its main phrase and the phrases with it (#26).
+    new PhraseService().getWordPhrases(slug),
+    // Its outside links, filled from the editors' templates (#28).
+    new OutsideLinkService().forWord({ dwdsUrl: word.dwdsUrl, lemma: word.lemma }),
+    // The words it is easily confused with (#33).
+    new MistakeService().getWordConfusables(slug),
+    // Its memory hook and gender image (#86).
+    getWordHooks(word),
+    // Whether it is a false friend (#225).
+    new FalseFriendService().getForWord(slug),
+    // The exam word lists of the account's exams that have it (#229).
+    wordExamListsFor(session?.user, slug),
+    // Reading sentences that contain it (#228), leaving out what the examples show.
+    new WordReadingSentencesService().forWord(slug, {
+      hideVulgarAndOffensiveWords: options.hideVulgarAndOffensiveWords,
+      knownWords,
+      shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),
+    }),
+    // Where the word stands in the learner's review (#226).
+    new VocabularyService((actor) => learningEngineFor(actor), findPublishedWordId).reviewStatusOf(
+      slug,
+      session ? actingUser(session) : null,
+      options,
+    ),
+    // Its practice quiz (#224).
+    new WordQuizService().forWord(word, options),
+  ])
 
   return (
     <WordDetailPageContent
@@ -89,6 +105,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
       phrases={phrases}
       quiz={quiz}
       readingSentences={readingSentences}
+      reviewStatus={reviewStatus}
       vocabularyStatus={vocabularyStatus}
       word={word}
     />

@@ -2,7 +2,7 @@
 
 import { BookmarkPlus, CircleCheck, UserPlus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 
 import { buttonStyles } from '@/components/ui'
@@ -57,7 +57,14 @@ function Controls({ slug, status }: { slug: string; status: VocabularyStatus }) 
   const t = useTranslations('Vocabulary')
   const signupOpen = useSignupOpen()
   const [state, formAction] = useActionState(addToVocabulary, { status } as VocabularyFormState)
-  const shown: VocabularyStatus = state.status === 'error' ? status : state.status
+  // The newer of the two says where the word stands: the last save, or the page brought up to date in place (#190).
+  const [shown, setShown] = useState<VocabularyStatus>(state.status === 'error' ? status : state.status)
+  const [seen, setSeen] = useState({ state, status })
+  if (seen.state !== state || seen.status !== status) {
+    setSeen({ state, status })
+    if (seen.status !== status) setShown(status)
+    else if (state.status !== 'error') setShown(state.status)
+  }
 
   if (shown === 'visitor') {
     return (

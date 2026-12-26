@@ -25,7 +25,8 @@ import { Link } from '@/features/i18n/navigation'
 import { useSupportMode } from '@/features/i18n/support-mode-provider'
 import { ScenarioSummaryCard } from '@/features/scenarios/scenario-summary-card'
 import { VocabularyControls } from '@/features/learning/vocabulary-controls'
-import type { VocabularyStatus } from '@/features/learning/vocabulary-service'
+import type { ReviewStatusView, VocabularyStatus } from '@/features/learning/vocabulary-service'
+import { WordReviewStatus } from '@/features/learning/word-review-status'
 import { cn } from '@/lib/cn'
 import { CefrBadge } from './word-figures'
 import { WordExamples } from './word-examples'
@@ -221,6 +222,7 @@ export function WordDetailPageContent({
   phrases = null,
   quiz = [],
   readingSentences = [],
+  reviewStatus = null,
   vocabularyStatus = null,
   word,
 }: {
@@ -240,6 +242,8 @@ export function WordDetailPageContent({
   quiz?: readonly WordQuizQuestion[]
   /** Reading sentences that contain it (#228); none leaves the section out. */
   readingSentences?: readonly WordReadingSentenceViewModel[]
+  /** The learner's review status of the word (#226); null leaves it out. */
+  reviewStatus?: null | ReviewStatusView
   /** Where the word stands in the reader's vocabulary; null leaves the controls out. */
   vocabularyStatus?: VocabularyStatus | null
   word: WordDetailPageViewModel
@@ -312,6 +316,7 @@ export function WordDetailPageContent({
               {vocabularyStatus ? (
                 <div className="mt-7">
                   <VocabularyControls slug={word.slug} status={vocabularyStatus} />
+                  <WordReviewStatus status={reviewStatus} />
                 </div>
               ) : null}
               <WordPronunciation pronunciation={word.pronunciation} />

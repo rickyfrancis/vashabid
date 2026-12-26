@@ -36,6 +36,8 @@ export async function addToVocabulary(
     // batch page, in every locale (this also drops the browser's cached copies,
     // so Back shows the new progress).
     revalidatePath('/(frontend)/[locale]/batches', 'layout')
+    // The word page's review status (#226) comes from the server, unlike the status the form keeps.
+    revalidatePath('/(frontend)/[locale]/words/[slug]', 'page')
   }
   return result
 }

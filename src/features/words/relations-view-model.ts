@@ -3,6 +3,7 @@ import type { Word } from '@payload-types'
 import { cleanText } from '@/lib/content'
 import type {
   CollocationPattern,
+  CompoundPosition,
   FamilyRelation,
   WordPartKind,
   WordPartRole,
@@ -49,6 +50,10 @@ export interface WordDetailFamilyMemberViewModel {
 
 export interface WordDetailCompoundViewModel {
   lemma: string
+  /** The linking letters after the word (Todesangst: es), null when none. */
+  linking: null | string
+  /** Where the word stands in the compound, null when unknown. */
+  position: CompoundPosition | null
   slug: null | string
   wordType: WordType
 }
@@ -179,7 +184,16 @@ export function toRelationsViewModel(
     compounds: (word.compounds ?? []).flatMap((row) => {
       if (isHidden(row.compoundWord)) return []
       const lemma = cleanText(row.lemma)
-      return lemma === null ? [] : [{ lemma, slug: slugOf(row.compoundWord), wordType: row.wordType }]
+      if (lemma === null) return []
+      return [
+        {
+          lemma,
+          linking: cleanText(row.linking),
+          position: row.position ?? null,
+          slug: slugOf(row.compoundWord),
+          wordType: row.wordType,
+        },
+      ]
     }),
     fixedPrepositions: (word.fixedPrepositions ?? []).flatMap((row) => {
       const display = cleanText(row.display)

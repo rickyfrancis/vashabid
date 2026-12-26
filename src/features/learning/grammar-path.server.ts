@@ -53,7 +53,7 @@ export const getGrammarPath = cache(async (): Promise<GrammarPathState | null> =
 
   const visitorState = await new LearningEngine({
     content: new PayloadContentIndex(),
-    reviews: { findByLearner: async () => [] },
+    reviews: { findByLearner: async () => [], findByWord: async () => null },
     vocabulary: nothingStored,
   }).load({ currentBatch: setup.batch, kind: 'visitor', options: setup.options })
   return new GrammarPathEngine({
