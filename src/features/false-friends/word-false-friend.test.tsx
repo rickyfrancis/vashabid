@@ -100,6 +100,12 @@ describe('WordFalseFriend', () => {
     expect(within(note).getByRole('link', { name: 'All false friends' })).toHaveAttribute('href', '/false-friends')
   })
 
+  test('in Bangla, the link uses the page’s Bangla name', () => {
+    renderNote([bekommen], 'bn')
+
+    expect(screen.getByRole('link', { name: 'সব ভুয়া বন্ধু দেখুন' })).toHaveAttribute('href', '/false-friends')
+  })
+
   test('the German and the English words carry their own language', () => {
     renderNote([bekommen])
 

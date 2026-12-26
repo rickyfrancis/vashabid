@@ -1111,7 +1111,7 @@
     "notMeans": "<de>{german}</de> শব্দের অর্থ “<en>{notMeans}</en>” নয়।",
     "lookAlike": "<de>{german}</de> দেখতে একটি ইংরেজি শব্দের মতো, কিন্তু অর্থ আলাদা।",
     "inGerman": "জার্মানে “<en>{notMeans}</en>” হলো <de>{word}</de>।",
-    "allLink": "সব false friend দেখুন"
+    "allLink": "সব ভুয়া বন্ধু দেখুন"
   },
   "FalseFriends": {
     "eyebrow": "ইংরেজি–জার্মান ফাঁদ",

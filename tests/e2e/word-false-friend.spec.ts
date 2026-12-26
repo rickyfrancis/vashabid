@@ -31,7 +31,7 @@ test('in Bangla', async ({ page }) => {
 
   const note = page.getByRole('note', { name: 'ভুয়া বন্ধু (False friend)' })
   await expect(note).toContainText('also শব্দের অর্থ “thus; therefore; so”, “also” নয়। জার্মানে “also” হলো auch।')
-  await expect(note.getByRole('link', { name: 'সব false friend দেখুন' })).toBeVisible()
+  await expect(note.getByRole('link', { name: 'সব ভুয়া বন্ধু দেখুন' })).toBeVisible()
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

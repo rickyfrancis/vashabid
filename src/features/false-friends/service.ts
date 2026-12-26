@@ -8,6 +8,14 @@ import type { FalseFriendViewModel, FalseFriendsPageViewModel } from './types'
 /** German alphabetical order: umlauts sort with their vowel, case only breaks ties. */
 const germanOrder = new Intl.Collator('de', { sensitivity: 'base' })
 
+/** Wörter's one bracket of letters gives a spelling per letter: `reali[sz]e` is `realise|realize`. */
+function spellings(alternative: string): string[] {
+  const match = /^([^[\]]*)\[(\p{L}+)\]([^[\]]*)$/u.exec(alternative)
+  if (!match) return [alternative]
+  const [, before, letters, after] = match
+  return [...letters].map((letter) => `${before}${letter}${after}`)
+}
+
 /** Wörter separates alternatives with a bar (`actualise|actualize`). */
 function alternatives(value: null | string | undefined): null | string {
   const text = cleanText(value)
@@ -17,6 +25,7 @@ function alternatives(value: null | string | undefined): null | string {
         .split('|')
         .map((alternative) => alternative.trim())
         .filter(Boolean)
+        .flatMap(spellings)
         .join(' / ')
 }
 

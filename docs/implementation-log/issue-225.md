@@ -31,5 +31,5 @@
 
 ## Known follow-ups
 
-- Some stored values carry Wörter's notation (`reali[sz]e`) or English asides inside the German counterpart
-  (`Billion (BE 'billion')`); both pages show them as stored.
+- Some stored German counterparts hold English asides (`Billion (BE 'billion')`); both pages show them as stored.
+  (Wörter's bracketed letters, `reali[sz]e`, are read as "realise / realize" on both pages.)

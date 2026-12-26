@@ -90,6 +90,13 @@ describe('FalseFriendService', () => {
     expect(page.falseFriends.map((entry) => entry.german)).toContain('Paragraph / Paragraf')
   })
 
+  test('Wörter’s bracketed letters (reali[sz]e) read as the spellings, on both pages', async () => {
+    const realisieren = friend({ german: 'realisieren', means: 'produce', notMeans: 'reali[sz]e', word: 12 })
+
+    expect((await service([realisieren]).getPage()).falseFriends[0].notMeans).toBe('realise / realize')
+    expect((await service([realisieren]).getForWord('bekommen'))[0].notMeans).toBe('realise / realize')
+  })
+
   test('a word without a page (archived) is not linked', async () => {
     const page = await service().getPage()
 

@@ -16,9 +16,11 @@ function matches(doc: Doc, where: Where): boolean {
 
 /** Payload as `findPublished` reads it: published documents only, filtered by the query. */
 function serviceOver(store: { 'false-friends': Doc[]; words: Doc[] }) {
-  const find = (async (collection: 'false-friends' | 'words', options: { where: Where }) => ({
-    docs: store[collection].filter((doc) => doc._status === 'published' && matches(doc, options.where)),
-  })) as unknown as typeof findPublished
+  const find = (async (collection: 'false-friends' | 'words', options: { sort?: 'id'; where: Where }) => {
+    const docs = store[collection].filter((doc) => doc._status === 'published' && matches(doc, options.where))
+    // Unsorted, documents come as stored.
+    return { docs: options.sort === 'id' ? docs.toSorted((a, b) => a.id - b.id) : docs }
+  }) as unknown as typeof findPublished
   return new FalseFriendService(new FalseFriendRepository(find))
 }
 
@@ -32,6 +34,13 @@ describe('the false friends of a word page', () => {
     const entries = await serviceOver({ 'false-friends': [entry, other], words: [word] }).getForWord('bekommen')
 
     expect(entries.map((found) => found.german)).toEqual(['bekommen'])
+  })
+
+  test('two entries of a word come in Wörter’s order', async () => {
+    const second: Doc = { ...entry, id: 2, notMeans: 'befit' }
+    const entries = await serviceOver({ 'false-friends': [second, entry], words: [word] }).getForWord('bekommen')
+
+    expect(entries.map((found) => found.notMeans)).toEqual(['become', 'befit'])
   })
 
   test('an archived false friend is not shown', async () => {
