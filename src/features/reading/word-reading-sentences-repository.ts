@@ -74,19 +74,26 @@ export class PayloadWordReadingSentences implements WordReadingSentencesPort {
         WHERE l."value"::text IN (SELECT "label" FROM hidden_labels)
       )
       , found AS (
-        SELECT r."id", r."batch", r."order", r."german_sentence", r."english_translation", r."kind", r."token_links",
-          r."recording_url", r."recording_speaker", r."recording_license", r."recording_attribution_url", p."id" AS "word_id"
-        FROM (SELECT "id" FROM "words" WHERE "slug" = ${slug}) p
-        JOIN "reading_pool" r ON r."token_links" @> jsonb_build_array(jsonb_build_object('word', p."id"))
-        WHERE r."_status" = 'published' AND r."lifecycle_status" = 'active'
-          -- The same sentence as sentenceIdentity compares it.
-          AND regexp_replace(regexp_replace(normalize(r."german_sentence", NFC), ${edges}, '', 'g'), ${spaces}, ' ', 'g')
+        -- The word's sentences are found through the GIN index on the token links and put in order first
+        -- (OFFSET 0 keeps the filters below out of this subquery), so the costly filters run only until
+        -- three have passed: a frequent word is in thousands. "batch" + 0 keeps the planner from walking the
+        -- batch index instead, which reads every sentence for a word that is in few or none.
+        SELECT * FROM (
+          SELECT r."id", r."batch", r."order", r."german_sentence", r."english_translation", r."kind", r."token_links",
+            r."recording_url", r."recording_speaker", r."recording_license", r."recording_attribution_url", p."id" AS "word_id"
+          FROM (SELECT "id" FROM "words" WHERE "slug" = ${slug}) p
+          JOIN "reading_pool" r ON r."token_links" @> jsonb_build_array(jsonb_build_object('word', p."id"))
+          WHERE r."_status" = 'published' AND r."lifecycle_status" = 'active'
+          ORDER BY r."batch" + 0, r."order", r."id"
+          OFFSET 0
+        ) c
+        WHERE regexp_replace(regexp_replace(normalize(c."german_sentence", NFC), ${edges}, '', 'g'), ${spaces}, ' ', 'g')
+            -- The same sentence as sentenceIdentity compares it.
             NOT IN (SELECT value FROM jsonb_array_elements_text(${shown}::jsonb))
           AND NOT EXISTS (
-            SELECT 1 FROM jsonb_array_elements(r."token_links") token
-            JOIN hidden h ON h."word_id"::text = token->>'word'
+            SELECT 1 FROM jsonb_array_elements(c."token_links") token
+            WHERE token->>'word' IN (SELECT "word_id"::text FROM hidden)
           )
-        ORDER BY r."batch", r."order", r."id"
         LIMIT ${WORD_PAGE_READING_SENTENCE_LIMIT}
       )
       SELECT f."id", f."batch", f."german_sentence", f."english_translation", f."kind"::text AS "kind", f."token_links",

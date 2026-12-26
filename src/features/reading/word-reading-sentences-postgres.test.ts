@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
@@ -122,5 +123,10 @@ describe.skipIf(!url)('reading sentences that contain a word (real Postgres)', (
   test('with vulgar and offensive words hidden, leaves their sentences out and still shows three', async () => {
     await expect(sentencesFor('katze', { hide: true })).resolves.toEqual(['Katze eins.', 'Katze zwei.', 'Katze drei.'])
     await expect(sentencesFor('katze')).resolves.toEqual(['Mist, die Katze.', 'Die Katze, du Esel.', 'Katze eins.'])
+  })
+  test('has the index on the token links that finds a word’s sentences', async () => {
+    const db = (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }).drizzle
+    const { rows } = await db.execute(sql`SELECT indexname FROM pg_indexes WHERE indexname = 'reading_pool_token_links_gin'`)
+    expect(rows).toHaveLength(1)
   })
 })

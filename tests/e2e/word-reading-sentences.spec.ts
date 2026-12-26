@@ -31,18 +31,21 @@ test('a word page shows three reading sentences that contain its word, earliest 
   )
 })
 
-test('the section comes right after the examples, and each sentence leads to its own batch', async ({ page }) => {
+test('a sentence among the examples is not repeated, and the section comes right after them', async ({ page }) => {
+  // Batch 1's sentence with `an` is one of the word's examples; batch 10's is not.
   await page.goto('/en/words/an')
 
+  await expect(page.getByRole('region', { name: 'German examples' })).toContainText('Wenn es an mir wäre')
   const sentences = section(page).getByRole('listitem')
-  await expect(sentences).toHaveCount(2)
-  await expect(sentences.nth(1).getByRole('link', { name: 'Reading after batch 10' })).toHaveAttribute(
+  await expect(sentences).toHaveCount(1)
+  await expect(sentences.locator('p[lang="de"]')).toHaveText('An seinem Geburtstag feiern wir immer.')
+  await expect(sentences.getByRole('link', { name: 'Reading after batch 10' })).toHaveAttribute(
     'href',
     '/en/batches/10/reading',
   )
   const headings = await page.locator('article h2').allTextContents()
-  const examples = headings.indexOf('Seen in the news') === -1 ? 'German examples' : 'Seen in the news'
-  expect(headings[headings.indexOf('In the reading sentences') - 1]).toBe(examples)
+  const before = headings.includes('Seen in the news') ? 'Seen in the news' : 'German examples'
+  expect(headings[headings.indexOf('In the reading sentences') - 1]).toBe(before)
 })
 
 test('a word in no reading sentence has no section', async ({ page }) => {
