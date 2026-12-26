@@ -278,7 +278,10 @@
     "cefrEstimatedShort": "আনুমানিক",
     "cefrEstimatedTitle": "আনুমানিক CEFR স্তর",
     "coverageSpokenLabel": "চলচ্চিত্র ও টিভির জার্মানের কভারেজ",
-    "coverageWrittenLabel": "সংবাদের কভারেজ"
+    "coverageWrittenLabel": "সংবাদের কভারেজ",
+    "moreCommonInSpeech": "কথাবার্তায় বেশি দেখা যায়",
+    "moreCommonInWriting": "লেখায় বেশি দেখা যায়",
+    "moreCommonInSource": "চলচ্চিত্র ও টিভির সাবটাইটেলের সঙ্গে সংবাদের তুলনা করে মাপা।"
   },
   "WordMeanings": {
     "eyebrow": "Wörter অভিধান থেকে",

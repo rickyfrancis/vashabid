@@ -339,6 +339,7 @@ export function WordDetailPageContent({
                 <WordFrequencyFacts
                   coverage={word.coverage}
                   frequency={word.frequency}
+                  moreCommonIn={word.moreCommonIn}
                 />
                 {usageLabels.length > 0 ? (
                   <div className="flex items-center justify-between gap-4 py-3">
