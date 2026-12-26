@@ -3,7 +3,7 @@ import type { PayloadWordReadingSentences } from './word-reading-sentences-repos
 export class WordReadingSentencesService {
   constructor(private readonly repository: PayloadWordReadingSentences) {}
 
-  async forWord(slug: string, query: { shownSentences: readonly string[] }): Promise<{ germanSentence: string }[]> {
-    return this.repository.findContaining(slug, query.shownSentences)
+  async forWord(slug: string, query: { hideVulgarAndOffensiveWords: boolean; shownSentences: readonly string[] }): Promise<{ germanSentence: string }[]> {
+    return this.repository.findContaining({ ...query, slug })
   }
 }

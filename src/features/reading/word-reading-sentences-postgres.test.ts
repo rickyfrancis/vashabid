@@ -89,7 +89,18 @@ describe.skipIf(!url)('reading sentences that contain a word (real Postgres)', (
     for (const [batch, sentence] of ['Hund eins.', 'Hund zwei.', 'Hund drei.', 'Hund vier.'].entries()) {
       await reading(sentence, ['Hund'], { batch: batch + 1 })
     }
-  }, 120_000)
+
+    await word('Katze')
+    await word('Mist', { usageLabels: ['vulgar'] })
+    await word('Esel', {
+      meanings: [{ english: 'donkey', meaningId: 'm1' }, { english: 'fool', meaningId: 'm2', usageLabels: ['offensive'] }],
+    })
+    await reading('Mist, die Katze.', ['Mist', 'Katze'], { batch: 1 })
+    await reading('Die Katze, du Esel.', ['Katze', 'Esel'], { batch: 2 })
+    for (const [batch, sentence] of ['Katze eins.', 'Katze zwei.', 'Katze drei.'].entries()) {
+      await reading(sentence, ['Katze'], { batch: batch + 3 })
+    }
+  }, 240_000)
 
   afterAll(async () => {
     await close?.()
@@ -107,5 +118,9 @@ describe.skipIf(!url)('reading sentences that contain a word (real Postgres)', (
       'Hund drei.',
       'Hund vier.',
     ])
+  })
+  test('with vulgar and offensive words hidden, leaves their sentences out and still shows three', async () => {
+    await expect(sentencesFor('katze', { hide: true })).resolves.toEqual(['Katze eins.', 'Katze zwei.', 'Katze drei.'])
+    await expect(sentencesFor('katze')).resolves.toEqual(['Mist, die Katze.', 'Die Katze, du Esel.', 'Katze eins.'])
   })
 })
