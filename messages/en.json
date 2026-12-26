@@ -278,7 +278,10 @@
     "cefrEstimatedShort": "est.",
     "cefrEstimatedTitle": "Estimated CEFR level",
     "coverageSpokenLabel": "Coverage of film and TV German",
-    "coverageWrittenLabel": "Coverage of the news"
+    "coverageWrittenLabel": "Coverage of the news",
+    "moreCommonInSpeech": "More common in speech",
+    "moreCommonInWriting": "More common in writing",
+    "moreCommonInSource": "Measured by comparing film and TV subtitles with the news."
   },
   "WordMeanings": {
     "eyebrow": "From Wörter's dictionary",
@@ -1108,6 +1111,15 @@
     "confusablesDescription": "Mistakes in which <de>{word}</de> gets mixed up with another word, with what tells them apart.",
     "confusedWith": "<de>{word}</de> or <link></link>?",
     "otherMistakes": "Other mistakes with <de>{word}</de>"
+  },
+  "WordFalseFriend": {
+    "title": "False friend",
+    "meansNot": "<de>{german}</de> means “<en>{means}</en>”, not “<en>{notMeans}</en>”.",
+    "means": "<de>{german}</de> means “<en>{means}</en>”.",
+    "notMeans": "<de>{german}</de> does not mean “<en>{notMeans}</en>”.",
+    "lookAlike": "<de>{german}</de> looks like an English word but means something else.",
+    "inGerman": "In German, “<en>{notMeans}</en>” is <de>{word}</de>.",
+    "allLink": "All false friends"
   },
   "FalseFriends": {
     "eyebrow": "English–German traps",
@@ -3706,5 +3718,8 @@
     "home": "Home",
     "saved": "Your start page is saved.",
     "failed": "That could not be saved. Please try again."
+  },
+  "WordExamList": {
+    "onList": "On the <german>{exam}</german> word list"
   }
 }
