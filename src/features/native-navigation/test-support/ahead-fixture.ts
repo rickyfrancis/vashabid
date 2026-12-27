@@ -46,7 +46,7 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
 
   const addLearner = async (name: string, exams: ('dtz-b1' | 'lid')[] = ['dtz-b1', 'lid']) => {
     const account = await api.account(name, 'learner')
-    await payload.update({ collection: 'users', id: account.id, data: { exams }, overrideAccess: true })
+    await payload.update({ collection: 'users', id: account.id, data: { exams, features: ['ai'] }, overrideAccess: true })
     await payload.create({ collection: 'learner-profiles', data: { dailyStudyTarget: '30', germanLevel: 'A2', learningGoal: 'study', learningOptions: { grammarPath: true }, practiceStyle: 'grammar', primarySupportLanguage: 'en', user: account.id }, overrideAccess: true })
 
     const { mockServiceFor } = await import('@/features/exam-area/mock/service')
@@ -73,6 +73,12 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
     }
     if (view?.kind !== 'section' || view.section !== 'schreiben') throw new Error('The mock is not in Schreiben')
     if ((await mocks.chooseLetter(begun.mock, view.tasks[0].id, now)) !== 'chosen') throw new Error('No letter was chosen')
+    const { SubmissionRepository } = await import('@/features/exam-area/writing/repository')
+    const letter = (await new SubmissionRepository({ id: account.id }, get).findOfMock(begun.mock))!
+    // Long enough to be graded: its hand-in asks whether it may be, on the way to waiting for a grade.
+    const text = 'Sehr geehrte Damen und Herren, ich habe eine Frage zu meinem Kurs am Montag. '.repeat(6)
+    const saved = await mocks.saveLetter(begun.mock, { base: letter.revision, id: letter.id, letter: { plan: letter.plan, text }, revision: crypto.randomUUID() }, now)
+    if (saved.kind !== 'saved') throw new Error(`The letter was not saved: ${saved.kind}`)
     return account
   }
 

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ getSession: vi.fn(), keep: vi.fn(), rate: vi.fn(), sentencesForRequest: vi.fn() }))
+const mocks = vi.hoisted(() => ({ getLearnerState: vi.fn(), getSession: vi.fn(), keep: vi.fn(), rate: vi.fn(), sentencesForRequest: vi.fn() }))
 
 vi.mock('@/features/auth/session.server', () => ({ getSession: mocks.getSession }))
 vi.mock('@/features/learning/learner-state.server', () => ({
   actingUser: (session: { user: { id: number } }) => ({ ...session.user, collection: 'users' }),
+  getLearnerState: mocks.getLearnerState,
 }))
 vi.mock('./shadowing.server', () => ({
   getShadowingSentences: mocks.sentencesForRequest,
@@ -71,6 +72,8 @@ describe('moreShadowingSentences', () => {
     mocks.sentencesForRequest.mockResolvedValue(next)
     expect(await moreShadowingSentences(['example-1', 'reading-2'])).toBe(next)
     expect(mocks.sentencesForRequest).toHaveBeenCalledWith({ seen: ['example-1', 'reading-2'] })
+    // Going on keeps the day's progress snapshot: the sentences themselves are read without it (#221).
+    expect(mocks.getLearnerState).toHaveBeenCalled()
   })
 
   test('reads nothing for a request that is no list of sentences, and little of an endless one', async () => {
