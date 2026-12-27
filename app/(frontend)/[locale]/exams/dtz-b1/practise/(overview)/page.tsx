@@ -6,12 +6,14 @@ import { newPractise } from '@/features/exam-area/design/screens.server'
 import { examPageMetadata } from '@/features/exam-area/page.server'
 import { PractisePageContent } from '@/features/exam-area/practise-page-content'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
+import { overdueAsShown } from '@/features/exam-area/overdue'
 import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
 import { learningMaterial } from '@/features/exam-area/study/study.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import type { Locale } from '@/features/i18n/types'
+import { getPayloadClient } from '@/lib/payload/getPayload'
 
 type PractisePageProps = { params: Promise<{ locale: Locale }> }
 
@@ -21,12 +23,14 @@ export default async function ExamPractisePage() {
   const session = await requireExam('dtz-b1')
   const { user } = session
   if (await newDesign('exam', user)) return newPractise(session)
+  // What is overdue is shown as handed in and stored once the page is on screen (#221).
+  const rehearsal = await overdueAsShown(user)
   const [letters, reading, listening, tasks, { open }, { schreiben }] = await Promise.all([
-    writingServiceFor(user).tasks(),
-    readingServiceFor(user).items.overview(new Date()),
-    listeningServiceFor(user).items.overview(new Date()),
+    writingServiceFor(user, { rehearsal }).tasks(),
+    readingServiceFor(user, getPayloadClient, rehearsal).items.overview(new Date()),
+    listeningServiceFor(user, getPayloadClient, undefined, rehearsal).items.overview(new Date()),
     speakingServiceFor(user).tasks(),
-    mockServiceFor(user).forms(new Date()),
+    mockServiceFor(user, { rehearsal }).forms(new Date()),
     learningMaterial(),
   ])
   return <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={schreiben} tasks={tasks} />

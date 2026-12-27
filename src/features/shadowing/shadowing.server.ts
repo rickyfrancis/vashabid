@@ -5,7 +5,7 @@ import { cache } from 'react'
 import { getSession } from '@/features/auth/session.server'
 import { BatchRepository } from '@/features/batches/repository'
 import { getKnownWordIds } from '@/features/learning/comprehensible.server'
-import { actingUser, getLearnerState } from '@/features/learning/learner-state.server'
+import { actingUser, getLearnerState, readLearnerState } from '@/features/learning/learner-state.server'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import type { Shadower } from './choice'
 import { PayloadShadowedSentences, PayloadShadowingSentences } from './repository'
@@ -25,7 +25,7 @@ const getShadower = cache(async (): Promise<Shadower> => {
     return { currentBatch: batch, kind: 'visitor', knownWords, lastShadowed: new Map(), sortsByComprehension }
   }
 
-  const [state, lastShadowed] = await Promise.all([getLearnerState(), shadowingService().lastShadowedBy(actingUser(session))])
+  const [state, lastShadowed] = await Promise.all([readLearnerState(), shadowingService().lastShadowedBy(actingUser(session))])
   return {
     currentBatch: state?.currentBatch() ?? null,
     kind: 'learner',
@@ -44,8 +44,9 @@ export async function getShadowingSentences(options: { asked?: string; seen?: re
   })
 }
 
-/** The shadowing page of this request. */
+/** The shadowing page of this request. It is opened by the learner, never fetched ahead, so it keeps the snapshot. */
 export async function getShadowingPage(asked: string | undefined): Promise<ShadowingPage> {
+  await getLearnerState()
   const [session, { currentBatch }, sentences] = await Promise.all([getSession(), getShadower(), getShadowingSentences({ asked })])
   return {
     ...sentences,

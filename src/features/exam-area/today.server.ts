@@ -5,19 +5,21 @@ import type { Session } from '@/features/auth/types'
 import { GrammarRepository } from '@/features/grammar/repository'
 import { getLearningSetup } from '@/features/learning-options/learning-setup.server'
 import { grammarPathEngineFor } from '@/features/learning/grammar-path.server'
-import { actingUser, getLearnerState } from '@/features/learning/learner-state.server'
+import { actingUser, readLearnerState } from '@/features/learning/learner-state.server'
 import type { ReviewPreview } from '@/features/learning/review-engine'
 import { PayloadMistakeCards } from '@/features/learning/mistake-cards'
 import { reviewForSession } from '@/features/learning/review.server'
 import { ReadingSentenceRepository } from '@/features/reading/repository'
 import { getShadowingSentences } from '@/features/shadowing/shadowing.server'
 import { parseEmailSettings } from '@/lib/email/settings'
+import { getPayloadClient } from '@/lib/payload/getPayload'
 import { PayloadExamAttempts } from './attempts-repository'
 import { dayNumber, endOfSiteDay, type Day } from './days'
 import { finishedOn } from './finished-today.server'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
+import { overdueAsShown } from './overdue'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
 import { planGaps } from './readiness/readiness'
@@ -59,7 +61,7 @@ async function grammarFor(session: Session, kept: DayBasis['grammar']): Promise<
   if (kept && topics.some(({ slug }) => slug === kept.slug)) return kept
   const since = new Date(Date.now() - MISTAKE_DAYS * 24 * 60 * 60_000)
   const [state, { options }, mistakes] = await Promise.all([
-    getLearnerState(),
+    readLearnerState(),
     getLearningSetup(),
     new PayloadMistakeCards(actingUser(session)).countByTopic(since),
   ])
@@ -69,7 +71,7 @@ async function grammarFor(session: Session, kept: DayBasis['grammar']): Promise<
 
 async function batchToRead(kept: null | number): Promise<null | number> {
   const sentences = new ReadingSentenceRepository()
-  for (const batch of [kept, (await getLearnerState())?.currentBatch() ?? null]) {
+  for (const batch of [kept, (await readLearnerState())?.currentBatch() ?? null]) {
     if (batch !== null && (await sentences.findPublishedByBatch(batch)).length > 0) return batch
   }
   return null
@@ -83,7 +85,7 @@ async function speakingFor(session: Session, day: string, kept: DayBasis['speaki
 
 /** The letter that is open, or else the next new one, or else the one done longest ago; `kept` stays while its task is there. */
 async function writingFor(session: Session, kept: DayBasis['writing']): Promise<DayBasis['writing']> {
-  const tasks = (await writingServiceFor(session.user).tasks()).filter(({ isRetired, status }) => !isRetired || status === 'open')
+  const tasks = (await writingServiceFor(session.user, { rehearsal: await overdueAsShown(session.user) }).tasks()).filter(({ isRetired, status }) => !isRetired || status === 'open')
   const task = tasks.find(({ id }) => id === kept?.id) ?? tasks[0]
   return task ? { id: task.id } : null
 }
@@ -100,14 +102,17 @@ async function lidFor(session: Session, day: Day): Promise<DayBasis['lid']> {
   return { first: date !== null && profile?.examDate != null && dayNumber(date) < dayNumber(profile.examDate) }
 }
 
-/** Asks the site itself. */
+/**
+ * Asks the site itself. It reads the learner's work with what is overdue handed in only in memory: the pages that ask it
+ * may be fetched ahead and write nothing (#221).
+ */
 export const sourceFor = (session: Session): DaySource => ({
   cards: cardsUntilTheEndOf,
   finished: (day) => finishedOn(session.user, day),
-  gaps: async () => planGaps(await areasOf(session.user, new Date())),
+  gaps: async () => planGaps(await areasOf(session.user, new Date(), getPayloadClient, await overdueAsShown(session.user))),
   grammar: (kept) => grammarFor(session, kept),
-  hoeren: (kept) => listeningServiceFor(session.user).items.suggestion(new Date(), kept),
-  lesen: (kept) => readingServiceFor(session.user).items.suggestion(new Date(), kept),
+  hoeren: async (kept) => listeningServiceFor(session.user, getPayloadClient, undefined, await overdueAsShown(session.user)).items.suggestion(new Date(), kept),
+  lesen: async (kept) => readingServiceFor(session.user, getPayloadClient, await overdueAsShown(session.user)).items.suggestion(new Date(), kept),
   lastMock: () => new PayloadExamAttempts(session.user).latestMockDay(),
   lid: (day) => lidFor(session, day),
   takesLid: hasExam(session.user, 'lid'),
