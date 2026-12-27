@@ -177,7 +177,7 @@ function banglaRecordFields(): Field[] {
       access: serverOnly,
       admin: { readOnly: true },
       defaultValue: 'missing',
-      index: true,
+      // Indexed in `collections/schema-indexes.ts`, and only for the two large collections.
       label: 'Bangla status',
       options: banglaStatuses.map((status) => ({ label: banglaStatusNames[status], value: status })),
     },

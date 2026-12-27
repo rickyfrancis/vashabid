@@ -6310,21 +6310,6 @@
           "method": "btree",
           "with": {}
         },
-        "topic_tags_review_review_bangla_status_idx": {
-          "name": "topic_tags_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "topic_tags_review_review_bangla_reviewed_by_idx": {
           "name": "topic_tags_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -6747,21 +6732,6 @@
           "columns": [
             {
               "expression": "version_open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_topic_tags_v_version_review_version_review_bangla_statu_idx": {
-          "name": "_topic_tags_v_version_review_version_review_bangla_statu_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -10655,21 +10625,6 @@
           "columns": [
             {
               "expression": "open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "words_review_review_bangla_status_idx": {
-          "name": "words_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -14851,21 +14806,6 @@
           "method": "btree",
           "with": {}
         },
-        "_words_v_version_review_version_review_bangla_status_idx": {
-          "name": "_words_v_version_review_version_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "_words_v_version_review_version_review_bangla_reviewed_b_idx": {
           "name": "_words_v_version_review_version_review_bangla_reviewed_b_idx",
           "columns": [
@@ -14967,6 +14907,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_words_v_bangla_status_idx": {
+          "name": "_words_v_bangla_status_idx",
+          "columns": [
+            {
+              "expression": "version_review_bangla_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"_words_v\".\"latest\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -15324,21 +15280,6 @@
           "method": "btree",
           "with": {}
         },
-        "memory_hooks_review_review_bangla_status_idx": {
-          "name": "memory_hooks_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "memory_hooks_review_review_bangla_reviewed_by_idx": {
           "name": "memory_hooks_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -15616,21 +15557,6 @@
           "columns": [
             {
               "expression": "version_image_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_memory_hooks_v_version_review_version_review_bangla_sta_idx": {
-          "name": "_memory_hooks_v_version_review_version_review_bangla_sta_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -17817,21 +17743,6 @@
           "method": "btree",
           "with": {}
         },
-        "grammar_topics_review_review_bangla_status_idx": {
-          "name": "grammar_topics_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "grammar_topics_review_review_bangla_reviewed_by_idx": {
           "name": "grammar_topics_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -18985,21 +18896,6 @@
           "columns": [
             {
               "expression": "version_open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_grammar_topics_v_version_review_version_review_bangla_s_idx": {
-          "name": "_grammar_topics_v_version_review_version_review_bangla_s_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -23711,21 +23607,6 @@
           "method": "btree",
           "with": {}
         },
-        "examples_review_review_bangla_status_idx": {
-          "name": "examples_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "examples_review_review_bangla_reviewed_by_idx": {
           "name": "examples_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -24432,21 +24313,6 @@
           "method": "btree",
           "with": {}
         },
-        "_examples_v_version_review_version_review_bangla_status_idx": {
-          "name": "_examples_v_version_review_version_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "_examples_v_version_review_version_review_bangla_reviewe_idx": {
           "name": "_examples_v_version_review_version_review_bangla_reviewe_idx",
           "columns": [
@@ -24581,6 +24447,22 @@
             },
             {
               "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"_examples_v\".\"latest\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_examples_v_bangla_status_idx": {
+          "name": "_examples_v_bangla_status_idx",
+          "columns": [
+            {
+              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -25058,21 +24940,6 @@
           "method": "btree",
           "with": {}
         },
-        "reading_pool_review_review_bangla_status_idx": {
-          "name": "reading_pool_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "reading_pool_review_review_bangla_reviewed_by_idx": {
           "name": "reading_pool_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -25494,21 +25361,6 @@
           "columns": [
             {
               "expression": "version_open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_reading_pool_v_version_review_version_review_bangla_sta_idx": {
-          "name": "_reading_pool_v_version_review_version_review_bangla_sta_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -27397,21 +27249,6 @@
           "method": "btree",
           "with": {}
         },
-        "phrases_review_review_bangla_status_idx": {
-          "name": "phrases_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "phrases_review_review_bangla_reviewed_by_idx": {
           "name": "phrases_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -28328,21 +28165,6 @@
           "columns": [
             {
               "expression": "version_open_import_conflict",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_phrases_v_version_review_version_review_bangla_status_idx": {
-          "name": "_phrases_v_version_review_version_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -29555,21 +29377,6 @@
           "method": "btree",
           "with": {}
         },
-        "scenarios_review_review_bangla_status_idx": {
-          "name": "scenarios_review_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "review_bangla_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "scenarios_review_review_bangla_reviewed_by_idx": {
           "name": "scenarios_review_review_bangla_reviewed_by_idx",
           "columns": [
@@ -30384,21 +30191,6 @@
           "columns": [
             {
               "expression": "version_situation_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_scenarios_v_version_review_version_review_bangla_status_idx": {
-          "name": "_scenarios_v_version_review_version_review_bangla_status_idx",
-          "columns": [
-            {
-              "expression": "version_review_bangla_status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -48421,6 +48213,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "f959330f-dbd8-4729-a978-f5f56e693bf8",
+  "id": "de6938db-d074-4f8b-bef3-803efbfbe930",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

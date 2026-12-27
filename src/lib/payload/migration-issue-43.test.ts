@@ -126,6 +126,13 @@ describe.skipIf(!url)('issue 43 migration: the Bangla review (real Postgres)', (
     expect(after.constraints.filter(({ convalidated }) => !convalidated)).toEqual([])
   })
 
+  test('up: the status is indexed only where an admin list filters many documents by it', () => {
+    expect(after.indexes.map(({ indexdef }) => String(indexdef)).filter((def) => def.includes('bangla_status'))).toEqual([
+      'CREATE INDEX _examples_v_bangla_status_idx ON public._examples_v USING btree (version_review_bangla_status) WHERE latest',
+      'CREATE INDEX _words_v_bangla_status_idx ON public._words_v USING btree (version_review_bangla_status) WHERE latest',
+    ])
+  })
+
   test('the backfill run again leaves what the app has recorded since', async () => {
     await db.execute(sql`UPDATE "words" SET "review_bangla_status" = 'outdated', "review_bangla_source_fingerprint" = 'reviewed-against' WHERE "id" = 1`)
     await backfillBanglaStatus(db)
