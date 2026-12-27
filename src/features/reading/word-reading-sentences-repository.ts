@@ -15,6 +15,8 @@ interface DrizzleExecutor {
 
 /** Which reading sentences a word page asks for. */
 export interface WordReadingSentencesQuery {
+  /** The reader wants Bangla: without it none is read (#43). */
+  bangla?: boolean
   hideVulgarAndOffensiveWords: boolean
   /** The German texts of the examples the page shows: not repeated. */
   shownSentences: readonly string[]
@@ -35,6 +37,7 @@ export interface WordReadingSentencesPort {
 }
 
 type SentenceRow = {
+  bangla_translation: null | string
   batch: number | string
   english_translation: null | string
   german_sentence: string
@@ -52,7 +55,7 @@ type SentenceRow = {
 export class PayloadWordReadingSentences implements WordReadingSentencesPort {
   constructor(private readonly payload = getPayloadClient) {}
 
-  async findContaining({ hideVulgarAndOffensiveWords, shownSentences, slug }: WordReadingSentencesQuery) {
+  async findContaining({ bangla = false, hideVulgarAndOffensiveWords, shownSentences, slug }: WordReadingSentencesQuery) {
     const hiddenLabels = JSON.stringify(hideVulgarAndOffensiveWords ? hiddenUsageLabels : [])
     // JSON, as drizzle would expand a JS array into one parameter per element.
     const shown = JSON.stringify(shownSentences.map(sentenceIdentity))
@@ -80,7 +83,9 @@ export class PayloadWordReadingSentences implements WordReadingSentencesPort {
         -- batch index instead, which reads every sentence for a word that is in few or none.
         SELECT * FROM (
           SELECT r."id", r."batch", r."order", r."german_sentence", r."english_translation", r."kind", r."token_links",
-            r."recording_url", r."recording_speaker", r."recording_license", r."recording_attribution_url", p."id" AS "word_id"
+            r."recording_url", r."recording_speaker", r."recording_license", r."recording_attribution_url", p."id" AS "word_id",
+            -- Past Payload's access rules, so the gate is here: reviewed Bangla only (#43).
+            CASE WHEN ${bangla}::boolean AND r."review_bangla_reviewed" THEN r."bangla_translation" END AS "bangla_translation"
           FROM (SELECT "id" FROM "words" WHERE "slug" = ${slug}) p
           JOIN "reading_pool" r ON r."token_links" @> jsonb_build_array(jsonb_build_object('word', p."id"))
           WHERE r."_status" = 'published' AND r."lifecycle_status" = 'active'
@@ -96,7 +101,8 @@ export class PayloadWordReadingSentences implements WordReadingSentencesPort {
           )
         LIMIT ${WORD_PAGE_READING_SENTENCE_LIMIT}
       )
-      SELECT f."id", f."batch", f."german_sentence", f."english_translation", f."kind"::text AS "kind", f."token_links",
+      SELECT f."id", f."batch", f."german_sentence", f."english_translation", f."bangla_translation", f."kind"::text AS "kind",
+        f."token_links",
         f."recording_url", f."recording_speaker", f."recording_license", f."recording_attribution_url", f."word_id",
         (
           SELECT jsonb_agg(jsonb_build_object(
@@ -115,7 +121,10 @@ export class PayloadWordReadingSentences implements WordReadingSentencesPort {
     const words = new Map(found.flatMap((row) => row.words ?? []).map((word) => [word.id, word] as const))
     return {
       sentences: found.map((row) => ({
+        bangla: { translation: row.bangla_translation },
         batch: Number(row.batch),
+        // Only reviewed Bangla is selected.
+        review: { banglaReviewed: row.bangla_translation !== null },
         english: { translation: row.english_translation },
         germanSentence: row.german_sentence,
         id: row.id,

@@ -9,6 +9,8 @@ import type { ReadingSentenceViewModel } from './types'
 export type WordReadingSentenceViewModel = ReadingSentenceViewModel & { batch: number }
 
 export interface WordReadingSentencesRequest {
+  /** The reader wants Bangla (#43). */
+  bangla?: boolean
   hideVulgarAndOffensiveWords: boolean
   /** The words comprehensible input judges against; null with it off. */
   knownWords: null | ReadonlySet<number>
@@ -22,9 +24,9 @@ export class WordReadingSentencesService {
   /** Up to three reading sentences that contain the word (#228), from the earliest batches. */
   async forWord(
     slug: string,
-    { hideVulgarAndOffensiveWords, knownWords, shownSentences }: WordReadingSentencesRequest,
+    { bangla, hideVulgarAndOffensiveWords, knownWords, shownSentences }: WordReadingSentencesRequest,
   ): Promise<WordReadingSentenceViewModel[]> {
-    const found = await this.repository.findContaining({ hideVulgarAndOffensiveWords, shownSentences, slug })
+    const found = await this.repository.findContaining({ bangla, hideVulgarAndOffensiveWords, shownSentences, slug })
     // Which of the words read with the sentences are links, by the rule every sentence page uses.
     const words = await new SentenceWordRepository(async () => found.words).findByIDs(linkedWordIDs(found.sentences))
     const wordsByID = new Map(words.map((word) => [word.id, word] as const))

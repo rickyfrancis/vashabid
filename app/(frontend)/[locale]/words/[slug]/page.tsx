@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { getSession } from '@/features/auth/session.server'
 import { wordExamListsFor } from '@/features/exam-area/words/word-exam-lists.server'
+import { pageWantsBangla } from '@/features/i18n/page-wants-bangla.server'
 import type { Locale } from '@/features/i18n/types'
 import { getKnownWordIds } from '@/features/learning/comprehensible.server'
 import {
@@ -81,6 +82,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
     wordExamListsFor(session?.user, slug),
     // Reading sentences that contain it (#228), leaving out what the examples show.
     new WordReadingSentencesService().forWord(slug, {
+      bangla: await pageWantsBangla(),
       hideVulgarAndOffensiveWords: options.hideVulgarAndOffensiveWords,
       knownWords,
       shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),

@@ -18,6 +18,9 @@ export class ReadingSentenceRepository implements ReadingSentenceRepositoryPort 
       depth: 0,
       pagination: false,
       select: {
+        // The read gate sees only what is selected (#43).
+        bangla: true,
+        review: { banglaReviewed: true },
         batch: true,
         english: true,
         germanSentence: true,

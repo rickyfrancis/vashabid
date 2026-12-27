@@ -22,6 +22,9 @@ describe('ReadingSentenceRepository', () => {
         depth: 0,
         // A recording comes with its credit (#54).
         select: expect.objectContaining({
+          // The Bangla with its review, which the read gate has to see (#43).
+          bangla: true,
+          review: { banglaReviewed: true },
           recordingAttributionUrl: true,
           recordingLicense: true,
           recordingSpeaker: true,

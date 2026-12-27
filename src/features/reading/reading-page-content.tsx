@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
+import { Translation } from '@/features/i18n/translation'
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { ShadowSentenceLink } from '@/features/shadowing/shadowing-link'
@@ -110,11 +111,7 @@ export function ReadingPageContent({ page }: { page: ReadingPageViewModel }) {
                       id={`reading-sentence-${sentence.id}`}
                       segments={sentence.segments}
                     />
-                    {sentence.englishTranslation ? (
-                      <p className="mt-2 text-sm leading-6 text-muted" lang="en">
-                        {sentence.englishTranslation}
-                      </p>
-                    ) : null}
+                    <Translation bangla={sentence.banglaTranslation} className="mt-2 text-sm leading-6 text-muted" english={sentence.englishTranslation} />
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <Badge>{t(`kinds.${sentence.kind}`)}</Badge>
                       {sentence.recordingUrl ? (

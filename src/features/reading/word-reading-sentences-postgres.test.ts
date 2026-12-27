@@ -101,6 +101,11 @@ describe.skipIf(!url)('reading sentences that contain a word (real Postgres)', (
     for (const [batch, sentence] of ['Katze eins.', 'Katze zwei.', 'Katze drei.'].entries()) {
       await reading(sentence, ['Katze'], { batch: batch + 3 })
     }
+
+    await word('Igel')
+    const bangla = { bangla: { translation: 'একটি সজারু' } }
+    await reading('Igel eins.', ['Igel'], { ...bangla, batch: 1, review: { banglaReviewed: true } })
+    await reading('Igel zwei.', ['Igel'], { ...bangla, batch: 2 })
   }, 240_000)
 
   afterAll(async () => {
@@ -124,6 +129,16 @@ describe.skipIf(!url)('reading sentences that contain a word (real Postgres)', (
     await expect(sentencesFor('katze', { hide: true })).resolves.toEqual(['Katze eins.', 'Katze zwei.', 'Katze drei.'])
     await expect(sentencesFor('katze')).resolves.toEqual(['Mist, die Katze.', 'Die Katze, du Esel.', 'Katze eins.'])
   })
+  test('carries reviewed Bangla only, and only for a reader who wants it (#43)', async () => {
+    const translations = async (bangla: boolean) =>
+      (await service.forWord('igel', { bangla, hideVulgarAndOffensiveWords: false, knownWords: null, shownSentences: [] })).map(
+        (sentence) => sentence.banglaTranslation,
+      )
+
+    await expect(translations(true)).resolves.toEqual(['একটি সজারু', undefined])
+    await expect(translations(false)).resolves.toEqual([undefined, undefined])
+  })
+
   test('has the index on the token links that finds a word’s sentences', async () => {
     const db = (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }).drizzle
     const { rows } = await db.execute(sql`SELECT indexname FROM pg_indexes WHERE indexname = 'reading_pool_token_links_gin'`)

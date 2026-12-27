@@ -7,6 +7,7 @@ import { toSentenceRecording } from '@/features/recordings/sentence-recording'
 import { sentenceSegments, wordsInSentence } from '@/features/words/sentence-links-view-model'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import { cleanText } from '@/lib/content'
+import { banglaTranslationOf } from '@/lib/content/reviewed-bangla'
 import type { ReadingSentenceViewModel } from './types'
 
 type HideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
@@ -29,6 +30,7 @@ function trimmedLinks(sentence: ShownReadingSentence): ReadingSentence['tokenLin
 /** The stored fields of a reading sentence a page shows. */
 export type ShownReadingSentence = Pick<
   ReadingSentence,
+  | 'bangla'
   | 'english'
   | 'germanSentence'
   | 'id'
@@ -37,6 +39,7 @@ export type ShownReadingSentence = Pick<
   | 'recordingLicense'
   | 'recordingSpeaker'
   | 'recordingUrl'
+  | 'review'
   | 'tokenLinks'
 >
 
@@ -57,6 +60,7 @@ export function toReadingSentence(
   const judgement =
     knownWords && tokenLinks && tokenLinks.length > 0 ? judgeSentence(tokenLinks, knownWords, currentWordID) : null
   return {
+    ...banglaTranslationOf(sentence),
     ...(judgement
       ? { comprehension: { comprehensible: judgement.comprehensible, unknownWords: judgement.unknownWords } }
       : {}),
