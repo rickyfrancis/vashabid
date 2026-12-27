@@ -27,7 +27,7 @@ import { anyNewDesign, newDesign } from '@/features/design/rollout.server'
 import { FrameShell, FrameSwitch } from '@/components/frame'
 import { SignupProvider } from '@/features/auth/signup-link'
 import { clientMessages } from '@/features/i18n/client-messages'
-import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
+import { PageSupportModeProvider } from '@/features/i18n/page-support-mode-provider'
 import { getInitialSupportMode } from '@/features/i18n/support-mode.server'
 import { routing } from '@/features/i18n/routing'
 import { accountMarker } from '@/features/installable-app/account-marker'
@@ -180,15 +180,13 @@ export default async function LocaleLayout({
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           <SeenPages account={accountMarker(session?.user.id ?? null)} />
           {/*
-            Keyed by the resolved mode as well as the locale. The provider seeds
-            `useState` from `initialMode`, which React then ignores on
-            re-render, so without the mode in the key a preference changed on
-            the server — by finishing onboarding — would not reach the switcher
-            until a full page load.
+            Keyed by the locale only: the provider takes over a mode the server
+            resolves anew (finishing onboarding), and a remount would lose what
+            the page holds when it is fetched again for Bangla.
           */}
-          <SupportModeProvider
+          <PageSupportModeProvider
             initialMode={initialSupportMode}
-            key={`${typedLocale}:${initialSupportMode}`}
+            key={typedLocale}
             persist={session ? persistSupportMode : undefined}
           >
             <SignupProvider open={isSignupOpen()}>
@@ -221,7 +219,7 @@ export default async function LocaleLayout({
               </SessionEndBoundary>
               </AppRuntime>
             </SignupProvider>
-          </SupportModeProvider>
+          </PageSupportModeProvider>
         </NextIntlClientProvider>
       </body>
     </html>

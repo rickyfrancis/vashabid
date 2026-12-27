@@ -7,6 +7,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { Button, Card, Input } from '@/components/ui'
 import { verdictStyles } from '@/features/grammar/exercises/exercise-frame'
 import { isAccepted, MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
+import { Translation } from '@/features/i18n/translation'
 import { GermanLetters } from '@/features/learning/german-letters'
 import { CommonsCredit } from '@/features/recordings/recording-credit'
 import { cn } from '@/lib/cn'
@@ -314,11 +315,7 @@ function Gap({ onVerdict, question, verdict }: QuestionProps<'gap'>) {
             />
             {question.after}
           </p>
-          {question.translation ? (
-            <p className="text-base leading-7 text-muted" lang="en">
-              {question.translation}
-            </p>
-          ) : null}
+          <Translation bangla={question.banglaTranslation} className="text-base leading-7 text-muted" english={question.translation} />
           <p className="text-sm leading-6 text-muted">{t.rich('gapHint', { german: germanText, word: question.hint })}</p>
         </div>
       }

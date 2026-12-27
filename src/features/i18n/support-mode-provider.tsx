@@ -27,17 +27,28 @@ const SupportModeContext = createContext<SupportModeContextValue | null>(null)
  * visitors, while a learner's account also remembers it on their next device.
  * The write is fire-and-forget because the UI has already switched — a failed
  * save should not roll the interface back under the reader.
+ *
+ * `fetchAgain` reloads the page's data when an English reader switches: a page
+ * may leave Bangla out for them (#43).
  */
 export function SupportModeProvider({
   children,
+  fetchAgain,
   initialMode,
   persist,
 }: {
   children: React.ReactNode
+  fetchAgain?: () => void
   initialMode: SupportMode
   persist?: (mode: SupportMode) => Promise<void>
 }) {
   const [supportMode, setSupportModeState] = useState(initialMode)
+  // A mode the server resolves anew (after onboarding) replaces the one held here.
+  const [resolvedMode, setResolvedMode] = useState(initialMode)
+  if (resolvedMode !== initialMode) {
+    setResolvedMode(initialMode)
+    setSupportModeState(initialMode)
+  }
 
   const setSupportMode = useCallback(
     (mode: SupportMode) => {
@@ -48,9 +59,11 @@ export function SupportModeProvider({
       )
 
       // A failed save, also one after the session has ended, leaves the mode here and in the cookie.
-      persist?.(mode).catch(() => {})
+      const saved = Promise.resolve(persist?.(mode)).catch(() => {})
+      // Only once the account has it: the server reads the account's mode before the cookie.
+      if (supportMode === 'en' && mode !== 'en' && fetchAgain) void saved.then(fetchAgain)
     },
-    [persist],
+    [fetchAgain, persist, supportMode],
   )
 
   const value = useMemo(

@@ -112,7 +112,7 @@ describe('word page: examples', () => {
 
     const page = await service.getDetailPage('gehen')
 
-    expect(examplesRepository.findPublishedByWordID).toHaveBeenCalledWith(34)
+    expect(examplesRepository.findPublishedByWordID).toHaveBeenCalledWith(34, { bangla: false })
     expect(page?.examples).toEqual([
       {
         englishTranslation: "I'm not going.",
@@ -285,5 +285,26 @@ describe('word page: examples', () => {
       expect((await neutral.getDetailPage('gehen', hide))?.examples).toHaveLength(3)
       expect((await neutral.getDetailPage('gehen', hide))?.newsSentences).toHaveLength(1)
     })
+  })
+})
+
+describe('word page: examples in Bangla (#43)', () => {
+  const withBangla = (banglaReviewed: boolean) =>
+    serviceFor(word(), [
+      example({ bangla: { translation: 'আমি যাই।' }, english: { translation: 'I go.' }, review: { banglaReviewed } }),
+      example({ bangla: { translation: 'খবর' }, germanSentence: 'Es geht.', kind: 'news-sentence', review: { banglaReviewed } }),
+    ]).service
+
+  test('shows the reviewed Bangla of an example and a news sentence', async () => {
+    const page = await withBangla(true).getDetailPage('gehen', undefined, null, { bangla: true })
+
+    expect(page?.examples[0]).toMatchObject({ banglaTranslation: 'আমি যাই।', englishTranslation: 'I go.' })
+    expect(page?.newsSentences[0]).toMatchObject({ banglaTranslation: 'খবর' })
+  })
+
+  test('leaves unreviewed Bangla out', async () => {
+    const page = await withBangla(false).getDetailPage('gehen', undefined, null, { bangla: true })
+
+    expect(JSON.stringify(page)).not.toMatch(/[ঀ-৿]/)
   })
 })

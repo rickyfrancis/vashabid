@@ -5,6 +5,7 @@ import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
 import { toSentenceRecording, type SentenceRecording } from '@/features/recordings/sentence-recording'
 import { cleanText } from '@/lib/content'
+import { banglaTranslationOf } from '@/lib/content/reviewed-bangla'
 import type { ExampleKind } from '@/lib/worter-import/examples'
 
 import { toExampleGrammarTopics, type ExampleGrammarTopicViewModel } from './example-grammar-view-model'
@@ -17,6 +18,8 @@ export type SentenceComprehension = Pick<SentenceJudgement, 'comprehensible' | '
 
 /** An example on the word page (every kind but news sentences). */
 export interface WordDetailExampleViewModel extends SentenceRecording {
+  /** The reviewed Bangla translation, for a reader who wants Bangla. */
+  banglaTranslation?: string
   /** With comprehensible input on and token links to judge by: how it reads for the learner. */
   comprehension?: SentenceComprehension
   englishTranslation: null | string
@@ -34,6 +37,7 @@ export interface WordDetailExampleViewModel extends SentenceRecording {
 /** A news sentence in the word page's "seen in the news" section. */
 export interface WordDetailNewsSentenceViewModel extends SentenceRecording {
   articleUrl: null | string
+  banglaTranslation?: string
   /** With comprehensible input on and token links to judge by: how it reads for the learner. */
   comprehension?: SentenceComprehension
   /** `YYYY-MM-DD`. */
@@ -133,6 +137,7 @@ export function toExamplesViewModel(
       const articleUrl = cleanText(example.news?.articleUrl)
       view.newsSentences.push({
         articleUrl,
+        ...banglaTranslationOf(example),
         ...comprehension,
         date: dayOf(example.news?.date),
         englishTranslation,
@@ -146,6 +151,7 @@ export function toExamplesViewModel(
       continue
     }
     view.examples.push({
+      ...banglaTranslationOf(example),
       ...comprehension,
       englishTranslation,
       germanSentence,

@@ -2,6 +2,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, test, vi } from 'vitest'
 
 import enMessages from '../../../messages/en.json'
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { render, screen, within } from '@/test/render'
 import type { WordDetailExamplesViewModel } from './examples-view-model'
 import { WordExamples } from './word-examples'
@@ -176,3 +177,26 @@ describe('word examples', () => {
     expect(within(section).queryByRole('listitem')).not.toBeInTheDocument()
   })
 })
+
+describe('word examples in Bangla (#43)', () => {
+  const translated: WordDetailExamplesViewModel = {
+    examples: [{ ...gehen.examples[0]!, banglaTranslation: 'আমি যাচ্ছি না।' }],
+    hiddenExamples: 0,
+    newsSentences: [{ ...gehen.newsSentences[0]!, banglaTranslation: 'খবর', englishTranslation: null }],
+  }
+
+  test('a Bangla reader reads each translation in Bangla', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <SupportModeProvider initialMode="bn">
+          <WordExamples {...translated} />
+        </SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+
+    expect(screen.getByText('আমি যাচ্ছি না।')).toHaveAttribute('lang', 'bn')
+    expect(screen.getByText('খবর')).toHaveAttribute('lang', 'bn')
+    expect(screen.queryByText("I'm not going.")).not.toBeInTheDocument()
+  })
+})
+

@@ -83,3 +83,40 @@ describe('SupportModeProvider', () => {
     expect(document.cookie).toContain(`${SUPPORT_MODE_COOKIE}=bn`)
   })
 })
+
+describe('a page that sends Bangla only to readers who want it', () => {
+  const tree = (initialMode: 'bn' | 'both' | 'en', fetchAgain?: () => void, persist?: () => Promise<void>) => (
+    <SupportModeProvider fetchAgain={fetchAgain} initialMode={initialMode} persist={persist}>
+      <SupportModeValue />
+    </SupportModeProvider>
+  )
+  const setBoth = () => fireEvent.click(screen.getByRole('button', { name: 'Set both' }))
+
+  test('is fetched again when an English reader switches, once the account has the new mode', async () => {
+    let saved: () => void = () => {}
+    const fetchAgain = vi.fn()
+    render(tree('en', fetchAgain, () => new Promise<void>((done) => (saved = done))))
+
+    setBoth()
+    await wait(0)
+    expect(fetchAgain).not.toHaveBeenCalled()
+    saved()
+    await wait(0)
+    expect(fetchAgain).toHaveBeenCalledOnce()
+  })
+
+  test('is not fetched again by a reader who has its Bangla already', async () => {
+    const fetchAgain = vi.fn()
+    render(tree('bn', fetchAgain))
+
+    setBoth()
+    await wait(0)
+    expect(fetchAgain).not.toHaveBeenCalled()
+  })
+
+  test('takes over a mode the server has since resolved', () => {
+    const { rerender } = render(tree('en'))
+    rerender(tree('bn'))
+    expect(screen.getByRole('status')).toHaveTextContent('bn')
+  })
+})

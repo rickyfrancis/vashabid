@@ -9,7 +9,7 @@ type Synonyms = readonly Pick<WordDetailPageViewModel['wordSynonyms']['synonyms'
 /** What a question is made from: a part of the word page's view model. */
 export interface QuizWord {
   article: WordDetailPageViewModel['article']
-  examples: readonly (Pick<WordDetailPageViewModel['examples'][number], 'englishTranslation' | 'germanSentence' | 'id'> & {
+  examples: readonly (Pick<WordDetailPageViewModel['examples'][number], 'banglaTranslation' | 'englishTranslation' | 'germanSentence' | 'id'> & {
     segments: readonly { current?: true; text: string }[]
   })[]
   headword: string
@@ -47,6 +47,7 @@ export type WordQuizQuestion =
       accepted: string[]
       after: string
       answer: string
+      banglaTranslation?: string
       before: string
       /** The word's dictionary form. */
       hint: string
@@ -204,7 +205,8 @@ function gapIn(word: QuizWord, example: QuizWord['examples'][number]) {
   const sentenceStart = /(^|[.!?…:]["'“”«»)]?\s+)["'„“‚‘«»(–-]*\s*$/u.test(before)
   const small = form.charAt(0).toLowerCase() + form.slice(1)
   const accepted = sentenceStart && word.wordType !== 'noun' && small !== form ? [form, small] : [form]
-  return { accepted, after, answer: form, before, translation: example.englishTranslation }
+  const bangla = example.banglaTranslation ? { banglaTranslation: example.banglaTranslation } : {}
+  return { accepted, after, answer: form, ...bangla, before, translation: example.englishTranslation }
 }
 
 function gapQuestion(word: QuizWord): null | WordQuizQuestion {

@@ -34,4 +34,12 @@ describe('ExampleRepository', () => {
       }),
     )
   })
+
+  test('reads the Bangla and its review only for a reader who wants Bangla (#43)', async () => {
+    await new ExampleRepository().findPublishedByWordID(34)
+    expect(findPublished.mock.lastCall?.[1].select).not.toHaveProperty('bangla')
+
+    await new ExampleRepository().findPublishedByWordID(34, { bangla: true })
+    expect(findPublished.mock.lastCall?.[1].select).toMatchObject({ bangla: true, review: { banglaReviewed: true } })
+  })
 })
