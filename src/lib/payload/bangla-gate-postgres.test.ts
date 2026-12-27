@@ -175,6 +175,34 @@ describe.skipIf(!url)('who sees Bangla and its review (real Postgres)', () => {
     }
   })
 
+  // Sorting by a value would tell it, and `select` must not leave the gate without what it reads.
+  test.each(readers)('a %s learns nothing by sorting on Bangla or its review', async (reader) => {
+    for (const collection of banglaCollections) {
+      for (const path of [...banglaPaths[collection], 'review.banglaStatus', 'review.banglaReviewedBy', 'review.banglaReviewedAt']) {
+        for (const sort of [path, `-${path}`]) {
+          const { body, status } = await get(`${collection}?sort=${sort}`, reader)
+          expect(status, `${collection} ${sort}: ${body.slice(0, 200)}`).toBeGreaterThanOrEqual(400)
+        }
+      }
+    }
+  })
+
+  test.each(readers)('a %s selecting the Bangla gets none that is unreviewed, and no review record', async (reader) => {
+    for (const collection of banglaCollections) {
+      for (const select of ['select[bangla]=true', 'select[bangla]=true&select[review]=true']) {
+        const hidden = await get(`${collection}?${select}&depth=2&where[id][equals]=${unreviewed[collection]}`, reader)
+        expect(hidden.status, `${collection} ${select}`).toBe(200)
+        expect(hidden.body, `${collection} ${select}`).toContain(`"id":${unreviewed[collection]}`)
+        expect(hidden.body, `${collection} ${select}`).not.toMatch(BANGLA)
+
+        const shown = await get(`${collection}/${reviewed[collection]}?${select}&depth=2`, reader)
+        for (const secret of ['banglaStatus', 'banglaReviewedBy', 'banglaReviewedAt', 'banglaSourceFingerprint', REVIEWER.email]) {
+          expect(shown.body, `${collection} ${select}: ${secret}`).not.toContain(secret)
+        }
+      }
+    }
+  })
+
   test.each(readers)('a %s following relations gets no unreviewed Bangla', async (reader) => {
     for (const route of [`words/${linking.word}?depth=3`, `examples/${linking.example}?depth=3`, `memory-hooks/${unreviewed['memory-hooks']}?depth=3`]) {
       const { body, status } = await get(route, reader)
