@@ -3729,5 +3729,15 @@
   },
   "WordExamList": {
     "onList": "<german>{exam}</german> শব্দতালিকায় আছে"
+  },
+  "WordReviewStatus": {
+    "label": "রিভিউয়ের অবস্থা",
+    "waiting": "শেখার অপেক্ষায় আছে",
+    "learning": "পর্যায়: শিখছেন",
+    "learnt": "পর্যায়: শেখা হয়েছে",
+    "now": "পরের রিভিউ: এখনই",
+    "today": "পরের রিভিউ: আজ",
+    "tomorrow": "পরের রিভিউ: আগামীকাল",
+    "nextDate": "পরের রিভিউ: {date}"
   }
 }

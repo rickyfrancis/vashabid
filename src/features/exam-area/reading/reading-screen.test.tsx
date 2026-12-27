@@ -336,7 +336,9 @@ describe.each([['today', ReadingScreen], ['the new design', ReadingPlayer]] as c
       save.mockImplementation(hangs)
       fireEvent.click(screen.getByRole('radio', { name: 'richtig' }))
       fireEvent.click(screen.getByRole('button', { name: 'Check answers' }))
-      expect(await screen.findByRole('heading', { name: '1 of 2 right' })).toHaveFocus()
+      const heading = await screen.findByRole('heading', { name: '1 of 2 right' })
+      // It takes the focus just after it appears.
+      await waitFor(() => expect(heading).toHaveFocus())
       expect(finish).toHaveBeenCalledExactlyOnceWith(11, { 0: 'richtig' })
     })
 

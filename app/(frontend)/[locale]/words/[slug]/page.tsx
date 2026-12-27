@@ -50,7 +50,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
 
   if (!word) notFound()
 
-  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists, readingSentences] =
+  const [vocabularyStatus, phrases, outsideLinks, confusables, memoryHooks, falseFriends, examLists, readingSentences, reviewStatus] =
     await Promise.all([
       new VocabularyService(
         (actor) => learningEngineFor(actor),
@@ -74,6 +74,12 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
         knownWords,
         shownSentences: [...word.examples, ...word.newsSentences].map((sentence) => sentence.germanSentence),
       }),
+      // Where the word stands in the learner's review (#226).
+      new VocabularyService((actor) => learningEngineFor(actor), findPublishedWordId).reviewStatusOf(
+        slug,
+        session ? actingUser(session) : null,
+        options,
+      ),
     ])
 
   return (
@@ -85,6 +91,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
       outsideLinks={outsideLinks}
       phrases={phrases}
       readingSentences={readingSentences}
+      reviewStatus={reviewStatus}
       vocabularyStatus={vocabularyStatus}
       word={word}
     />

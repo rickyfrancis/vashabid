@@ -22,7 +22,7 @@ import type {
   SentenceShown,
 } from './review-types'
 import type { ReviewRating, SchedulerCardState, SchedulerState } from './scheduler'
-import type { LearnerId, WordId, WordReviewState } from './types'
+import type { LearnerId, WordId, WordReviewSchedule, WordReviewState } from './types'
 
 interface DrizzleExecutor {
   execute(query: unknown): Promise<{ rowCount?: number | null; rows?: unknown[] }>
@@ -208,6 +208,29 @@ export class PayloadReviewCards implements ReviewCardRepositoryPort {
       stabilityDays: Number(row.stability),
       wordId: Number(row.word_id),
     }))
+  }
+
+  /** `findByLearner` for one word, with the earliest due date of the same cards. */
+  async findByWord(learnerId: LearnerId, wordId: WordId): Promise<WordReviewSchedule | null> {
+    this.own(learnerId)
+    const { drizzle } = await this.database()
+    const result = await drizzle.execute(sql`
+      SELECT min("due") AS due, max("reps") AS reps, min("created_at") AS introduced_at, min("stability") AS stability
+      FROM "review_cards"
+      WHERE "learner_id" = ${Number(learnerId)} AND "word_id" = ${Number(wordId)}
+        AND "card_type" IN ('meaning', 'gender-and-plural', 'principal-parts')
+      GROUP BY "word_id"
+    `)
+    type Row = { due: Date | string; introduced_at: Date | string; reps: number | string; stability: number | string }
+    const [row] = (result.rows ?? []) as Row[]
+    if (!row) return null
+    return {
+      due: new Date(row.due),
+      introducedAt: new Date(row.introduced_at),
+      reps: Number(row.reps),
+      stabilityDays: Number(row.stability),
+      wordId: Number(wordId),
+    }
   }
 
   async findDue(learnerId: LearnerId, now: Date): Promise<ReviewCard[]> {
