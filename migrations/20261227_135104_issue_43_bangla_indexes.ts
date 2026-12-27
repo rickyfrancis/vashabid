@@ -1,14 +1,72 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import type { SQL } from '@payloadcms/db-postgres/drizzle'
 
-import { backfillBanglaStatus } from './20261227_135103_issue_43_bangla_review'
+/** The migration's connection, or Payload's own. */
+interface Database {
+  execute(query: SQL): Promise<unknown>
+}
+
+/** The collections that had Bangla before this migration: their tables, and where their Bangla is. */
+const withBangla: { table: string; texts?: string[]; richTexts?: string[]; rows?: [table: string, column: string][] }[] = [
+  {
+    table: 'words',
+    texts: ['bangla_explanation', 'bangla_romanized_helper'],
+    rows: [['bangla_meanings', 'meaning'], ['bangla_pronunciation_hints', 'hint'], ['bangla_common_mistakes', 'mistake']],
+  },
+  { table: 'grammar_topics', richTexts: ['bangla_explanation'], rows: [['bangla_common_mistakes', 'mistake'], ['examples', 'bangla_explanation']] },
+  { table: 'scenarios', richTexts: ['bangla_explanation'], rows: [['bangla_cultural_notes', 'note'], ['dialogue', 'bangla_explanation']] },
+  { table: 'memory_hooks', texts: ['bangla_keyword', 'bangla_scene'] },
+  { table: 'topic_tags', texts: ['bangla_description'] },
+]
 
 /**
- * The long work of issue 43's migration, in a transaction of its own: the indexes, which block writes to their tables
- * while they are built but no read and no sign-in, and the check of the reviewer's foreign keys, which blocks neither.
+ * Gives documents and versions with Bangla their status: reviewed where they are ticked, to review where not. Such
+ * reviewed Bangla has no reviewer, time or fingerprint, so this turns nothing outdated. A tick on no Bangla goes, or the
+ * first text typed there would count as reviewed. Only rows with Bangla or a tick are written.
+ *
+ * Safe to run again: a row the app has recorded a fingerprint on is left as it is. All of its SQL is here, so that no
+ * later change of the app changes what it does.
+ */
+export async function backfillBanglaStatus(db: Database): Promise<void> {
+  const written = (value: SQL) => sql`coalesce(${value}, '') ~ '[^[:space:]]'`
+  for (const { table, texts = [], richTexts = [], rows = [] } of withBangla) {
+    for (const version of [false, true]) {
+      const name = version ? `_${table}_v` : table
+      const column = (of: string) => sql`d.${sql.identifier(version ? `version_${of}` : of)}`
+      const has = sql.join(
+        [
+          ...texts.map((text) => written(column(text))),
+          ...richTexts.map((text) => sql`coalesce(jsonb_path_exists(${column(text)}, '$.**.text ? (@ like_regex "[^[:space:]]")'), false)`),
+          ...rows.map(([child, of]) => {
+            const childTable = sql.identifier(version ? `_${table}_v_version_${child}` : `${table}_${child}`)
+            return sql`EXISTS (SELECT 1 FROM ${childTable} AS c WHERE c."_parent_id" = d."id" AND ${written(sql`c.${sql.identifier(of)}`)})`
+          }),
+        ],
+        sql` OR `,
+      )
+      const reviewed = sql.identifier(version ? 'version_review_bangla_reviewed' : 'review_bangla_reviewed')
+      const status = sql.identifier(version ? 'version_review_bangla_status' : 'review_bangla_status')
+      const statuses = sql.identifier(version ? `enum__${table}_v_version_review_bangla_status` : `enum_${table}_review_bangla_status`)
+      await db.execute(sql`
+        UPDATE ${sql.identifier(name)} AS t SET
+          ${status} = (CASE WHEN NOT found."has" THEN 'missing' WHEN t.${reviewed} THEN 'reviewed' ELSE 'to-review' END)::${statuses},
+          ${reviewed} = found."has" AND coalesce(t.${reviewed}, false)
+        FROM (SELECT d."id", (${has}) AS "has" FROM ${sql.identifier(name)} AS d WHERE ${column('review_bangla_source_fingerprint')} IS NULL) AS found
+        WHERE found."id" = t."id" AND (found."has" OR t.${reviewed})
+      `)
+    }
+  }
+}
+
+/**
+ * The long work of issue 43's migration, in a transaction of its own, which blocks no read and no sign-in: the status of
+ * what has Bangla already, the indexes, which block writes to their tables while they are built, and the check of the
+ * reviewer's foreign keys.
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`SET LOCAL lock_timeout = '5s'`)
-  // What the app from before saved since the first migration.
+  // The app from before serves until the deploy restarts it and writes no status: what it saves after this gets its
+  // status on its next save.
   await backfillBanglaStatus(db)
   await db.execute(sql`
     CREATE INDEX "topic_tags_review_review_bangla_reviewed_by_idx" ON "topic_tags" USING btree ("review_bangla_reviewed_by_id");

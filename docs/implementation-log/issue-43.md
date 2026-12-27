@@ -41,21 +41,43 @@ No Bangla content was written (#98).
 ## The migration
 
 Two, so that no reader waits for the long part. `issue_43_bangla_review` adds the columns (constant defaults, no row
-rewritten), gives a status to what had Bangla already and adds the reviewer's foreign keys `NOT VALID`.
-`issue_43_bangla_indexes` builds the indexes and validates the keys. Both set `lock_timeout`; both have a `down`.
+rewritten) and the reviewer's foreign keys `NOT VALID`; it reads and writes no row. `issue_43_bangla_indexes`, which
+blocks no read, gives a status to what had Bangla already, builds the indexes and validates the keys. Both set
+`lock_timeout`; both have a `down`.
 `down` drops the new columns and doesn't put back a tick the backfill took from a document without Bangla.
+
+The app from before serves until the deploy restarts it, and writes no status: a document it saves after the second
+migration's backfill, while the deploy builds, seeds or imports, has a stale status until its next save. After a
+rollback of the code, the old code's versions have the new columns empty (README, "Rolling back").
 
 Measured on the full Wörter import (15,033 words, 133,417 examples, 15,100 reading sentences, 14,979 phrases, 1.1 GB),
 busy machine: `up` 3.0 s with Payload's startup (233 ms and 697 ms in the two files), at most 234 ms against reads and
 550 ms against writes; a sign-in waited 32 ms at most, a word page's queries 243 ms. No existing row got a new version.
 `down` took at most 58 ms against reads. The snapshot holds no Bangla, so the backfill there changed nothing; the
-migration test covers what it changes.
+migration test covers what it changes. These times were taken while the first file still ran the backfill too; it now
+reads no row, so it holds its read locks no longer than that.
 
 **Indexes**: 16 for the reviewer's foreign keys (deleting an account empties them by that column), and four for the
 status, on the latest versions of words, examples, reading sentences and phrases, which the admin's lists read. A status
-index on the main tables had no query, and the other four collections are too small for one. The slowest filtered list
-took 241 ms (a late page of the 110,805 examples missing Bangla, count included); words, reading sentences and phrases
-all stayed under 60 ms.
+index on the main tables had no query, and the other four collections are too small for one.
+
+**Lists** (the admin's draft query, count included, median of 5). For the measurement, statuses were set by SQL on
+about a sixth of each of the four large collections, in that database only: no Bangla was entered. That is why 110,805
+of the 133,417 examples counted as missing.
+
+| List | words | examples |
+|---|---|---|
+| batch 1, missing, by rank | 36 ms | 131 ms |
+| missing | 42 ms | 66 ms |
+| missing, late page | 41 ms | 144 ms |
+| missing, by rank, late page | 45 ms | 241 ms |
+
+Reading sentences and phrases took 7 to 27 ms.
+
+**Import**, before (`main`) and after, per example over 1,500 examples, three alternating rounds: creating 10.1 ms and
+11.7 ms, updating 29.0 ms and 31.4 ms, an unchanged one about 0.2 ms in both. An unchanged repeat import of the whole
+snapshot took 353 s on `main` and 120 s with the change, on a machine whose load differed between the two: not slower,
+and no more than that.
 
 ## Decisions
 
@@ -76,7 +98,9 @@ all stayed under 60 ms.
   write.** Payload populates it for the document before and after a save, one
   read of the word each. Measured on a busy machine: creating an example took
   10 ms without and 23 ms with the two fields, updating it 18 ms and 55 ms.
-  Reads that `select` their fields, as the learner pages do, pay nothing.
+  Reads that `select` their fields, as the learner pages do, pay nothing. The
+  import asks for neither field back and answers the remaining reads itself
+  (the figures under "The migration").
 - **The admin's filter builder sends a virtual field as its path**
   (`word.batch`), not as the field's name.
 - **Only the Wörter import gives a word its batch**: an API create silently
@@ -90,8 +114,8 @@ all stayed under 60 ms.
 
 ## Known follow-ups
 
-- A from-scratch Wörter import is slower by the cost above; unchanged documents
-  are not written on a re-import.
+- An editor's or admin's save of an example still reads its word twice for
+  `batch` and `rank`; only the import skips that.
 - Collocations, grammar exercises, mistakes and false friends have no Bangla
   fields (out of scope).
 - The gender images global has Bangla descriptions with no review gate.

@@ -4,7 +4,7 @@ import { drizzle } from '@payloadcms/db-postgres/drizzle/node-postgres'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { migrations } from '../../../migrations'
-import { backfillBanglaStatus } from '../../../migrations/20261227_135103_issue_43_bangla_review'
+import { backfillBanglaStatus } from '../../../migrations/20261227_135104_issue_43_bangla_indexes'
 
 /**
  * Issue 43's two migrations on a real Postgres, run as `payload migrate` runs
@@ -50,6 +50,8 @@ describe.skipIf(!url)('issue 43 migration: the Bangla review (real Postgres)', (
   let before: Awaited<ReturnType<typeof shape>>
   let filesBefore: unknown
   let after: Awaited<ReturnType<typeof shape>>
+  /** The words and their versions after the first migration alone. */
+  let between: unknown
 
   beforeAll(async () => {
     const parsed = new URL(url!)
@@ -85,6 +87,10 @@ describe.skipIf(!url)('issue 43 migration: the Bangla review (real Postgres)', (
     before = await shape()
     filesBefore = await files()
     await run(at, 'up')
+    between = [await reviewOf('words'), await reviewOf('_words_v', true)]
+    // The app from before serves between the two, and writes no status.
+    await db.execute(sql`INSERT INTO "words" ("id", "headword", "bangla_explanation", "review_bangla_reviewed") VALUES (5, 'e', 'নদী', true)`)
+    await db.execute(sql`INSERT INTO "_words_v" ("id", "parent_id", "version_bangla_explanation", "version_review_bangla_reviewed", "latest") VALUES (14, 5, 'নদী', false, true)`)
     await run(at + 1, 'up')
     after = await shape()
   }, 120_000)
@@ -97,17 +103,36 @@ describe.skipIf(!url)('issue 43 migration: the Bangla review (real Postgres)', (
     expect(migrations[at + 1].name).toContain('_issue_43_bangla_indexes')
   })
 
+  test('the first, which locks the tables against reads, writes no row', () => {
+    expect(between).toEqual([
+      [
+        [1, true, 'missing'],
+        [2, false, 'missing'],
+        [3, true, 'missing'],
+        [4, false, 'missing'],
+      ],
+      [
+        [11, false, 'missing'],
+        [12, true, 'missing'],
+        [13, true, 'missing'],
+      ],
+    ])
+  })
+
   test('up: documents with Bangla get their status, reviewed stays reviewed by nobody, and a tick on nothing goes', async () => {
     expect(await reviewOf('words')).toEqual([
       [1, true, 'reviewed'],
       [2, false, 'to-review'],
       [3, false, 'missing'],
       [4, false, 'missing'],
+      // Saved between the two.
+      [5, true, 'reviewed'],
     ])
     expect(await reviewOf('_words_v', true)).toEqual([
       [11, false, 'missing'],
       [12, true, 'reviewed'],
       [13, true, 'reviewed'],
+      [14, false, 'to-review'],
     ])
     expect(await reviewOf('topic_tags')).toEqual([[1, true, 'reviewed']])
     expect(await reviewOf('memory_hooks')).toEqual([[1, false, 'to-review']])
