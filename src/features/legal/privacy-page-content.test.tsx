@@ -15,6 +15,7 @@ import { API_RATE_LIMIT_WINDOW_MS } from '@/lib/api-limits/limits'
 import { KEPT_DAYS } from '@/features/exam-area/writing/letter-backup'
 import { SOUND_DAYS } from '@/features/exam-area/speaking/practice/steps'
 import { SAMPLE_DAYS } from '@/features/voice-samples/steps'
+import { banglaCollections } from '@/lib/content/bangla-texts'
 import { contentSecurityPolicy } from '@/lib/security-headers'
 import { screen, within } from '@/test/render'
 import { PrivacyPageContent } from './privacy-page-content'
@@ -256,7 +257,8 @@ describe('the account data in the privacy policy', () => {
     'voice-samples': /voice samples you sent/,
   }
   // Editors' and admins' work in the admin area, not a learner's data.
-  const editorial = ['import-conflicts', 'payload-locked-documents', 'payload-preferences']
+  // A reviewer of Bangla (#43) is one of them too.
+  const editorial = ['import-conflicts', 'payload-locked-documents', 'payload-preferences', ...banglaCollections]
 
   test('names every collection that holds some', () => {
     const collections = new Set<string>([...accountData, ...emptiedWithAccount].map(({ collection }) => collection))
