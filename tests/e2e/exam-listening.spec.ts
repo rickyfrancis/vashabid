@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test'
+import { removeExamTask } from './support/exam-data'
 
 /**
  * Listening practice (#146) on a narrow phone, with the example's short recordings: a task of each part of Hören, one
@@ -64,7 +65,7 @@ test.beforeAll(async ({ browser }) => {
   })
 })
 test.afterAll(async ({ browser }) => {
-  if (copy !== null) await asAdmin(browser, (request) => request.delete(`/api/exam-tasks/${copy}`))
+  if (copy !== null) await asAdmin(browser, (request) => removeExamTask(request, copy!))
 })
 
 async function fitsTheScreen(page: Page) {

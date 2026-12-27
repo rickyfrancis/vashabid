@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 import { grants } from './support/grants'
+import { removeExamTask } from './support/exam-data'
 
 /** The exam area (#136): two people with one phone, and nobody else. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -118,7 +119,7 @@ test('two people do a speaking task of each part on one phone', async ({ browser
     await page.screenshot({ path: 'test-results/speaking-bn.png' })
   } finally {
     await asAdmin(browser, async (request) => {
-      for (const id of ids) await request.delete(`/api/exam-tasks/${id}`)
+      for (const id of ids) await removeExamTask(request, id)
     })
   }
 })

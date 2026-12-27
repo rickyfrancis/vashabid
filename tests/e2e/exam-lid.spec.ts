@@ -81,6 +81,8 @@ test('the tab, a quiz by topic, question cards and a test as the real one', asyn
   await expect(page.getByText(/Leben in Deutschland: questions and tests/).first()).toBeVisible()
 
   await page.getByRole('navigation', { name: 'Exam practice' }).getByRole('link', { name: 'Exams' }).click()
+  // The plan of Today links to it as well, and Today stays on the screen until the hub is there.
+  await expect(page).toHaveURL(/\/en\/exams$/)
   await page.getByRole('main').getByRole('link', { name: /^Leben in Deutschland/ }).click()
   await expect(page).toHaveURL(/\/en\/exams\/lid$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Leben in Deutschland' })).toBeVisible()

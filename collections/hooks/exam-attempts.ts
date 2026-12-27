@@ -11,7 +11,7 @@ const notLid = (req: PayloadRequest, id?: number | string) =>
 
 /**
  * A test "Leben in Deutschland" is of the exam `lid` (#214), as the database's trigger has it too
- * (`src/lib/payload/several-exams.ts`). Set before the field's default is, so that naming none is not naming DTZ B1.
+ * (`migrations/20261225_165438_issue_214_exam_keys.ts`). Set before the field's default is, so that naming none is not naming DTZ B1.
  */
 export const deriveLidExam: CollectionBeforeOperationHook = ({ args, operation, req }) => {
   if (operation !== 'create') return args
