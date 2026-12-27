@@ -43,7 +43,6 @@ test('an editor enters and reviews Bangla for an example, and a learner reads it
     await make('users', { ...account, displayName: 'Bangla learner', email: learner, role: 'learner' })
     const word = await make('words', {
       _status: 'published',
-      batch: 1,
       cefrLevel: 'A1',
       english: { meanings: [{ meaning: 'probe' }] },
       headword: `die ${lemma}`,
@@ -79,18 +78,22 @@ test('an editor enters and reviews Bangla for an example, and a learner reads it
     await admin.getByRole('button', { name: 'Publish changes' }).click()
     await expect(admin.getByText(/successfully/i).first()).toBeVisible()
 
-    // The list filtered as the filter builder sends it: batch 1, reviewed, in rank order.
-    await admin.goto(
-      `/admin/collections/examples?where[and][0][batch][equals]=1&where[and][1][review.banglaStatus][equals]=reviewed&sort=rank`,
-    )
-    await expect(admin.locator('table tbody tr')).toHaveCount(1)
-    await expect(admin.locator('table')).toContainText(sentence)
+    // The list filtered as the filter builder sends it: by the status, and with the batch in rank order. Only the
+    // import gives a word a batch, so the second filter reads the seed's.
+    const rows = admin.locator('table tbody tr')
+    await admin.goto(`/admin/collections/examples?where[and][0][word][equals]=${word.id}&where[and][1][review.banglaStatus][equals]=reviewed`)
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText(sentence)
+    await admin.goto('/admin/collections/examples?where[and][0][word.batch][equals]=1&where[and][1][review.banglaStatus][equals]=missing&sort=rank')
+    await expect(rows.first()).toContainText('Missing')
+    await admin.getByRole('button', { name: 'Filters' }).click()
+    await expect(admin.locator('.condition__field')).toContainText(['Batch', 'Review status > Bangla status'])
 
     // An English reader's page carries no Bangla; switching to Bangla fetches it.
     await reader.reload()
     await expect(examples).toContainText('This is a test sentence.')
     expect(await reader.content()).not.toContain(translation)
-    await reader.getByRole('banner').getByText('বাংলা', { exact: true }).click()
+    await reader.getByRole('banner').locator('fieldset').getByText('বাংলা', { exact: true }).click()
     await expect(examples.getByText(translation)).toBeVisible()
     await expect(examples.getByText(translation)).toHaveAttribute('lang', 'bn')
     await expect(examples.getByText('This is a test sentence.')).toHaveCount(0)
@@ -100,7 +103,8 @@ test('an editor enters and reviews Bangla for an example, and a learner reads it
     await reader.reload()
     await expect(examples.getByText(translation)).toBeVisible()
     expect(await reader.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
-    const { violations } = await new AxeBuilder({ page: reader }).analyze()
+    // The faint number of each example card is decoration (`aria-hidden`), as it was before Bangla.
+    const { violations } = await new AxeBuilder({ page: reader }).exclude('li span[aria-hidden="true"]').analyze()
     expect(violations.map(({ id, nodes }) => `${id} ${nodes[0]?.target}`)).toEqual([])
   } finally {
     for (const [collection, id] of made) await admin.request.delete(`/api/${collection}/${id}`)
