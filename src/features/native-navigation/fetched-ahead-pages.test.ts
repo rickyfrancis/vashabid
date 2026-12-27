@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { examsOf } from '@/features/account-features/features'
 import { frameNavigation, pagesAhead } from '@/components/frame/navigation'
@@ -36,7 +36,14 @@ function fetchedAheadFor(exams: readonly ('dtz-b1' | 'lid')[]): string[] {
   return [...new Set(shown.flatMap((pathname) => pagesAhead(user, frameNavigation(user, pathname).tabs)))].filter(isFetchedAhead)
 }
 
-const everyPage = [...new Set([...fetchedAheadFor(['dtz-b1', 'lid']), ...fetchedAheadFor(['dtz-b1']), ...fetchedAheadFor(['lid']), ...fetchedAheadFor([])])].sort()
+/** The kinds of account whose tabs differ; an account with the DTZ alone has no page the one with both has not. */
+const kinds = [
+  { exams: ['dtz-b1', 'lid'] as const, kind: 'both exams' },
+  { exams: ['lid'] as const, kind: '"Leben in Deutschland" alone' },
+  { exams: [] as const, kind: 'no exam' },
+]
+const everyPage = kinds.flatMap(({ exams, kind }) => fetchedAheadFor(exams).sort().map((address) => ({ address, exams: [...exams], kind })))
+const addresses = [...new Set([...everyPage.map(({ address }) => address), ...fetchedAheadFor(['dtz-b1'])])]
 
 /** A page fetched ahead is rendered before anybody asks for it: it must not write (#221). */
 describe.skipIf(!process.env.DATABASE_URL)('pages that are fetched ahead (real Postgres)', () => {
@@ -48,8 +55,12 @@ describe.skipIf(!process.env.DATABASE_URL)('pages that are fetched ahead (real P
   }, 240_000)
   afterAll(() => fixture?.close())
 
+  test('no page of an account with the DTZ alone is left out', () => {
+    expect(addresses.sort()).toEqual([...new Set(everyPage.map(({ address }) => address))].sort())
+  })
+
   test('the frame’s list has the tabs and exam homes this guard is about', () => {
-    expect(everyPage).toEqual(expect.arrayContaining(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/results', '/exams/dtz-b1/words', '/exams/lid', '/exams', '/', '/words', '/phrases', '/grammar']))
+    expect(everyPage.map(({ address }) => address)).toEqual(expect.arrayContaining(['/exams/dtz-b1', '/exams/dtz-b1/practise', '/exams/dtz-b1/results', '/exams/dtz-b1/words', '/exams/lid', '/exams', '/', '/words', '/phrases', '/grammar']))
   })
 
   describe.each(['old', 'new'] as const)('in the %s design', (design) => {
@@ -58,13 +69,10 @@ describe.skipIf(!process.env.DATABASE_URL)('pages that are fetched ahead (real P
       await fixture.payload.updateGlobal({ slug: 'design-preview', data: { exam: on, frame: on, players: on }, overrideAccess: true })
     })
 
-    // A learner of its own for each page: what one render hands in is overdue no longer for the next.
-    beforeEach(async () => {
+    test.each(everyPage)('$address renders without writing anything, for an account with $kind', async ({ address, exams }) => {
+      // A learner of its own for each page: what one render hands in is overdue no longer for the next.
       learners += 1
-      request.token = (await fixture.addLearner(`ahead-learner-${learners}`)).token
-    }, 60_000)
-
-    test.each(everyPage)('%s renders without writing anything', async (address) => {
+      request.token = (await fixture.addLearner(`ahead-learner-${learners}`, exams)).token
       const recording = await recordWrites(fixture.payload)
       try {
         expect((await renderPage(address)).length).toBeGreaterThan(0)
@@ -73,6 +81,6 @@ describe.skipIf(!process.env.DATABASE_URL)('pages that are fetched ahead (real P
       } finally {
         recording.stop()
       }
-    }, 60_000)
+    }, 90_000)
   })
 })

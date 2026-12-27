@@ -456,3 +456,39 @@ test.describe('a running mock exam', () => {
     await context.close()
   })
 })
+
+/** A page fetched ahead stores nothing: what it shows is stored once it is on the learner's screen (#221). */
+test.describe('on a phone 360 px wide', () => {
+  test.use({ viewport: { height: 780, width: 360 } })
+
+  test('Today fetched ahead from "Leben in Deutschland" begins no plan of the day; seen, it does', async ({ browser, page }, info) => {
+    const { baseURL } = info.project.use
+    const email = await account(browser, 'native-plan', ['dtz-b1', 'lid'], baseURL)
+    const plannedDay = () =>
+      asAdmin(browser, baseURL, async (request) => {
+        const found = await request.get(`/api/exam-profiles?depth=0&where[learner.email][equals]=${encodeURIComponent(email)}`)
+        expect(found.ok()).toBe(true)
+        return ((await found.json()) as { docs: { plannedDay?: null | string }[] }).docs[0]?.plannedDay ?? null
+      })
+    expect((await page.request.post('/api/users/login', { data: { email, password } })).ok()).toBe(true)
+
+    const todayFetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/en/exams/dtz-b1' && response.request().headers()['rsc'] === '1')
+    await page.goto('/en/exams/lid')
+    await todayFetched
+    await settle(page)
+    expect(await plannedDay()).toBeNull()
+
+    await tab(page, 'Exams').click()
+    await page.getByRole('main').getByRole('link', { name: /^DTZ B1/ }).click()
+    await expect(heading(page, 'Today')).toBeVisible()
+    await expect.poll(plannedDay).not.toBeNull()
+
+    // A tick set at once stays.
+    const box = doneBoxes(page).first()
+    const label = (await box.evaluate((input) => (input as HTMLInputElement).labels?.[0]?.textContent ?? '')).trim()
+    await box.click()
+    await settle(page)
+    await page.reload()
+    await expect(page.getByRole('list', { name: 'Done today' }).getByRole('checkbox', { name: label })).toBeChecked()
+  })
+})

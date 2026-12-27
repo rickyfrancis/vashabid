@@ -19,8 +19,8 @@ import { restApi, type ApiAccount } from '@/test/rest-api'
 const DAY = 86_400_000
 
 export interface AheadFixture {
-  /** A learner with both exams and the grammar path, with everything overdue as above. */
-  addLearner(name: string): Promise<ApiAccount>
+  /** A learner with these exams (both, unless said) and the grammar path, with everything overdue as above. */
+  addLearner(name: string, exams?: ('dtz-b1' | 'lid')[]): Promise<ApiAccount>
   close(): Promise<void>
   payload: Payload
 }
@@ -44,9 +44,9 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
   const { docs: tasks } = await payload.find({ collection: 'exam-tasks', overrideAccess: true, pagination: false })
   const taskId = Object.fromEntries(tasks.map(({ id, importKey }) => [importKey, id]))
 
-  const addLearner = async (name: string) => {
+  const addLearner = async (name: string, exams: ('dtz-b1' | 'lid')[] = ['dtz-b1', 'lid']) => {
     const account = await api.account(name, 'learner')
-    await payload.update({ collection: 'users', id: account.id, data: { exams: ['dtz-b1', 'lid'] }, overrideAccess: true })
+    await payload.update({ collection: 'users', id: account.id, data: { exams }, overrideAccess: true })
     await payload.create({ collection: 'learner-profiles', data: { dailyStudyTarget: '30', germanLevel: 'A2', learningGoal: 'study', learningOptions: { grammarPath: true }, practiceStyle: 'grammar', primarySupportLanguage: 'en', user: account.id }, overrideAccess: true })
 
     const { mockServiceFor } = await import('@/features/exam-area/mock/service')
