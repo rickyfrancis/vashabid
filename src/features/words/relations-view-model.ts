@@ -27,7 +27,7 @@ export interface WordDetailFixedPrepositionViewModel {
   preposition: string
 }
 
-/** A collocation the word page shows (weak ones are left out). */
+/** A collocation the word page shows. */
 export interface WordDetailCollocationViewModel {
   /** A news sentence links to its article. */
   example: WordDetailRelationExampleViewModel & { link: null | string }
@@ -69,6 +69,8 @@ export interface WordDetailWordPartViewModel {
 
 export interface WordDetailRelationsViewModel {
   collocations: WordDetailCollocationViewModel[]
+  /** The collocations shown are weak ones: the word has no others (#230). */
+  collocationsLessCertain: boolean
   compounds: WordDetailCompoundViewModel[]
   fixedPrepositions: WordDetailFixedPrepositionViewModel[]
   wordFamily: WordDetailFamilyMemberViewModel[]
@@ -77,9 +79,30 @@ export interface WordDetailRelationsViewModel {
 
 type RelationWord = Pick<Word, 'collocations' | 'compounds' | 'fixedPrepositions' | 'wordFamily' | 'wordParts'>
 
-/** The collocations the page shows: weak ones are imported but not shown. */
+/** A word whose collocations are all weak shows no more than this many of them (#230). */
+const MAX_WEAK_COLLOCATIONS = 3
+/**
+ * The association score a weak collocation needs to be shown (#230). Below it
+ * they are often empty light verbs (einen Auspuff haben); from it up most are
+ * worth learning (frisches Heu).
+ */
+const MIN_WEAK_SCORE = 20
+
+/**
+ * The collocations the page shows, before hiding: the ones that are not weak.
+ * A word with none of those shows its first few weak ones that score well
+ * enough, in the stored order, as `lessCertain`. Only the page reads these:
+ * review cards take strong collocations alone.
+ */
 function shownCollocations(word: RelationWord) {
-  return (word.collocations ?? []).filter((row) => row.weak !== true && cleanText(row.partner) !== null)
+  const rows = (word.collocations ?? []).filter((row) => cleanText(row.partner) !== null)
+  const strong = rows.filter((row) => row.weak !== true)
+  if (strong.length > 0) return { lessCertain: false, rows: strong }
+  const weak = rows
+    // Only a row with an example is shown, so only such a row takes one of the places.
+    .filter((row) => (row.measures?.score ?? 0) >= MIN_WEAK_SCORE && toExample(row.example) !== null)
+    .slice(0, MAX_WEAK_COLLOCATIONS)
+  return { lessCertain: weak.length > 0, rows: weak }
 }
 
 /** A relation example's list words (import keys), as prepare linked them. */
@@ -95,7 +118,7 @@ function exampleWords(example: null | undefined | { words?: unknown }): string[]
  */
 export function relationHideKeys(word: RelationWord): string[] {
   const examples = [
-    ...shownCollocations(word).map((row) => row.example),
+    ...shownCollocations(word).rows.map((row) => row.example),
     ...(word.fixedPrepositions ?? []).map((row) => row.example),
   ]
   return [...new Set([...relationImportKeys(word), ...examples.flatMap(exampleWords)])]
@@ -115,7 +138,7 @@ export interface RelationHiding {
 /** The import keys of the list words a word's relations name, each once. */
 export function relationImportKeys(word: RelationWord): string[] {
   const keys = [
-    ...shownCollocations(word).map((row) => row.partnerWord),
+    ...shownCollocations(word).rows.map((row) => row.partnerWord),
     ...(word.wordFamily ?? []).map((row) => row.memberWord),
     ...(word.compounds ?? []).map((row) => row.compoundWord),
     ...(word.wordParts ?? []).map((row) => row.partWord),
@@ -133,7 +156,7 @@ function toExample(example: { englishTranslation?: null | string; germanSentence
 }
 
 /**
- * A word's relations for its page: the fixed prepositions, the non-weak
+ * A word's relations for its page: the fixed prepositions, the
  * collocations, the family, the common compounds and how the word is built.
  * A related word links to its page only while it is a published, active list
  * word (`linkedWords` holds only those) and not the word itself.
@@ -163,24 +186,28 @@ export function toRelationsViewModel(
     return importKey === null ? null : (slugs.get(importKey) ?? null)
   }
 
+  const shown = shownCollocations(word)
+  const collocations = shown.rows.flatMap((row) => {
+    if (isHidden(row.partnerWord) || hidesExample(row.example)) return []
+    const example = toExample(row.example)
+    if (!example) return []
+    return [
+      {
+        example: { ...example, link: cleanText(row.example?.link) },
+        // The measured case, else the case of Wörter's fixed list (Aufnahme in + Akk).
+        grammaticalCase: row.grammaticalCase ?? row.fixedCase ?? null,
+        partner: (row.partner ?? '').trim(),
+        pattern: row.pattern,
+        phrase: cleanText(row.phrase),
+        preposition: cleanText(row.preposition),
+        slug: slugOf(row.partnerWord),
+      },
+    ]
+  })
+
   return {
-    collocations: shownCollocations(word).flatMap((row) => {
-      if (isHidden(row.partnerWord) || hidesExample(row.example)) return []
-      const example = toExample(row.example)
-      if (!example) return []
-      return [
-        {
-          example: { ...example, link: cleanText(row.example?.link) },
-          // The measured case, else the case of Wörter's fixed list (Aufnahme in + Akk).
-          grammaticalCase: row.grammaticalCase ?? row.fixedCase ?? null,
-          partner: (row.partner ?? '').trim(),
-          pattern: row.pattern,
-          phrase: cleanText(row.phrase),
-          preposition: cleanText(row.preposition),
-          slug: slugOf(row.partnerWord),
-        },
-      ]
-    }),
+    collocations,
+    collocationsLessCertain: shown.lessCertain && collocations.length > 0,
     compounds: (word.compounds ?? []).flatMap((row) => {
       if (isHidden(row.compoundWord)) return []
       const lemma = cleanText(row.lemma)

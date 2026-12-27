@@ -51,6 +51,33 @@ describe('the word page sections of a word relations (#25)', () => {
     expect(within(section).getByText('She is not afraid of anything.')).toHaveAttribute('lang', 'en')
   })
 
+  test('collocations: says in words, in English and Bangla, when they are less certain ones (#230)', () => {
+    const heu = {
+      example: { englishTranslation: 'Fresh hay.', germanSentence: 'Frisches Heu.', link: null },
+      grammaticalCase: null,
+      partner: 'Heu',
+      pattern: 'adjective-noun' as const,
+      phrase: null,
+      preposition: null,
+      slug: null,
+    }
+    const english = 'Less certain: there is only weak evidence that the word goes with these.'
+    const { unmount } = inEnglish(<WordCollocations collocations={[heu]} />)
+    expect(screen.queryByText(english)).not.toBeInTheDocument()
+    unmount()
+    const certain = inEnglish(<WordCollocations collocations={[heu]} lessCertain />)
+    expect(screen.getByRole('region', { name: 'Collocations' })).toHaveTextContent(english)
+    certain.unmount()
+    render(
+      <NextIntlClientProvider locale="bn" messages={bnMessages}>
+        <WordCollocations collocations={[heu]} lessCertain />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByRole('region', { name: 'শব্দজোট' })).toHaveTextContent(
+      'কম নিশ্চিত: এই শব্দগুলোর সঙ্গে শব্দটি যে বসে, তার প্রমাণ দুর্বল।',
+    )
+  })
+
   test('collocations: the pattern, the preposition and case, the example with English, the partner linked when a list word', () => {
     inEnglish(
       <WordCollocations

@@ -84,7 +84,7 @@ export const collocationsField: Field = {
           type: 'checkbox',
           admin: {
             description:
-              "Weak: found in only a few sentences or with a low association score, below the bar for the word's shown collocations; Wörter lists weak ones after all the others, and about 1,000 words have only weak ones. Imported, but not shown on the word page.",
+              "Weak: found in only a few sentences or with a low association score, below the bar for the word's shown collocations; Wörter lists weak ones after all the others, and about 1,000 words have only weak ones. Shown on the word page only for a word whose collocations are all weak: at most three with an association score of 20 or more, marked as less certain. Never used for review cards.",
             width: '33%',
           },
           defaultValue: false,

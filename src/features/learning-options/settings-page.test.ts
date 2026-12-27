@@ -33,7 +33,8 @@ test('lets any agreement there still is be withdrawn, whatever provider it was f
   expect(ai.hasConsent).toHaveBeenCalledWith(user)
   ai.hasConsent.mockResolvedValue(false)
   expect(await agreesToAi()).toBe(false)
-})
+  // The first call loads the page's modules: on a busy machine that alone took longer than the default 5 s.
+}, 60_000)
 
 test('asks nothing for a visitor', async () => {
   getSession.mockResolvedValue(null)

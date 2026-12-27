@@ -1,9 +1,9 @@
 import { AudioLines, BookOpenText, Flame, Gauge, Layers, LogIn, NotebookPen, Repeat, Signal, Sprout } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { PageContainer } from '@/components/layout'
-import { Card } from '@/components/ui'
+import { Card, ScrollRegion } from '@/components/ui'
 import { usePercent } from '@/features/batches/coverage-format'
 import { SignupLink, WhenSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
@@ -179,6 +179,7 @@ function HistoryChart({ history }: { history: CoverageHistory }) {
 }
 
 function CoverageSection({ coverage, history }: { coverage: Coverage | null; history: CoverageHistory | null }) {
+  const historyID = useId()
   const t = useTranslations('Progress')
   const percent = usePercent()
   const day = useDay()
@@ -215,9 +216,9 @@ function CoverageSection({ coverage, history }: { coverage: Coverage | null; his
               <HistoryChart history={history} />
               <details className="mt-4">
                 <summary className="cursor-pointer text-sm font-semibold text-foreground">{t('historyTable')}</summary>
-                <div className="mt-3 overflow-x-auto">
+                <ScrollRegion className="mt-3" labelledBy={historyID}>
                   <table className={tableStyles}>
-                    <caption className="sr-only">{t('historyCaption')}</caption>
+                    <caption className="sr-only" id={historyID}>{t('historyCaption')}</caption>
                     <thead>
                       <tr>
                         <th className={headStyles} scope="col">{t('dayColumn')}</th>
@@ -239,7 +240,7 @@ function CoverageSection({ coverage, history }: { coverage: Coverage | null; his
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollRegion>
               </details>
             </div>
           ) : null}
@@ -271,6 +272,7 @@ function PerDay({
   note: string
   summary: string
 }) {
+  const dayID = useId()
   const t = useTranslations('Progress')
   const format = useFormatter()
   const day = useDay()
@@ -290,9 +292,9 @@ function PerDay({
       <p className="mt-3 text-sm leading-6 text-muted">{note}</p>
       <details className="mt-4">
         <summary className="cursor-pointer text-sm font-semibold text-foreground">{summary}</summary>
-        <div className="mt-3 overflow-x-auto">
+        <ScrollRegion className="mt-3" labelledBy={dayID}>
           <table className={tableStyles}>
-            <caption className="sr-only">{caption}</caption>
+            <caption className="sr-only" id={dayID}>{caption}</caption>
             <thead>
               <tr>
                 <th className={headStyles} scope="col">{t('dayColumn')}</th>
@@ -308,7 +310,7 @@ function PerDay({
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </details>
     </>
   )
@@ -364,15 +366,16 @@ function Shadowing({ shadowing }: { shadowing: ProgressView['shadowing'] }) {
 }
 
 function Batches({ batches }: { batches: ProgressView['batches'] }) {
+  const batchesID = useId()
   const t = useTranslations('Progress')
   const format = useFormatter()
 
   return (
     <Section icon={<Layers aria-hidden="true" size={22} />} id="batches" title={t('batchesTitle')}>
       <p className="mt-3 leading-7 text-muted">{t('batchesIntro')}</p>
-      <div className="mt-4 overflow-x-auto">
+      <ScrollRegion className="mt-4" labelledBy={batchesID}>
         <table className={tableStyles}>
-          <caption className="sr-only">{t('batchesCaption')}</caption>
+          <caption className="sr-only" id={batchesID}>{t('batchesCaption')}</caption>
           <thead>
             <tr>
               <th className={headStyles} scope="col">{t('batchColumn')}</th>
@@ -394,21 +397,22 @@ function Batches({ batches }: { batches: ProgressView['batches'] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </Section>
   )
 }
 
 function CefrLevels({ levels }: { levels: ProgressView['cefrLevels'] }) {
+  const levelsID = useId()
   const t = useTranslations('Progress')
   const format = useFormatter()
 
   return (
     <Section icon={<Signal aria-hidden="true" size={22} />} id="cefr" title={t('cefrTitle')}>
       <p className="mt-3 leading-7 text-muted">{t('cefrIntro')}</p>
-      <div className="mt-4 overflow-x-auto">
+      <ScrollRegion className="mt-4" labelledBy={levelsID}>
         <table className={tableStyles}>
-          <caption className="sr-only">{t('cefrCaption')}</caption>
+          <caption className="sr-only" id={levelsID}>{t('cefrCaption')}</caption>
           <thead>
             <tr>
               <th className={headStyles} scope="col">{t('levelColumn')}</th>
@@ -431,7 +435,7 @@ function CefrLevels({ levels }: { levels: ProgressView['cefrLevels'] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </Section>
   )
 }

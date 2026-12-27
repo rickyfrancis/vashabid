@@ -310,6 +310,7 @@
   "WordRelations": {
     "fixedPrepositionsTitle": "নির্দিষ্ট পদান্বয়ী অব্যয়",
     "collocationsTitle": "শব্দজোট",
+    "collocationsLessCertain": "কম নিশ্চিত: এই শব্দগুলোর সঙ্গে শব্দটি যে বসে, তার প্রমাণ দুর্বল।",
     "familyTitle": "শব্দ পরিবার",
     "compoundsTitle": "যৌগিক শব্দ",
     "partsTitle": "শব্দটি কীভাবে গঠিত",
