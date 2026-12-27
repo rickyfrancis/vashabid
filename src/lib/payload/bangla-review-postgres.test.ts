@@ -171,6 +171,30 @@ describe.skipIf(!url)('the Bangla review (real Postgres)', () => {
     expect((await read('examples', id)).review).toMatchObject({ banglaReviewed: true, banglaReviewedBy: accounts.second.id, banglaStatus: 'reviewed' })
   })
 
+  test.each([
+    ['its Bangla replaced', 'examples', {}],
+    ['the review unticked', 'examples', { review: { banglaReviewed: false } }],
+  ] as const)('restoring an outdated version, after %s, brings it back outdated', async (_, collection, since) => {
+    const { changedBangla, bangla, changedSource } = documents[collection]
+    const { id } = await make(collection)
+    await save(collection, id, { ...bangla, review: { banglaReviewed: true } })
+    await save(collection, id, changedSource)
+    const { docs } = await payload.findVersions({ collection, limit: 1, overrideAccess: true, sort: '-createdAt', where: { parent: { equals: id } } })
+    const basis = (await read(collection, id)).review.banglaSourceFingerprint
+    await save(collection, id, 'review' in since ? since : changedBangla)
+
+    await payload.restoreVersion({ collection, id: docs[0].id, overrideAccess: false, user: accounts.second.user })
+
+    const restored = await read(collection, id)
+    expect(restored).toMatchObject(bangla)
+    expect(restored.review).toMatchObject({
+      banglaReviewed: true,
+      banglaReviewedBy: accounts.second.id,
+      banglaSourceFingerprint: basis,
+      banglaStatus: 'outdated',
+    })
+  })
+
   test('deleting the reviewer’s account leaves the Bangla reviewed, by nobody', async () => {
     await account('leaving' as 'second', 'admin')
     const { id } = await make('examples')

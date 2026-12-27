@@ -42,6 +42,8 @@ export interface BanglaSave {
   bangla: string
   /** The editor says outdated Bangla still fits. */
   confirmed?: boolean
+  /** Given when the save brings back an earlier version: what that version's review was based on. */
+  restoredBasis?: null | string
   reviewed: boolean
   /** The fingerprint of the German and English texts. */
   source: string
@@ -58,6 +60,9 @@ const unreviewed = { at: null, basis: null, by: null, reviewed: false } as const
  * reviewers. Any other save keeps the record. Bangla reviewed before there was
  * a record keeps nobody and no time, and counts as based on the German and
  * English from before the save.
+ *
+ * A restored version keeps what it was based on, so Bangla that was outdated
+ * comes back outdated; restoring is never refused.
  */
 export function recordBanglaReview({
   next,
@@ -72,7 +77,8 @@ export function recordBanglaReview({
 }): (StoredBanglaReview & { status: BanglaStatus }) | 'refused' {
   const hasBangla = next.bangla !== ''
   const marking = next.reviewed && (!previous?.reviewed || next.confirmed === true)
-  if (marking && !hasBangla) return 'refused'
+  const restoring = next.restoredBasis !== undefined
+  if (marking && !hasBangla && !restoring) return 'refused'
 
   const removed = !hasBangla && Boolean(previous?.bangla)
   const record = ((): StoredBanglaReview => {
@@ -84,6 +90,7 @@ export function recordBanglaReview({
     return { at, basis: basis ?? (hasBangla ? previous.source : null), by, reviewed: true }
   })()
 
-  const status = banglaStatus({ basis: record.basis, hasBangla, reviewed: record.reviewed, source: next.source })
-  return { ...record, status }
+  const basis = restoring && record.reviewed ? next.restoredBasis! : record.basis
+  const status = banglaStatus({ basis, hasBangla, reviewed: record.reviewed, source: next.source })
+  return { ...record, basis, status }
 }

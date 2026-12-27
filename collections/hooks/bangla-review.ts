@@ -48,6 +48,10 @@ export function createBanglaReviewHook(collection: BanglaCollection): Collection
       next: {
         ...banglaTexts(collection, saved),
         confirmed: reviewOf(data).banglaStillFits === true,
+        // A restore sends the version's own record; `saved` would hide a missing one behind the current one.
+        ...(req.context?.isRestoringVersion
+          ? { restoredBasis: (reviewOf(data).banglaSourceFingerprint as null | string | undefined) || null }
+          : {}),
         reviewed: reviewOf(saved).banglaReviewed === true,
       },
       now: new Date().toISOString(),

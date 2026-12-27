@@ -144,11 +144,14 @@ export function createReviewMetadataField(
   }
 }
 
-/** Written by the review hook (`createBanglaReviewHook`) on every save, read by editors and admins, typed in by nobody. */
-const serverOnly = {
+/**
+ * Written by the review hook (`createBanglaReviewHook`) on every save, read by editors and admins, typed in by nobody.
+ * A restore lets a version's values through to the hook, which needs what its review was based on.
+ */
+const serverOnly: { create: FieldAccess; read: FieldAccess; update: FieldAccess } = {
   create: () => false,
   read: isAdminOrEditorField,
-  update: () => false,
+  update: ({ req }) => Boolean(req.context?.isRestoringVersion),
 }
 
 /**

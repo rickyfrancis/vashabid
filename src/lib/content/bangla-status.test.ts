@@ -67,6 +67,19 @@ describe('what a save records about a Bangla review', () => {
     expect(saved({ bangla: '' }, { bangla: 'রুটি' })).toEqual({ at: null, basis: null, by: null, reviewed: false, status: 'to-review' })
   })
 
+  // A restored version says what its Bangla was reviewed against; the restore itself reviews nothing new.
+  test('a restored version keeps what it was based on, so outdated Bangla stays outdated', () => {
+    const restored = (previous: Parameters<typeof saved>[0], next: Partial<BanglaSave> = {}) =>
+      saved(previous, { restoredBasis: 'old german', reviewed: true, source: 'german', ...next })
+
+    expect(restored({ bangla: 'চাল', basis: 'german', reviewed: true }, { bangla: 'রুটি' })).toMatchObject({ basis: 'old german', by: 7, status: 'outdated' })
+    expect(restored({ bangla: 'রুটি' })).toMatchObject({ basis: 'old german', by: 7, status: 'outdated' })
+    expect(restored(reviewedBefore)).toMatchObject({ basis: 'old german', by: 3, status: 'outdated' })
+    expect(restored({ bangla: 'রুটি' }, { restoredBasis: null })).toMatchObject({ basis: null, status: 'reviewed' })
+    // A document ticked long ago without Bangla can still be restored.
+    expect(restored({ bangla: '' }, { restoredBasis: null })).toMatchObject({ reviewed: true, status: 'missing' })
+  })
+
   test('marking as reviewed is refused without Bangla', () => {
     expect(saved({ bangla: '' }, { reviewed: true })).toBe('refused')
     expect(recordBanglaReview({ next: { bangla: '', reviewed: true, source: 'x' }, now, previous: null, reviewer: 7 })).toBe('refused')
