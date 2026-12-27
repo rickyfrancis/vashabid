@@ -74,7 +74,7 @@ describe('topic tags collection schema', () => {
       maxPerDoc: 50,
     })
     expect(TopicTags.admin).toMatchObject({
-      defaultColumns: ['name', 'parent', 'sortOrder', '_status'],
+      defaultColumns: ['name', 'parent', 'sortOrder', 'review.banglaStatus', '_status'],
       useAsTitle: 'name',
     })
   })

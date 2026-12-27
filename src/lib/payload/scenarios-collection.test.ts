@@ -137,7 +137,7 @@ describe('scenarios collection schema', () => {
       maxPerDoc: 50,
     })
     expect(Scenarios.admin).toMatchObject({
-      defaultColumns: ['title', 'situationType', 'cefrLevel', '_status'],
+      defaultColumns: ['title', 'situationType', 'cefrLevel', 'review.banglaStatus', '_status'],
       useAsTitle: 'title',
     })
   })
@@ -242,7 +242,7 @@ describe('scenarios collection schema', () => {
 
     expect(
       review.fields.map((field) => ('name' in field ? field.name : null)),
-    ).toEqual(['germanReviewed', 'englishReviewed', 'banglaReviewed'])
+    ).toEqual(['germanReviewed', 'englishReviewed', 'banglaReviewed', 'banglaStillFits', 'banglaStatus', 'banglaReviewedBy', 'banglaReviewedAt', 'banglaSourceFingerprint'])
   })
 })
 

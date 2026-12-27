@@ -49,7 +49,7 @@ export const Scenarios: CollectionConfig = {
   admin: {
     description:
       'Build real-world German dialogues with independent English and Bangla learner support.',
-    defaultColumns: ['title', 'situationType', 'cefrLevel', '_status'],
+    defaultColumns: ['title', 'situationType', 'cefrLevel', 'review.banglaStatus', '_status'],
     useAsTitle: 'title',
   },
   fields: [

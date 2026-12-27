@@ -7,7 +7,12 @@ import {
   isAdminOrEditor,
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
-import { contentVersions, createImportBookkeepingFields } from '../src/lib/payload/fields'
+import {
+  contentVersions,
+  createBanglaLearnerFields,
+  createImportBookkeepingFields,
+  createReviewMetadataField,
+} from '../src/lib/payload/fields'
 import { playsOnlyFrom } from '../src/lib/security-headers'
 import { exampleKindNames, exampleKinds, importedExamples } from '../src/lib/worter-import/examples'
 import { enforceEditorDrafts } from './hooks/content'
@@ -37,8 +42,8 @@ const isNewsSentence = (data: Partial<Record<string, unknown>>): boolean =>
  * their English translation and recording, and the grammar topics found in
  * them (#31). Imported from Wörter's `examples` (keyed by the word's import
  * key, the kind and the German sentence) and `grammar_examples` (keyed by the
- * topic id and the German sentence). Bangla translations and explanations and
- * token links (#24) are later fields.
+ * topic id and the German sentence). The Bangla translation is Vashabid's own
+ * (#43): never imported.
  */
 export const Examples: CollectionConfig = {
   slug: 'examples',
@@ -58,6 +63,7 @@ export const Examples: CollectionConfig = {
       'kind',
       'order',
       'hasRecording',
+      'review.banglaStatus',
       'lifecycleStatus',
       '_status',
     ],
@@ -90,6 +96,14 @@ export const Examples: CollectionConfig = {
       ],
       label: 'English',
     },
+    createBanglaLearnerFields([
+      {
+        name: 'translation',
+        type: 'textarea',
+        admin: { description: 'The sentence in Bangla. Learners see it once Bangla reviewed is ticked.' },
+        label: 'Bangla translation',
+      },
+    ]),
     {
       type: 'row',
       fields: [
@@ -255,6 +269,7 @@ export const Examples: CollectionConfig = {
       ],
       label: 'Review and publishing',
     },
+    createReviewMetadataField(['bangla']),
   ],
   hooks: {
     beforeChange: [setHasRecording, relinkExample, createEditedFlagHook(importedExamples)],

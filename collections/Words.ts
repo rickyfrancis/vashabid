@@ -80,6 +80,7 @@ export const Words: CollectionConfig = {
       'rank',
       'batch',
       'cefrLevel',
+      'review.banglaStatus',
       'lifecycleStatus',
       '_status',
     ],

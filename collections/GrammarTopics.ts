@@ -47,7 +47,7 @@ export const GrammarTopics: CollectionConfig = {
   admin: {
     description:
       "German grammar topics in Wörter's learning order, with independent English and Bangla learner support.",
-    defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'lifecycleStatus', '_status'],
+    defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'review.banglaStatus', 'lifecycleStatus', '_status'],
     useAsTitle: 'englishTitle',
   },
   defaultSort: 'order',

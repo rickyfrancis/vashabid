@@ -45,7 +45,7 @@ export const TopicTags: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['name', 'parent', 'sortOrder', '_status'],
+    defaultColumns: ['name', 'parent', 'sortOrder', 'review.banglaStatus', '_status'],
     useAsTitle: 'name',
   },
   fields: [

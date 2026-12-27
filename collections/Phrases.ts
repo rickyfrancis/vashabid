@@ -7,7 +7,13 @@ import {
   isAdminOrEditor,
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
-import { contentVersions, createImportBookkeepingFields, createSlugField } from '../src/lib/payload/fields'
+import {
+  contentVersions,
+  createBanglaLearnerFields,
+  createImportBookkeepingFields,
+  createReviewMetadataField,
+  createSlugField,
+} from '../src/lib/payload/fields'
 import { wordUsageLabelNames, wordUsageLabels } from '../src/features/words/constants'
 import { exampleKindNames, exampleKinds } from '../src/lib/worter-import/examples'
 import { importedPhrases, phraseMatches, phraseTypeNames, phraseTypes } from '../src/lib/worter-import/phrases'
@@ -41,7 +47,7 @@ export const Phrases: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['phrase', 'type', 'measures.sort', 'lifecycleStatus', '_status'],
+    defaultColumns: ['phrase', 'type', 'measures.sort', 'review.banglaStatus', 'lifecycleStatus', '_status'],
     description: 'Idioms, fixed phrases, proverbs and sayings from Wörter, most frequent first.',
     listSearchableFields: ['phrase'],
     useAsTitle: 'phrase',
@@ -189,6 +195,32 @@ export const Phrases: CollectionConfig = {
           ],
         },
         {
+          label: 'Bangla support',
+          admin: { description: 'Optional. Stays hidden from learners until Bangla reviewed is ticked.' },
+          fields: [
+            createBanglaLearnerFields([
+              {
+                name: 'meaning',
+                type: 'text',
+                admin: { description: 'What the phrase means in Bangla.' },
+                label: 'Meaning',
+              },
+              {
+                name: 'explanation',
+                type: 'textarea',
+                admin: { description: 'When and how the phrase is used, in Bangla (optional).' },
+                label: 'Explanation',
+              },
+              {
+                name: 'exampleTranslation',
+                type: 'textarea',
+                admin: { description: 'The example sentence in Bangla.' },
+                label: 'Example translation',
+              },
+            ]),
+          ],
+        },
+        {
           label: 'Frequency',
           admin: { description: 'Measured by Wörter in Tatoeba and the Leipzig news corpus. Read-only.' },
           fields: [
@@ -268,6 +300,7 @@ export const Phrases: CollectionConfig = {
       ],
       label: 'Review and publishing',
     },
+    createReviewMetadataField(['bangla']),
   ],
   hooks: {
     beforeChange: [createEditedFlagHook(importedPhrases)],

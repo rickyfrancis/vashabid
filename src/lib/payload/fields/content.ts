@@ -8,7 +8,9 @@ import type {
   SelectField,
 } from 'payload'
 
+import { banglaStatuses, banglaStatusNames } from '../../content/bangla-status'
 import { cefrLevels } from '../../content/cefr'
+import { isAdminOrEditorField } from '../access/policies'
 import { getActivePayloadUser } from '../access/values'
 
 export { cefrLevels, type CefrLevel } from '../../content/cefr'
@@ -129,14 +131,77 @@ export function createReviewMetadataField(
     admin: {
       position: 'sidebar',
     },
-    fields: targets.map((target) => ({
-      name: reviewFieldName(target),
-      type: 'checkbox',
-      defaultValue: false,
-      label: reviewFieldLabel(target),
-    })),
+    fields: [
+      ...targets.map((target): Field => ({
+        name: reviewFieldName(target),
+        type: 'checkbox',
+        defaultValue: false,
+        label: reviewFieldLabel(target),
+      })),
+      ...(targets.includes('bangla') ? banglaRecordFields() : []),
+    ],
     label: 'Review status',
   }
+}
+
+/** Written by `recordBanglaReviews` on every save, read by editors and admins, typed in by nobody. */
+const serverOnly = {
+  create: () => false,
+  read: isAdminOrEditorField,
+  update: () => false,
+}
+
+/**
+ * Where the Bangla stands and who reviewed it (#43). The status is stored so
+ * that the admin lists can filter by it.
+ */
+function banglaRecordFields(): Field[] {
+  return [
+    {
+      name: 'banglaStillFits',
+      type: 'checkbox',
+      // Not stored: ticked and saved, it records the review again.
+      virtual: true,
+      admin: {
+        condition: (data) => data?.review?.banglaStatus === 'outdated',
+        description: 'The German or English changed since the review. Tick and save when the Bangla still fits.',
+      },
+      label: 'Bangla still fits',
+    },
+    {
+      name: 'banglaStatus',
+      type: 'select',
+      access: serverOnly,
+      admin: { readOnly: true },
+      defaultValue: 'missing',
+      index: true,
+      label: 'Bangla status',
+      options: banglaStatuses.map((status) => ({ label: banglaStatusNames[status], value: status })),
+    },
+    {
+      name: 'banglaReviewedBy',
+      type: 'relationship',
+      access: serverOnly,
+      admin: { allowCreate: false, allowEdit: false, readOnly: true },
+      label: 'Bangla reviewed by',
+      maxDepth: 1,
+      relationTo: 'users',
+    },
+    {
+      name: 'banglaReviewedAt',
+      type: 'date',
+      access: serverOnly,
+      admin: { date: { pickerAppearance: 'dayAndTime' }, readOnly: true },
+      label: 'Bangla reviewed at',
+    },
+    {
+      name: 'banglaSourceFingerprint',
+      type: 'text',
+      access: serverOnly,
+      admin: { hidden: true },
+      label: 'Bangla source fingerprint',
+    },
+  ]
 }
 
 export function createSourceMetadataField(): GroupField {

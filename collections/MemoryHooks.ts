@@ -43,7 +43,7 @@ export const MemoryHooks: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['word', 'english.keyword', 'bangla.keyword', 'review.banglaReviewed', '_status'],
+    defaultColumns: ['word', 'english.keyword', 'bangla.keyword', 'review.banglaStatus', '_status'],
     description:
       'Help to remember a word: a keyword that sounds like it, a scene that joins the keyword to the meaning, and an image. One per word.',
   },
