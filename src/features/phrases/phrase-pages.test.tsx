@@ -232,6 +232,13 @@ describe('phrases in Bangla (#43)', () => {
     expect(screen.queryByText('দুঃখিত')).not.toBeInTheDocument()
   })
 
+  test('an English reader of a phrase with only a Bangla meaning is told there is no English one', () => {
+    inBanglaSupport(<PhraseDetailPageContent phrase={{ ...sorry, english: [] }} />, 'en')
+
+    expect(screen.getByText('No English meaning yet.')).toBeInTheDocument()
+    expect(screen.queryByText('দুঃখিত')).not.toBeInTheDocument()
+  })
+
   test('a phrase card and a word’s main phrase show the meaning', () => {
     inBanglaSupport(
       <>

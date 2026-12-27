@@ -106,7 +106,7 @@ export function PhraseDetailPageContent({ phrase }: { phrase: PhraseDetailViewMo
                         <li key={term}>{term}</li>
                       ))}
                     </ul>
-                  ) : phrase.banglaMeaning ? null : (
+                  ) : (
                     <p className="italic text-muted">{t('noEnglish')}</p>
                   )
                 }
