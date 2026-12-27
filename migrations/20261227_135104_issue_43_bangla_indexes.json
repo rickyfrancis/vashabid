@@ -25496,6 +25496,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "_reading_pool_v_bangla_status_idx": {
+          "name": "_reading_pool_v_bangla_status_idx",
+          "columns": [
+            {
+              "expression": "version_review_bangla_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"_reading_pool_v\".\"latest\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -28276,6 +28292,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_phrases_v_bangla_status_idx": {
+          "name": "_phrases_v_bangla_status_idx",
+          "columns": [
+            {
+              "expression": "version_review_bangla_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"_phrases_v\".\"latest\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -48213,6 +48245,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "de6938db-d074-4f8b-bef3-803efbfbe930",
+  "id": "9b1da84b-3f0f-45de-8f77-add4646cd39c",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -129,6 +129,8 @@ describe.skipIf(!url)('issue 43 migration: the Bangla review (real Postgres)', (
   test('up: the status is indexed only where an admin list filters many documents by it', () => {
     expect(after.indexes.map(({ indexdef }) => String(indexdef)).filter((def) => def.includes('bangla_status'))).toEqual([
       'CREATE INDEX _examples_v_bangla_status_idx ON public._examples_v USING btree (version_review_bangla_status) WHERE latest',
+      'CREATE INDEX _phrases_v_bangla_status_idx ON public._phrases_v USING btree (version_review_bangla_status) WHERE latest',
+      'CREATE INDEX _reading_pool_v_bangla_status_idx ON public._reading_pool_v USING btree (version_review_bangla_status) WHERE latest',
       'CREATE INDEX _words_v_bangla_status_idx ON public._words_v USING btree (version_review_bangla_status) WHERE latest',
     ])
   })

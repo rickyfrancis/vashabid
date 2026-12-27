@@ -54,10 +54,11 @@ type SchemaHook = NonNullable<PostgresAdapterArgs['afterSchemaInit']>[number]
  *   from the index alone instead of sorting every example. The versions'
  *   index ends with the document, which that read takes too. `nullsFirst` as in
  *   Postgres' own `DESC`, which Drizzle's `desc()` is not.
- * - **Words' and examples' Bangla status** (#43), on their latest versions:
- *   the admin's lists read those, and filter them by it. The other collections
- *   with Bangla hold too few documents for an index to help, and no list reads
- *   a status from a main table.
+ * - **Bangla status** (#43) on the latest versions of the four collections the
+ *   import fills by the thousand: words, examples, reading sentences and
+ *   phrases. The admin's lists read those versions, and filter them by it. The
+ *   other collections with Bangla hold too few documents for an index to help,
+ *   and no list reads a status from a main table.
  */
 const sqlList = (types: readonly string[]) => `(${types.map((type) => `'${type}'`).join(', ')})`
 
@@ -155,6 +156,22 @@ export const schemaIndexes: SchemaHook = ({ extendTable, schema }) => {
         .where(sql`${table.latest}`),
     }),
     table: schema.tables._examples_v,
+  })
+  extendTable({
+    extraConfig: (table) => ({
+      _reading_pool_v_bangla_status_idx: index('_reading_pool_v_bangla_status_idx')
+        .on(table.version_review_banglaStatus)
+        .where(sql`${table.latest}`),
+    }),
+    table: schema.tables._reading_pool_v,
+  })
+  extendTable({
+    extraConfig: (table) => ({
+      _phrases_v_bangla_status_idx: index('_phrases_v_bangla_status_idx')
+        .on(table.version_review_banglaStatus)
+        .where(sql`${table.latest}`),
+    }),
+    table: schema.tables._phrases_v,
   })
   extendTable({
     extraConfig: (table) => ({

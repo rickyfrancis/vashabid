@@ -29,6 +29,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE INDEX "_scenarios_v_version_review_version_review_bangla_review_idx" ON "_scenarios_v" USING btree ("version_review_bangla_reviewed_by_id");
     CREATE INDEX "_words_v_bangla_status_idx" ON "_words_v" USING btree ("version_review_bangla_status") WHERE "_words_v"."latest";
     CREATE INDEX "_examples_v_bangla_status_idx" ON "_examples_v" USING btree ("version_review_bangla_status") WHERE "_examples_v"."latest";
+    CREATE INDEX "_reading_pool_v_bangla_status_idx" ON "_reading_pool_v" USING btree ("version_review_bangla_status") WHERE "_reading_pool_v"."latest";
+    CREATE INDEX "_phrases_v_bangla_status_idx" ON "_phrases_v" USING btree ("version_review_bangla_status") WHERE "_phrases_v"."latest";
     ALTER TABLE "topic_tags" VALIDATE CONSTRAINT "topic_tags_review_bangla_reviewed_by_id_users_id_fk";
     ALTER TABLE "_topic_tags_v" VALIDATE CONSTRAINT "_topic_tags_v_version_review_bangla_reviewed_by_id_users_id_fk";
     ALTER TABLE "words" VALIDATE CONSTRAINT "words_review_bangla_reviewed_by_id_users_id_fk";
@@ -51,6 +53,8 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`SET LOCAL lock_timeout = '5s'`)
   await db.execute(sql`
     DROP INDEX "_words_v_bangla_status_idx";
+    DROP INDEX "_phrases_v_bangla_status_idx";
+    DROP INDEX "_reading_pool_v_bangla_status_idx";
     DROP INDEX "_examples_v_bangla_status_idx";
     DROP INDEX "topic_tags_review_review_bangla_reviewed_by_idx";
     DROP INDEX "_topic_tags_v_version_review_version_review_bangla_revie_idx";
