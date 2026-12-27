@@ -309,6 +309,8 @@ describe.skipIf(!process.env.DATABASE_URL)('writing practice (real Postgres)', (
         await done(ids[1])
         expect(await order()).toEqual([ids[0], ids[2], ids[1]])
       } finally {
+        // A task with a letter stays (#185): the letters written here go first.
+        await payload.delete({ collection: 'exam-submissions', overrideAccess: true, where: { task: { in: ids.slice(1) } } })
         for (const id of ids.slice(1)) await payload.delete({ collection: 'exam-tasks', id, overrideAccess: true })
       }
     })

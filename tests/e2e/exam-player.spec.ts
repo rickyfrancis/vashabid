@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 
 import { hasBuild, startApp } from './support/app-server'
 import { accessibleEverywhere, asAdmin, axe, copyOf, expectStillOnLoad, inBangla, look, looksPerTheme, overflow, shift, signedIn as signedInTo, themes } from './support/player'
+import { removeExamTask } from './support/exam-data'
 
 /**
  * The exercise player of the new design (#177). The `players` area stays off, so learners see today's pages; an admin,
@@ -42,7 +43,7 @@ test.afterAll(async ({ browser }) => {
   if (app) {
     await asAdmin(browser, base, async (request) => {
       for (const id of created.forms) await request.delete(`/api/exam-forms/${id}`)
-      for (const id of created.tasks) await request.delete(`/api/exam-tasks/${id}`)
+      for (const id of created.tasks) await removeExamTask(request, id)
     })
   }
   await app?.stop()

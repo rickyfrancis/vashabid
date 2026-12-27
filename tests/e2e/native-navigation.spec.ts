@@ -4,6 +4,7 @@ import { expect, test, type APIRequestContext, type Browser, type Page } from '@
 
 import { hasBuild, startApp } from './support/app-server'
 import { grants } from './support/grants'
+import { removeExamTask } from './support/exam-data'
 
 /**
  * Native navigation (#190), in the production build: pages seen before show at once and are refreshed in place, the
@@ -340,7 +341,7 @@ async function practiceTask(browser: Browser, baseURL: string | undefined): Prom
 }
 
 const removeTask = (browser: Browser, baseURL: string | undefined, task: number) =>
-  asAdmin(browser, baseURL, (request) => request.delete(`/api/exam-tasks/${task}`))
+  asAdmin(browser, baseURL, (request) => removeExamTask(request, task))
 
 /** Hands in the attempt at `address` in a second tab of the same account. */
 async function handInElsewhere(page: Page, address: string) {
