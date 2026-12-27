@@ -225,8 +225,28 @@ describe('word page: relations', () => {
       { lemma: 'verängstigen', relation: 'derived-of-derived', slug: null, via: 'ängstigen', wordType: 'verb' },
     ])
     expect(page?.compounds).toEqual([
-      { lemma: 'Angsthase', slug: 'der-angsthase', wordType: 'noun' },
-      { lemma: 'Flugangst', slug: null, wordType: 'noun' },
+      { lemma: 'Angsthase', linking: null, position: 'first', slug: 'der-angsthase', wordType: 'noun' },
+      { lemma: 'Flugangst', linking: null, position: 'last', slug: null, wordType: 'noun' },
+    ])
+  })
+
+  test('a compound keeps where the word stands in it and its linking letters, none when blank', async () => {
+    const arzt = word({
+      compounds: [
+        { id: 'k1', lemma: 'Zahnarzt', position: 'last', wordType: 'noun' },
+        { id: 'k2', linking: ' es ', lemma: 'Arzttermin', position: 'first', wordType: 'noun' },
+        { id: 'k3', linking: '  ', lemma: 'Arztpraxis', wordType: 'noun' },
+      ],
+      slug: 'der-arzt',
+    })
+    const { service } = serviceFor(arzt, [])
+
+    const page = await service.getDetailPage('der-arzt')
+
+    expect(page?.compounds.map((row) => [row.lemma, row.position, row.linking])).toEqual([
+      ['Zahnarzt', 'last', null],
+      ['Arzttermin', 'first', 'es'],
+      ['Arztpraxis', null, null],
     ])
   })
 
