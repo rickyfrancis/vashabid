@@ -68,6 +68,10 @@ describe.skipIf(!url)('collocation pairs (real Postgres)', () => {
         collocation('Unsinn', 'noun', 'verb-object', { measures: { count: 20 } }),
       ],
     })
+    // All weak, and well above the bar the word page shows such ones from (#230): still no pair.
+    await word('dauern', 'verb', {
+      collocations: [collocation('Zeit', 'noun', 'verb-object', { measures: { count: 40, score: 55 }, weak: true })],
+    })
     await payload.update({
       collection: 'words',
       data: {
@@ -92,7 +96,7 @@ describe.skipIf(!url)('collocation pairs (real Postgres)', () => {
   })
 
   test("reads the strong pairs among the words asked for: collocations with a list partner, fixed prepositions", async () => {
-    const found = await pairs.findPairs([id.Angst, id.haben, id.vor, id.Zeit, id.Ding])
+    const found = await pairs.findPairs([id.Angst, id.haben, id.vor, id.Zeit, id.Ding, id.dauern])
 
     expect(found).toHaveLength(2)
     expect(found).toContainEqual({

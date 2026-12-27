@@ -481,4 +481,72 @@ describe('word page: relations with "hide vulgar and offensive words"', () => {
     expect(page?.fixedPrepositions).toEqual([expect.objectContaining({ display: 'der Arsch in + Dat', example: null })])
     expect(page?.wordFamily.map((member) => member.lemma)).toEqual(['Hose'])
   })
+
+  test('hides a vulgar weak collocation too, and does not put a fourth in its place (#230)', async () => {
+    const weak = (partner: string) => ({
+      example: linked(`Frisches ${partner}.`, []),
+      id: partner,
+      measures: { score: 40 },
+      partner,
+      partnerWord: `${partner}|noun`,
+      partnerWordType: 'noun' as const,
+      pattern: 'adjective-noun' as const,
+      weak: true,
+    })
+    const frisch = word({ collocations: [weak('Arsch'), weak('Brot'), weak('Heu'), weak('Obst')], slug: 'frisch' })
+    const { hiddenWords, service } = hidingService(frisch)
+
+    const page = await service.getDetailPage('frisch', { hideVulgarAndOffensiveWords: true })
+
+    expect(hiddenWords.findHiddenImportKeys.mock.calls[0][0]).toContain('Arsch|noun')
+    expect(page?.collocations.map((row) => row.partner)).toEqual(['Brot', 'Heu'])
+  })
+
+})
+
+describe('word page: a word whose collocations are all weak (#230)', () => {
+  const weak = (partner: string, score: null | number, extra: Record<string, unknown> = {}) => ({
+    example: example(`Frisches ${partner}.`),
+    id: partner,
+    measures: { score },
+    partner,
+    partnerWordType: 'noun' as const,
+    pattern: 'adjective-noun' as const,
+    weak: true,
+    ...extra,
+  })
+  const frisch = (collocations: NonNullable<Word['collocations']>) =>
+    word({ collocations, headword: 'frisch', id: 900, importKey: 'frisch|adjective', lemma: 'frisch', slug: 'frisch', wordType: 'adjective' })
+  const page = async (found: Word, linked: Word[] = []) => serviceFor(found, linked).service.getDetailPage('frisch')
+
+  test('shows at most three with an association score of 20 or more, in the stored order, as less certain', async () => {
+    const found = await page(
+      frisch([
+        weak('Luft', 19.9),
+        weak('Brot', 20),
+        weak('Wind', null),
+        weak('Heu', 55),
+        weak('Ei', 30, { example: { germanSentence: null } }),
+        weak('Gemüse', 21),
+        weak('Obst', 90),
+      ]),
+    )
+
+    expect(found?.collocations.map((row) => row.partner)).toEqual(['Brot', 'Heu', 'Gemüse'])
+    expect(found?.collocationsLessCertain).toBe(true)
+  })
+
+  test('shows none when no score reaches 20', async () => {
+    const found = await page(frisch([weak('Luft', 19.9), weak('Wind', null)]))
+
+    expect(found).toMatchObject({ collocations: [], collocationsLessCertain: false })
+  })
+
+  test('shows no weak one beside a normal collocation', async () => {
+    const found = await page(frisch([weak('Brot', 4, { weak: false }), weak('Heu', 55)]))
+
+    expect(found?.collocations.map((row) => row.partner)).toEqual(['Brot'])
+    expect(found?.collocationsLessCertain).toBe(false)
+  })
+
 })

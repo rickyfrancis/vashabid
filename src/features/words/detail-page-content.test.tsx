@@ -103,6 +103,7 @@ const detail: WordDetailPageViewModel = {
   topSynonyms: { antonyms: [], synonyms: [] },
   wordSynonyms: { antonyms: [], synonyms: [] },
   collocations: [],
+  collocationsLessCertain: false,
   compounds: [],
   fixedPrepositions: [],
   wordFamily: [],
