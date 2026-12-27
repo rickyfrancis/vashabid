@@ -13,8 +13,11 @@ an exam, not across them.
 The exam of an imported document cannot be changed in the admin area, as the import would bring a second copy; on a
 document written there it can. A test "Leben in Deutschland" is of the exam `lid` whoever writes it, by a database trigger
 and a hook, so that code from before the exams may keep serving while a deploy migrates. The migration's way down deletes
-nothing: where two exams hold one key, one document keeps it and the others get it with their exam before it
-(`src/lib/payload/several-exams.ts`).
+nothing: a document of an exam other than DTZ B1 (among the catalogue questions, other than `lid`) gets its import key
+with its exam before it (`lid:form-1`), as do its versions and import conflicts, so that two exams can have held one key.
+The way up takes exam and key from there again, and attempts, audio and dictations their exam from their task or form.
+A document of another exam **without** an import key, written in the admin area, has nowhere to carry its exam: after
+down and up it is DTZ B1's (`lid`'s among the catalogue questions). All of the SQL is in the migration itself.
 
 ## What stays shared
 

@@ -101,3 +101,11 @@ export async function removeForm(id: number) {
     await close(db)
   }
 }
+
+/** Removes a task a test made. One a learner has answered stays (#185): unpublished, so that no later test is given it. */
+export async function removeExamTask(request: APIRequestContext, id: number) {
+  const deleted = await request.delete(`/api/exam-tasks/${id}`)
+  if (deleted.ok()) return
+  const unpublished = await request.patch(`/api/exam-tasks/${id}`, { data: { _status: 'draft' } })
+  expect(unpublished.ok(), await unpublished.text()).toBe(true)
+}

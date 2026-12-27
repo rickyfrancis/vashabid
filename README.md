@@ -107,6 +107,10 @@ DATABASE_URL="your-staging-url" DATABASE_PUSH=false pnpm migrate
 
 **Rule:** Push for local Docker only. Migrations for VPS databases. Never mix both on the same database.
 
+**A `lock timeout` in a migration** means the database was busy: a migration that sets `lock_timeout` gives up rather
+than keep every later reader waiting behind it. Each migration is one transaction, so the database is as it was before
+that migration; run `pnpm migrate` again, at a quieter moment if it happens again.
+
 **Rolling back** (`pnpm payload migrate:down`, the last batch at a time) works, except for
 `20261209_191802_issue_31_grammar_examples`: its rollback reads the examples through Payload with today's collections,
 which ask for columns that the later rollbacks have dropped. To go back before it, restore a backup taken before it, or

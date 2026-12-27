@@ -87,6 +87,17 @@ export type SectionEnd =
   | { at: Date; deadline: Date; kind: 'next'; section: MockSection }
   | { at: Date; grade: (answers: GivenAnswers) => { points: number; results: ItemResults }; kind: 'closed' }
 
+/**
+ * Holds a form's tasks until the mock that names them is stored: no foreign key does that for `form_tasks`. A task being
+ * deleted is waited for, and one that is gone stops the mock (#185).
+ */
+async function holdTasks(tx: Executor, tasks: readonly FormTask[]): Promise<void> {
+  const ids = [...new Set(tasks.map(({ id }) => id))]
+  if (ids.length === 0) return
+  const { rows } = await tx.execute(sql`SELECT "id" FROM "exam_tasks" WHERE "id" IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)}) FOR KEY SHARE`)
+  if (rows.length < ids.length) throw new Error('A task of this exam form has just been deleted.')
+}
+
 /** A number the advisory locks of mock exams have to themselves. */
 const LOCK_SPACE = 151
 
@@ -134,6 +145,7 @@ export class PayloadMocks {
       drizzle.transaction(async (tx) => {
         const open = await this.lockAndFindOpen(tx)
         if (open !== null) return { kind: 'open' as const, mock: open }
+        await holdTasks(tx, tasks)
         const { rows } = await tx.execute(sql`
           INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "form_id", "section", "section_started_at", "deadline", "started_at", "day", "attempt_number",
             "form_tasks", "played", "answers", "answered_at", "updated_at", "created_at")
@@ -262,6 +274,7 @@ export class PayloadMocks {
         const open = await this.lockAndFindOpen(tx)
         if (open !== null) return { kind: 'open' as const, mock: open }
         const at = now.toISOString()
+        await holdTasks(tx, tasks)
         const answeredAt = Object.fromEntries(Object.keys(answers).map((number) => [number, now.getTime()]))
         const { rows } = await tx.execute(sql`
           INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "form_id", "on_paper", "started_at", "finished_at", "day", "attempt_number", "form_tasks",
