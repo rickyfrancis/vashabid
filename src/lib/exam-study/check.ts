@@ -40,8 +40,8 @@ export function structureProblems(letter: StudyLetter): string[] {
  * and so may *Du* and *Dein* in a letter; *Morgen* and *Bitte* can be nouns but are not as a first word.
  */
 const NOT_NOUNS = new Set(
-  ('Ab Als Am An Auf Aus Bei Bitte Da Danke Das Dem Den Der Die Ein Eine Einen Endlich Es Für Gern Gerne Gestern Heute Hiermit Ich Im In Jetzt Leider ' +
-    'Letzte Letzten Mein Meine Meinem Meinen Meiner Mit Nach Nun Nächste Nächsten Seit Um Unser Unsere Unserem Unseren Viel Vielen Vor Wegen Weil Wenn Wie Wir Zum Zur').split(' '),
+  ('Ab Als Am An Auf Aus Bei Bitte Da Danke Das Dem Den Der Die Ein Eine Einen Endlich Es Für Gern Gerne Gestern Herzlichen Heute Hiermit Ich Im In Jetzt Leider ' +
+    'Letzte Letzten Mein Meine Meinem Meinen Meiner Mit Morgen Nach Nun Nächste Nächsten Seit Um Unser Unsere Unserem Unseren Viel Vielen Vor Wegen Weil Wenn Wie Wir Zum Zur').split(' '),
 )
 
 /** After a greeting that ends with a comma, a letter goes on with a small letter (#202), in the variants of its first words too. */

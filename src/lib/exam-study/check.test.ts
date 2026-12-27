@@ -121,7 +121,7 @@ describe('after a greeting that ends with a comma', () => {
     expect(structureProblems(opening(`ich ${rest}`))).toEqual([])
   })
 
-  test.each(['Wir', 'Vielen', 'Leider', 'Heute', 'Gestern', 'Seit', 'Mein', 'Meine'])('"%s" is no noun and takes a small letter', (word) => {
+  test.each(['Wir', 'Vielen', 'Leider', 'Heute', 'Gestern', 'Seit', 'Mein', 'Meine', 'Morgen', 'Herzlichen'])('"%s" is no noun and takes a small letter', (word) => {
     expect(structureProblems(opening(`${word} ${rest}`)).join('\n')).toContain(`write "${word.toLowerCase()}"`)
   })
 
