@@ -1,0 +1,72 @@
+# Issue 43 Implementation Log: Bangla content and its review workflow
+
+## What was achieved
+
+- **Bangla fields where there were none**: a translation on examples and reading
+  sentences; a meaning, an explanation and the example's translation on
+  phrases.
+- **One Bangla status on all eight collections with Bangla**: missing, to
+  review, reviewed or outdated. It is worked out on every save and stored, so
+  the admin lists show it and filter by it. Examples also filter and sort by
+  their word's batch and rank.
+- **A review record**: who marked the Bangla as reviewed and when, set by the
+  server. Marking as reviewed without Bangla is refused.
+- **Outdated**: when the German or English a review was based on changes (an
+  import included), the Bangla stays visible and the status says so. Ticking
+  "Bangla still fits" records the review again.
+- **Display** in the support language: word page examples, news sentences,
+  reading sentences, quiz and main phrase; the reading page; grammar topic
+  examples; phrase cards and pages; meaning cards in review; shadowing.
+
+No Bangla content was written (#98).
+
+## How it was implemented
+
+- **The rule** (`lib/content/bangla-status.ts`): `banglaStatus` and
+  `recordBanglaReview`, both pure.
+- **What a review is based on** (`lib/content/bangla-texts.ts`): per collection,
+  the Bangla texts and the German and English they are written against.
+- **One hook** (`collections/hooks/bangla-review.ts`), after the edited-document
+  hook on every collection with Bangla. The design is ADR 0013.
+- **The gate** is the field access that was already there, on the new fields
+  too. Three reads go past Payload in SQL or select their own columns; each
+  applies or keeps the reviewed flag.
+- **An English reader's word page carries no sentence Bangla**
+  (`i18n/page-wants-bangla.server.ts`). Switching away from English fetches the
+  page again, so the support mode provider now takes over a newly resolved mode
+  instead of being remounted by a key.
+- **Examples' batch and rank** are virtual fields through the word, so no row is
+  rewritten.
+
+## Decisions
+
+- **Source texts** are the German and the English counterparts of the Bangla
+  fields. Rich text counts by its plain text.
+- **Changing reviewed Bangla** keeps it reviewed, records the new editor and
+  clears "outdated".
+- **Bangla reviewed before this change** stays reviewed with no reviewer and no
+  time. Its fingerprint starts at the first later save, from the texts as they
+  were before that save.
+- **No fallback notice on sentence translations**: where a sentence has no
+  reviewed Bangla, its English stands alone. A notice per sentence would repeat
+  down the page; shadowing keeps the one it had.
+
+## What can be learned
+
+- **A virtual field with a path (`virtual: 'word.batch'`) costs on every
+  write.** Payload populates it for the document before and after a save, one
+  read of the word each. Measured on a busy machine: creating an example took
+  10 ms without and 23 ms with the two fields, updating it 18 ms and 55 ms.
+  Reads that `select` their fields, as the learner pages do, pay nothing.
+- **The admin's filter builder sends a virtual field as its path**
+  (`word.batch`), not as the field's name.
+- **Only the Wörter import gives a word its batch**: an API create silently
+  drops it.
+
+## Known follow-ups
+
+- A from-scratch Wörter import is slower by the cost above; unchanged documents
+  are not written on a re-import.
+- Collocations, grammar exercises, mistakes and false friends have no Bangla
+  fields (out of scope).
+- The gender images global has Bangla descriptions with no review gate.
