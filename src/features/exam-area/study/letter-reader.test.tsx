@@ -154,6 +154,8 @@ describe('a study letter (#195)', () => {
   test('lists the phrases the letter uses and why it is B1 per criterion', async () => {
     await show()
     const table = screen.getByRole('table', { name: 'Phrases in this letter' })
+    // The box the table scrolls in on a narrow screen takes the keyboard (#242).
+    expect(screen.getByRole('region', { name: 'Phrases in this letter Purpose' })).toHaveAttribute('tabindex', '0')
     expect(within(table).getAllByRole('row').map((row) => row.textContent)).toEqual([
       'PurposeSentence',
       'Begin a letterich schreibe Ihnen, weil die Heizung in meiner Wohnung nicht funktioniert.',

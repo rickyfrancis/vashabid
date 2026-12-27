@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Fragment, useId, useState, useTransition, type ReactNode } from 'react'
 
 import { Badge, Button, Card, Notice, SegmentedControl, Sheet, Switch } from '@/components/ds'
+import { ScrollRegion } from '@/components/ui'
 import type { ExamPhrase } from '@/features/exam/phrases'
 import type { StudyLetterSummary, StudyLetterView, StudySentence, Trilingual } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
@@ -319,16 +320,16 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
 
       <section aria-labelledby={`${group}-table`} className="study-section" hidden={!reading}>
         <h2 className="ds-t-section" id={`${group}-table`}>{t('phraseTableTitle')}</h2>
-        <div className="study-table-wrap">
+        <ScrollRegion labelledBy={`${group}-table ${group}-table-purpose`}>
           <table aria-labelledby={`${group}-table`}>
-            <thead><tr><th scope="col">{t('phrasePurpose')}</th><th scope="col">{t('phraseTableSentence')}</th></tr></thead>
+            <thead><tr><th id={`${group}-table-purpose`} scope="col">{t('phrasePurpose')}</th><th scope="col">{t('phraseTableSentence')}</th></tr></thead>
             <tbody>
               {letter.phraseTable.map(({ purpose, sentence }) => (
                 <tr key={`${purpose}-${sentence}`}><td><PurposeName purpose={purpose} /></td><td lang="de">{sentenceText.get(sentence)}</td></tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </section>
 
       <section aria-labelledby={`${group}-why`} className="study-section" hidden={!reading}>

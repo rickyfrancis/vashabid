@@ -87,7 +87,6 @@
 }
 
 .study-section { display: grid; gap: 8px; }
-.study-table-wrap { overflow-x: auto; }
 .study-section table { width: 100%; border-collapse: collapse; }
 .study-section th, .study-section td { text-align: start; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--color-border-subtle); }
 .study-section th { font-weight: 650; color: var(--color-fg-muted); }

@@ -26,7 +26,8 @@ export function ScrollRegion({ children, className, labelledBy }: ScrollRegionPr
     if (!box || typeof ResizeObserver === 'undefined') return
     // The observer also reports once for everything it starts to watch.
     const observer = new ResizeObserver(() => setScrolls(box.scrollWidth > box.clientWidth))
-    for (const element of [box, ...box.children]) observer.observe(element)
+    // A table deeper inside can outgrow the box while everything between keeps its size.
+    for (const element of [box, ...box.children, ...box.querySelectorAll('table')]) observer.observe(element)
     return () => observer.disconnect()
   })
 
