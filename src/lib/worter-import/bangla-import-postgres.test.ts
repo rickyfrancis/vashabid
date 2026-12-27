@@ -166,10 +166,13 @@ describe.skipIf(!url)('Bangla through a Wörter re-import (real Postgres)', () =
 
   // The lists' batch and rank are read through the word. Over 133,000 examples
   // that read on every write would double a first import.
-  test('importing an example does not read its word back for the batch and rank columns', async () => {
+  test.each([
+    ['creating', 'loaf'],
+    ['updating', 'bun'],
+  ])('%s an example on import does not read its word back for the batch and rank columns', async (_, english) => {
     const second = { ...example('Bread is good.'), germanSentence: 'Brot ist gut.', importKey: 'Brot|noun|learner-sentence|Brot ist gut.', order: 1 }
     const found = vi.spyOn(payload, 'find')
-    await loadBundle(payload, preparedBundle({ ...collections('loaf'), examples: [example('loaf.'), second] }))
+    await loadBundle(payload, preparedBundle({ ...collections('loaf'), examples: [example(`${english}.`), second] }))
     const throughWord = found.mock.calls.filter(([args]) => {
       const select = (args as { select?: Data }).select
       return args.collection === 'words' && Boolean(select?.batch || select?.rank)

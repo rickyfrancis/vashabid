@@ -190,6 +190,19 @@ function withoutDerived(derivedFields: readonly string[] = []) {
 }
 
 /**
+ * An example's batch and rank are read through its word (#43). Before an update
+ * Payload reads the old document with every field, whatever `select` says, so
+ * the import answers those reads of a word with nothing on its own requests.
+ */
+function withoutWordReads(collection: ImportedCollectionSlug, req: PayloadRequest | undefined): void {
+  const loader = req?.payloadDataLoader
+  if (collection !== 'examples' || !req || !loader) return
+  req.payloadDataLoader = Object.assign(Object.create(loader) as typeof loader, {
+    load: (key: string) => ((JSON.parse(key) as unknown[])[1] === 'words' ? Promise.resolve(null) : loader.load(key)),
+  })
+}
+
+/**
  * The latest version (`draft: true`) of the imported documents with these
  * import keys, so an editor's unpublished draft counts as the document's
  * current state. The collection's derived fields are left out: the rules
@@ -309,6 +322,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         payload,
         documentLockKey(rules.collection, doc.id),
         async (req) => {
+          withoutWordReads(rules.collection, req)
           const current = await latestVersion(payload, collection, doc.id, req)
           if (!current) return { conflictID: undefined, decision: untouched, title }
           const openConflict = await openConflictOf(payload, rules.collection, row.importKey, req, doc.id)
@@ -584,6 +598,7 @@ async function archiveMissing<TRow extends { importKey: string }>(
 
     // Decided and written under the document's lock, on what is there then.
     const result = await withDocumentLock(payload, documentLockKey(rules.collection, snapshot.id), async (req) => {
+      withoutWordReads(rules.collection, req)
       const doc = await latestVersion(payload, collection, snapshot.id, req)
       if (!doc) return undefined
       const openNow = await openConflictOf(payload, rules.collection, importKey, req, snapshot.id)
