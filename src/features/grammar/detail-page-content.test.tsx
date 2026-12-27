@@ -180,6 +180,8 @@ describe('GrammarDetailPageContent', () => {
     const table = screen.getByRole('table')
     expect(within(table).getByText('habe gemacht')).toBeInTheDocument()
     expect(within(table).getAllByRole('row')).toHaveLength(2)
+    // A wide table scrolls in a box a keyboard reaches, named by the heading and the language (#242).
+    expect(screen.getByRole('region', { name: 'Explanation English' })).toHaveAttribute('tabindex', '0')
   })
 
   test('links the topics it builds on to their pages', () => {

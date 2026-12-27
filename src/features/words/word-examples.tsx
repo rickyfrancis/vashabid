@@ -58,7 +58,7 @@ function ExampleItem({
   return (
     <li>
       <Card className="relative overflow-hidden border-l-4 border-l-accent-500 p-6 sm:p-7">
-        <span className="absolute right-5 top-4 font-mono text-4xl font-semibold text-border" aria-hidden="true">
+        <span className="absolute right-5 top-4 font-mono text-4xl font-semibold text-muted" aria-hidden="true">
           {String(index + 1).padStart(2, '0')}
         </span>
         <div className="flex flex-wrap gap-1.5 pr-12">

@@ -1,8 +1,9 @@
 import { Flag, Layers, Radio } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { useId } from 'react'
 
 import { PageContainer } from '@/components/layout'
-import { Badge, Card, EmptyState, buttonStyles } from '@/components/ui'
+import { Badge, Card, EmptyState, ScrollRegion, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import { usePercent } from './coverage-format'
 import type {
@@ -55,6 +56,7 @@ export function BatchListPageContent({
   page: BatchListPageViewModel
   progress?: BatchListProgressViewModel | null
 }) {
+  const captionID = useId()
   const t = useTranslations('Batches')
   const gradedInput = useTranslations('GradedInput')
   const percent = usePercent()
@@ -111,9 +113,9 @@ export function BatchListPageContent({
         {page.batches.length === 0 ? (
           <EmptyState description={t('emptyDescription')} headingLevel={2} title={t('emptyTitle')} />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+          <ScrollRegion className="rounded-2xl border border-border bg-surface shadow-sm" labelledBy={captionID}>
             <table className="w-full min-w-[40rem] text-left text-sm">
-              <caption className="sr-only">{t('tableCaption')}</caption>
+              <caption className="sr-only" id={captionID}>{t('tableCaption')}</caption>
               <thead className="bg-surface-muted/70 text-xs font-bold uppercase tracking-[0.12em] text-muted">
                 <tr>
                   <th className="px-4 py-3" scope="col">{t('batchColumn')}</th>
@@ -180,7 +182,7 @@ export function BatchListPageContent({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </section>
     </PageContainer>
