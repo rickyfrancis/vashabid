@@ -312,6 +312,12 @@ _Avoid_: chain, run
 A word the learner has marked as already known: it counts as learnt but never comes up for review.
 _Avoid_: skipped word, ignored word
 
+**Word quiz**:
+The practice questions at the end of a word page, made from the word's own data: its meaning, a noun's article, a gap
+in one of its examples, and its recording to write down, at most one of each. Practice only: an answer changes no
+review card, vocabulary or progress, and nothing is stored.
+_Avoid_: test, exercise, review, mini quiz
+
 **Review card**:
 One thing a learner is asked to recall: a word's meaning, a noun's gender and plural, a verb's principal parts; as a
 collocation card, a pair of words; as a form card, a verb's irregular present forms; as a pattern card, a grammar

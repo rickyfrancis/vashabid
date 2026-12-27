@@ -3739,5 +3739,29 @@
     "today": "Next review: today",
     "tomorrow": "Next review: tomorrow",
     "nextDate": "Next review: {date}"
+  },
+  "WordQuiz": {
+    "title": "Practise this word",
+    "note": "Practice only: your answers don't change your reviews and aren't saved.",
+    "meaningTitle": "Meaning",
+    "meaningPrompt": "What does <german>{word}</german> mean?",
+    "articleTitle": "Article",
+    "articlePrompt": "Which article does <german>{word}</german> take?",
+    "gapTitle": "Fill the gap",
+    "gap": "gap",
+    "gapHint": "Write the form of <german>{word}</german> that fits.",
+    "gapLabel": "Missing word",
+    "listeningTitle": "Listening",
+    "listeningPrompt": "Listen and write the word.",
+    "recordingLabel": "Recording of the word to write",
+    "listeningLabel": "The word you hear",
+    "germanLetters": "German letters",
+    "check": "Check",
+    "tryAgain": "Try again",
+    "chooseFirst": "Choose an answer first.",
+    "writeFirst": "Write an answer first.",
+    "right": "Right. The answer is <answer></answer>.",
+    "wrong": "Not right. The answer is <answer></answer>.",
+    "sum": "{right, number} of {total, number} right."
   }
 }

@@ -3739,5 +3739,29 @@
     "today": "পরের রিভিউ: আজ",
     "tomorrow": "পরের রিভিউ: আগামীকাল",
     "nextDate": "পরের রিভিউ: {date}"
+  },
+  "WordQuiz": {
+    "title": "এই শব্দটি অনুশীলন করুন",
+    "note": "শুধুই অনুশীলন: আপনার উত্তরে রিভিউ বদলায় না, আর উত্তর সংরক্ষণও করা হয় না।",
+    "meaningTitle": "অর্থ",
+    "meaningPrompt": "<german>{word}</german> শব্দের অর্থ কী?",
+    "articleTitle": "আর্টিকেল",
+    "articlePrompt": "<german>{word}</german> শব্দের আর্টিকেল কোনটি?",
+    "gapTitle": "ফাঁকা ঘর পূরণ",
+    "gap": "ফাঁকা ঘর",
+    "gapHint": "<german>{word}</german> শব্দের যে রূপটি মানায় সেটি লিখুন।",
+    "gapLabel": "বাদ পড়া শব্দ",
+    "listeningTitle": "শোনা",
+    "listeningPrompt": "শুনে শব্দটি লিখুন।",
+    "recordingLabel": "যে শব্দটি লিখতে হবে তার রেকর্ডিং",
+    "listeningLabel": "যে শব্দটি শুনছেন",
+    "germanLetters": "জার্মান অক্ষর",
+    "check": "মিলিয়ে দেখুন",
+    "tryAgain": "আবার চেষ্টা করুন",
+    "chooseFirst": "আগে একটি উত্তর বেছে নিন।",
+    "writeFirst": "আগে একটি উত্তর লিখুন।",
+    "right": "ঠিক। উত্তর হলো <answer></answer>।",
+    "wrong": "ঠিক হয়নি। উত্তর হলো <answer></answer>।",
+    "sum": "{total, number}টির মধ্যে {right, number}টি ঠিক।"
   }
 }

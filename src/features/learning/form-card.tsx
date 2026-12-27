@@ -2,7 +2,7 @@
 
 import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 
 import { Button, Input } from '@/components/ui'
 import { MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grading'
@@ -10,6 +10,7 @@ import { Link } from '@/features/i18n/navigation'
 import { MemoryHook } from '@/features/memory-hooks/memory-hook'
 import { cn } from '@/lib/cn'
 import type { CheckedForm } from './form-cards'
+import { GermanLetters } from './german-letters'
 import type { PatternCardView, PresentFormsCardView } from './review-view-model'
 
 /** A form card or pattern card (#94) the server has checked, with what was typed. */
@@ -22,63 +23,8 @@ export interface CheckedFormCard {
 /** The persons a present-forms card asks, in the card's order. */
 const persons = ['du', 'er/sie/es'] as const
 
-/** The letters an English or Bangla keyboard lacks. */
-const germanLetters = ['ä', 'ö', 'ü', 'ß'] as const
-
 /** A card's English: its meanings apart from the terms within one, the same one once. */
 const englishOf = (card: { meanings: readonly string[] }) => [...new Set(card.meanings)].join('; ')
-
-/**
- * ä, ö, ü and ß for one field: each writes at the field's cursor and leaves
- * the focus there. One tab stop (a toolbar): the arrow keys move along it.
- */
-function GermanLetters({ field, label }: { field: RefObject<HTMLInputElement | null>; label: string }) {
-  const [current, setCurrent] = useState(0)
-  const buttons = useRef<(HTMLButtonElement | null)[]>([])
-
-  const write = (letter: string) => {
-    const input = field.current
-    if (!input) return
-    const start = input.selectionStart ?? input.value.length
-    const end = input.selectionEnd ?? start
-    if (input.value.length - (end - start) < MAX_ANSWER_LENGTH) input.setRangeText(letter, start, end, 'end')
-    input.focus()
-  }
-
-  const move = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (step === 0) return
-    event.preventDefault()
-    const next = (current + step + germanLetters.length) % germanLetters.length
-    setCurrent(next)
-    buttons.current[next]?.focus()
-  }
-
-  return (
-    <div aria-label={label} className="mt-2 flex gap-2" onKeyDown={move} role="toolbar">
-      {germanLetters.map((letter, index) => (
-        <button
-          className="size-10 rounded-lg border border-border-strong bg-surface text-lg font-semibold text-foreground transition hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          key={letter}
-          lang="de"
-          onClick={() => {
-            setCurrent(index)
-            write(letter)
-          }}
-          // The press must not take the focus, or a phone's keyboard closes.
-          onMouseDown={(event) => event.preventDefault()}
-          ref={(element) => {
-            buttons.current[index] = element
-          }}
-          tabIndex={index === current ? 0 : -1}
-          type="button"
-        >
-          {letter}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 /** One field of a typed card: its label, and what its letter buttons are called. */
 export interface TypedField {
