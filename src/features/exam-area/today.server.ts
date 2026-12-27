@@ -137,8 +137,11 @@ function secret(): string {
 /** What Today showed and has not stored, for its page to send once it is on screen (#221). */
 export const sealPlan = (session: Session, plan: null | ShownPlan): string | undefined => (plan ? signPlan(plan, session.user.id, secret()) : undefined)
 
-/** Stores the plan of a seal made for this learner; anything else is left alone. */
-export async function keepSealedPlan(session: Session, sealed: string, now: Date): Promise<void> {
+/**
+ * Stores the plan of a seal made for this learner; anything else is left alone. False when another plan is stored than
+ * the one sent (`TodayService.keep`).
+ */
+export async function keepSealedPlan(session: Session, sealed: string, now: Date): Promise<boolean> {
   const plan = readPlan(sealed, secret(), session.user.id)
-  if (plan) await todayServiceFor(session).keep(plan, now)
+  return plan ? todayServiceFor(session).keep(plan, now) : true
 }

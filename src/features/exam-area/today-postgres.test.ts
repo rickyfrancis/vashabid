@@ -506,7 +506,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
       // Reviewed and read on in between: the plan that is kept is still the one on the screen.
       there = { ...there, cards: 5, readingBatch: 2 }
-      await unseen(learner).keep(toKeep!, monday)
+      expect(await unseen(learner).keep(toKeep!, monday)).toBe(true)
       expect((await planned())!.basis).toEqual(shown.basis)
       expect((await planned())!.ticked).toEqual(['shadowing'])
       const after = await unseen(learner).today(monday)
@@ -516,13 +516,14 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
 
     test('a page fetched before midnight and opened after it begins the new day’s plan', async () => {
       const { toKeep } = await unseen(learner).today(new Date('2026-06-01T21:59:00Z'))
-      await unseen(learner).keep(toKeep!, new Date('2026-06-01T22:01:00Z'))
+      // The screen still shows the day before.
+      expect(await unseen(learner).keep(toKeep!, new Date('2026-06-01T22:01:00Z'))).toBe(false)
       expect((await planned())!.day).toBe('2026-06-02')
     })
 
     test('kept twice at once, there is one plan', async () => {
       const { toKeep, ...shown } = await unseen(learner).today(monday)
-      await Promise.all([unseen(learner).keep(toKeep!, monday), unseen(learner).keep(toKeep!, monday)])
+      expect(await Promise.all([unseen(learner).keep(toKeep!, monday), unseen(learner).keep(toKeep!, monday)])).toEqual([true, true])
       expect(await unseen(learner).today(monday)).toEqual({ ...shown, toKeep: null })
       expect((await payload.find({ collection: 'exam-profiles', overrideAccess: true, where: { learner: { equals: learner.id } } })).totalDocs).toBe(1)
     })
@@ -531,8 +532,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
       const early = (await unseen(learner).today(monday)).toKeep!
       there = { ...there, grammar: perfect }
       const late = (await unseen(learner).today(monday)).toKeep!
-      await unseen(learner).keep(late, monday)
-      await unseen(learner).keep(early, monday)
+      expect(await unseen(learner).keep(late, monday)).toBe(true)
+      expect(await unseen(learner).keep(early, monday)).toBe(false)
       expect((await planned())!.basis.grammar).toEqual(perfect)
 
       // The same for a plan that had begun: its topic went, another came, and then an old page is shown.

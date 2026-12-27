@@ -32,10 +32,13 @@ before, and so does every action.
   learner), so what is stored is what was shown, and nothing made up in the browser is.
 - **One request per screen.** `<OnScreen />` sends to `/<locale>/on-screen` when the page is mounted and visible, when
   the app comes to the front and when the browser restores the page. The request leaves the router's cache alone. The
-  progress snapshot, for which the whole learner state is read, is asked for once a day while a page stands.
+  progress snapshot, for which the whole learner state is read, is asked for once while a page stands, and again on a
+  new day by the day snapshots are kept by (UTC, not the site's day).
 - **What is shown is what is stored.** A page shown from the router's cache is rendered anew by `SeenPages`; that now
-  waits, three seconds at most, until the page's request is answered. The request stores the plan first, then the
-  hand-ins, then the snapshot, each also when one before it failed.
+  waits until no page's request is open, also one asked for while it waited, three seconds at most in all. The request
+  stores the plan first, then the hand-ins, then the snapshot, each also when one before it failed. When the plan stored
+  is not the one sent (two tabs, a store slower than the wait, a page from before midnight), the answer says so and the
+  page asks to be rendered anew, once.
 - **Reading a learner's state no longer keeps a snapshot.** `readLearnerState` reads; `getLearnerState` reads and keeps.
 
 ## Tests added
@@ -47,7 +50,8 @@ before, and so does every action.
   learner's or a changed plan is not; visitors and other content types are refused.
 - `overdue-postgres.test.ts`: a rehearsed hand-in shows what the stored one shows, and writes nothing.
 - `today-postgres.test.ts`: midnight, two at once, an older page, a tick before the plan is stored.
-- `on-screen.test.tsx`, and one case in `seen-pages.test.tsx`.
+- `on-screen.test.tsx`, and in `seen-pages.test.tsx` the order of render and request: two pages opened one after the
+  other, a failed request and one slower than the wait.
 - `tests/e2e/native-navigation.spec.ts`: at 360 px, "Leben in Deutschland" opened alone begins no plan; Today does.
 
 ## What can be learned
@@ -62,5 +66,3 @@ before, and so does every action.
 
 - A day on which Today is never on screen has no plan, so nothing counts as minutes practised for the weekly email.
   Tasks finished before the plan begins are ticked when it does.
-- A Today page fetched before midnight and shown after it still shows the old day until it is next fetched; the plan
-  stored is the new day's.

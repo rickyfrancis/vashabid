@@ -60,6 +60,39 @@ describe('a page that is on screen asks to have what it showed stored (#221)', (
     expect(bodies()).toEqual([{ plan: 'monday', snapshot: true }, { plan: 'monday' }, { plan: 'later' }, { plan: 'later', snapshot: true }])
   })
 
+  // Snapshots are kept by the UTC day: just after midnight in Berlin is still the day before.
+  test('the snapshot goes by the day it is kept by: seen just after midnight and again in the morning', async () => {
+    vi.setSystemTime(new Date('2026-05-31T22:10:00Z'))
+    render(<OnScreen snapshot />)
+    await settle()
+    vi.setSystemTime(new Date('2026-06-01T06:00:00Z'))
+    await turn('hidden')
+    await turn('visible')
+    expect(bodies()).toEqual([{ snapshot: true }, { snapshot: true }])
+  })
+
+  test('a page whose plan is not the stored one asks once to be rendered anew, never one time after another', async () => {
+    const anew = vi.fn()
+    window.addEventListener('next:shown-from-cache', anew)
+    const differs = async () => Response.json({ planDiffers: true })
+    sent.mockImplementationOnce(differs).mockImplementationOnce(differs)
+    const page = render(<OnScreen plan="mine" />)
+    await settle()
+    expect(anew).toHaveBeenCalledTimes(1)
+    page.rerender(<OnScreen plan="still-not" />)
+    await settle()
+    expect(anew).toHaveBeenCalledTimes(1)
+    // Once a plan is stored as shown, a later one that is not asks again.
+    page.rerender(<OnScreen plan="stored" />)
+    await settle()
+    expect(anew).toHaveBeenCalledTimes(1)
+    sent.mockImplementationOnce(differs)
+    page.rerender(<OnScreen plan="another" />)
+    await settle()
+    expect(anew).toHaveBeenCalledTimes(2)
+    window.removeEventListener('next:shown-from-cache', anew)
+  })
+
   test('a snapshot that could not be asked for is asked for at the next opening', async () => {
     sent.mockRejectedValueOnce(new TypeError('offline'))
     render(<OnScreen snapshot />)

@@ -162,20 +162,21 @@ export class TodayService {
 
   /**
    * Stores a plan as `today` showed it. Safe to repeat and safe twice at once: what was stored since the page was rendered
-   * stays. Shown on a later day than it was rendered, that day's plan begins instead.
+   * stays. Shown on a later day than it was rendered, that day's plan begins instead. Resolves with whether the plan
+   * that is stored then is the one given: if not, the page it was shown on is out of date.
    */
-  async keep(plan: ShownPlan, now: Date): Promise<void> {
+  async keep(plan: ShownPlan, now: Date): Promise<boolean> {
     const day = siteDay(now)
     if (plan.day !== day) {
       const { toKeep } = await this.today(now)
       if (toKeep) await this.keep(toKeep, now)
-      return
+      return false
     }
     const { basis, before, shown } = plan
     if (!before) await this.profiles.beginDay(day, basis)
     else if (!isDeepStrictEqual(basis, before.basis)) await this.profiles.changeBasis(day, basis, before.basis)
     const stored = await this.profiles.find()
-    if (stored?.planned?.day !== day || !isDeepStrictEqual(stored.planned.basis, basis)) return
+    if (stored?.planned?.day !== day || !isDeepStrictEqual(stored.planned.basis, basis)) return false
     // A plan that begins ticks what was finished that day before there was one (#170), under the same rule as later.
     if (!before) {
       const entries = planDay({ ...stored.planned, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY })
@@ -183,6 +184,7 @@ export class TodayService {
     }
     if (!isDeepStrictEqual(shown, before?.shown ?? [])) await this.profiles.keepShown(day, shown, before?.shown ?? [])
     await this.keepDone(day)
+    return isDeepStrictEqual((await this.profiles.find())?.planned?.shown, shown)
   }
 
   /** The entries of a plan that lead to something finished that day. */

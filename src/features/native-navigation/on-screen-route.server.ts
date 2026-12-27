@@ -42,12 +42,17 @@ export async function onScreen(request: Request): Promise<Response> {
     if (!body.success) return privateJson(null, 400)
     const { plan, snapshot } = body.data
     const now = new Date()
+    // Another plan is stored than the page shows, which is then rendered anew.
+    let planDiffers = false
     const allDone = await each([
       // First: a page shown from the router's cache is rendered again, and must find the plan it showed.
-      async () => plan && hasExam(session.user, 'dtz-b1') && (await keepSealedPlan(session, plan, now)),
+      async () => {
+        if (plan && hasExam(session.user, 'dtz-b1')) planDiffers = !(await keepSealedPlan(session, plan, now))
+      },
       () => handInOverdue(session.user, now),
       async () => snapshot && (await getLearnerState()),
     ])
+    if (planDiffers) return privateJson({ planDiffers }, allDone ? 200 : 500)
     return allDone ? new Response(null, { headers: { 'Cache-Control': 'private, no-store' }, status: 204 }) : privateJson(null, 500)
   } catch (error) {
     console.error(`What a page showed could not be stored (${kindOf(error)}).`)

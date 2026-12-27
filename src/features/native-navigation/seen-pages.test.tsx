@@ -341,5 +341,65 @@ describe('SeenPages and a page that stores what it shows', () => {
       vi.useRealTimers()
     }
   })
-})
 
+  it('waits as well for the request of a page opened while it waited, all under one limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const answers: ((reply: Response) => void)[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: unknown) => (String(input).endsWith('/on-screen') ? new Promise<Response>((resolve) => answers.push(resolve)) : response(200))),
+      )
+      const view = render(<SeenPages account="abc" />)
+      await flush()
+      const open = async (key: string, plan?: string) => {
+        await act(async () => {
+          window.dispatchEvent(new Event('next:shown-from-cache'))
+          view.rerender(
+            <>
+              <SeenPages account="abc" />
+              <OnScreen key={key} plan={plan} />
+            </>,
+          )
+        })
+        await flush()
+      }
+      // "Leben in Deutschland", then Today before the first answer.
+      await open('lid')
+      await open('today', 'shown')
+      expect(answers).toHaveLength(2)
+      await act(async () => answers[0]!(response(204)))
+      await flush()
+      expect(refresh).not.toHaveBeenCalled()
+      await act(async () => answers[1]!(response(204)))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      // Two that are not answered: the limit counts from the first wait, not anew for the second.
+      await open('lid')
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS - 1000))
+      await open('today', 'other')
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(2)
+      await act(async () => answers.forEach((answer) => answer(response(204))))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is rendered anew once more when, after the wait, its plan turns out not to be the stored one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { answer } = await cachedPageShown()
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+      await act(async () => answer(Response.json({ planDiffers: true })))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -58,12 +58,13 @@ describe.skipIf(!process.env.DATABASE_URL)('the request of a page that is on scr
     return Object.assign({}, ...request.asked) as OnScreenRequest
   }
 
-  async function send(body: unknown, headers: Record<string, string> = { 'Content-Type': 'application/json' }) {
+  async function post(body: unknown, headers: Record<string, string> = { 'Content-Type': 'application/json' }) {
     const { onScreen } = await import('./on-screen-route.server')
     const response = await onScreen(new Request('http://localhost/en/on-screen', { body: JSON.stringify(body), headers, method: 'POST' }))
     await Promise.all(request.after.splice(0))
-    return response.status
+    return response
   }
+  const send = async (body: unknown, headers?: Record<string, string>) => (await post(body, headers)).status
 
   const rows = async (collection: 'exam-attempts' | 'exam-profiles' | 'progress-snapshots', account: { id: number | string }) =>
     (await fixture.payload.find({ collection, depth: 0, overrideAccess: true, pagination: false, sort: 'id', where: { learner: { equals: account.id } } })).docs as unknown as Record<string, unknown>[]
@@ -131,6 +132,21 @@ describe.skipIf(!process.env.DATABASE_URL)('the request of a page that is on scr
     }
     expect(plannedAtHandIn).toBeTruthy()
     expect(await rows('progress-snapshots', account)).toHaveLength(1)
+  }, 120_000)
+
+  test('two tabs with different plans: the one whose plan is not the stored one is told so', async () => {
+    const account = await learner()
+    const first = await fetched('/exams/dtz-b1')
+    // Something changed before the second tab was rendered.
+    await fixture.payload.update({ collection: 'users', id: account.id, data: { exams: ['dtz-b1'] }, overrideAccess: true })
+    const second = await fetched('/exams/dtz-b1')
+    expect(second.plan).not.toBe(first.plan)
+    expect(await send(first)).toBe(204)
+    const told = await post(second)
+    expect(told.status).toBe(200)
+    expect(await told.json()).toEqual({ planDiffers: true })
+    // Rendered anew, it has the stored plan: it sends none, or one that is then the stored one.
+    expect(await send(await fetched('/exams/dtz-b1'))).toBe(204)
   }, 120_000)
 
   test('nothing is done for a visitor, or for what is not JSON', async () => {
