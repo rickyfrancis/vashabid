@@ -14,6 +14,20 @@ import type { OnScreenRequest } from './on-screen-request'
 /** Far more than a sealed plan takes. */
 const asked = z.object({ plan: z.string().max(50_000).optional(), snapshot: z.boolean().optional() }) satisfies z.ZodType<OnScreenRequest>
 
+/** Runs each step, also when one before it failed; true when all did what they should. */
+async function each(steps: (() => Promise<unknown>)[]): Promise<boolean> {
+  let allDone = true
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (error) {
+      allDone = false
+      console.error(`What a page showed could not be stored (${kindOf(error)}).`)
+    }
+  }
+  return allDone
+}
+
 /**
  * What a page asks once it is on the learner's screen (#221): to store what it showed without storing it. The learner is
  * the session's; of the request only the plan counts, which the server sealed itself. Safe to repeat and twice at once.
@@ -26,11 +40,15 @@ export async function onScreen(request: Request): Promise<Response> {
     if (!session) return privateJson(null, 401)
     const body = asked.safeParse(await request.json().catch(() => null))
     if (!body.success) return privateJson(null, 400)
+    const { plan, snapshot } = body.data
     const now = new Date()
-    await handInOverdue(session.user, now)
-    if (body.data.snapshot) await getLearnerState()
-    if (body.data.plan && hasExam(session.user, 'dtz-b1')) await keepSealedPlan(session, body.data.plan, now)
-    return new Response(null, { headers: { 'Cache-Control': 'private, no-store' }, status: 204 })
+    const allDone = await each([
+      // First: a page shown from the router's cache is rendered again, and must find the plan it showed.
+      async () => plan && hasExam(session.user, 'dtz-b1') && (await keepSealedPlan(session, plan, now)),
+      () => handInOverdue(session.user, now),
+      async () => snapshot && (await getLearnerState()),
+    ])
+    return allDone ? new Response(null, { headers: { 'Cache-Control': 'private, no-store' }, status: 204 }) : privateJson(null, 500)
   } catch (error) {
     console.error(`What a page showed could not be stored (${kindOf(error)}).`)
     return privateJson(null, 500)

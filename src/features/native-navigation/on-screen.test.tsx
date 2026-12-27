@@ -46,6 +46,29 @@ describe('a page that is on screen asks to have what it showed stored (#221)', (
     expect(bodies()).toEqual([{ plan: 'seal', snapshot: true }])
   })
 
+  test('the snapshot is asked for once while the page stands, and again on a new day', async () => {
+    vi.setSystemTime(new Date('2026-06-01T10:00:00Z'))
+    const page = render(<OnScreen plan="monday" snapshot />)
+    await settle()
+    await turn('hidden')
+    await turn('visible')
+    page.rerender(<OnScreen plan="later" snapshot />)
+    await settle()
+    vi.setSystemTime(new Date('2026-06-02T10:00:00Z'))
+    await turn('hidden')
+    await turn('visible')
+    expect(bodies()).toEqual([{ plan: 'monday', snapshot: true }, { plan: 'monday' }, { plan: 'later' }, { plan: 'later', snapshot: true }])
+  })
+
+  test('a snapshot that could not be asked for is asked for at the next opening', async () => {
+    sent.mockRejectedValueOnce(new TypeError('offline'))
+    render(<OnScreen snapshot />)
+    await settle()
+    await turn('hidden')
+    await turn('visible')
+    expect(bodies()).toEqual([{ snapshot: true }, { snapshot: true }])
+  })
+
   test('not before the page is visible, and again when the app comes to the front', async () => {
     visibility = 'hidden'
     render(<OnScreen snapshot />)

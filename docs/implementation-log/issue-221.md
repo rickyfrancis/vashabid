@@ -12,7 +12,7 @@
 | Write | Pages whose render did it | Now |
 | --- | --- | --- |
 | Plan of the day (basis, shown entries), ticks, minutes practised | Today | When Today is on screen; also just before a tick or a short day, if not stored yet |
-| Hand-in of overdue *Lesen* and *Hören* tasks | Today, Practise, Results | When one of these is on screen, or any page of an exam account is opened or comes to the front |
+| Hand-in of overdue *Lesen* and *Hören* tasks | Today, Practise, Results | When a page named in this table is on screen; also, for an exam account, after a full load of any page and when the app comes to the front |
 | End of overdue mock sections, hand-in of the letter, start of its grading | Practise, Results, Today (new design) | The same |
 | Hand-in of an overdue test "Leben in Deutschland" | LiD overview | The same |
 | Progress snapshot of the day (#40) | Today, the exam's Words, `/grammar` with the grammar path | When that page is on screen |
@@ -31,7 +31,11 @@ before, and so does every action.
 - **The browser sends back the server's own words.** The plan travels sealed (HMAC with a key of its own, bound to the
   learner), so what is stored is what was shown, and nothing made up in the browser is.
 - **One request per screen.** `<OnScreen />` sends to `/<locale>/on-screen` when the page is mounted and visible, when
-  the app comes to the front and when the browser restores the page. The request leaves the router's cache alone.
+  the app comes to the front and when the browser restores the page. The request leaves the router's cache alone. The
+  progress snapshot, for which the whole learner state is read, is asked for once a day while a page stands.
+- **What is shown is what is stored.** A page shown from the router's cache is rendered anew by `SeenPages`; that now
+  waits, three seconds at most, until the page's request is answered. The request stores the plan first, then the
+  hand-ins, then the snapshot, each also when one before it failed.
 - **Reading a learner's state no longer keeps a snapshot.** `readLearnerState` reads; `getLearnerState` reads and keeps.
 
 ## Tests added

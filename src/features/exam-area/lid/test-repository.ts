@@ -190,8 +190,11 @@ export class RehearsedLidTests extends PayloadLidTests {
   }
 
   override async findFinished(limit: number): Promise<StoredLidTest[]> {
-    const ended = await Promise.all([...this.rehearsal.lidTests.keys()].map((id) => this.find(id)))
-    return [...(await super.findFinished(limit)), ...ended.flatMap((test) => test ?? [])]
+    const stored = await super.findFinished(limit)
+    // One handed in since it was rehearsed is in both.
+    const listed = new Set(stored.map(({ id }) => id))
+    const ended = await Promise.all([...this.rehearsal.lidTests.keys()].filter((id) => !listed.has(id)).map((id) => this.find(id)))
+    return [...stored, ...ended.flatMap((test) => test ?? [])]
       .sort((a, b) => b.finishedAt!.getTime() - a.finishedAt!.getTime() || b.id - a.id)
       .slice(0, limit)
   }

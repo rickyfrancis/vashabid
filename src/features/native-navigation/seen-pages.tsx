@@ -6,6 +6,7 @@ import { startTransition, useEffect, useRef } from 'react'
 import { isAlwaysFresh } from './always-fresh'
 import { fetchedAhead } from './fetched-ahead'
 import { mayRefresh } from './may-refresh'
+import { onScreenAnswered } from './on-screen'
 import { isOnScreenAddress } from './on-screen-request'
 
 /** Where the tabs of this browser tell each other whose pages they show. Nothing is kept in the browser for it. */
@@ -57,6 +58,8 @@ export function SeenPages({ account, load = loadAnew }: { account: string; load?
       const isSame = await fetch('/build-id.txt', { cache: 'no-store' })
         .then(async (response) => response.ok && (await response.text()).trim() === mine)
         .catch(() => false)
+      // A page that shows what is not stored yet has it stored first (#221): rendered before, it could show something else.
+      if (isSame) await onScreenAnswered()
       isAsking = false
       if (!isSame) isWanted = false
       if (!isWanted || isOthers.current || !mayRefresh(document)) return

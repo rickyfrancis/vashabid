@@ -6,11 +6,13 @@ import { act } from 'react'
 const { refresh, forget, path } = vi.hoisted(() => ({ refresh: vi.fn(), forget: vi.fn(), path: { current: '/en' } }))
 const router = vi.hoisted(() => ({}) as Record<string, unknown>)
 Object.assign(router, { forget, refresh })
-vi.mock('next/navigation', () => ({ usePathname: () => path.current, useRouter: () => router }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ locale: 'en' }), usePathname: () => path.current, useRouter: () => router }))
 
 const { SeenPages } = await import('./seen-pages')
+const { OnScreen } = await import('./on-screen')
 
 import { fetchedAhead } from './fetched-ahead'
+import { ON_SCREEN_WAIT_MS } from './on-screen-request'
 
 const response = (status: number, build = 'dev') => ({ status, ok: status >= 200 && status < 300, text: async () => build }) as Response
 
@@ -281,3 +283,63 @@ describe('SeenPages', () => {
     expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
   })
 })
+
+/** A page shown from the cache has what it shows stored before it is rendered anew, so that it shows the same (#221). */
+describe('SeenPages and a page that stores what it shows', () => {
+  /** The browser: the build answers at once, the page's request when the test says. */
+  async function cachedPageShown() {
+    let answer: (reply: Response) => void = () => {}
+    let fail: (error: Error) => void = () => {}
+    const asked = new Promise<Response>((resolve, reject) => {
+      answer = resolve
+      fail = reject
+    })
+    const fetchMock = vi.fn(async (input: unknown) => (String(input).endsWith('/on-screen') ? asked : response(200)))
+    vi.stubGlobal('fetch', fetchMock)
+    const view = render(<SeenPages account="abc" />)
+    await flush()
+    // In the order of the router: it says that the page came from its cache, then the page stands.
+    await act(async () => {
+      window.dispatchEvent(new Event('next:shown-from-cache'))
+      view.rerender(
+        <>
+          <SeenPages account="abc" />
+          <OnScreen plan="shown" />
+        </>,
+      )
+    })
+    await flush()
+    expect(fetchMock).toHaveBeenCalledWith('/en/on-screen', expect.objectContaining({ method: 'POST' }))
+    return { answer, fail }
+  }
+
+  it('is rendered anew only once its request has been answered', async () => {
+    const { answer } = await cachedPageShown()
+    expect(refresh).not.toHaveBeenCalled()
+    await act(async () => answer(response(204)))
+    await flush()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('is rendered anew all the same when the request fails', async () => {
+    const { fail } = await cachedPageShown()
+    await act(async () => fail(new TypeError('offline')))
+    await flush()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not wait long for an answer that does not come', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { answer } = await cachedPageShown()
+      expect(refresh).not.toHaveBeenCalled()
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+      await act(async () => answer(response(204)))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+

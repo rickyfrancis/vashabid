@@ -7,7 +7,12 @@ import { renderPage } from './test-support/render-page'
 
 vi.hoisted(() => Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' }))
 
-const request = vi.hoisted(() => ({ after: [] as Promise<unknown>[], asked: [] as Record<string, unknown>[], token: '' }))
+const request = vi.hoisted(() => ({ after: [] as Promise<unknown>[], asked: [] as Record<string, unknown>[], handIn: null as null | (() => Promise<void>), token: '' }))
+
+vi.mock('@/features/exam-area/overdue', async (actual) => {
+  const real = await actual<typeof import('@/features/exam-area/overdue')>()
+  return { ...real, handInOverdue: async (...args: Parameters<typeof real.handInOverdue>) => (request.handIn ? request.handIn() : real.handInOverdue(...args)) }
+})
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
@@ -106,6 +111,26 @@ describe.skipIf(!process.env.DATABASE_URL)('the request of a page that is on scr
     expect(await send({ plan })).toBe(204)
     expect(await send({ plan: `${plan}x` })).toBe(204)
     expect((await rows('exam-profiles', other))[0]?.plannedDay ?? null).toBeNull()
+  }, 120_000)
+
+  // A page shown from the router's cache is rendered again meanwhile: the plan must be there first.
+  test('the plan is stored before anything else, and a step that fails does not stop the others', async () => {
+    const account = await learner()
+    const asked = await fetched('/exams/dtz-b1')
+    let plannedAtHandIn: unknown = null
+    request.handIn = async () => {
+      plannedAtHandIn = (await rows('exam-profiles', account))[0]?.plannedDay ?? null
+      throw new Error('The hand-in failed')
+    }
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      expect(await send(asked)).toBe(500)
+    } finally {
+      request.handIn = null
+      logged.mockRestore()
+    }
+    expect(plannedAtHandIn).toBeTruthy()
+    expect(await rows('progress-snapshots', account)).toHaveLength(1)
   }, 120_000)
 
   test('nothing is done for a visitor, or for what is not JSON', async () => {

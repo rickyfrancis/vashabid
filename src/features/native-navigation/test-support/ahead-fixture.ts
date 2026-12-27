@@ -29,6 +29,9 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
   const mediaDirBefore = process.env.MEDIA_DIR
   const media = mkdtempSync(path.join(tmpdir(), 'vashabid-ahead-'))
   process.env.MEDIA_DIR = media
+  // Never a real provider, whatever the environment says.
+  const providerBefore = process.env.AI_PROVIDER
+  process.env.AI_PROVIDER = 'fake'
   const { close, payload } = await realPayload(suffix)
   const api = restApi(payload)
 
@@ -48,6 +51,9 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
     const account = await api.account(name, 'learner')
     await payload.update({ collection: 'users', id: account.id, data: { exams, features: ['ai'] }, overrideAccess: true })
     await payload.create({ collection: 'learner-profiles', data: { dailyStudyTarget: '30', germanLevel: 'A2', learningGoal: 'study', learningOptions: { grammarPath: true }, practiceStyle: 'grammar', primarySupportLanguage: 'en', user: account.id }, overrideAccess: true })
+
+    const { ai } = await import('@/lib/ai')
+    if ((await ai().giveConsent({ id: account.id }, 'fake')).kind !== 'agreed') throw new Error('No consent was given')
 
     const { mockServiceFor } = await import('@/features/exam-area/mock/service')
     const { itemTaskServiceFor } = await import('@/features/exam-area/item-tasks/service')
@@ -89,6 +95,8 @@ export async function aheadFixture(suffix: string): Promise<AheadFixture> {
       bundle.drop()
       if (mediaDirBefore === undefined) delete process.env.MEDIA_DIR
       else process.env.MEDIA_DIR = mediaDirBefore
+      if (providerBefore === undefined) delete process.env.AI_PROVIDER
+      else process.env.AI_PROVIDER = providerBefore
       rmSync(media, { force: true, recursive: true })
     },
     payload,

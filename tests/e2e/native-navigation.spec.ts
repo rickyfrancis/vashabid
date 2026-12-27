@@ -384,7 +384,8 @@ test('nor where the attempt was begun by an action and nothing was written since
     // What the attempt's page sends when it opens never arrives: otherwise that write would empty the client cache.
     await page.route('**/*', (route) => {
       const request = route.request()
-      return request.method() === 'POST' && !request.headers()['next-action'] ? undefined : route.fallback()
+      // What the frame sends for every page it shows writes nothing of this attempt, and is let through (#221).
+      return request.method() === 'POST' && !request.headers()['next-action'] && !request.url().endsWith('/on-screen') ? undefined : route.fallback()
     })
     await page.getByRole('button', { name: 'Practise' }).click()
     await expect(page.getByRole('button', { name: 'Check answers' })).toBeVisible()
