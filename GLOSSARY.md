@@ -171,6 +171,12 @@ _Avoid_: explanation, gloss
 Teaching text in a support language about what a word, example or grammar point means and why; not a translation.
 _Avoid_: translation, note
 
+**Bangla status**:
+Where a document's Bangla stands: *missing* (none), *to review* (written, not yet shown to learners), *reviewed*
+(shown to learners) or *outdated* (reviewed, but the German or English it was reviewed against has changed since; still
+shown). It follows from the document and is never typed. An editor or admin marks Bangla as reviewed.
+_Avoid_: translation status, progress, approval state
+
 **Meaning**:
 One sense of a word, with its definition and its terms in a support language. An example or synonym can belong to
 one meaning.

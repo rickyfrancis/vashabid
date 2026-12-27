@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { PageContainer } from '@/components/layout'
 import { Badge, Card, buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { InSupportLanguage, Translation } from '@/features/i18n/translation'
 import type { PhraseDetailViewModel } from './types'
 
 function Section({ children, icon, id, title }: { children: ReactNode; icon: ReactNode; id: string; title: string }) {
@@ -87,18 +88,30 @@ export function PhraseDetailPageContent({ phrase }: { phrase: PhraseDetailViewMo
           <Section
             icon={<Languages aria-hidden="true" size={18} strokeWidth={1.8} />}
             id="phrase-english-title"
-            title={t('englishTitle')}
+            title={phrase.banglaMeaning ? t('meaningTitle') : t('englishTitle')}
           >
             <div className="rounded-2xl border border-brand-200/80 bg-brand-50/55 p-5 sm:p-6 dark:border-brand-800 dark:bg-brand-950/25">
-              {phrase.english.length > 0 ? (
-                <ul className="list-disc space-y-2 pl-5 text-base leading-7 text-foreground" lang="en">
-                  {phrase.english.map((term) => (
-                    <li key={term}>{term}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="italic text-muted">{t('noEnglish')}</p>
-              )}
+              <InSupportLanguage
+                bangla={
+                  phrase.banglaMeaning ? (
+                    <p className="text-base leading-7 text-foreground" lang="bn">
+                      {phrase.banglaMeaning}
+                    </p>
+                  ) : null
+                }
+                english={
+                  phrase.english.length > 0 ? (
+                    <ul className="list-disc space-y-2 pl-5 text-base leading-7 text-foreground" lang="en">
+                      {phrase.english.map((term) => (
+                        <li key={term}>{term}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="italic text-muted">{t('noEnglish')}</p>
+                  )
+                }
+              />
+              <Translation bangla={phrase.banglaExplanation} className="mt-4 text-base leading-7 text-foreground" english={null} />
               {phrase.germanNote ? (
                 <div className="mt-5 border-t border-border pt-4">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">{t('germanNoteTitle')}</p>
@@ -120,9 +133,13 @@ export function PhraseDetailPageContent({ phrase }: { phrase: PhraseDetailViewMo
                 <blockquote className="font-display text-xl font-medium leading-8 text-foreground" lang="de">
                   {phrase.example.german}
                 </blockquote>
-                {phrase.example.english ? (
-                  <figcaption className="mt-2 text-sm leading-6 text-muted" lang="en">
-                    {phrase.example.english}
+                {phrase.example.english || phrase.example.banglaTranslation ? (
+                  <figcaption>
+                    <Translation
+                      bangla={phrase.example.banglaTranslation}
+                      className="mt-2 text-sm leading-6 text-muted"
+                      english={phrase.example.english}
+                    />
                   </figcaption>
                 ) : null}
               </figure>

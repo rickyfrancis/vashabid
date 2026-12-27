@@ -188,6 +188,7 @@ describe('words collection schema', () => {
         'rank',
         'batch',
         'cefrLevel',
+        'review.banglaStatus',
         'lifecycleStatus',
         '_status',
       ],
@@ -472,6 +473,11 @@ describe('words collection schema', () => {
       'banglaReviewed',
       'audioReviewed',
       'quizReviewed',
+      'banglaStillFits',
+      'banglaStatus',
+      'banglaReviewedBy',
+      'banglaReviewedAt',
+      'banglaSourceFingerprint',
     ])
   })
 })

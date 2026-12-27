@@ -210,4 +210,19 @@ describe.skipIf(!url)('shared sentences (real Postgres)', () => {
       ].sort((a, b) => a.id - b.id),
     )
   })
+
+  test('a shared sentence carries its Bangla only once it is reviewed (#43)', async () => {
+    await word('Durst', 'noun')
+    await word('Schlaf', 'noun')
+    const bangla = { translation: 'আমার পিপাসা' }
+    await sentence('durst', 'Durst', ['Ich', 'habe', 'Durst'], { bangla, review: { banglaReviewed: true } })
+    await sentence('schlaf', 'Schlaf', ['Ich', 'habe', 'Schlaf'], { bangla })
+
+    const { sentences } = await find([id.Durst, id.Schlaf], new Set([id.Ich, id.habe, id.Durst, id.Schlaf]))
+
+    expect(sentences.map((entry) => [entry.germanSentence, entry.banglaTranslation])).toEqual([
+      ['Ich habe Durst.', 'আমার পিপাসা'],
+      ['Ich habe Schlaf.', undefined],
+    ])
+  })
 })

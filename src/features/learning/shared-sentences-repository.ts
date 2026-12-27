@@ -13,6 +13,7 @@ interface DrizzleExecutor {
 }
 
 type SentenceRow = {
+  bangla_translation: null | string
   english_translation: null | string
   german_sentence: null | string
   id: number
@@ -133,6 +134,8 @@ export class PayloadSharedSentences implements SharedSentencesPort {
         FROM sentences
       )
       SELECT e."id", e."german_sentence", e."english_translation", e."kind"::text AS "kind",
+        -- Past Payload's access rules, so the gate is here: reviewed Bangla only (#43).
+        CASE WHEN e."review_bangla_reviewed" THEN e."bangla_translation" END AS "bangla_translation",
         e."meaning_id", e."order", e."token_links", e."word_id"
       FROM "examples" e
       WHERE e."id" IN (SELECT "id" FROM ranked WHERE "rank" <= ${SENTENCES_PER_CARD_WORD})
@@ -142,6 +145,7 @@ export class PayloadSharedSentences implements SharedSentencesPort {
 
     const sentences = ((result.rows ?? []) as SentenceRow[]).map(
       (row): SharedSentence => ({
+        ...(row.bangla_translation?.trim() ? { banglaTranslation: row.bangla_translation.trim() } : {}),
         englishTranslation: row.english_translation,
         germanSentence: row.german_sentence ?? '',
         id: row.id,

@@ -73,7 +73,8 @@ export async function refreshSearchIndex(
         lemma: true,
         noun: true,
         pluralForm: true,
-        review: true,
+        // Its one column the index reads: the review group gained columns a migration may run before (#43).
+        review: { banglaReviewed: true },
         searchIndex: true,
         verb: true,
         wordType: true,

@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { Badge, Card } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { Translation } from '@/features/i18n/translation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import type { RecordingCredit as RecordingCreditViewModel } from '@/features/recordings/sentence-recording'
 import { ShadowSentenceLink } from '@/features/shadowing/shadowing-link'
@@ -78,9 +79,9 @@ function ExampleItem({
             <ExampleGrammarTopics topics={example.grammarTopics} />
           </div>
         ) : null}
-        {example.englishTranslation || example.recordingUrl ? (
+        {example.englishTranslation || example.banglaTranslation || example.recordingUrl ? (
           <div className="mt-5 grid gap-3 border-t border-border pt-5 text-sm leading-6 text-muted">
-            {example.englishTranslation ? <p lang="en">{example.englishTranslation}</p> : null}
+            <Translation bangla={example.banglaTranslation} english={example.englishTranslation} />
             {example.recordingUrl ? (
               <Recording
                 credit={example.recordingCredit}
@@ -142,11 +143,7 @@ function NewsItem({ hintID, sentence }: { hintID: string; sentence: WordDetailNe
         describedBy={hintID}
         segments={sentence.segments}
       />
-      {sentence.englishTranslation ? (
-        <p className="mt-1 text-sm text-muted" lang="en">
-          {sentence.englishTranslation}
-        </p>
-      ) : null}
+      <Translation bangla={sentence.banglaTranslation} className="mt-1 text-sm text-muted" english={sentence.englishTranslation} />
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {sentence.articleUrl ? (
           <a

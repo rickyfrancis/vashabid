@@ -9,6 +9,8 @@ import type { WordId } from './types'
 
 /** An example as shared-sentence cards (#88) read it: the sentence, its token links and whose example it is. */
 export interface SharedSentence {
+  /** The reviewed Bangla translation (#43). */
+  banglaTranslation?: string
   englishTranslation: null | string
   germanSentence: string
   id: ExampleId
@@ -202,6 +204,7 @@ export function chooseSentences(
     const links = sentence.tokenLinks.map(({ end, start, word }) => ({ end, start, word: word ?? null }))
     const segments = sentenceSegments(sentence.germanSentence, links, wordsById, wordId)
     chosen.set(card.id, {
+      ...(sentence.banglaTranslation ? { banglaTranslation: sentence.banglaTranslation } : {}),
       english: sentence.englishTranslation,
       german: sentence.germanSentence,
       id: sentence.id,

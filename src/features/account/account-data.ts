@@ -1,5 +1,7 @@
 import type { CollectionSlug, Where } from 'payload'
 
+import { banglaCollections } from '@/lib/content/bangla-texts'
+
 interface UserField {
   collection: CollectionSlug
   /** The relationship to `users`. */
@@ -61,6 +63,8 @@ export const emptiedWithAccount: readonly UserField[] = [
   { collection: 'feedback', download: 'feedback', field: 'sender' },
   { collection: 'feedback', download: null, field: 'handledBy' },
   { collection: 'import-conflicts', download: null, field: 'resolvedBy' },
+  // Who reviewed a document's Bangla: it stays reviewed, by nobody.
+  ...banglaCollections.map((collection) => ({ collection, download: null, field: 'review.banglaReviewedBy' })),
 ]
 
 /** Matches the documents whose `field` names this user. */

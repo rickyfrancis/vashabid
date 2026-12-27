@@ -193,6 +193,8 @@ export const importedExamples: ImportedCollection<PreparedExample> = {
       ...tokenLinksValues(source),
     }
   },
+  // Virtual, one read of the word each: too much over every example.
+  derivedFields: ['batch', 'rank'],
   title: (doc) => String(doc.germanSentence ?? ''),
   updateData: importedExampleFields,
 }

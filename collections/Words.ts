@@ -25,6 +25,7 @@ import {
 } from '../src/features/words/constants'
 import { retireOnPublish } from '../src/lib/worter-import/retired-words'
 import { importedWords } from '../src/lib/worter-import/words'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { removeWordMemoryHook } from './hooks/memory-hooks'
 import { adjectiveFormFields, nounFormFields, prepositionFormFields } from './words/form-fields'
@@ -80,6 +81,7 @@ export const Words: CollectionConfig = {
       'rank',
       'batch',
       'cefrLevel',
+      'review.banglaStatus',
       'lifecycleStatus',
       '_status',
     ],
@@ -463,7 +465,7 @@ export const Words: CollectionConfig = {
   hooks: {
     afterChange: [retireOnPublish],
     beforeOperation: [enforceEditorDrafts, markWordPublicationIntent],
-    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), keepSearchIndex],
+    beforeChange: [keepMeaningIDs, createEditedFlagHook(importedWords), createBanglaReviewHook('words'), keepSearchIndex],
     beforeDelete: [removeWordMemoryHook],
     beforeValidate: [enforceWordPublication],
   },

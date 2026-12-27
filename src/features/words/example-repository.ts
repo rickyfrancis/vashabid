@@ -15,14 +15,17 @@ export class ExampleRepository {
   /**
    * A word's published, active examples in Wörter's order, each with the
    * grammar topics in it (#31: their slug and titles; a topic the reader may
-   * not see stays an id): one query per word page.
+   * not see stays an id): one query per word page. Their Bangla is read only
+   * for a reader who wants it (#43).
    */
-  async findPublishedByWordID(wordID: number): Promise<Example[]> {
+  async findPublishedByWordID(wordID: number, { bangla = false }: { bangla?: boolean } = {}): Promise<Example[]> {
     const { docs } = await this.find('examples', {
       depth: 1,
       limit: WORD_PAGE_EXAMPLE_LIMIT,
       populate: { 'grammar-topics': { englishTitle: true, name: true, slug: true } },
       select: {
+        // The read gate sees only what is selected.
+        ...(bangla ? { bangla: true, review: { banglaReviewed: true } } : {}),
         english: true,
         germanSentence: true,
         grammarTopics: true,

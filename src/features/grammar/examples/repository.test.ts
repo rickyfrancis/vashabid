@@ -20,6 +20,9 @@ describe('GrammarExampleRepository', () => {
       depth: 0,
       limit: 100,
       select: {
+        // The Bangla with its review, which the read gate has to see (#43).
+        bangla: true,
+        review: { banglaReviewed: true },
         english: true,
         germanSentence: true,
         order: true,

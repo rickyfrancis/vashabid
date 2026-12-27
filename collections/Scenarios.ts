@@ -18,6 +18,7 @@ import {
   createSlugField,
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceScenarioPublication,
@@ -49,7 +50,7 @@ export const Scenarios: CollectionConfig = {
   admin: {
     description:
       'Build real-world German dialogues with independent English and Bangla learner support.',
-    defaultColumns: ['title', 'situationType', 'cefrLevel', '_status'],
+    defaultColumns: ['title', 'situationType', 'cefrLevel', 'review.banglaStatus', '_status'],
     useAsTitle: 'title',
   },
   fields: [
@@ -306,6 +307,7 @@ export const Scenarios: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markScenarioPublicationIntent],
+    beforeChange: [createBanglaReviewHook('scenarios')],
     beforeValidate: [enforceScenarioPublication],
   },
   versions: contentVersions,

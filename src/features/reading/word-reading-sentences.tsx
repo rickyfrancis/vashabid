@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { Card, buttonStyles } from '@/components/ui'
+import { Translation } from '@/features/i18n/translation'
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { ComprehensibleInputNote, ComprehensionBadge } from '@/features/words/comprehension'
@@ -64,11 +65,7 @@ export function WordReadingSentences({
                 describedBy={hintID}
                 segments={sentence.segments}
               />
-              {sentence.englishTranslation ? (
-                <p className="mt-1 text-sm leading-6 text-muted" lang="en">
-                  {sentence.englishTranslation}
-                </p>
-              ) : null}
+              <Translation bangla={sentence.banglaTranslation} className="mt-1 text-sm leading-6 text-muted" english={sentence.englishTranslation} />
               {sentence.recordingUrl ? (
                 <div className="mt-3 grid gap-1.5">
                   <audio

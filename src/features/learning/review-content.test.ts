@@ -108,6 +108,28 @@ describe('PayloadReviewContent', () => {
     )
   })
 
+  test('carries an example’s Bangla only once it is reviewed (#43)', async () => {
+    const example = { bangla: { translation: 'সে একজন মানুষ।' }, germanSentence: 'Er ist ein Mann.', kind: 'learner-sentence', word: 81 }
+    const find = vi.fn(async (collection: string) =>
+      collection === 'words'
+        ? { docs: [{ headword: 'der Mann', id: 81, lemma: 'Mann', slug: 'der-mann', wordType: 'noun' }] }
+        : {
+            docs: [
+              { ...example, id: 1, review: { banglaReviewed: true } },
+              { ...example, id: 2, review: { banglaReviewed: false } },
+            ],
+          },
+    )
+
+    const [word] = await new PayloadReviewContent(find as never, { findByIDs: async () => [] }).findWords([81])
+
+    expect(word.examples.map((entry) => entry.banglaTranslation)).toEqual(['সে একজন মানুষ।', undefined])
+    expect(find).toHaveBeenCalledWith(
+      'examples',
+      expect.objectContaining({ select: expect.objectContaining({ bangla: true, review: { banglaReviewed: true } }) }),
+    )
+  })
+
   test('reads nothing for no words', async () => {
     const find = vi.fn()
     expect(await new PayloadReviewContent(find as never, { findByIDs: async () => [] }).findWords([])).toEqual([])

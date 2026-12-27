@@ -8,6 +8,7 @@ import type { Day } from '@/features/progress/review-days'
 import type { ShadowedDay, ShadowedDaysPort } from '@/features/progress/types'
 import { sentenceRecordingSelect, toSentenceRecording } from '@/features/recordings/sentence-recording'
 import { cleanText } from '@/lib/content'
+import { reviewedBangla } from '@/lib/content/reviewed-bangla'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { parseSentenceRef, type RecordedSentence, type SentenceRef, type SentenceSource } from './choice'
 import type { ShadowingRating } from './ratings'
@@ -105,7 +106,8 @@ export class PayloadShadowingSentences implements ShadowingSentencesPort {
       depth: 0,
       overrideAccess: false,
       pagination: false,
-      select: { english: true, germanSentence: true, ...sentenceRecordingSelect },
+      // The read gate sees only what is selected (#43).
+      select: { bangla: true, english: true, germanSentence: true, review: { banglaReviewed: true }, ...sentenceRecordingSelect },
       where: {
         and: [
           { id: { in: ids } },
@@ -124,8 +126,8 @@ export class PayloadShadowingSentences implements ShadowingSentencesPort {
         recordingCredit,
         recordingUrl,
         ref: `${source}-${doc.id}` as const,
-        // Wörter has no Bangla for its sentences yet (#43): the English one stands in, marked as such.
-        translation: { bangla: null, english: cleanText(doc.english?.translation) },
+        // Without reviewed Bangla the English one stands in, marked as such.
+        translation: { bangla: reviewedBangla(doc, doc.bangla?.translation), english: cleanText(doc.english?.translation) },
       }
     })
   }

@@ -1,5 +1,7 @@
 /** An example as the meaning card's example rule reads it. */
 export interface CandidateExample {
+  /** The reviewed Bangla translation (#43). */
+  banglaTranslation?: string
   englishTranslation: null | string
   germanSentence: string
   kind: string

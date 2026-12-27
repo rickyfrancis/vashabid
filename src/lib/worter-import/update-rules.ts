@@ -182,6 +182,26 @@ async function storedImportedIndex(
   return index
 }
 
+/** Leaves a collection's derived fields out of what a read, or a write's returned document, holds. */
+function withoutDerived(derivedFields: readonly string[] = []) {
+  return derivedFields.length > 0
+    ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
+    : {}
+}
+
+/**
+ * An example's batch and rank are read through its word (#43). Before an update
+ * Payload reads the old document with every field, whatever `select` says, so
+ * the import answers those reads of a word with nothing on its own requests.
+ */
+function withoutWordReads(collection: ImportedCollectionSlug, req: PayloadRequest | undefined): void {
+  const loader = req?.payloadDataLoader
+  if (collection !== 'examples' || !req || !loader) return
+  req.payloadDataLoader = Object.assign(Object.create(loader) as typeof loader, {
+    load: (key: string) => ((JSON.parse(key) as unknown[])[1] === 'words' ? Promise.resolve(null) : loader.load(key)),
+  })
+}
+
 /**
  * The latest version (`draft: true`) of the imported documents with these
  * import keys, so an editor's unpublished draft counts as the document's
@@ -203,9 +223,7 @@ async function storedImportedDocs(
     draft: true,
     overrideAccess: true,
     pagination: false,
-    ...(derivedFields.length > 0
-      ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
-      : {}),
+    ...withoutDerived(derivedFields),
     where: { and: [{ importKey: { in: [...importKeys] } }, ...ofExam(exam)] },
   })
   for (const doc of result.docs as unknown as StoredImportedDoc[]) {
@@ -271,6 +289,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
       const data = rules.createData(row, importKeyIDs)
       const created = await payload.create({
         ...importWrite,
+        ...withoutDerived(rules.derivedFields),
         collection,
         data: {
           ...data,
@@ -303,6 +322,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
         payload,
         documentLockKey(rules.collection, doc.id),
         async (req) => {
+          withoutWordReads(rules.collection, req)
           const current = await latestVersion(payload, collection, doc.id, req)
           if (!current) return { conflictID: undefined, decision: untouched, title }
           const openConflict = await openConflictOf(payload, rules.collection, row.importKey, req, doc.id)
@@ -330,6 +350,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
           if (Object.keys(decided.write).length > 0) {
             await payload.update({
               ...importWrite,
+              ...withoutDerived(rules.derivedFields),
               collection,
               data: decided.write as never,
               depth: 0,
@@ -577,6 +598,7 @@ async function archiveMissing<TRow extends { importKey: string }>(
 
     // Decided and written under the document's lock, on what is there then.
     const result = await withDocumentLock(payload, documentLockKey(rules.collection, snapshot.id), async (req) => {
+      withoutWordReads(rules.collection, req)
       const doc = await latestVersion(payload, collection, snapshot.id, req)
       if (!doc) return undefined
       const openNow = await openConflictOf(payload, rules.collection, importKey, req, snapshot.id)

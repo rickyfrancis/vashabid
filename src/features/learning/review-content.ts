@@ -4,6 +4,7 @@ import { hidesExample } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
 import { linkedWordIDs, sentenceSegments, wordsInSentence } from '@/features/words/sentence-links-view-model'
 import { SentenceWordRepository, type SentenceWord } from '@/features/words/sentence-word-repository'
+import { banglaTranslationOf } from '@/lib/content/reviewed-bangla'
 import { findPublished } from '@/lib/payload'
 import type { ReviewExample, ReviewWordContent } from './review-view-model'
 import type { WordId } from './types'
@@ -32,7 +33,7 @@ type ExampleHideOption = Pick<LearningOptions, 'hideVulgarAndOffensiveWords'>
 
 type ExampleDocument = Pick<
   Example,
-  'english' | 'germanSentence' | 'id' | 'kind' | 'meaningId' | 'order' | 'scores' | 'tokenLinks' | 'word'
+  'bangla' | 'english' | 'germanSentence' | 'id' | 'kind' | 'meaningId' | 'order' | 'review' | 'scores' | 'tokenLinks' | 'word'
 >
 
 const text = (value: null | string | undefined) => (value && value.trim() !== '' ? value.trim() : null)
@@ -40,6 +41,7 @@ const idOf = (value: number | { id: number }) => (typeof value === 'object' ? va
 
 function toExample(example: ExampleDocument, wordsByID: ReadonlyMap<number, SentenceWord>): ReviewExample {
   return {
+    ...banglaTranslationOf(example),
     englishTranslation: text(example.english?.translation),
     germanSentence: example.germanSentence,
     id: example.id,
@@ -135,6 +137,9 @@ export class PayloadReviewContent implements ReviewContentPort {
         depth: 0,
         pagination: false,
         select: {
+          // The read gate sees only what is selected (#43).
+          bangla: true,
+          review: { banglaReviewed: true },
           english: { translation: true },
           germanSentence: true,
           kind: true,

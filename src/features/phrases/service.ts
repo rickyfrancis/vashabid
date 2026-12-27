@@ -1,6 +1,7 @@
 import type { Phrase } from '@payload-types'
 
 import { cleanRows, cleanText } from '@/lib/content'
+import { reviewedBangla } from '@/lib/content/reviewed-bangla'
 import type { WordUsageLabel } from '@/features/words/constants'
 import {
   PhraseRepository,
@@ -33,11 +34,17 @@ function relationshipID(value: null | number | { id: number } | undefined): null
   return typeof value === 'number' ? value : value.id
 }
 
-function toCard(phrase: Phrase): null | PhraseCardViewModel {
+function banglaMeaningOf(phrase: null | Pick<Phrase, 'bangla' | 'review'>): { banglaMeaning?: string } {
+  const banglaMeaning = phrase ? reviewedBangla(phrase, phrase.bangla?.meaning) : null
+  return banglaMeaning ? { banglaMeaning } : {}
+}
+
+function toCard(phrase: Phrase, bangla = true): null | PhraseCardViewModel {
   const text = cleanText(phrase.phrase)
   const slug = cleanText(phrase.slug)
   if (!text || !slug) return null
   return {
+    ...(bangla ? banglaMeaningOf(phrase) : {}),
     english: cleanRows(phrase.english?.terms, 'term')[0] ?? null,
     phrase: text,
     slug,
@@ -46,8 +53,8 @@ function toCard(phrase: Phrase): null | PhraseCardViewModel {
   }
 }
 
-function toCards(phrases: Phrase[]): PhraseCardViewModel[] {
-  return phrases.map(toCard).filter((card) => card !== null)
+function toCards(phrases: Phrase[], bangla = true): PhraseCardViewModel[] {
+  return phrases.map((phrase) => toCard(phrase, bangla)).filter((card) => card !== null)
 }
 
 function readSingle(value: string | string[] | undefined): { canonical: boolean; value?: string } {
@@ -137,10 +144,20 @@ export class PhraseService {
         .map((word) => [word.id, word]),
     )
     const germanExample = cleanText(phrase.example?.germanSentence)
+    const explanation = reviewedBangla(phrase, phrase.bangla?.explanation)
+    const exampleTranslation = reviewedBangla(phrase, phrase.bangla?.exampleTranslation)
 
     return {
+      ...banglaMeaningOf(phrase),
+      ...(explanation ? { banglaExplanation: explanation } : {}),
       english: cleanRows(phrase.english?.terms, 'term'),
-      example: germanExample ? { english: cleanText(phrase.example?.englishTranslation), german: germanExample } : null,
+      example: germanExample
+        ? {
+            ...(exampleTranslation ? { banglaTranslation: exampleTranslation } : {}),
+            english: cleanText(phrase.example?.englishTranslation),
+            german: germanExample,
+          }
+        : null,
       germanNote: cleanText(phrase.germanNote),
       phrase: card.phrase,
       slug: card.slug,
@@ -161,21 +178,30 @@ export class PhraseService {
    * that text exists, and its most frequent phrases. Null for a word that
    * isn't published.
    */
-  async getWordPhrases(wordSlug: string): Promise<null | WordPhrasesViewModel> {
+  async getWordPhrases(
+    wordSlug: string,
+    /** Whether the reader wants Bangla (#43). */
+    { bangla = true }: { bangla?: boolean } = {},
+  ): Promise<null | WordPhrasesViewModel> {
     const word = await this.words.findPublishedBySlug(wordSlug)
     if (!word) return null
 
     const mainPhrase = cleanText(word.mainPhrase?.phrase)
-    const [result, mainPhraseSlug] = await Promise.all([
-      this.phrases.findPublishedPage({ limit: WORD_PAGE_PHRASES, page: 1, wordID: word.id }),
-      mainPhrase ? this.phrases.findPublishedSlugByPhrase(mainPhrase) : Promise.resolve(null),
+    const [result, filed] = await Promise.all([
+      this.phrases.findPublishedPage({ ...(bangla ? {} : { bangla }), limit: WORD_PAGE_PHRASES, page: 1, wordID: word.id }),
+      mainPhrase ? this.phrases.findPublishedByPhrase(mainPhrase) : Promise.resolve(null),
     ])
 
     return {
       mainPhrase: mainPhrase
-        ? { english: cleanText(word.mainPhrase?.english), phrase: mainPhrase, slug: mainPhraseSlug }
+        ? {
+            ...(bangla ? banglaMeaningOf(filed) : {}),
+            english: cleanText(word.mainPhrase?.english),
+            phrase: mainPhrase,
+            slug: filed?.slug ?? null,
+          }
         : null,
-      phrases: toCards(result.docs),
+      phrases: toCards(result.docs, bangla),
       total: result.totalDocs,
       wordSlug: word.slug,
     }

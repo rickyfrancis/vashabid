@@ -8,10 +8,16 @@ import {
   isAdminOrEditor,
   publishedActiveOrEditorial,
 } from '../src/lib/payload/access'
-import { contentVersions, createImportBookkeepingFields } from '../src/lib/payload/fields'
+import {
+  contentVersions,
+  createBanglaLearnerFields,
+  createImportBookkeepingFields,
+  createReviewMetadataField,
+} from '../src/lib/payload/fields'
 import { playsOnlyFrom } from '../src/lib/security-headers'
 import { exampleKindNames, exampleKinds } from '../src/lib/worter-import/examples'
 import { importedReadingPool } from '../src/lib/worter-import/reading-pool'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { removeSentenceReadMarks } from './hooks/read-marks'
@@ -61,7 +67,7 @@ export const ReadingPool: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['germanSentence', 'batch', 'order', 'kind', 'lifecycleStatus', '_status'],
+    defaultColumns: ['germanSentence', 'batch', 'order', 'kind', 'review.banglaStatus', 'lifecycleStatus', '_status'],
     description:
       'Sentences to read and listen to after learning a batch, in Wörter’s order per batch, with their translation and recording.',
     listSearchableFields: ['germanSentence'],
@@ -89,6 +95,14 @@ export const ReadingPool: CollectionConfig = {
       ],
       label: 'English',
     },
+    createBanglaLearnerFields([
+      {
+        name: 'translation',
+        type: 'textarea',
+        admin: { description: 'The sentence in Bangla. Learners see it once Bangla reviewed is ticked.' },
+        label: 'Bangla translation',
+      },
+    ]),
     {
       type: 'row',
       fields: [
@@ -190,9 +204,10 @@ export const ReadingPool: CollectionConfig = {
       ],
       label: 'Review and publishing',
     },
+    createReviewMetadataField(['bangla']),
   ],
   hooks: {
-    beforeChange: [relinkReadingSentence, createEditedFlagHook(importedReadingPool)],
+    beforeChange: [relinkReadingSentence, createEditedFlagHook(importedReadingPool), createBanglaReviewHook('reading-pool')],
     beforeDelete: [removeSentenceReadMarks],
     beforeOperation: [enforceEditorDrafts],
   },

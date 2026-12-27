@@ -14,7 +14,16 @@ export class GrammarExampleRepository {
     const { docs } = await this.find('examples', {
       depth: 0,
       limit: TOPIC_PAGE_EXAMPLE_LIMIT,
-      select: { english: true, germanSentence: true, order: true, ...sentenceRecordingSelect, tokenLinks: true },
+      select: {
+        // The read gate sees only what is selected (#43).
+        bangla: true,
+        review: { banglaReviewed: true },
+        english: true,
+        germanSentence: true,
+        order: true,
+        ...sentenceRecordingSelect,
+        tokenLinks: true,
+      },
       sort: ['order', 'id'],
       where: {
         and: [{ grammarTopic: { equals: topicID } }, { lifecycleStatus: { equals: 'active' } }],

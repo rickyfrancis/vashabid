@@ -4,6 +4,7 @@ import { Quote } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
+import { Translation } from '@/features/i18n/translation'
 import { Link } from '@/features/i18n/navigation'
 import { RecordingCredit } from '@/features/recordings/recording-credit'
 import { ShadowSentenceLink } from '@/features/shadowing/shadowing-link'
@@ -75,11 +76,7 @@ export function GrammarTopicExamples({
                 describedBy={hintID}
                 segments={example.segments}
               />
-              {example.englishTranslation ? (
-                <p className="mt-2 text-sm leading-6 text-muted" lang="en">
-                  {example.englishTranslation}
-                </p>
-              ) : null}
+              <Translation bangla={example.banglaTranslation} className="mt-2 text-sm leading-6 text-muted" english={example.englishTranslation} />
               {example.recordingUrl ? (
                 <div className="mt-3 grid gap-1.5">
                   <audio

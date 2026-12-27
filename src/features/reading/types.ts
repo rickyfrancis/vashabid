@@ -6,6 +6,8 @@ import type { SentenceSegment } from '@/features/words/sentence-links-view-model
 
 /** One reading sentence on its batch's reading page. */
 export interface ReadingSentenceViewModel extends SentenceRecording {
+  /** The reviewed Bangla translation (#43). */
+  banglaTranslation?: string
   /** With comprehensible input on and token links to judge by: how it reads for the learner (#38). */
   comprehension?: SentenceComprehension
   englishTranslation: null | string

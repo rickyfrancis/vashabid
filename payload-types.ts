@@ -1267,6 +1267,14 @@ export interface Word {
     banglaReviewed?: boolean | null;
     audioReviewed?: boolean | null;
     quizReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
   };
   searchIndex?: {
     /**
@@ -1443,6 +1451,14 @@ export interface TopicTag {
     germanReviewed?: boolean | null;
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
   };
   source?: {
     attribution?: string | null;
@@ -1949,6 +1965,14 @@ export interface GrammarTopic {
     germanReviewed?: boolean | null;
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1972,6 +1996,12 @@ export interface Example {
      */
     translation?: string | null;
   };
+  bangla?: {
+    /**
+     * The sentence in Bangla. Learners see it once Bangla reviewed is ticked.
+     */
+    translation?: string | null;
+  };
   /**
    * The word the example shows. An example has a word or a grammar topic.
    */
@@ -1980,6 +2010,14 @@ export interface Example {
    * The meaning of the word the example shows, picked from the word’s meanings.
    */
   meaningId?: string | null;
+  /**
+   * The word’s batch.
+   */
+  batch?: number | null;
+  /**
+   * The word’s rank.
+   */
+  rank?: number | null;
   /**
    * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
    */
@@ -2070,6 +2108,17 @@ export interface Example {
    * Archived because the Wörter version no longer has it; restored if a later version brings it back.
    */
   archivedByImport?: boolean | null;
+  review?: {
+    banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2406,6 +2455,12 @@ export interface ReadingSentence {
      */
     translation?: string | null;
   };
+  bangla?: {
+    /**
+     * The sentence in Bangla. Learners see it once Bangla reviewed is ticked.
+     */
+    translation?: string | null;
+  };
   /**
    * The batch after which the sentence is read.
    */
@@ -2481,6 +2536,17 @@ export interface ReadingSentence {
    * Archived because the Wörter version no longer has it; restored if a later version brings it back.
    */
   archivedByImport?: boolean | null;
+  review?: {
+    banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -3523,6 +3589,14 @@ export interface MemoryHook {
   review?: {
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -4005,6 +4079,20 @@ export interface Phrase {
         id?: string | null;
       }[]
     | null;
+  bangla?: {
+    /**
+     * What the phrase means in Bangla.
+     */
+    meaning?: string | null;
+    /**
+     * When and how the phrase is used, in Bangla (optional).
+     */
+    explanation?: string | null;
+    /**
+     * The example sentence in Bangla.
+     */
+    exampleTranslation?: string | null;
+  };
   measures?: {
     /**
      * Wörter's frequency rank: 0 is the most frequent phrase.
@@ -4052,6 +4140,17 @@ export interface Phrase {
    * Archived because the Wörter version no longer has it; restored if a later version brings it back.
    */
   archivedByImport?: boolean | null;
+  review?: {
+    banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -4235,6 +4334,14 @@ export interface Scenario {
     germanReviewed?: boolean | null;
     englishReviewed?: boolean | null;
     banglaReviewed?: boolean | null;
+    /**
+     * The German or English changed since the review. Tick and save when the Bangla still fits.
+     */
+    banglaStillFits?: boolean | null;
+    banglaStatus?: ('missing' | 'to-review' | 'reviewed' | 'outdated') | null;
+    banglaReviewedBy?: (number | null) | User;
+    banglaReviewedAt?: string | null;
+    banglaSourceFingerprint?: string | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -5975,6 +6082,11 @@ export interface TopicTagsSelect<T extends boolean = true> {
         germanReviewed?: T;
         englishReviewed?: T;
         banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
       };
   source?:
     | T
@@ -6314,6 +6426,11 @@ export interface WordsSelect<T extends boolean = true> {
         banglaReviewed?: T;
         audioReviewed?: T;
         quizReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
       };
   searchIndex?:
     | T
@@ -6365,6 +6482,11 @@ export interface MemoryHooksSelect<T extends boolean = true> {
     | {
         englishReviewed?: T;
         banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -6506,6 +6628,11 @@ export interface GrammarTopicsSelect<T extends boolean = true> {
         germanReviewed?: T;
         englishReviewed?: T;
         banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -6664,8 +6791,15 @@ export interface ExamplesSelect<T extends boolean = true> {
     | {
         translation?: T;
       };
+  bangla?:
+    | T
+    | {
+        translation?: T;
+      };
   word?: T;
   meaningId?: T;
+  batch?: T;
+  rank?: T;
   grammarTopic?: T;
   grammarTopics?: T;
   kind?: T;
@@ -6696,6 +6830,16 @@ export interface ExamplesSelect<T extends boolean = true> {
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
+  review?:
+    | T
+    | {
+        banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -6707,6 +6851,11 @@ export interface ExamplesSelect<T extends boolean = true> {
 export interface ReadingPoolSelect<T extends boolean = true> {
   germanSentence?: T;
   english?:
+    | T
+    | {
+        translation?: T;
+      };
+  bangla?:
     | T
     | {
         translation?: T;
@@ -6733,6 +6882,16 @@ export interface ReadingPoolSelect<T extends boolean = true> {
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
+  review?:
+    | T
+    | {
+        banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -6822,6 +6981,13 @@ export interface PhrasesSelect<T extends boolean = true> {
         headword?: T;
         id?: T;
       };
+  bangla?:
+    | T
+    | {
+        meaning?: T;
+        explanation?: T;
+        exampleTranslation?: T;
+      };
   measures?:
     | T
     | {
@@ -6838,6 +7004,16 @@ export interface PhrasesSelect<T extends boolean = true> {
   edited?: T;
   openImportConflict?: T;
   archivedByImport?: T;
+  review?:
+    | T
+    | {
+        banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -6923,6 +7099,11 @@ export interface ScenariosSelect<T extends boolean = true> {
         germanReviewed?: T;
         englishReviewed?: T;
         banglaReviewed?: T;
+        banglaStillFits?: T;
+        banglaStatus?: T;
+        banglaReviewedBy?: T;
+        banglaReviewedAt?: T;
+        banglaSourceFingerprint?: T;
       };
   updatedAt?: T;
   createdAt?: T;

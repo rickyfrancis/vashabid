@@ -158,17 +158,41 @@ describe('content field helpers', () => {
   })
 
   test('creates configurable review metadata with safe defaults', () => {
-    const review = createReviewMetadataField(['german', 'bangla'])
+    const review = createReviewMetadataField(['german', 'english'])
 
     expect(review).toMatchObject({ name: 'review' })
     expect(fieldNames(review.fields)).toEqual([
       'germanReviewed',
-      'banglaReviewed',
+      'englishReviewed',
     ])
     expect(review.fields).toEqual([
       expect.objectContaining({ type: 'checkbox', defaultValue: false }),
       expect.objectContaining({ type: 'checkbox', defaultValue: false }),
     ])
+  })
+
+  test('keeps the Bangla record the server’s: read by editors and admins, written by nobody', async () => {
+    const review = createReviewMetadataField(['german', 'bangla'])
+
+    expect(fieldNames(review.fields)).toEqual([
+      'germanReviewed',
+      'banglaReviewed',
+      'banglaStillFits',
+      'banglaStatus',
+      'banglaReviewedBy',
+      'banglaReviewedAt',
+      'banglaSourceFingerprint',
+    ])
+    const record = review.fields.filter(
+      (field) => 'name' in field && ['banglaStatus', 'banglaReviewedBy', 'banglaReviewedAt', 'banglaSourceFingerprint'].includes(field.name),
+    ) as Extract<Field, { type: 'text' }>[]
+    for (const field of record) {
+      expect(await field.access?.create?.({ req: createRequest(createUser('admin')) })).toBe(false)
+      expect(await field.access?.update?.({ req: createRequest(createUser('admin')) })).toBe(false)
+      expect(await field.access?.read?.({ req: createRequest(createUser('editor')) })).toBe(true)
+      expect(await field.access?.read?.({ req: createRequest(createUser('learner')) })).toBe(false)
+      expect(await field.access?.read?.({ req: createRequest(null) })).toBe(false)
+    }
   })
 
   test('creates optional source and license metadata', () => {

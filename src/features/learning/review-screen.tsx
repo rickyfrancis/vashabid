@@ -9,6 +9,7 @@ import { PlayerProgress } from '@/components/player/player-frame'
 import { InBar, useInPlayer } from '@/components/player/task-player'
 import { Button, buttonStyles, Card } from '@/components/ui'
 import { isSessionEnded } from '@/lib/private-installation/session-ended'
+import { Translation } from '@/features/i18n/translation'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { SignupLink, useSignupOpen } from '@/features/auth/signup-link'
 import { Link } from '@/features/i18n/navigation'
@@ -258,7 +259,7 @@ function Answer({ card }: { card: Exclude<ReviewCardView, TypedCardView> }) {
             <li key={meaning}>{meaning}</li>
           ))}
         </ol>
-        {card.example?.english ? <p className="mt-4 leading-7 text-muted">{card.example.english}</p> : null}
+        <Translation bangla={card.example?.banglaTranslation} className="mt-4 leading-7 text-muted" english={card.example?.english ?? null} />
       </>
     )
   } else if (card.cardType === 'collocation') {

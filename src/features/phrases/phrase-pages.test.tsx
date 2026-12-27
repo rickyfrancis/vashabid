@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest'
 
 import bnMessages from '../../../messages/bn.json'
 import enMessages from '../../../messages/en.json'
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { render, screen, within } from '@/test/render'
 import { PhraseDetailPageContent } from './phrase-detail-page-content'
 import { PhraseListPageContent } from './phrase-list-page-content'
@@ -195,3 +196,60 @@ describe("A word page's phrases", () => {
     expect(container).toBeEmptyDOMElement()
   })
 })
+
+describe('phrases in Bangla (#43)', () => {
+  const inBanglaSupport = (children: ReactNode, mode: 'bn' | 'en' = 'bn') =>
+    renderIn(<SupportModeProvider initialMode={mode}>{children}</SupportModeProvider>)
+  const sorry: PhraseDetailViewModel = {
+    banglaExplanation: 'ক্ষমা চাওয়া',
+    banglaMeaning: 'দুঃখিত',
+    english: ["I'm sorry"],
+    example: { banglaTranslation: 'দেরির জন্য দুঃখিত।', english: "I'm sorry I'm late.", german: 'Es tut mir leid.' },
+    germanNote: null,
+    phrase: 'es tut mir leid',
+    slug: 'es-tut-mir-leid',
+    type: 'fixed-phrase',
+    types: ['fixed-phrase'],
+    usageLabels: [],
+    variants: [],
+    words: [],
+  }
+
+  test('a phrase page gives a Bangla reader its meaning, explanation and example translation', () => {
+    inBanglaSupport(<PhraseDetailPageContent phrase={sorry} />)
+
+    for (const text of ['দুঃখিত', 'ক্ষমা চাওয়া', 'দেরির জন্য দুঃখিত।']) expect(screen.getByText(text)).toHaveAttribute('lang', 'bn')
+    expect(screen.queryByText("I'm sorry")).not.toBeInTheDocument()
+    expect(screen.queryByText("I'm sorry I'm late.")).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Meaning' })).toBeInTheDocument()
+  })
+
+  test('and an English reader the English', () => {
+    inBanglaSupport(<PhraseDetailPageContent phrase={sorry} />, 'en')
+
+    expect(screen.getByText("I'm sorry")).toBeInTheDocument()
+    expect(screen.queryByText('ক্ষমা চাওয়া')).not.toBeInTheDocument()
+    expect(screen.queryByText('দুঃখিত')).not.toBeInTheDocument()
+  })
+
+  test('an English reader of a phrase with only a Bangla meaning is told there is no English one', () => {
+    inBanglaSupport(<PhraseDetailPageContent phrase={{ ...sorry, english: [] }} />, 'en')
+
+    expect(screen.getByText('No English meaning yet.')).toBeInTheDocument()
+    expect(screen.queryByText('দুঃখিত')).not.toBeInTheDocument()
+  })
+
+  test('a phrase card and a word’s main phrase show the meaning', () => {
+    inBanglaSupport(
+      <>
+        <WordMainPhrase headword="leid" mainPhrase={{ ...leidPhrases.mainPhrase!, banglaMeaning: 'দুঃখিত' }} />
+        <WordPhrases headword="leid" phrases={{ ...leidPhrases, phrases: [{ ...leidPhrases.phrases[0]!, banglaMeaning: 'মাফ করবেন' }] }} />
+      </>,
+    )
+
+    expect(screen.getByText('দুঃখিত')).toHaveAttribute('lang', 'bn')
+    expect(screen.getByText('মাফ করবেন')).toHaveAttribute('lang', 'bn')
+    expect(screen.queryByText("I'm sorry")).not.toBeInTheDocument()
+  })
+})
+

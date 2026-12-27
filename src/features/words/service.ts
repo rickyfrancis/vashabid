@@ -433,6 +433,8 @@ export class WordService {
     slug: string,
     options: ExampleHideOption = { hideVulgarAndOffensiveWords: false },
     knownWords: null | ReadonlySet<number> = null,
+    /** Whether the reader wants Bangla: an English reader's page carries none of the sentences' (#43). */
+    { bangla = false }: { bangla?: boolean } = {},
   ): Promise<WordDetailPageViewModel | null> {
     const word = await this.wordRepository.findPublishedBySlug(slug)
     if (!word) return null
@@ -460,7 +462,7 @@ export class WordService {
         importKeys.length > 0
           ? this.linkedWordRepository.findLinkedWords(importKeys)
           : Promise.resolve([]),
-        this.exampleRepository.findPublishedByWordID(word.id),
+        this.exampleRepository.findPublishedByWordID(word.id, { bangla }),
       ])
     // The words the examples link to (#24), and with "hide vulgar and
     // offensive words" on, which words the relations name are hidden (#25):

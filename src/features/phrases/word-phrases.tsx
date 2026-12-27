@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 
 import { buttonStyles } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { Translation } from '@/features/i18n/translation'
 import { german } from './german'
 import { PhraseCard } from './phrase-card'
 import type { WordPhrasesViewModel } from './types'
@@ -37,11 +38,7 @@ export function WordMainPhrase({ headword, mainPhrase }: { headword: string; mai
           mainPhrase.phrase
         )}
       </h1>
-      {mainPhrase.english ? (
-        <p className="mt-3 text-xl text-muted" lang="en">
-          {mainPhrase.english}
-        </p>
-      ) : null}
+      <Translation bangla={mainPhrase.banglaMeaning} className="mt-3 text-xl text-muted" english={mainPhrase.english} />
       <p
         className="mt-5 flex flex-wrap items-center gap-2 text-sm font-semibold text-accent-800 dark:text-accent-200"
         data-testid="word-main-phrase-headword"

@@ -141,7 +141,7 @@ describe('grammar topics collection schema', () => {
       maxPerDoc: 50,
     })
     expect(GrammarTopics.admin).toMatchObject({
-      defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'lifecycleStatus', '_status'],
+      defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'review.banglaStatus', 'lifecycleStatus', '_status'],
       useAsTitle: 'englishTitle',
     })
     expect(GrammarTopics.defaultSort).toBe('order')
@@ -284,7 +284,7 @@ describe('grammar topics collection schema', () => {
 
     expect(
       review.fields.map((field) => ('name' in field ? field.name : null)),
-    ).toEqual(['germanReviewed', 'englishReviewed', 'banglaReviewed'])
+    ).toEqual(['germanReviewed', 'englishReviewed', 'banglaReviewed', 'banglaStillFits', 'banglaStatus', 'banglaReviewedBy', 'banglaReviewedAt', 'banglaSourceFingerprint'])
   })
 })
 

@@ -6,9 +6,12 @@ import { toSentenceRecording, type SentenceRecording } from '@/features/recordin
 import { sentenceSegments, wordsInSentence, type SentenceSegment } from '@/features/words/sentence-links-view-model'
 import type { SentenceWord } from '@/features/words/sentence-word-repository'
 import { cleanText } from '@/lib/content'
+import { banglaTranslationOf } from '@/lib/content/reviewed-bangla'
 
 /** One of a grammar topic's own example sentences on its page (#31). */
 export interface GrammarTopicExampleViewModel extends SentenceRecording {
+  /** The reviewed Bangla translation (#43). */
+  banglaTranslation?: string
   englishTranslation: null | string
   germanSentence: string
   id: number
@@ -44,6 +47,7 @@ export function toGrammarTopicExamples(
       }
       return [
         {
+          ...banglaTranslationOf(example),
           englishTranslation: cleanText(example.english?.translation),
           germanSentence,
           id: example.id,

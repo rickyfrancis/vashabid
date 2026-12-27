@@ -116,6 +116,12 @@ that migration; run `pnpm migrate` again, at a quieter moment if it happens agai
 which ask for columns that the later rollbacks have dropped. To go back before it, restore a backup taken before it, or
 run its rollback from the commit that added it.
 
+**After rolling the code back past the Bangla review** (issue #43), save and import no content with Bangla until the new
+code is back, or afterwards restore the version from before the rollback of what was saved: the old code writes versions
+with the new Bangla columns empty, and the next save by the new code would carry that into the published document.
+Content saved while a deploy builds, after the migration and before the restart, keeps a stale Bangla status until its
+next save.
+
 ### Phase 3: Team data entry
 
 - Content entry happens on the **deployed** admin panel (`/admin`), connected to VPS Postgres

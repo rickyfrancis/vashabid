@@ -7,6 +7,7 @@ import {
   createEnglishLearnerFields,
   createReviewMetadataField,
 } from '../src/lib/payload/fields'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { enforceMemoryHookPublication, markRestoredAsDraft } from './hooks/memory-hooks'
 
@@ -43,7 +44,7 @@ export const MemoryHooks: CollectionConfig = {
     update: isAdminOrEditor,
   },
   admin: {
-    defaultColumns: ['word', 'english.keyword', 'bangla.keyword', 'review.banglaReviewed', '_status'],
+    defaultColumns: ['word', 'english.keyword', 'bangla.keyword', 'review.banglaStatus', '_status'],
     description:
       'Help to remember a word: a keyword that sounds like it, a scene that joins the keyword to the meaning, and an image. One per word.',
   },
@@ -88,6 +89,7 @@ export const MemoryHooks: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markRestoredAsDraft],
+    beforeChange: [createBanglaReviewHook('memory-hooks')],
     beforeValidate: [enforceMemoryHookPublication],
   },
   labels: { plural: 'Memory hooks', singular: 'Memory hook' },

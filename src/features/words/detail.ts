@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { cache } from 'react'
+
+import { pageWantsBangla } from '@/features/i18n/page-wants-bangla.server'
 import { WordService } from './service'
 
 /**
@@ -9,6 +11,6 @@ import { WordService } from './service'
  * are sorted and marked by what the learner knows.
  */
 export const getWordDetail = cache(
-  (slug: string, hideVulgarAndOffensiveWords = false, knownWords: null | ReadonlySet<number> = null) =>
-    new WordService().getDetailPage(slug, { hideVulgarAndOffensiveWords }, knownWords),
+  async (slug: string, hideVulgarAndOffensiveWords = false, knownWords: null | ReadonlySet<number> = null) =>
+    new WordService().getDetailPage(slug, { hideVulgarAndOffensiveWords }, knownWords, { bangla: await pageWantsBangla() }),
 )

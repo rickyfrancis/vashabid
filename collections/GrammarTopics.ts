@@ -21,6 +21,7 @@ import {
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
 import { importedGrammarTopics } from '../src/lib/worter-import/grammar-topics'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceGrammarTopicPublication,
@@ -47,7 +48,7 @@ export const GrammarTopics: CollectionConfig = {
   admin: {
     description:
       "German grammar topics in Wörter's learning order, with independent English and Bangla learner support.",
-    defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'lifecycleStatus', '_status'],
+    defaultColumns: ['order', 'englishTitle', 'name', 'cefrLevel', 'category', 'review.banglaStatus', 'lifecycleStatus', '_status'],
     useAsTitle: 'englishTitle',
   },
   defaultSort: 'order',
@@ -386,7 +387,7 @@ export const GrammarTopics: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [createEditedFlagHook(importedGrammarTopics(new Map()))],
+    beforeChange: [createEditedFlagHook(importedGrammarTopics(new Map())), createBanglaReviewHook('grammar-topics')],
     beforeOperation: [enforceEditorDrafts, markGrammarTopicPublicationIntent],
     beforeValidate: [enforceGrammarTopicPublication],
   },

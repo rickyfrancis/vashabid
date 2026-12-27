@@ -5,6 +5,8 @@ import { findPublished } from '@/lib/payload'
 import { SentenceWordRepository, type SentenceWord } from '@/features/words/sentence-word-repository'
 
 export interface PhrasePageQuery {
+  /** False for a reader who wants no Bangla: none is read (#43). */
+  bangla?: boolean
   limit: number
   page: number
   /** Only the phrases with this word (an indexed query on the phrase's words). */
@@ -16,8 +18,8 @@ export interface PhraseRepositoryPort {
   findPublishedBySlug(slug: string): Promise<null | Phrase>
   /** A page of published, active phrases, most frequent first (Wörter's `sort`). */
   findPublishedPage(query: PhrasePageQuery): Promise<PaginatedDocs<Phrase>>
-  /** The slug of the published, active phrase with this text, if one exists. */
-  findPublishedSlugByPhrase(text: string): Promise<null | string>
+  /** The published, active phrase with this text, if one exists: its slug and Bangla meaning. */
+  findPublishedByPhrase(text: string): Promise<null | Pick<Phrase, 'bangla' | 'review' | 'slug'>>
 }
 
 /** What the phrase pages need of a word. */
@@ -34,6 +36,8 @@ const active: Where = { lifecycleStatus: { equals: 'active' } }
 
 /** What a phrase card reads: the large fields (example, measures) stay out. */
 const cardFields = { english: true, phrase: true, slug: true, type: true, usageLabels: true } as const
+/** The Bangla meaning with its review, which the read gate has to see (#43). */
+const banglaMeaning = { bangla: { meaning: true }, review: { banglaReviewed: true } } as const
 
 export class PhraseRepository implements PhraseRepositoryPort {
   constructor(private readonly find = findPublished) {}
@@ -47,25 +51,25 @@ export class PhraseRepository implements PhraseRepositoryPort {
     return (docs[0] as Phrase | undefined) ?? null
   }
 
-  async findPublishedPage({ limit, page, wordID }: PhrasePageQuery): Promise<PaginatedDocs<Phrase>> {
+  async findPublishedPage({ bangla = true, limit, page, wordID }: PhrasePageQuery): Promise<PaginatedDocs<Phrase>> {
     return (await this.find('phrases', {
       depth: 0,
       limit,
       page,
-      select: cardFields,
+      select: bangla ? { ...cardFields, ...banglaMeaning } : cardFields,
       sort: ['measures.sort', 'id'],
       where: { and: [active, ...(wordID === undefined ? [] : [{ 'words.word': { equals: wordID } }])] },
     })) as PaginatedDocs<Phrase>
   }
 
-  async findPublishedSlugByPhrase(text: string): Promise<null | string> {
+  async findPublishedByPhrase(text: string): Promise<null | Pick<Phrase, 'bangla' | 'review' | 'slug'>> {
     const { docs } = await this.find('phrases', {
       depth: 0,
       limit: 1,
-      select: { slug: true },
+      select: { slug: true, ...banglaMeaning },
       where: { and: [{ phrase: { equals: text } }, active] },
     })
-    return (docs[0] as Pick<Phrase, 'slug'> | undefined)?.slug ?? null
+    return (docs[0] as Pick<Phrase, 'bangla' | 'review' | 'slug'> | undefined) ?? null
   }
 }
 

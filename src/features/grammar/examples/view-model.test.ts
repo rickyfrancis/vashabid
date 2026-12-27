@@ -116,3 +116,18 @@ describe('grammar topic page: examples', () => {
     expect(page?.grammarExamples).toEqual([])
   })
 })
+
+describe('grammar topic page: examples in Bangla (#43)', () => {
+  test('carries an example’s reviewed Bangla, and no unreviewed one', async () => {
+    const bangla = { translation: 'কে ওটা?' }
+    const { service } = serviceFor([
+      example({ bangla, order: 0, review: { banglaReviewed: true } }),
+      example({ bangla, order: 1, review: { banglaReviewed: false } }),
+    ])
+
+    const page = await service.getDetailPage('noun-gender')
+
+    expect(page?.grammarExamples.map((entry) => entry.banglaTranslation)).toEqual(['কে ওটা?', undefined])
+  })
+})
+
