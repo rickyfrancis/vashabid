@@ -9,7 +9,8 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { siteDay, type Day } from '../days'
 import { inPractiseOrder, type Practised } from '../speaking/order'
 import { againOn, firstTry, partToPractise, type FinishedAttempt, type FirstTry } from './progress'
-import { ItemTaskRepository, PayloadItemAttempts, type StoredItemAttempt } from './repository'
+import type { Rehearsal } from '../rehearsal'
+import { ItemTaskRepository, PayloadItemAttempts, RehearsedItemAttempts, type StoredItemAttempt } from './repository'
 import { attemptModes, cleanChanges, deadlineFor, endedByTime, finishedByLearner, graded, isOver, msLeft, type AnswerableTask, type AttemptMode } from './rules'
 import type { AttemptView, ItemTaskView, ListedItemTask, SavedAnswers } from './types'
 
@@ -209,6 +210,11 @@ export class ItemTaskService {
     return true
   }
 
+  /** Hands in every attempt whose time ran out, as any look at the attempts does. */
+  async handInOverdue(now: Date): Promise<void> {
+    await this.attemptsAt(now)
+  }
+
   /** Every attempt of the learner. One whose time ran out while nobody looked is handed in first. */
   private async attemptsAt(now: Date): Promise<StoredItemAttempt[]> {
     const attempts = await this.attempts.findAll()
@@ -269,5 +275,6 @@ const baseOf = ({ answeredAt, answers, asked, id, mode, number, playedAt }: Stor
   task,
 })
 
-export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings, onFinished?: (task: number, now: Date) => Promise<void>): ItemTaskService =>
-  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), new PayloadItemAttempts(learner, payload), recordings, onFinished)
+/** With a `rehearsal`, hand-ins are only worked out into it, for a page that must not write (#221). */
+export const itemTaskServiceFor = (learner: ActingLearner, parts: readonly ExamPart[], payload?: () => Promise<Payload>, recordings?: Recordings, onFinished?: (task: number, now: Date) => Promise<void>, rehearsal?: Rehearsal): ItemTaskService =>
+  new ItemTaskService(parts, new ExamService(payload), new ItemTaskRepository(payload), rehearsal ? new RehearsedItemAttempts(rehearsal, learner, payload) : new PayloadItemAttempts(learner, payload), recordings, onFinished)

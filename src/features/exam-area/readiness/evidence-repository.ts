@@ -14,6 +14,7 @@ import { gradeOf as spokenGradeOf, languageCriteria, type StoredSpeakingVerdict 
 import { gradedParts, type GradedPart } from '../speaking/practice/steps'
 import { criteria as letterCriteria, gradeOf as letterGradeOf, pointsOf, type StoredVerdict } from '../writing/grade'
 import type { StoredPersonPoints } from '../writing/person/points'
+import type { EndedAttempt } from '../rehearsal'
 import type { JudgedCriterion, MistakeSource, GrammarTopicLink } from './mistakes'
 import type { Evidence } from './readiness'
 
@@ -48,6 +49,8 @@ export class PayloadReadinessEvidence {
     learner: ActingLearner,
     private readonly payload: () => Promise<Payload> = getPayloadClient,
     private readonly exam: ExamKey = 'dtz-b1',
+    /** Attempts a page has handed in without storing them (#221): counted as they will be stored. */
+    private readonly ended: ReadonlyMap<number, EndedAttempt> = new Map(),
   ) {
     this.learnerId = Number(learner.id)
   }
@@ -66,6 +69,17 @@ export class PayloadReadinessEvidence {
     return sql`"exam"::text = CASE WHEN "kind" = 'lid' THEN 'lid' ELSE ${this.exam}::text END`
   }
 
+  /** Also the attempts that are only handed in in memory, which are not finished in the database. */
+  private orEnded(finished: SQL): SQL {
+    return this.ended.size === 0 ? finished : sql`(${finished} OR "id" IN (${sql.join([...this.ended.keys()].map((id) => sql`${id}`), sql`, `)}))`
+  }
+
+  /** A row of `exam_attempts`, with what the hand-in in memory gives it. */
+  private handedIn = (row: Record<string, unknown>): Record<string, unknown> => {
+    const end = this.ended.get(Number(row.id))
+    return end ? { ...row, answers: end.answers, finished_at: end.finishedAt.toISOString(), results: end.results } : row
+  }
+
   /** Answers name their exam by their task; one whose task is gone stays. */
   private ofExamTask(task: SQL): SQL {
     return sql`NOT EXISTS (SELECT 1 FROM "exam_tasks" x WHERE x."id" = ${task} AND x."exam"::text <> ${this.exam})`
@@ -73,15 +87,16 @@ export class PayloadReadinessEvidence {
 
   async evidence(): Promise<Evidence[]> {
     const own = sql`"learner_id" = ${this.learnerId}`
-    const [attempts, letters, answers] = await Promise.all([
+    const [stored, letters, answers] = await Promise.all([
       // By day and the time of entry: a paper entered later for an earlier day is the first of its name.
       this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
-        FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ("finished_at" IS NOT NULL OR "kind" = 'paper') ORDER BY "day", "created_at", "id"`),
+        FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),
     ])
+    const attempts = stored.map(this.handedIn)
     const firstMocks = new Set(attempts.filter((row) => row.kind === 'mock' && Number(row.attempt_number) === 1).map((row) => Number(row.id)))
     /** A letter of a mock is a first attempt when the mock is; one of practice when it is the first version of the first round. */
     const isFirst = (row: Record<string, unknown>, practice: boolean) => (row.mock_id === null ? practice : firstMocks.has(Number(row.mock_id)))
@@ -184,8 +199,8 @@ export class PayloadReadinessEvidence {
       this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."verdict", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
-      this.rows(sql`SELECT "kind", "task_id", "form_tasks", "results" FROM "exam_attempts"
-        WHERE ${own} AND "exam" = ${this.exam} AND "kind" IN ('items', 'mock') AND "finished_at" >= ${from} AND "results" IS NOT NULL ORDER BY "finished_at", "id"`),
+      this.rows(sql`SELECT "id", "kind", "task_id", "form_tasks", "results", "finished_at" FROM "exam_attempts"
+        WHERE ${own} AND "exam" = ${this.exam} AND "kind" IN ('items', 'mock') AND ${this.orEnded(sql`("finished_at" >= ${from} AND "results" IS NOT NULL)`)} ORDER BY "finished_at", "id"`),
       this.rows(sql`SELECT g."slug", count(*)::int AS "cards" FROM "review_cards" c JOIN "grammar_topics" g ON g."id" = c."mistake_topic_id"
         WHERE c.${own} AND c."card_type" = 'mistake' AND ${published} GROUP BY g."slug"`),
     ])
@@ -209,7 +224,9 @@ export class PayloadReadinessEvidence {
 
     // Wrong items, by their task and place in it; a mock numbers its items through the form.
     const wrong: { index: number; task: number }[] = []
-    for (const row of attempts) {
+    for (const row of attempts.map(this.handedIn)) {
+      // One ended in memory may lie before the days that are looked at.
+      if (new Date(row.finished_at as string) < since) continue
       const results = record(row.results)
       if (row.kind === 'items' && row.task_id !== null) {
         for (const [index, right] of Object.entries(results)) if (right === false) wrong.push({ index: Number(index), task: Number(row.task_id) })

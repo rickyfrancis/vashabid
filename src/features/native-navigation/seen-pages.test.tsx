@@ -6,11 +6,13 @@ import { act } from 'react'
 const { refresh, forget, path } = vi.hoisted(() => ({ refresh: vi.fn(), forget: vi.fn(), path: { current: '/en' } }))
 const router = vi.hoisted(() => ({}) as Record<string, unknown>)
 Object.assign(router, { forget, refresh })
-vi.mock('next/navigation', () => ({ usePathname: () => path.current, useRouter: () => router }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ locale: 'en' }), usePathname: () => path.current, useRouter: () => router }))
 
 const { SeenPages } = await import('./seen-pages')
+const { OnScreen } = await import('./on-screen')
 
 import { fetchedAhead } from './fetched-ahead'
+import { ON_SCREEN_WAIT_MS } from './on-screen-request'
 
 const response = (status: number, build = 'dev') => ({ status, ok: status >= 200 && status < 300, text: async () => build }) as Response
 
@@ -178,6 +180,16 @@ describe('SeenPages', () => {
     expect(forget).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the cached pages when a page on screen has what it showed stored (#221): they show the same', async () => {
+    fetchedAhead.set('en /exams/dtz-b1', Date.now())
+    await ping(async () => response(204))
+    await act(async () => {
+      await window.fetch('/bn/on-screen', { method: 'POST' })
+    })
+    expect(forget).not.toHaveBeenCalled()
+    expect(fetchedAhead.size).toBe(1)
+  })
+
   it('lets the tabs be fetched ahead again after a write, and after signing in or out', async () => {
     fetchedAhead.set('en /exams/dtz-b1', Date.now())
     const { rerender } = await ping(async () => response(200))
@@ -269,5 +281,125 @@ describe('SeenPages', () => {
     channel.close()
     expect(heard).toHaveBeenCalledWith('abc')
     expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
+  })
+})
+
+/** A page shown from the cache has what it shows stored before it is rendered anew, so that it shows the same (#221). */
+describe('SeenPages and a page that stores what it shows', () => {
+  /** The browser: the build answers at once, the page's request when the test says. */
+  async function cachedPageShown() {
+    let answer: (reply: Response) => void = () => {}
+    let fail: (error: Error) => void = () => {}
+    const asked = new Promise<Response>((resolve, reject) => {
+      answer = resolve
+      fail = reject
+    })
+    const fetchMock = vi.fn(async (input: unknown) => (String(input).endsWith('/on-screen') ? asked : response(200)))
+    vi.stubGlobal('fetch', fetchMock)
+    const view = render(<SeenPages account="abc" />)
+    await flush()
+    // In the order of the router: it says that the page came from its cache, then the page stands.
+    await act(async () => {
+      window.dispatchEvent(new Event('next:shown-from-cache'))
+      view.rerender(
+        <>
+          <SeenPages account="abc" />
+          <OnScreen plan="shown" />
+        </>,
+      )
+    })
+    await flush()
+    expect(fetchMock).toHaveBeenCalledWith('/en/on-screen', expect.objectContaining({ method: 'POST' }))
+    return { answer, fail }
+  }
+
+  it('is rendered anew only once its request has been answered', async () => {
+    const { answer } = await cachedPageShown()
+    expect(refresh).not.toHaveBeenCalled()
+    await act(async () => answer(response(204)))
+    await flush()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('is rendered anew all the same when the request fails', async () => {
+    const { fail } = await cachedPageShown()
+    await act(async () => fail(new TypeError('offline')))
+    await flush()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not wait long for an answer that does not come', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { answer } = await cachedPageShown()
+      expect(refresh).not.toHaveBeenCalled()
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+      await act(async () => answer(response(204)))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('waits as well for the request of a page opened while it waited, all under one limit', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const answers: ((reply: Response) => void)[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: unknown) => (String(input).endsWith('/on-screen') ? new Promise<Response>((resolve) => answers.push(resolve)) : response(200))),
+      )
+      const view = render(<SeenPages account="abc" />)
+      await flush()
+      const open = async (key: string, plan?: string) => {
+        await act(async () => {
+          window.dispatchEvent(new Event('next:shown-from-cache'))
+          view.rerender(
+            <>
+              <SeenPages account="abc" />
+              <OnScreen key={key} plan={plan} />
+            </>,
+          )
+        })
+        await flush()
+      }
+      // "Leben in Deutschland", then Today before the first answer.
+      await open('lid')
+      await open('today', 'shown')
+      expect(answers).toHaveLength(2)
+      await act(async () => answers[0]!(response(204)))
+      await flush()
+      expect(refresh).not.toHaveBeenCalled()
+      await act(async () => answers[1]!(response(204)))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+
+      // Two that are not answered: the limit counts from the first wait, not anew for the second.
+      await open('lid')
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS - 1000))
+      await open('today', 'other')
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(2)
+      await act(async () => answers.forEach((answer) => answer(response(204))))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is rendered anew once more when, after the wait, its plan turns out not to be the stored one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { answer } = await cachedPageShown()
+      await act(() => vi.advanceTimersByTimeAsync(ON_SCREEN_WAIT_MS))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(1)
+      await act(async () => answer(Response.json({ planDiffers: true })))
+      await flush()
+      expect(refresh).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

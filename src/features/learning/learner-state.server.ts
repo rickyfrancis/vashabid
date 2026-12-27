@@ -31,12 +31,8 @@ export function actingUser(session: NonNullable<Awaited<ReturnType<typeof getSes
   return { ...session.user, collection: 'users' as const }
 }
 
-/**
- * The signed-in learner's state in the learning engine, once per request;
- * null for a visitor (who sees nothing extra). Loading it keeps the day's
- * progress snapshot (#40), after the response.
- */
-export const getLearnerState = cache(async (): Promise<LearnerState | null> => {
+/** The signed-in learner and their engine, once per request; null for a visitor. */
+const actingLearner = cache(async () => {
   const [session, setup] = await Promise.all([getSession(), getLearningSetup()])
   if (!session) return null
 
@@ -47,10 +43,28 @@ export const getLearnerState = cache(async (): Promise<LearnerState | null> => {
     kind: 'learner' as const,
     options: setup.options,
   }
-  const engine = learningEngineFor(user)
+  return { engine: learningEngineFor(user), learner, user }
+})
+
+/**
+ * The signed-in learner's state in the learning engine, once per request; null for a visitor (who sees nothing extra).
+ * Reading it writes nothing: for a page that may be fetched ahead (#221).
+ */
+export const readLearnerState = cache(async (): Promise<LearnerState | null> => {
+  const acting = await actingLearner()
+  return acting ? acting.engine.load(acting.learner) : null
+})
+
+/**
+ * `readLearnerState`, and keeps the day's progress snapshot (#40), after the response. For what the learner has really
+ * opened or done; a page that may be fetched ahead asks for the snapshot once it is on screen (#221).
+ */
+export const getLearnerState = cache(async (): Promise<LearnerState | null> => {
+  const acting = await actingLearner()
+  if (!acting) return null
   // Begun before the state is read, kept after the response (#40).
-  const keepProgressSnapshot = await beginProgressSnapshot(user, engine, learner)
-  const state = await engine.load(learner)
+  const keepProgressSnapshot = await beginProgressSnapshot(acting.user, acting.engine, acting.learner)
+  const state = (await readLearnerState())!
   keepProgressSnapshot(state)
   return state
 })

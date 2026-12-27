@@ -14,7 +14,7 @@ import { ExamAudioRepository } from '../listening/audio-repository'
 import { textPieces } from '../reading/text-pieces'
 import { paperResult } from '../results/paper'
 import { gradeOf } from '../writing/grade'
-import { SubmissionRepository, type Submission } from '../writing/repository'
+import { RehearsedSubmissions, SubmissionRepository, type Submission } from '../writing/repository'
 import { toLetterView, writingServiceFor, type WritingService } from '../writing/service'
 import type { HandInResult, SaveResult, WritingView } from '../writing/types'
 import { mockClock } from './clock.server'
@@ -26,7 +26,8 @@ import { toSpeakingView } from '../speaking/service'
 import type { SpeakingTaskView } from '../speaking/types'
 import { gradeOf as spokenGradeOf, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { SpokenAnswerRepository } from '../speaking/practice/repository'
-import { PayloadMocks, type SectionEnd, type StoredMock } from './repository'
+import { PayloadMocks, RehearsedMocks, type SectionEnd, type StoredMock } from './repository'
+import type { Rehearsal } from '../rehearsal'
 import { aloneTasks, alonePoints, cleanMockChanges, hoerenRun, isWholeForm, mockSections, nextSection, numberedItems, sectionMs, sectionOf, type FormTask, type MockSection, type NumberedItem } from './rules'
 import type { MockFormListing, MockItem, MockLetterTask, MockListed, MockResultView, MockSheet, MockSectionView, MockTask, MockView, SchreibenScore, SprechenAlone, Unavailable } from './types'
 
@@ -408,8 +409,7 @@ export class MockService {
 
   /** Every mock of the learner, with its form's number; one whose time ran out while nobody looked is closed first. */
   private async catchUpAll(now: Date): Promise<(StoredMock & { formNumber: null | number })[]> {
-    const mocks = await this.mocks.findAll()
-    for (const mock of mocks.filter((each) => each.finishedAt === null && isOver(each.deadline, now))) await this.catchUp(mock.id, now)
+    await this.handInOverdue(now)
     const all = await this.mocks.findAll()
     const forms = await this.formsOf(all)
     return all.map((mock) => ({ ...mock, formNumber: mock.form === null ? null : (forms.get(mock.form)?.number ?? null) }))
@@ -418,6 +418,11 @@ export class MockService {
   /** The number and title of the forms of mocks, in one read, also of forms no longer given (#151, fix 8). */
   private formsOf(mocks: readonly StoredMock[]): Promise<Map<number, { number: number; title: string }>> {
     return this.exam.formsByIds(mocks.flatMap(({ form }) => (form === null ? [] : [form])))
+  }
+
+  /** Ends every section whose time ran out, of every mock, as any look at the mocks does. */
+  async handInOverdue(now: Date): Promise<void> {
+    for (const mock of await this.mocks.findAll()) if (mock.finishedAt === null && isOver(mock.deadline, now)) await this.catchUp(mock.id, now)
   }
 
   /** The mock, after ending each section whose time is up: the next one began when it ended. */
@@ -615,16 +620,16 @@ function toMockTask(task: ExamTaskView, numbered: readonly (NumberedItem & { ite
 
 export function mockServiceFor(
   learner: Learner,
-  { ai, clock = mockClock(), gradeSoon, payload = getPayloadClient }: { ai?: AiService; clock?: MockClock; gradeSoon?: () => void; payload?: () => Promise<Payload> } = {},
+  { ai, clock = mockClock(), gradeSoon, payload = getPayloadClient, rehearsal }: { ai?: AiService; clock?: MockClock; gradeSoon?: () => void; payload?: () => Promise<Payload>; rehearsal?: Rehearsal } = {},
 ): MockService {
   const writer = { accountStatus: 'active' as const, ...learner }
   return new MockService(
     learner,
     new ExamService(payload),
-    new PayloadMocks(learner, payload),
+    rehearsal ? new RehearsedMocks(rehearsal, learner, payload) : new PayloadMocks(learner, payload),
     new ExamAudioRepository(payload),
-    writingServiceFor(writer, { ai, gradeSoon, payload }),
-    new SubmissionRepository(learner, payload),
+    writingServiceFor(writer, { ai, gradeSoon, payload, rehearsal }),
+    rehearsal ? new RehearsedSubmissions(rehearsal, learner, payload) : new SubmissionRepository(learner, payload),
     clock,
     new SpeakingTaskRepository(payload),
     new SpokenAnswerRepository(learner, payload),

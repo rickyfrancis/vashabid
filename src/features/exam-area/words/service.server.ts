@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { examTopicKeys } from '@/features/exam/parts'
 import type { Session } from '@/features/auth/types'
-import { actingUser, getLearnerState, learningEngineFor } from '@/features/learning/learner-state.server'
+import { actingUser, getLearnerState, learningEngineFor, readLearnerState } from '@/features/learning/learner-state.server'
 import { PayloadPlacementWords } from '@/features/placement-test/repository'
 import { PayloadExamProfiles } from '../profile-repository'
 import { PayloadExamWords } from './repository'
@@ -33,8 +33,8 @@ function secret(): string {
 export function examWordsFor(session: Session) {
   const user = actingUser(session)
   const service = new ExamWordsService({ list: new PayloadExamWords(), placement: new PayloadPlacementWords(), secret: secret() })
-  const state = async () => {
-    const loaded = await getLearnerState()
+  const state = async (load = getLearnerState) => {
+    const loaded = await load()
     if (!loaded) throw new Error('A learner state needs a session')
     return loaded
   }
@@ -46,7 +46,8 @@ export function examWordsFor(session: Session) {
       const place = placeSchema.safeParse(after)
       return isGroupSource(from) && place.success ? service.group(await state(), { after: place.data as null | PathPlace, from }) : null
     },
-    overview: async () => service.overview(await state()),
+    /** The Words page may be fetched ahead: it writes nothing (#221). */
+    overview: async () => service.overview(await state(readLearnerState)),
     questions: async (ticked: unknown, language: 'bn' | 'en') =>
       service.questions(await state(), user.id, ticked, { language, now: new Date() }),
     topic: async (topic: TopicKey) => service.topic(await state(), topic),

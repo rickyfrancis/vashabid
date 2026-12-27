@@ -133,7 +133,8 @@ test('the plan ticks an entry when its task is finished, not when it is opened, 
   await expect(box).toBeChecked()
 
   // Taken back by hand, and finished again: it stays as the learner left it.
-  const saved = page.waitForResponse((response) => response.request().method() === 'POST')
+  // The server action of the tick; the page also sends what it showed to be stored (#221).
+  const saved = page.waitForResponse((response) => Boolean(response.request().headers()['next-action']))
   await box.uncheck()
   await saved
   await expect(box).not.toBeChecked()

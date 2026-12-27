@@ -20,7 +20,8 @@ import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
 import type { TopicChoice } from './correction-topics'
 import { parsePersonPoints, personPointsView } from './person/points'
-import { findLetterTasks, findTopicChoices, SubmissionRepository, type HandedIn, type Submission } from './repository'
+import type { Rehearsal } from '../rehearsal'
+import { findLetterTasks, findTopicChoices, RehearsedSubmissions, SubmissionRepository, type HandedIn, type Submission } from './repository'
 import { GradingRunner } from './runner'
 import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
 import type {
@@ -48,6 +49,8 @@ interface Options {
   payload?: () => Promise<Payload>
   /** Has the photos that wait read, without making anybody wait for it. */
   readSoon?: () => void
+  /** Hand-ins are only worked out into it, for a page that must not write (#221). */
+  rehearsal?: Rehearsal
 }
 
 /** Postgres' `integer`, which ids are. */
@@ -82,11 +85,12 @@ export class WritingService {
     private readonly payload: () => Promise<Payload>,
     private readonly files: () => VoiceSampleFiles = letterPhotoFiles,
     private readonly readSoon: () => void = () => {},
+    submissions: SubmissionRepository = new SubmissionRepository(writer, payload),
   ) {
     this.exam = new ExamService(payload)
     this.handwritings = new HandwritingRepository(writer, payload)
     this.mistakes = new PayloadMistakeCards(writer, payload)
-    this.submissions = new SubmissionRepository(writer, payload)
+    this.submissions = submissions
   }
 
   /**
@@ -444,14 +448,16 @@ function toHandwritingView({ failure, filledIn, photos, photosGoneAt, state, typ
   }
 }
 
-export function writingServiceFor(writer: Writer, { ai, files, gradeSoon, payload = getPayloadClient, readSoon }: Options = {}): WritingService {
+export function writingServiceFor(writer: Writer, { ai, files, gradeSoon, payload = getPayloadClient, readSoon, rehearsal }: Options = {}): WritingService {
   const provider = () => ai ?? sharedAi()
   return new WritingService(
     writer,
     provider,
-    gradeSoon ?? (() => after(() => new GradingRunner({ ai: provider(), payload }).work())),
+    // A rehearsal asks for no grade: nothing is waiting for one until the hand-in is stored (#221).
+    gradeSoon ?? (rehearsal ? () => {} : () => after(() => new GradingRunner({ ai: provider(), payload }).work())),
     payload,
     files ? () => files : letterPhotoFiles,
     readSoon ?? (() => after(() => new GradingRunner({ ai: provider(), desk: readingDesk, payload }).work())),
+    rehearsal && new RehearsedSubmissions(rehearsal, writer, payload),
   )
 }

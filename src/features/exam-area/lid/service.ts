@@ -16,7 +16,8 @@ import { PayloadLidCatalogue, type QuestionKey } from './catalogue-repository'
 import { type Changes, endedByTime, type GivenAnswers, isOver, msLeft } from '../item-tasks/rules'
 import type { SavedAnswers } from '../item-tasks/types'
 import { chooseTestQuestions, newQuestions, scoreOf } from './rules'
-import { PayloadLidTests, type StoredLidTest, type TestKeys } from './test-repository'
+import type { Rehearsal } from '../rehearsal'
+import { PayloadLidTests, RehearsedLidTests, type StoredLidTest, type TestKeys } from './test-repository'
 import type { CheckedQuestion, LidScore, QuestionView } from './types'
 
 /** The signed-in learner, as the review cards' access rules read them. */
@@ -76,9 +77,10 @@ export class LidService {
     private readonly catalogue: PayloadLidCatalogue,
     private readonly profiles: PayloadExamProfiles,
     payload: () => Promise<Payload>,
+    tests: PayloadLidTests = new PayloadLidTests(learner, payload),
   ) {
     this.cardStore = new PayloadReviewCards({ ...learner, collection: 'users' } as LidLearner, payload)
-    this.tests = new PayloadLidTests(learner, payload)
+    this.tests = tests
   }
 
   private readonly tests: PayloadLidTests
@@ -355,5 +357,6 @@ export interface LidOverview {
   topics: Partial<Record<LidTopic, number>>
 }
 
-export const lidServiceFor = (learner: LidLearner, payload: () => Promise<Payload> = getPayloadClient): LidService =>
-  new LidService(learner, new PayloadLidCatalogue(payload), new PayloadExamProfiles(learner, payload), payload)
+/** With a `rehearsal`, hand-ins are only worked out into it, for a page that must not write (#221). */
+export const lidServiceFor = (learner: LidLearner, payload: () => Promise<Payload> = getPayloadClient, rehearsal?: Rehearsal): LidService =>
+  new LidService(learner, new PayloadLidCatalogue(payload), new PayloadExamProfiles(learner, payload), payload, rehearsal && new RehearsedLidTests(rehearsal, learner, payload))

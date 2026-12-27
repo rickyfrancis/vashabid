@@ -153,18 +153,21 @@ export class PayloadExamProfiles {
     `)
   }
 
-  /** Replaces what the plan of a day is made from; its ticks stay. */
-  async changeBasis(day: Day, basis: DayBasis): Promise<void> {
+  /** Replaces what the plan of a day is made from, if it is still `before`; its ticks stay. */
+  async changeBasis(day: Day, basis: DayBasis, before: DayBasis): Promise<void> {
     await this.execute(sql`
       UPDATE "exam_profiles" SET "planned_from" = ${JSON.stringify(basis)}::jsonb, "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+        AND "planned_from" = ${JSON.stringify(before)}::jsonb
     `)
   }
 
-  async keepShown(day: Day, kinds: readonly PlanKind[]): Promise<void> {
+  /** Keeps what the plan of a day has shown, if what is kept is still `before`. */
+  async keepShown(day: Day, kinds: readonly PlanKind[], before: readonly PlanKind[]): Promise<void> {
     await this.execute(sql`
       UPDATE "exam_profiles" SET "shown" = ${JSON.stringify(kinds)}::jsonb, "updated_at" = now()
       WHERE "learner_id" = ${Number(this.learner.id)} AND "planned_day" = ${storedDay(day)}::timestamptz
+        AND COALESCE("shown", '[]'::jsonb) = ${JSON.stringify(before)}::jsonb
     `)
   }
 

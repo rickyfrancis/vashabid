@@ -8,6 +8,7 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { listeningTime } from '../item-tasks/rules'
 import { tickWhenFinished } from '../auto-tick.server'
 import { itemTaskServiceFor, type ItemTaskService } from '../item-tasks/service'
+import type { Rehearsal } from '../rehearsal'
 import { provingPassages } from '../reading/proving-passages'
 import { textPieces } from '../reading/text-pieces'
 import { ExamAudioRepository } from './audio-repository'
@@ -106,10 +107,12 @@ export class ListeningService {
   }
 }
 
+/** With a `rehearsal`, hand-ins are only worked out into it, for a page that must not write (#221). */
 export function listeningServiceFor(
   learner: ActingLearner,
   payload: () => Promise<Payload> = getPayloadClient,
   audio: ExamAudioRepository = new ExamAudioRepository(payload),
+  rehearsal?: Rehearsal,
 ): ListeningService {
-  return new ListeningService(itemTaskServiceFor(learner, listeningParts, payload, audio, tickWhenFinished(learner, 'hoeren', 'listening')), new ExamService(payload), audio)
+  return new ListeningService(itemTaskServiceFor(learner, listeningParts, payload, audio, tickWhenFinished(learner, 'hoeren', 'listening'), rehearsal), new ExamService(payload), audio)
 }
