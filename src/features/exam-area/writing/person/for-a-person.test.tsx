@@ -145,4 +145,13 @@ describe('a letter for a person (#157)', () => {
     fireEvent.click(round)
     expect(within(round.closest('details')!).getByRole('region', { name: "A person's points" })).toHaveTextContent('Rated by: Teacher')
   })
+
+  test("puts a person's points in a box a keyboard can scroll, named by their heading (#242)", async () => {
+    await show(letter({ personPoints: rated }))
+
+    const { criterion, title } = enMessages.ExamWriting.forPerson.points
+    const box = screen.getByRole('region', { name: `${title} ${criterion}` })
+    expect(box).toHaveAttribute('tabindex', '0')
+    expect(within(box).getByRole('table')).toBeInTheDocument()
+  })
 })

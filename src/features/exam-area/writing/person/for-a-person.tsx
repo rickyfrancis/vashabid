@@ -4,7 +4,7 @@ import { examPath } from '@/features/exams/paths'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState, type FormEvent } from 'react'
 
-import { Button, Card, Input } from '@/components/ui'
+import { Button, Card, Input, ScrollRegion } from '@/components/ui'
 import { levelAreaPoints } from '@/features/exam/scoring'
 import { criteria, germanCriteria, type Criterion } from '../grade'
 import { MAX_NOTE_LENGTH } from '../letter'
@@ -45,11 +45,12 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
         <p className="mt-1 text-lg font-semibold">{t('total', { max: MAX, points: points.points })}</p>
         <p className="text-muted">{t('by', { role: roles(points.role) })}</p>
       </div>
-      <div className="overflow-x-auto">
+      {/* Named by the heading and the first column: the card around it already has the heading's name. */}
+      <ScrollRegion labelledBy={`${titleId} ${titleId}-criterion`}>
         <table className="w-full text-left">
           <thead>
             <tr className="text-sm text-muted">
-              <th className="py-1 font-normal" scope="col">{t('criterion')}</th>
+              <th className="py-1 font-normal" id={`${titleId}-criterion`} scope="col">{t('criterion')}</th>
               <th className="py-1 pl-4 text-right font-normal" scope="col">{t('person')}</th>
               {hasAi ? (
                 <>
@@ -80,7 +81,7 @@ export function PersonPoints({ points }: { points: PersonPointsView }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="text-sm text-muted">{t('count')}</p>
     </Card>
   )

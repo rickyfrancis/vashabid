@@ -9,16 +9,23 @@ import { RelatedWord, RelationExample, RelationSection } from './relation-sectio
 import type { WordDetailCollocationViewModel } from './relations-view-model'
 
 /**
- * The words this word goes with (weak collocations are not shown): the
- * pattern, the preposition and case, an example with English, and the
- * partner linked when it is a list word.
+ * The words this word goes with: the pattern, the preposition and case, an
+ * example with English, and the partner linked when it is a list word.
+ * `lessCertain` says in words that these are weak ones (#230).
  */
-export function WordCollocations({ collocations }: { collocations: readonly WordDetailCollocationViewModel[] }) {
+export function WordCollocations({
+  collocations,
+  lessCertain = false,
+}: {
+  collocations: readonly WordDetailCollocationViewModel[]
+  lessCertain?: boolean
+}) {
   const t = useTranslations('WordRelations')
   if (collocations.length === 0) return null
 
   return (
     <RelationSection icon={Combine} id="word-collocations-title" title={t('collocationsTitle')}>
+      {lessCertain ? <p className="mb-4 text-sm text-muted">{t('collocationsLessCertain')}</p> : null}
       <ul aria-label={t('collocationsTitle')} className="grid gap-3 sm:grid-cols-2">
         {collocations.map((row, index) => (
           <li key={`${row.partner}-${row.pattern}-${index}`}>

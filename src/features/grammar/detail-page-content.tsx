@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { PageContainer } from '@/components/layout'
-import { Badge, Card, buttonStyles } from '@/components/ui'
+import { Badge, Card, buttonStyles, ScrollRegion } from '@/components/ui'
 import { ExplanationCredit } from '@/features/credits/text-credits'
 import { FeedbackForm } from '@/features/feedback/feedback-form'
 import { OriginLink } from '@/features/exam-area/origin-link'
@@ -41,10 +41,12 @@ import type { TopicTrapsViewModel } from '@/features/mistakes/types'
 
 function LanguagePanel({
   children,
+  labelID,
   language,
   label,
 }: {
   children: ReactNode
+  labelID?: string
   language: 'bn' | 'en'
   label: string
 }) {
@@ -59,7 +61,7 @@ function LanguagePanel({
       )}
       lang={language}
     >
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
+      <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted" id={labelID}>
         {label}
       </p>
       <div className="mt-4 space-y-4 text-base leading-7 text-foreground">
@@ -102,18 +104,18 @@ function Explanation({
   const showEnglish = supportMode !== 'bn' || !banglaAvailable
   const showBangla = supportMode !== 'en' && banglaAvailable
 
-  // Wide tables scroll inside their explanation instead of the page.
-  const content = (language: GrammarDetailLanguageViewModel) => (
-    <>
+  // Wide tables scroll inside their language's explanations instead of the page (#242).
+  const content = (language: GrammarDetailLanguageViewModel, labelID: string) => (
+    <ScrollRegion className="space-y-4" labelledBy={`grammar-explanation ${labelID}`}>
       {language.explanations.map((explanation, index) => (
         <div className={cn('space-y-3', index > 0 ? 'border-t border-border pt-6' : null)} key={index}>
-          <div className={cn(richTextStyles, 'overflow-x-auto')}>
+          <div className={richTextStyles}>
             <RichText data={explanation.text} disableContainer />
           </div>
           <ExplanationCredit credit={explanation.credit} />
         </div>
       ))}
-    </>
+    </ScrollRegion>
   )
 
   return (
@@ -136,13 +138,13 @@ function Explanation({
         )}
       >
         {showEnglish ? (
-          <LanguagePanel label={learnerSupport('englishLabel')} language="en">
-            {content(support.english)}
+          <LanguagePanel labelID="grammar-explanation-en" label={learnerSupport('englishLabel')} language="en">
+            {content(support.english, 'grammar-explanation-en')}
           </LanguagePanel>
         ) : null}
         {showBangla && support.bangla ? (
-          <LanguagePanel label={learnerSupport('banglaLabel')} language="bn">
-            {content(support.bangla)}
+          <LanguagePanel labelID="grammar-explanation-bn" label={learnerSupport('banglaLabel')} language="bn">
+            {content(support.bangla, 'grammar-explanation-bn')}
           </LanguagePanel>
         ) : null}
       </div>
