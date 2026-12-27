@@ -59,7 +59,7 @@ interface CardBase {
 /** A meaning card: German → English, with an example. */
 export interface MeaningCardView extends CardBase {
   cardType: 'meaning'
-  example: { english: null | string; german: string; segments: SentenceSegment[] } | null
+  example: { banglaTranslation?: string; english: null | string; german: string; segments: SentenceSegment[] } | null
   /**
    * With shared-sentence cards on (#88): the example shown, its id for the
    * answer (sentence rotation), or null for the usual example.
@@ -305,6 +305,7 @@ function meaningsOf(word: ReviewWordContent, exampleMeaningId: null | string): s
 
 /** A meaning card's sentence chosen with shared-sentence cards on (#88). */
 export interface ChosenSentence {
+  banglaTranslation?: string
   english: null | string
   german: string
   id: ExampleId
@@ -312,6 +313,8 @@ export interface ChosenSentence {
   meaningId: null | string
   segments: SentenceSegment[]
 }
+
+const banglaOf = (banglaTranslation: string | undefined) => (banglaTranslation ? { banglaTranslation } : {})
 
 /**
  * A review card with what it asks and what it answers, from its word's
@@ -370,7 +373,7 @@ export function toReviewCardView(
     return {
       ...base,
       cardType: 'meaning',
-      example: { english: sentence.english, german: sentence.german, segments: sentence.segments },
+      example: { ...banglaOf(sentence.banglaTranslation), english: sentence.english, german: sentence.german, segments: sentence.segments },
       exampleId: sentence.id,
       headword: word.headword,
       meanings: meaningsOf(word, sentence.meaningId),
@@ -382,7 +385,7 @@ export function toReviewCardView(
     ...base,
     cardType: 'meaning',
     example: example
-      ? { english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
+      ? { ...banglaOf(example.banglaTranslation), english: example.englishTranslation, german: example.germanSentence, segments: example.segments }
       : null,
     // With shared-sentence cards on, the usual example is named too: the review log records it (#88).
     ...(sentence === null ? { exampleId: example?.id ?? null } : {}),

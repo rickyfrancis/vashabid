@@ -24,6 +24,7 @@ vi.mock('@/features/i18n/navigation', () => ({
   ),
 }))
 
+import { SupportModeProvider } from '@/features/i18n/support-mode-provider'
 import { ReviewPageContent } from './review-screen'
 
 const mann: ReviewCardView = {
@@ -152,6 +153,20 @@ describeBothDesigns('the review page', () => {
     for (const rating of ['Again', 'Hard', 'Good', 'Easy']) {
       expect(screen.getByRole('button', { name: rating })).toBeInTheDocument()
     }
+  })
+
+  test('a meaning card gives a Bangla reader the example’s Bangla (#43)', async () => {
+    startReview.mockResolvedValueOnce({ cards: [{ ...mann, example: { ...mann.example!, banglaTranslation: 'তিনি চালাক।' } }], status: 'started' })
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <SupportModeProvider initialMode="bn">{inDesign(<ReviewPageContent preview={{ dueCards: 1, newWords: 0 }} retiredWords={[]} />)}</SupportModeProvider>
+      </NextIntlClientProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Start review' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(screen.getByText('তিনি চালাক।')).toHaveAttribute('lang', 'bn')
+    expect(screen.queryByText('He is a clever man.')).not.toBeInTheDocument()
   })
 
   test('rating a card saves the answer with the card as it was shown, then moves on', async () => {
