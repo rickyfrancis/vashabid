@@ -144,7 +144,7 @@ export function createReviewMetadataField(
   }
 }
 
-/** Written by `recordBanglaReviews` on every save, read by editors and admins, typed in by nobody. */
+/** Written by the review hook (`createBanglaReviewHook`) on every save, read by editors and admins, typed in by nobody. */
 const serverOnly = {
   create: () => false,
   read: isAdminOrEditorField,
