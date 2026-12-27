@@ -134,6 +134,16 @@ describe.skipIf(!url)('shadowing (real Postgres)', () => {
     expect(await sentences.findByRefs([])).toEqual([])
   })
 
+  test('has a sentence’s Bangla once it is reviewed (#43)', async () => {
+    const bangla = { translation: 'বই আছে' }
+    await example('Geprüft', { bangla, review: { banglaReviewed: true }, word: id.Haus })
+    await reading('Ungeprüft', { bangla })
+
+    const found = await sentences.findByRefs([`example-${id['Geprüft']}`, `reading-${id['Ungeprüft']}`])
+
+    expect(found.map(({ translation }) => translation.bangla)).toEqual(['বই আছে', null])
+  })
+
   test('two requests at once make one record; a rating stays until another replaces it', async () => {
     const own = shadowedBy(anna)
     const today = { day: '2026-12-17', sentence: 'Wortsatz.' }
