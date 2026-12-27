@@ -71,10 +71,27 @@ describe.skipIf(!url)('deleting your own account (real Postgres)', () => {
     await payload.login({ collection: 'users', data: { email: learner.email, password: PASSWORD } })
     // The fixture fills every field but those of documents that stay (`emptiedWithAccount`).
     const filled = await rowsNaming(payload, learner.id)
+    // And who reviewed a document's Bangla (#43): the document stays.
     expect(Object.keys(filled).filter((column) => filled[column] === 0)).toEqual([
+      '_examples_v.version_review_bangla_reviewed_by_id',
+      '_grammar_topics_v.version_review_bangla_reviewed_by_id',
+      '_memory_hooks_v.version_review_bangla_reviewed_by_id',
+      '_phrases_v.version_review_bangla_reviewed_by_id',
+      '_reading_pool_v.version_review_bangla_reviewed_by_id',
+      '_scenarios_v.version_review_bangla_reviewed_by_id',
+      '_topic_tags_v.version_review_bangla_reviewed_by_id',
+      '_words_v.version_review_bangla_reviewed_by_id',
+      'examples.review_bangla_reviewed_by_id',
       'feedback.handled_by_id',
       'feedback.sender_id',
+      'grammar_topics.review_bangla_reviewed_by_id',
       'import_conflicts.resolved_by_id',
+      'memory_hooks.review_bangla_reviewed_by_id',
+      'phrases.review_bangla_reviewed_by_id',
+      'reading_pool.review_bangla_reviewed_by_id',
+      'scenarios.review_bangla_reviewed_by_id',
+      'topic_tags.review_bangla_reviewed_by_id',
+      'words.review_bangla_reviewed_by_id',
     ])
 
     expect(await service.deleteOwnAccount(learner, PASSWORD)).toEqual({ kind: 'deleted' })
