@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 
 import { Badge } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
+import { Translation } from '@/features/i18n/translation'
 import type { PhraseCardViewModel } from './types'
 
 /** One phrase in a list: the phrase (German) linked to its page, its type, usage labels and first English term. */
@@ -21,11 +22,7 @@ export function PhraseCard({ phrase }: { phrase: PhraseCardViewModel }) {
         >
           {phrase.phrase}
         </Link>
-        {phrase.english ? (
-          <p className="mt-1 text-sm leading-6 text-muted" lang="en">
-            {phrase.english}
-          </p>
-        ) : null}
+        <Translation bangla={phrase.banglaMeaning} className="mt-1 text-sm leading-6 text-muted" english={phrase.english} />
       </div>
       <div className="flex flex-wrap gap-2">
         <Badge>{t(`types.${phrase.type}`)}</Badge>

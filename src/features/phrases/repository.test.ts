@@ -21,7 +21,16 @@ describe('PhraseRepository', () => {
       depth: 0,
       limit: 50,
       page: 2,
-      select: { english: true, phrase: true, slug: true, type: true, usageLabels: true },
+      select: {
+        // The Bangla meaning with its review, which the read gate has to see (#43).
+        bangla: { meaning: true },
+        english: true,
+        phrase: true,
+        review: { banglaReviewed: true },
+        slug: true,
+        type: true,
+        usageLabels: true,
+      },
       sort: ['measures.sort', 'id'],
       where: { and: [active] },
     })
@@ -40,7 +49,7 @@ describe('PhraseRepository', () => {
     const phrases = new PhraseRepository()
 
     await expect(phrases.findPublishedBySlug('es-gibt')).resolves.toEqual({ id: 5, slug: 'es-gibt' })
-    await expect(phrases.findPublishedSlugByPhrase('es gibt')).resolves.toBe('es-gibt')
+    await expect(phrases.findPublishedByPhrase('es gibt')).resolves.toMatchObject({ slug: 'es-gibt' })
     expect(findPublished).toHaveBeenNthCalledWith(
       1,
       'phrases',

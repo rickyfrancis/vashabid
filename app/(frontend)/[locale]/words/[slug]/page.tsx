@@ -69,7 +69,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
       findPublishedWordId,
     ).statusOf(slug, session ? actingUser(session) : null),
     // Its main phrase and the phrases with it (#26).
-    new PhraseService().getWordPhrases(slug),
+    new PhraseService().getWordPhrases(slug, { bangla: await pageWantsBangla() }),
     // Its outside links, filled from the editors' templates (#28).
     new OutsideLinkService().forWord({ dwdsUrl: word.dwdsUrl, lemma: word.lemma }),
     // The words it is easily confused with (#33).

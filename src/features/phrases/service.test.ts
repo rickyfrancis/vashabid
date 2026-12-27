@@ -107,8 +107,8 @@ function phraseRepository(stored: Phrase[] = [esGibt, sorry, saying]): PhraseRep
         totalPages,
       }
     },
-    async findPublishedSlugByPhrase(text) {
-      return stored.find((entry) => entry.phrase === text)?.slug ?? null
+    async findPublishedByPhrase(text) {
+      return stored.find((entry) => entry.phrase === text) ?? null
     },
   }
 }
@@ -288,5 +288,35 @@ describe("PhraseService: a word page's phrases", () => {
 
   test('a word that is not published has no phrases section', async () => {
     expect(await service().service.getWordPhrases('nowhere')).toBeNull()
+  })
+})
+
+describe('PhraseService: reviewed Bangla (#43)', () => {
+  const bangla = { exampleTranslation: 'দেরির জন্য দুঃখিত।', explanation: 'ক্ষমা চাওয়া', meaning: 'দুঃখিত' }
+  const translated = (banglaReviewed: boolean) => service([{ ...sorry, bangla, review: { banglaReviewed } }]).service
+
+  test('is on the phrase’s card, its page and a word’s main phrase', async () => {
+    const list = await translated(true).getListPage({})
+    expect(list).toMatchObject({ page: { phrases: [{ banglaMeaning: 'দুঃখিত' }] } })
+    expect(await translated(true).getDetailPage('es-tut-mir-leid')).toMatchObject({
+      banglaExplanation: 'ক্ষমা চাওয়া',
+      banglaMeaning: 'দুঃখিত',
+      example: { banglaTranslation: 'দেরির জন্য দুঃখিত।' },
+    })
+    expect(await translated(true).getWordPhrases('leid')).toMatchObject({
+      mainPhrase: { banglaMeaning: 'দুঃখিত' },
+      phrases: [{ banglaMeaning: 'দুঃখিত' }],
+    })
+  })
+
+  test('is left out of a word page for an English reader, and everywhere while unreviewed', async () => {
+    const english = await translated(true).getWordPhrases('leid', { bangla: false })
+    const unreviewed = [
+      await translated(false).getListPage({}),
+      await translated(false).getDetailPage('es-tut-mir-leid'),
+      await translated(false).getWordPhrases('leid'),
+    ]
+
+    expect(JSON.stringify([english, unreviewed])).not.toMatch(/[ঀ-৿]/)
   })
 })

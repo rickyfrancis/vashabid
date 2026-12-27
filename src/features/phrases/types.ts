@@ -6,6 +6,8 @@ export type PhraseType = Phrase['type']
 
 /** A phrase in a list: the phrase list and a word page's phrases. */
 export interface PhraseCardViewModel {
+  /** The reviewed Bangla meaning (#43). */
+  banglaMeaning?: string
   /** The first English term, if any. */
   english: null | string
   phrase: string
@@ -51,8 +53,10 @@ export interface PhraseWordViewModel {
 }
 
 export interface PhraseDetailViewModel {
+  banglaExplanation?: string
+  banglaMeaning?: string
   english: string[]
-  example: null | { english: null | string; german: string }
+  example: null | { banglaTranslation?: string; english: null | string; german: string }
   germanNote: null | string
   phrase: string
   slug: string
@@ -67,7 +71,7 @@ export interface PhraseDetailViewModel {
 /** A word page's phrases (#26): its main phrase, and the first phrases with the word. */
 export interface WordPhrasesViewModel {
   /** The phrase the word is mostly learnt in, linked when a phrase with that text exists. */
-  mainPhrase: null | { english: null | string; phrase: string; slug: null | string }
+  mainPhrase: null | { banglaMeaning?: string; english: null | string; phrase: string; slug: null | string }
   /** The most frequent phrases with the word, at most `WORD_PAGE_PHRASES`. */
   phrases: PhraseCardViewModel[]
   /** How many phrases have the word. */
