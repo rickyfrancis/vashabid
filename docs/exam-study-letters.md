@@ -51,7 +51,12 @@ provider did nothing with is sent again up to three times, a wrong key stops eve
 3. **Checks.** The rules of the format, by the checker that the import uses (`src/lib/exam-import`), and the generator's
    stricter ones: 100 to 140 words (the format takes 90 to 150), a phrase table of B1 sentences only, and phrase links (the
    key must be a phrase of the bundle for the letter's register, its text must stand in the sentence once, and share no
-   words with a variant or another link). A letter that breaks a rule is asked for once more with what is wrong; links that
+   words with a variant or another link). And the small letter after the greeting: where
+   the greeting ends with a comma, German goes on with a small letter (*Sehr geehrte Damen und Herren,* then *ich schreibe
+   Ihnen …*), so a first opening sentence, or an option of a variant at its start, that begins with a capitalised word from a
+   list of non-nouns (*Ich, Wir, Vielen, Leider, Heute, …*) is a problem. Nouns, names, *Sie*, *Ihnen*, *Ihr* and *Ihre* are
+   not on the list, nor *Du* and *Dein*, which a letter may capitalise. A phrase or variant text copied with the capital no
+   longer stands in the sentence, which the checks above find. A letter that breaks a rule is asked for once more with what is wrong; links that
    are still wrong are dropped and named in the output; a letter that still breaks a rule of the format is **not written**, and the command
    says why (exit code 1). Then `study/<key>.json` is written.
 

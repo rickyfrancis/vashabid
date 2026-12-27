@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test'
+import { removeExamTask } from './support/exam-data'
 
 /**
  * Exam pages do not jump while they load (#166): on a cold load the cumulative layout shift stays below 0.05, on a phone
@@ -36,7 +37,7 @@ test.beforeAll(async ({ browser }) => {
   })
 })
 test.afterAll(async ({ browser }) => {
-  await asAdmin(browser, (request) => request.delete(`/api/exam-tasks/${reading}`))
+  await asAdmin(browser, (request) => removeExamTask(request, reading))
 })
 
 async function signIn(browser: Browser, page: Page) {
