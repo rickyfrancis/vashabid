@@ -21,6 +21,7 @@ import {
   createSourceMetadataField,
 } from '../src/lib/payload/fields'
 import { importedGrammarTopics } from '../src/lib/worter-import/grammar-topics'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import {
   enforceGrammarTopicPublication,
@@ -386,7 +387,7 @@ export const GrammarTopics: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeChange: [createEditedFlagHook(importedGrammarTopics(new Map()))],
+    beforeChange: [createEditedFlagHook(importedGrammarTopics(new Map())), createBanglaReviewHook('grammar-topics')],
     beforeOperation: [enforceEditorDrafts, markGrammarTopicPublicationIntent],
     beforeValidate: [enforceGrammarTopicPublication],
   },

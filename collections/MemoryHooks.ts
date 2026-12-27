@@ -7,6 +7,7 @@ import {
   createEnglishLearnerFields,
   createReviewMetadataField,
 } from '../src/lib/payload/fields'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { enforceMemoryHookPublication, markRestoredAsDraft } from './hooks/memory-hooks'
 
@@ -88,6 +89,7 @@ export const MemoryHooks: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [enforceEditorDrafts, markRestoredAsDraft],
+    beforeChange: [createBanglaReviewHook('memory-hooks')],
     beforeValidate: [enforceMemoryHookPublication],
   },
   labels: { plural: 'Memory hooks', singular: 'Memory hook' },

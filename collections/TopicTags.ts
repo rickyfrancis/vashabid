@@ -19,6 +19,7 @@ import {
 import {
   validateTopicTagParent,
 } from './hooks/topicTags'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedTopicTags } from '../src/lib/worter-import/topic-tags'
@@ -143,7 +144,7 @@ export const TopicTags: CollectionConfig = {
     createSourceMetadataField(),
   ],
   hooks: {
-    beforeChange: [createEditedFlagHook(importedTopicTags)],
+    beforeChange: [createEditedFlagHook(importedTopicTags), createBanglaReviewHook('topic-tags')],
     beforeOperation: [enforceEditorDrafts],
   },
   versions: contentVersions,

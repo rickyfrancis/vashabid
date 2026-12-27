@@ -17,6 +17,7 @@ import {
 import { wordUsageLabelNames, wordUsageLabels } from '../src/features/words/constants'
 import { exampleKindNames, exampleKinds } from '../src/lib/worter-import/examples'
 import { importedPhrases, phraseMatches, phraseTypeNames, phraseTypes } from '../src/lib/worter-import/phrases'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { createEditedFlagHook } from './hooks/imported'
 
@@ -303,7 +304,7 @@ export const Phrases: CollectionConfig = {
     createReviewMetadataField(['bangla']),
   ],
   hooks: {
-    beforeChange: [createEditedFlagHook(importedPhrases)],
+    beforeChange: [createEditedFlagHook(importedPhrases), createBanglaReviewHook('phrases')],
     beforeOperation: [enforceEditorDrafts],
   },
   labels: { plural: 'Phrases', singular: 'Phrase' },

@@ -15,6 +15,7 @@ import {
 } from '../src/lib/payload/fields'
 import { playsOnlyFrom } from '../src/lib/security-headers'
 import { exampleKindNames, exampleKinds, importedExamples } from '../src/lib/worter-import/examples'
+import { createBanglaReviewHook } from './hooks/bangla-review'
 import { enforceEditorDrafts } from './hooks/content'
 import { setHasRecording, validateExampleMeaning } from './hooks/examples'
 import { createEditedFlagHook } from './hooks/imported'
@@ -272,7 +273,7 @@ export const Examples: CollectionConfig = {
     createReviewMetadataField(['bangla']),
   ],
   hooks: {
-    beforeChange: [setHasRecording, relinkExample, createEditedFlagHook(importedExamples)],
+    beforeChange: [setHasRecording, relinkExample, createEditedFlagHook(importedExamples), createBanglaReviewHook('examples')],
     beforeOperation: [enforceEditorDrafts],
   },
   versions: contentVersions,
