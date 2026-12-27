@@ -71,6 +71,11 @@ export function withChanges({ answeredAt, answers }: KeptAnswers, changes: Chang
   }
 }
 
+/** What a hand-in keeps of an attempt: the last changes only if they are in time, and when it ended. */
+export function atHandIn(before: KeptAnswers, deadline: Date | null, changes: Changes, now: Date): KeptAnswers & { end: Date } {
+  return { ...(isOver(deadline, now) ? before : withChanges(before, changes)), end: deadline !== null && deadline < now ? deadline : now }
+}
+
 /** The changes that the server still has to get: it has neither exactly them nor newer ones. */
 export function notKept(changes: Changes, { answeredAt, answers }: KeptAnswers): Changes {
   return Object.fromEntries(

@@ -8,6 +8,7 @@ import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import type { Rehearsal } from '../rehearsal'
 import type { TopicChoice } from './correction-topics'
 import type { StoredPersonPoints } from './person/points'
 import type { StoredVerdict } from './grade'
@@ -161,6 +162,41 @@ export class SubmissionRepository {
       WHERE ${this.own} AND "id" = ${id} AND "state" = 'failed' RETURNING "id"
     `)
     return rows.length > 0 && failure === null
+  }
+}
+
+/** The letters as they will be once handed in: `save` writes into the rehearsal, not the database (#221). */
+export class RehearsedSubmissions extends SubmissionRepository {
+  constructor(
+    private readonly rehearsal: Rehearsal,
+    learner: ActingLearner,
+    payload?: () => Promise<Payload>,
+  ) {
+    super(learner, payload)
+  }
+
+  private asRehearsed = (letter: Submission): Submission => ({ ...letter, ...this.rehearsal.letters.get(letter.id) })
+
+  override async find(task?: number): Promise<Submission[]> {
+    return (await super.find(task)).map(this.asRehearsed)
+  }
+
+  override async findOne(id: number): Promise<null | Submission> {
+    const found = await super.findOne(id)
+    return found && this.asRehearsed(found)
+  }
+
+  override async findOfMock(mock: number): Promise<null | Submission> {
+    const found = await super.findOfMock(mock)
+    return found && this.asRehearsed(found)
+  }
+
+  override async save({ id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn): Promise<boolean> {
+    if ((await this.findOne(id))?.state !== 'draft') return false
+    const verdict = handedIn?.state === 'done' ? handedIn.verdict : null
+    const failure = handedIn?.state === 'failed' ? handedIn.failure : null
+    this.rehearsal.letters.set(id, { failure, plan, revision, savedAt: Date.now(), state: handedIn?.state ?? 'draft', text, verdict: verdict as Submission['verdict'] })
+    return true
   }
 }
 

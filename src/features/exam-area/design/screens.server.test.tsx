@@ -28,7 +28,7 @@ const { listening, mock, practised, profile, reading, today, todayService } = vi
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/features/design/preferences.server', () => ({ getDesignPreferences: async () => ({ mode: 'system', textSize: 'normal', theme: 'coded' }) }))
-vi.mock('../today.server', () => ({ todayServiceFor: () => todayService }))
+vi.mock('../today.server', () => ({ sealPlan: () => 'sealed plan', todayServiceFor: () => todayService }))
 vi.mock('../profile-repository', () => ({ PayloadExamProfiles: class { practised = practised } }))
 vi.mock('../attempts-repository', () => ({ PayloadExamAttempts: class { findPapers = async () => ['a paper'] } }))
 vi.mock('../readiness/service', () => ({ areasOf: async () => ['areas'], readinessOf: async () => ({ areas: ['areas'], mistakes: 'mistakes' }) }))
@@ -50,12 +50,18 @@ import { newLearning, newPractise, newProgress, newToday } from './screens.serve
 const session = { user: { id: 1, role: 'learner' } } as unknown as Parameters<typeof newToday>[0]
 type Props = Record<string, unknown> & { week: { day: string; minutes: number }[] }
 const propsOf = async (page: Promise<ReactElement>) => (await page).props as Props
+/** Today stands beside what stores its plan once shown (#221). */
+const todayOf = async () => {
+  const [onScreen, screen] = (await propsOf(newToday(session))).children as ReactElement<Props>[]
+  return { onScreen: onScreen!.props as Record<string, unknown>, screen: screen!.props }
+}
 
 beforeEach(() => vi.clearAllMocks())
 
 describe('the pages of the new design', () => {
   test('Today gets the plan, readiness, Continue and the week of the services', async () => {
-    const props = await propsOf(newToday(session))
+    const { onScreen, screen: props } = await todayOf()
+    expect(onScreen).toEqual({ plan: 'sealed plan', snapshot: true })
     expect(props.today).toBe(today)
     expect(props.readiness).toEqual(['areas'])
     expect(props.continueTo).toMatchObject({ href: '/exams/dtz-b1/mock/7' })
@@ -63,7 +69,7 @@ describe('the pages of the new design', () => {
   })
 
   test('the bar of today is what the plan shown counts, not what was kept before it was built (G2)', async () => {
-    expect((await propsOf(newToday(session))).week.at(-1)).toEqual({ day: today.day, minutes: 20 })
+    expect((await todayOf()).screen.week.at(-1)).toEqual({ day: today.day, minutes: 20 })
   })
 
   test.each([['Practise', newPractise], ['Progress', newProgress], ['Learning', newLearning]] as const)('%s reads the settings without building the plan of the day (G1)', async (_, page) => {

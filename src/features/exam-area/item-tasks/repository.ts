@@ -2,7 +2,7 @@ import 'server-only'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { ExamAttempt } from '@payload-types'
-import type { Where } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import { practicePool, type ExamPart } from '@/features/exam/parts'
 import type { ExamKey } from '@/features/exams/registry'
@@ -10,7 +10,8 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
-import { isOver, withChanges, type AnsweredAt, type AttemptMode, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from './rules'
+import type { Rehearsal } from '../rehearsal'
+import { atHandIn, isOver, withChanges, type AnsweredAt, type AttemptMode, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from './rules'
 import type { ListedItemTask } from './types'
 
 /** Which tasks there are to practise: published, not retired, and not in a practice exam. */
@@ -229,13 +230,41 @@ export class PayloadItemAttempts {
   /** Ends an open attempt and keeps what is right, with the last changes if they are in time. */
   async finish(id: number, changes: Changes, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<void> {
     await this.whileLocked(id, async (tx, before, deadline) => {
-      const { answeredAt, answers } = isOver(deadline, now) ? before : withChanges(before, changes)
-      const end = deadline !== null && deadline < now ? deadline : now
+      const { answeredAt, answers, end } = atHandIn(before, deadline, changes, now)
       await tx.execute(sql`
         UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb,
           "results" = ${JSON.stringify(grade(answers))}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
         WHERE "id" = ${id}
       `)
     })
+  }
+}
+
+/** The attempts as they will be once handed in: `finish` writes into the rehearsal, not the database (#221). */
+export class RehearsedItemAttempts extends PayloadItemAttempts {
+  constructor(
+    private readonly rehearsal: Rehearsal,
+    learner: ActingLearner,
+    payload?: () => Promise<Payload>,
+  ) {
+    super(learner, payload)
+  }
+
+  private asRehearsed = (attempt: StoredItemAttempt): StoredItemAttempt => ({ ...attempt, ...this.rehearsal.items.get(attempt.id) })
+
+  override async findAll(): Promise<StoredItemAttempt[]> {
+    return (await super.findAll()).map(this.asRehearsed)
+  }
+
+  override async find(id: number): Promise<null | StoredItemAttempt> {
+    const found = await super.find(id)
+    return found && this.asRehearsed(found)
+  }
+
+  override async finish(id: number, changes: Changes, grade: (answers: GivenAnswers) => ItemResults, now: Date): Promise<void> {
+    const before = await this.find(id)
+    if (!before || before.finishedAt) return
+    const { answeredAt, answers, end } = atHandIn(before, before.deadline, changes, now)
+    this.rehearsal.items.set(id, { answeredAt, answers, finishedAt: end, results: grade(answers) })
   }
 }

@@ -11,7 +11,7 @@ import { LearningEngine } from './engine'
 import { GrammarPathEngine, type GrammarPathState } from './grammar-path'
 import { CachedGrammarIndex, PayloadGrammarIndex, PayloadGrammarProgress } from './grammar-path-repository'
 import { GrammarProgressService, type GrammarActor } from './grammar-progress-service'
-import { actingUser, getLearnerState } from './learner-state.server'
+import { actingUser, readLearnerState } from './learner-state.server'
 import { PayloadContentIndex } from './repository'
 
 /**
@@ -39,14 +39,15 @@ const nothingStored = {
  * The grammar path for this request, once per request: the signed-in
  * learner's (their vocabulary, results and done marks) or a visitor's (their
  * current batch from the cookie). Null when the grammar path is off: the
- * grammar pages then show the plain view.
+ * grammar pages then show the plain view. It writes nothing (#221): the list
+ * may be fetched ahead.
  */
 export const getGrammarPath = cache(async (): Promise<GrammarPathState | null> => {
   const [setup, session] = await Promise.all([getLearningSetup(), getSession()])
   if (!setup.options.grammarPath) return null
 
   if (session) {
-    const learnerState = await getLearnerState()
+    const learnerState = await readLearnerState()
     if (!learnerState) return null
     return grammarPathEngineFor(actingUser(session)).load(learnerState)
   }

@@ -33,6 +33,8 @@ import { routing } from '@/features/i18n/routing'
 import { accountMarker } from '@/features/installable-app/account-marker'
 import { AccountStamp } from '@/features/installable-app/account-stamp'
 import { AppRuntime } from '@/features/installable-app/app-runtime'
+import { examsOf } from '@/features/account-features/features'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 import { SeenPages } from '@/features/native-navigation/seen-pages'
 import type { Locale } from '@/features/i18n/types'
 import { parseEmailSettings } from '@/lib/email'
@@ -179,6 +181,8 @@ export default async function LocaleLayout({
         {renewsSession ? <RenewSession locale={typedLocale} /> : null}
         <NextIntlClientProvider locale={typedLocale} messages={clientMessages(messages)}>
           <SeenPages account={accountMarker(session?.user.id ?? null)} />
+          {/* Whatever page is opened first, what ran out while nobody looked is handed in (#221). */}
+          {session && examsOf(session.user).length > 0 ? <OnScreen /> : null}
           {/*
             Keyed by the resolved mode as well as the locale. The provider seeds
             `useState` from `initialMode`, which React then ignores on

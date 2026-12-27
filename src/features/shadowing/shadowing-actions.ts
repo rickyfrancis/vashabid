@@ -1,7 +1,7 @@
 'use server'
 
 import { getSession } from '@/features/auth/session.server'
-import { actingUser } from '@/features/learning/learner-state.server'
+import { actingUser, getLearnerState } from '@/features/learning/learner-state.server'
 import { parseSentenceRef } from './choice'
 import type { ShadowingRating } from './ratings'
 import { getShadowingSentences, shadowingService } from './shadowing.server'
@@ -43,6 +43,7 @@ export async function rateShadowedSentence(input: { rating: ShadowingRating; rec
 export async function moreShadowingSentences(seen: string[]): Promise<null | ShadowingSentences> {
   if (!Array.isArray(seen) || !seen.every((ref) => parseSentenceRef(ref))) return null
   try {
+    await getLearnerState()
     return await getShadowingSentences({ seen: seen.slice(-SEEN_LIMIT) })
   } catch (error) {
     console.error('Could not read more sentences to shadow', error)
