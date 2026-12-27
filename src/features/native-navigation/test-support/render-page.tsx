@@ -6,7 +6,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import { NextIntlClientProvider } from 'next-intl'
-import { createElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { renderToReadableStream } from 'react-dom/server.edge'
 
 import messages from '../../../../messages/en.json'
@@ -30,7 +30,7 @@ function foldersTo(folder: string, segments: readonly string[]): null | string[]
   return null
 }
 
-type Component = (props: Record<string, unknown>) => ReactNode
+type Component = (props: object) => ReactNode
 
 const load = async (file: string): Promise<Component> => ((await import(/* @vite-ignore */ file)) as { default: Component }).default
 
@@ -39,14 +39,19 @@ export async function renderPage(address: string): Promise<string> {
   const folders = foldersTo(ROOT, address.split('/').filter(Boolean))
   if (!folders) throw new Error(`There is no page at ${address}`)
   const props = { params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve({}) }
-  let tree: ReactNode = createElement(await load(path.join(folders.at(-1)!, 'page.tsx')), props)
+  const Page = await load(path.join(folders.at(-1)!, 'page.tsx'))
+  let tree: ReactNode = <Page {...props} />
   for (const folder of folders.slice(1).reverse()) {
     const layout = path.join(folder, 'layout.tsx')
-    if (existsSync(layout)) tree = createElement(await load(layout), { children: tree, params: props.params })
+    if (!existsSync(layout)) continue
+    const Layout = await load(layout)
+    tree = <Layout params={props.params}>{tree}</Layout>
   }
   const failed: unknown[] = []
   const stream = await renderToReadableStream(
-    createElement(NextIntlClientProvider, { children: tree, locale: 'en', messages, timeZone: 'Europe/Berlin' }),
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="Europe/Berlin">
+      {tree}
+    </NextIntlClientProvider>,
     { onError: (error: unknown) => void failed.push(error) },
   )
   await stream.allReady

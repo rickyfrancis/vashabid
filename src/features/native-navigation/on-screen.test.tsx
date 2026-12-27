@@ -6,7 +6,7 @@ import { OnScreen } from './on-screen'
 vi.mock('next/navigation', () => ({ useParams: () => ({ locale: 'bn' }) }))
 
 let visibility: DocumentVisibilityState = 'visible'
-const sent = vi.fn(async (_address: string, _init: RequestInit) => new Response(null, { status: 204 }))
+const sent = vi.fn<(address: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 204 }))
 const bodies = () => sent.mock.calls.map(([, init]) => JSON.parse(String(init.body)) as unknown)
 const settle = () => act(() => vi.advanceTimersByTimeAsync(10))
 const turn = async (state: DocumentVisibilityState) => {
