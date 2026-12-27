@@ -35,9 +35,9 @@ export interface ImportedCollection<TRow extends { importKey: string }> {
    */
   fieldsBeforeRecording?: readonly (readonly string[])[]
   /**
-   * Fields derived from the document's own (a word's search index): the
-   * import neither writes nor fingerprints them, so its read of every stored
-   * document leaves them out.
+   * Fields derived from others (a word's search index, an example's batch and
+   * rank, read through its word): the import neither writes nor fingerprints
+   * them, so its reads and writes leave them out.
    */
   derivedFields?: readonly string[]
   /** What a run shows for a stored document (a word's headword). */

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { CollectionSlug, Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { SEED_CONTEXT_FLAG } from '../../../collections/hooks/users'
 
@@ -81,8 +81,13 @@ const phrase = (english: string): PreparedPhrase => ({
   words: [],
 })
 
-const bundle = (english: string) =>
-  preparedBundle({ examples: [example(`${english}.`)], phrases: [phrase(english)], 'reading-pool': [reading(`${english}.`)], words: [word([english])] })
+const collections = (english: string) => ({
+  examples: [example(`${english}.`)],
+  phrases: [phrase(english)],
+  'reading-pool': [reading(`${english}.`)],
+  words: [word([english])],
+})
+const bundle = (english: string) => preparedBundle(collections(english))
 
 const imported: [CollectionSlug, Data][] = [
   ['words', { bangla: { meanings: [{ meaning: 'রুটি' }] } }],
@@ -157,5 +162,22 @@ describe.skipIf(!url)('Bangla through a Wörter re-import (real Postgres)', () =
       expect(await seen(collection), collection).toMatchObject(data)
     }
     expect((await read('words')).english).toMatchObject({ meanings: [{ meaning: 'loaf' }] })
+  })
+
+  // The lists' batch and rank are read through the word. Over 133,000 examples
+  // that read on every write would double a first import.
+  test('importing an example does not read its word back for the batch and rank columns', async () => {
+    const second = { ...example('Bread is good.'), germanSentence: 'Brot ist gut.', importKey: 'Brot|noun|learner-sentence|Brot ist gut.', order: 1 }
+    const found = vi.spyOn(payload, 'find')
+    await loadBundle(payload, preparedBundle({ ...collections('loaf'), examples: [example('loaf.'), second] }))
+    const throughWord = found.mock.calls.filter(([args]) => {
+      const select = (args as { select?: Data }).select
+      return args.collection === 'words' && Boolean(select?.batch || select?.rank)
+    })
+    found.mockRestore()
+
+    expect(throughWord).toEqual([])
+    const { totalDocs } = await payload.count({ collection: 'examples', overrideAccess: true })
+    expect(totalDocs).toBe(2)
   })
 })

@@ -182,6 +182,13 @@ async function storedImportedIndex(
   return index
 }
 
+/** Leaves a collection's derived fields out of what a read, or a write's returned document, holds. */
+function withoutDerived(derivedFields: readonly string[] = []) {
+  return derivedFields.length > 0
+    ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
+    : {}
+}
+
 /**
  * The latest version (`draft: true`) of the imported documents with these
  * import keys, so an editor's unpublished draft counts as the document's
@@ -203,9 +210,7 @@ async function storedImportedDocs(
     draft: true,
     overrideAccess: true,
     pagination: false,
-    ...(derivedFields.length > 0
-      ? { select: Object.fromEntries(derivedFields.map((field) => [field, false])) }
-      : {}),
+    ...withoutDerived(derivedFields),
     where: { and: [{ importKey: { in: [...importKeys] } }, ...ofExam(exam)] },
   })
   for (const doc of result.docs as unknown as StoredImportedDoc[]) {
@@ -271,6 +276,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
       const data = rules.createData(row, importKeyIDs)
       const created = await payload.create({
         ...importWrite,
+        ...withoutDerived(rules.derivedFields),
         collection,
         data: {
           ...data,
@@ -330,6 +336,7 @@ export async function loadImportedCollection<TRow extends { importKey: string }>
           if (Object.keys(decided.write).length > 0) {
             await payload.update({
               ...importWrite,
+              ...withoutDerived(rules.derivedFields),
               collection,
               data: decided.write as never,
               depth: 0,
