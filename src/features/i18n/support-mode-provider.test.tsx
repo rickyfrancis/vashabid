@@ -91,6 +91,38 @@ describe('a page that sends Bangla only to readers who want it', () => {
     </SupportModeProvider>
   )
   const setBoth = () => fireEvent.click(screen.getByRole('button', { name: 'Set both' }))
+  const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }))
+  const switchable = (initialMode: 'bn' | 'both' | 'en') => (
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <SupportModeProvider fetchAgain={() => {}} initialMode={initialMode}>
+        <SupportModeSwitcher />
+        <SupportModeValue />
+      </SupportModeProvider>
+    </NextIntlClientProvider>
+  )
+
+  test('keeps a choice made while the page was still being fetched for an earlier one', () => {
+    const { rerender } = render(switchable('en'))
+    choose('বাংলা')
+    choose('English')
+    rerender(switchable('bn'))
+    expect(screen.getByRole('status')).toHaveTextContent('en')
+
+    // A mode resolved after that answer is taken over again.
+    rerender(switchable('both'))
+    expect(screen.getByRole('status')).toHaveTextContent('both')
+  })
+
+  test('keeps the last of three quick choices, whichever fetch answers', () => {
+    const { rerender } = render(switchable('en'))
+    choose('বাংলা')
+    choose('English')
+    fireEvent.click(screen.getByRole('button', { name: 'Set both' }))
+    rerender(switchable('bn'))
+    expect(screen.getByRole('status')).toHaveTextContent('both')
+    rerender(switchable('both'))
+    expect(screen.getByRole('status')).toHaveTextContent('both')
+  })
 
   test('is fetched again when an English reader switches, once the account has the new mode', async () => {
     let saved: () => void = () => {}

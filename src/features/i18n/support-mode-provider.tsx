@@ -45,9 +45,13 @@ export function SupportModeProvider({
   const [supportMode, setSupportModeState] = useState(initialMode)
   // A mode the server resolves anew (after onboarding) replaces the one held here.
   const [resolvedMode, setResolvedMode] = useState(initialMode)
+  // Modes the reader had the page fetched again for, not yet answered.
+  const [asked, setAsked] = useState<readonly SupportMode[]>([])
   if (resolvedMode !== initialMode) {
     setResolvedMode(initialMode)
-    setSupportModeState(initialMode)
+    // Such an answer can be older than what the reader has chosen since.
+    if (asked.includes(initialMode)) setAsked(asked.filter((mode) => mode !== initialMode))
+    else setSupportModeState(initialMode)
   }
 
   const setSupportMode = useCallback(
@@ -61,9 +65,12 @@ export function SupportModeProvider({
       // A failed save, also one after the session has ended, leaves the mode here and in the cookie.
       const saved = Promise.resolve(persist?.(mode)).catch(() => {})
       // Only once the account has it: the server reads the account's mode before the cookie.
-      if (supportMode === 'en' && mode !== 'en' && fetchAgain) void saved.then(fetchAgain)
+      if (supportMode === 'en' && mode !== 'en' && fetchAgain) {
+        if (mode !== resolvedMode) setAsked((modes) => [...modes, mode])
+        void saved.then(fetchAgain)
+      }
     },
-    [fetchAgain, persist, supportMode],
+    [fetchAgain, persist, resolvedMode, supportMode],
   )
 
   const value = useMemo(
