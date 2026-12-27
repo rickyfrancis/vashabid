@@ -45,8 +45,17 @@ rewritten), gives a status to what had Bangla already and adds the reviewer's fo
 `issue_43_bangla_indexes` builds the indexes and validates the keys. Both set `lock_timeout`; both have a `down`.
 `down` drops the new columns and doesn't put back a tick the backfill took from a document without Bangla.
 
-The app from before serves while a deploy migrates and writes no status. The second migration runs the backfill once
-more; a document saved after that gets its status on its next save.
+Measured on the full Wörter import (15,033 words, 133,417 examples, 15,100 reading sentences, 14,979 phrases, 1.1 GB),
+busy machine: `up` 3.0 s with Payload's startup (233 ms and 697 ms in the two files), at most 234 ms against reads and
+550 ms against writes; a sign-in waited 32 ms at most, a word page's queries 243 ms. No existing row got a new version.
+`down` took at most 58 ms against reads. The snapshot holds no Bangla, so the backfill there changed nothing; the
+migration test covers what it changes.
+
+**Indexes**: 16 for the reviewer's foreign keys (deleting an account empties them by that column), and four for the
+status, on the latest versions of words, examples, reading sentences and phrases, which the admin's lists read. A status
+index on the main tables had no query, and the other four collections are too small for one. The slowest filtered list
+took 241 ms (a late page of the 110,805 examples missing Bangla, count included); words, reading sentences and phrases
+all stayed under 60 ms.
 
 ## Decisions
 
