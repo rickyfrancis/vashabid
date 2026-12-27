@@ -124,6 +124,18 @@ test('does not write a letter that breaks a rule of the format after the second 
   expect(() => studyFiles(folder)).toThrow()
 })
 
+test('asks again for a letter that goes on with a capital after the greeting, and says so', async () => {
+  const capital = (draft = exampleDraft()) => {
+    draft.opening[0].german = draft.opening[0].german.replace(/^ich/, 'Ich')
+    return JSON.stringify(draft)
+  }
+  script.answers.push({ text: situations(candidate(doctor)) }, { text: capital() }, { text: letter('Arzttermin verschieben') })
+  const { code } = await run('generate', '--yes', '--count', '1')
+  expect(code).toBe(0)
+  expect(JSON.stringify(script.requests[2])).toContain('follows the comma of the greeting')
+  expect(readStudy(folder, 'arzttermin-verschieben.json').opening[0].german).toMatch(/^ich /)
+})
+
 test('writes the letter of the one key again, with its stored task, and keeps its key and order', async () => {
   script.answers.push({ text: situations(candidate(doctor)) }, { text: letter('Arzttermin verschieben') })
   await run('generate', '--yes', '--count', '1')

@@ -17,7 +17,7 @@ export function WordRelations({ word }: { word: WordDetailRelationsViewModel & {
   return (
     <>
       <WordFixedPrepositions fixedPrepositions={word.fixedPrepositions} />
-      <WordCollocations collocations={word.collocations} />
+      <WordCollocations collocations={word.collocations} lessCertain={word.collocationsLessCertain} />
       <WordFamily wordFamily={word.wordFamily} />
       <WordCompounds compounds={word.compounds} headword={word.headword} wordType={word.wordType} />
       <WordParts headword={word.headword} wordParts={word.wordParts} />

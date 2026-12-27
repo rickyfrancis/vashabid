@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 
 import { expect, test, type APIRequestContext, type Browser, type Page, type Request } from '@playwright/test'
+import { removeExamTask } from './support/exam-data'
 
 /** Reading practice (#139) on a narrow phone: a task of each part, and exam conditions. */
 test.use({ viewport: { height: 740, width: 360 } })
@@ -61,7 +62,7 @@ test.beforeAll(async ({ browser }) => {
 })
 test.afterAll(async ({ browser }) => {
   await asAdmin(browser, async (request) => {
-    for (const id of Object.values(tasks)) await request.delete(`/api/exam-tasks/${id}`)
+    for (const id of Object.values(tasks)) await removeExamTask(request, id)
   })
 })
 

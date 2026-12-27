@@ -310,6 +310,7 @@
   "WordRelations": {
     "fixedPrepositionsTitle": "Fixed prepositions",
     "collocationsTitle": "Collocations",
+    "collocationsLessCertain": "Less certain: there is only weak evidence that the word goes with these.",
     "familyTitle": "Word family",
     "compoundsTitle": "Compounds",
     "partsTitle": "How the word is built",

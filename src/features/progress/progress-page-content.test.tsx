@@ -180,6 +180,15 @@ describe('the progress page', () => {
     expect(within(sentences).getByTestId('progress-comprehensible-reading')).toHaveTextContent('1')
   })
 
+  // jsdom cannot measure, so every table's box is the region, as on the server (#242).
+  test('puts each table in a box a keyboard can scroll, named by its caption', () => {
+    renderIn('en', view)
+
+    for (const name of ['Coverage history', 'Reviews per day', 'Sentences shadowed per day', enMessages.Progress.batchesCaption, enMessages.Progress.cefrCaption]) {
+      expect(screen.getByRole('region', { name })).toHaveAttribute('tabindex', '0')
+    }
+  })
+
   test('asks a visitor to sign in, with no figures', () => {
     renderIn('en', null)
 

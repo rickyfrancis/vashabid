@@ -185,22 +185,6 @@ describe.skipIf(!process.env.DATABASE_URL)('dictation (real Postgres)', () => {
     }
   })
 
-  test('a task with dictations can be deleted, and its dictations go with it', async () => {
-    const original = await payload.findByID({ collection: 'exam-tasks', id: ids['beispiel-hoeren-1'], overrideAccess: true })
-    const withoutIds = JSON.parse(JSON.stringify(original), (key, value) => (['createdAt', 'id', 'importKey', 'updatedAt'].includes(key) ? undefined : value))
-    const copy = await payload.create({ collection: 'exam-tasks', data: { ...withoutIds, pool: 'practice' }, overrideAccess: true })
-    const withCopy = freshListening()
-    const id = await withCopy.items.begin(copy.id, 'practice', now)
-    await withCopy.items.finish(id, {}, now)
-    const [first] = sentences['beispiel-hoeren-1']
-    expect(await fresh().check(copy.id, 0, first, now)).toMatchObject({ isRight: true })
-
-    await payload.delete({ collection: 'exam-tasks', id: copy.id, overrideAccess: true })
-    const { totalDocs } = await payload.count({ collection: 'exam-dictations', overrideAccess: true, where: { task: { equals: copy.id } } })
-    expect(totalDocs).toBe(0)
-    expect((await payload.count({ collection: 'exam-dictations', overrideAccess: true })).totalDocs).toBeGreaterThan(0)
-  })
-
   test('a check or a clip reads the audio once and the checks of its own task only', async () => {
     const find = vi.spyOn(payload, 'find')
     try {

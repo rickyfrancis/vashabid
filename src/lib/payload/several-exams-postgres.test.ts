@@ -13,7 +13,7 @@ import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { loadExampleCatalogue } from '@/lib/lid-import/load'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
-import { releaseSharedImportKeys, setLidAttemptsExam } from './several-exams'
+import { releaseSharedImportKeys, setLidAttemptsExam } from '../../../migrations/20261225_165438_issue_214_exam_keys'
 
 /**
  * What the migration of #214 runs besides the generated schema changes, on a real Postgres: the test "Leben in

@@ -1,8 +1,8 @@
 import { ArrowRight, Shapes, Table2, Waypoints } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
-import { Badge, Card } from '@/components/ui'
+import { Badge, Card, ScrollRegion } from '@/components/ui'
 import { Link } from '@/features/i18n/navigation'
 import {
   declensionGenders,
@@ -109,6 +109,7 @@ function GenderRuleNote({ headword, noun }: { headword: string; noun: WordDetail
 
 function NounForms({ headword, noun }: { headword: string; noun: WordDetailNounViewModel }) {
   const t = useTranslations('WordForms')
+  const casesID = useId()
 
   return (
     <section aria-labelledby="noun-forms-title" data-testid="noun-forms">
@@ -155,9 +156,11 @@ function NounForms({ headword, noun }: { headword: string; noun: WordDetailNounV
         ) : null}
 
         {noun.cases.length > 0 ? (
-          <div className="overflow-x-auto">
+          <ScrollRegion labelledBy={casesID}>
             <table className={tableClass}>
-              <caption className={captionClass}>{t('casesCaption')}</caption>
+              <caption className={captionClass} id={casesID}>
+                {t('casesCaption')}
+              </caption>
               <thead>
                 <tr>
                   <th className={headClass} scope="col">
@@ -185,7 +188,7 @@ function NounForms({ headword, noun }: { headword: string; noun: WordDetailNounV
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ) : null}
 
         <div className="border-t border-border pt-5">
@@ -203,6 +206,7 @@ function NounForms({ headword, noun }: { headword: string; noun: WordDetailNounV
 
 function AdjectiveForms({ adjective }: { adjective: WordDetailAdjectiveViewModel }) {
   const t = useTranslations('WordForms')
+  const captionsID = useId()
 
   return (
     <section aria-labelledby="adjective-forms-title" data-testid="adjective-forms">
@@ -227,9 +231,9 @@ function AdjectiveForms({ adjective }: { adjective: WordDetailAdjectiveViewModel
           </dl>
         ) : null}
         {adjective.declensions.map((table) => (
-          <div className="overflow-x-auto" key={table.declension}>
+          <ScrollRegion key={table.declension} labelledBy={`${captionsID}-${table.declension}`}>
             <table className={tableClass}>
-              <caption className={captionClass}>
+              <caption className={captionClass} id={`${captionsID}-${table.declension}`}>
                 {t(`declensionCaptions.${table.declension}`)}
               </caption>
               <thead>
@@ -257,7 +261,7 @@ function AdjectiveForms({ adjective }: { adjective: WordDetailAdjectiveViewModel
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         ))}
       </Card>
     </section>

@@ -9,7 +9,7 @@ import { WORDS } from './check'
  * `STUDY_VERSION` goes into the report. Raise it with every change here or in the forms of the answers (`schemas.ts`,
  * `situations.ts`), and read the report of the gate again.
  */
-export const STUDY_VERSION = '2'
+export const STUDY_VERSION = '3'
 
 export const situationsInstructions = `You are an experienced teacher for the writing part of the Deutsch-Test für Zuwanderer (DTZ), which tells A2 from B1. You are planning a set of model letters that learners will study before they write their own. This step only invents the tasks; another step writes the letters.
 
@@ -45,6 +45,7 @@ Rules for the B1 letter:
 - Link the sentences with weil, dass, wenn, deshalb, damit, obwohl, aber, denn, außerdem, trotzdem and the like, where they belong. Use at least three different linking words in the letter.
 - Every point gets two to three sentences, and each sentence says something: a reason, a detail, an offer. A point is dealt with properly when the reader needs to guess nothing and has to add nothing.
 - The whole letter, greeting to signature, has ${WORDS.min} to ${WORDS.max} words.
+- After a greeting that ends with a comma, the first sentence goes on with a small letter, unless its first word is a noun, a name, Sie, Ihnen, Ihr or Ihre: "Sehr geehrte Damen und Herren," then "ich schreibe Ihnen, weil …", not "Ich schreibe Ihnen …". Copy a phrase or variant text at that place with the small letter too, and begin its options the same way.
 - Right for the register: Sie with formal or semi-formal, du with informal; "Sehr geehrte/r …" with formal, "Liebe/r …" or "Hallo …" with the others; the sign-off fits ("Mit freundlichen Grüßen", "Viele Grüße", "Liebe Grüße").
 - Invent first and last names of the kind people living in Germany have, many origins; never famous names. Invent shops, offices, dates and places too. Give either a weekday or a date (with a month), never both together for the same day. Use no real person, no real company, no address or phone number that could be real. Do not copy or retell any published practice material: write your own.
 - Use the words of "topic-words" where they fit naturally. Never force them in.
