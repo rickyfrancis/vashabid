@@ -19,6 +19,7 @@ import { finishedOn } from './finished-today.server'
 import { PayloadLidCatalogue } from './lid/catalogue-repository'
 import { listeningServiceFor } from './listening/service'
 import { nextTopic } from './next-topic'
+import { readPlan, signPlan } from './plan-seal'
 import { overdueAsShown } from './overdue'
 import type { DayBasis } from './plan'
 import { PayloadExamProfiles } from './profile-repository'
@@ -27,7 +28,7 @@ import { areasOf } from './readiness/service'
 import { readingServiceFor } from './reading/service'
 import { speakingServiceFor } from './speaking/service'
 import { taskOfTheDay } from './speaking/turn'
-import { TodayService, type DaySource } from './today-service'
+import { TodayService, type ShownPlan, type DaySource } from './today-service'
 import { writingServiceFor } from './writing/service'
 
 /** Everything a review brings, as the review page counts it. */
@@ -125,3 +126,19 @@ export const sourceFor = (session: Session): DaySource => ({
 
 export const todayServiceFor = (session: Session): TodayService =>
   new TodayService(new PayloadExamProfiles(session.user), sourceFor(session), parseEmailSettings(process.env) && { confirmed: session.user.addressConfirmed === true })
+
+/** The site's secret, which also signs sessions: Payload doesn't start without it. */
+function secret(): string {
+  const value = process.env.PAYLOAD_SECRET
+  if (!value) throw new Error('PAYLOAD_SECRET is not set')
+  return value
+}
+
+/** What Today showed and has not stored, for its page to send once it is on screen (#221). */
+export const sealPlan = (session: Session, plan: null | ShownPlan): string | undefined => (plan ? signPlan(plan, session.user.id, secret()) : undefined)
+
+/** Stores the plan of a seal made for this learner; anything else is left alone. */
+export async function keepSealedPlan(session: Session, sealed: string, now: Date): Promise<void> {
+  const plan = readPlan(sealed, secret(), session.user.id)
+  if (plan) await todayServiceFor(session).keep(plan, now)
+}

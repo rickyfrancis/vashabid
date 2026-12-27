@@ -178,6 +178,16 @@ describe('SeenPages', () => {
     expect(forget).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the cached pages when a page on screen has what it showed stored (#221): they show the same', async () => {
+    fetchedAhead.set('en /exams/dtz-b1', Date.now())
+    await ping(async () => response(204))
+    await act(async () => {
+      await window.fetch('/bn/on-screen', { method: 'POST' })
+    })
+    expect(forget).not.toHaveBeenCalled()
+    expect(fetchedAhead.size).toBe(1)
+  })
+
   it('lets the tabs be fetched ahead again after a write, and after signing in or out', async () => {
     fetchedAhead.set('en /exams/dtz-b1', Date.now())
     const { rerender } = await ping(async () => response(200))

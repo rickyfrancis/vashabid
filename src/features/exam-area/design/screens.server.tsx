@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { Session } from '@/features/auth/types'
 import { getDesignPreferences } from '@/features/design/preferences.server'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { PayloadExamAttempts } from '../attempts-repository'
 import { siteDay } from '../days'
@@ -13,7 +14,7 @@ import { areasOf, readinessOf } from '../readiness/service'
 import { speakingPracticeFor } from '../speaking/practice/service'
 import { readingServiceFor } from '../reading/service'
 import { speakingServiceFor } from '../speaking/service'
-import { todayServiceFor } from '../today.server'
+import { sealPlan, todayServiceFor } from '../today.server'
 import { writingServiceFor } from '../writing/service'
 import { continueOf } from './continue-card'
 import { PractiseScreen } from './practise-screen'
@@ -42,7 +43,12 @@ export async function newToday(session: Session) {
     new PayloadExamProfiles(user).practised(),
     getDesignPreferences(),
   ])
-  return <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} startPage={startChoiceOf(user)} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
+  return (
+    <>
+      <OnScreen plan={sealPlan(session, today.toKeep)} snapshot />
+      <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} startPage={startChoiceOf(user)} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
+    </>
+  )
 }
 
 /** Not the plan of the day: Practise and Progress must neither build nor change it. */

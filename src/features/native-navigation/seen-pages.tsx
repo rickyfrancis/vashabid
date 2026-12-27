@@ -6,6 +6,7 @@ import { startTransition, useEffect, useRef } from 'react'
 import { isAlwaysFresh } from './always-fresh'
 import { fetchedAhead } from './fetched-ahead'
 import { mayRefresh } from './may-refresh'
+import { isOnScreenAddress } from './on-screen-request'
 
 /** Where the tabs of this browser tell each other whose pages they show. Nothing is kept in the browser for it. */
 const ACCOUNT_CHANNEL = 'vb-account'
@@ -15,8 +16,9 @@ const loadAnew = (href: string) => window.location.assign(href)
 const writes = (input: RequestInfo | URL, init?: RequestInit) => {
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
   if (method === 'GET' || method === 'HEAD') return false
-  const address = input instanceof Request ? input.url : String(input)
-  return new URL(address, window.location.href).origin === window.location.origin
+  const address = new URL(input instanceof Request ? input.url : String(input), window.location.href)
+  // What a page on screen has stored is what the pages show already (#221).
+  return address.origin === window.location.origin && !isOnScreenAddress(address.pathname)
 }
 
 /**

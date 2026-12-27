@@ -12,6 +12,7 @@ import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
 import { learningMaterial } from '@/features/exam-area/study/study.server'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 import type { Locale } from '@/features/i18n/types'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 
@@ -22,7 +23,14 @@ export const generateMetadata = ({ params }: PractisePageProps): Promise<Metadat
 export default async function ExamPractisePage() {
   const session = await requireExam('dtz-b1')
   const { user } = session
-  if (await newDesign('exam', user)) return newPractise(session)
+  if (await newDesign('exam', user)) {
+    return (
+      <>
+        <OnScreen />
+        {await newPractise(session)}
+      </>
+    )
+  }
   // What is overdue is shown as handed in and stored once the page is on screen (#221).
   const rehearsal = await overdueAsShown(user)
   const [letters, reading, listening, tasks, { open }, { schreiben }] = await Promise.all([
@@ -33,5 +41,10 @@ export default async function ExamPractisePage() {
     mockServiceFor(user, { rehearsal }).forms(new Date()),
     learningMaterial(),
   ])
-  return <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={schreiben} tasks={tasks} />
+  return (
+    <>
+      <OnScreen />
+      <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={schreiben} tasks={tasks} />
+    </>
+  )
 }

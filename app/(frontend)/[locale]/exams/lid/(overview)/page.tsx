@@ -9,6 +9,7 @@ import { getDesignPreferences } from '@/features/design/preferences.server'
 import { newDesign } from '@/features/design/rollout.server'
 import { startChoiceOf } from '@/features/exams/start-page'
 import { examPageMetadata } from '@/features/exam-area/page.server'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 import type { Locale } from '@/features/i18n/types'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 
@@ -24,12 +25,15 @@ export default async function LidPage({ params }: LidPageProps) {
   const tests = lidServiceFor(user, getPayloadClient, await overdueAsShown(user))
   const [overview, preferences] = await Promise.all([tests.overview(new Date()), getDesignPreferences()])
   return (
-    <LidOverviewContent
-      locale={locale}
-      overview={overview}
-      sheet={(await newDesign('exam', user)) ? { preferences } : null}
-      startPage={startChoiceOf(user)}
-      takesDtz={hasExam(user, 'dtz-b1')}
-    />
+    <>
+      <OnScreen />
+      <LidOverviewContent
+        locale={locale}
+        overview={overview}
+        sheet={(await newDesign('exam', user)) ? { preferences } : null}
+        startPage={startChoiceOf(user)}
+        takesDtz={hasExam(user, 'dtz-b1')}
+      />
+    </>
   )
 }

@@ -14,6 +14,7 @@ import { readinessOf } from '@/features/exam-area/readiness/service'
 import { ResultsPageContent } from '@/features/exam-area/results/results-page-content'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 import type { Locale } from '@/features/i18n/types'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 
@@ -24,7 +25,14 @@ export const generateMetadata = ({ params }: ResultsPageProps): Promise<Metadata
 export default async function ExamResultsPage() {
   const session = await requireExam('dtz-b1')
   const { user } = session
-  if (await newDesign('exam', user)) return newProgress(session)
+  if (await newDesign('exam', user)) {
+    return (
+      <>
+        <OnScreen />
+        {await newProgress(session)}
+      </>
+    )
+  }
   const now = new Date()
   // What is overdue is shown as handed in and stored once the page is on screen (#221).
   const rehearsal = await overdueAsShown(user)
@@ -37,5 +45,10 @@ export default async function ExamResultsPage() {
     writingServiceFor(user, { rehearsal }).tasks(),
     readinessOf(user, now, rehearsal),
   ])
-  return <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} readiness={readiness} reading={reading.firstTry} speaking={speaking} today={siteDay(now)} />
+  return (
+    <>
+      <OnScreen />
+      <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} readiness={readiness} reading={reading.firstTry} speaking={speaking} today={siteDay(now)} />
+    </>
+  )
 }

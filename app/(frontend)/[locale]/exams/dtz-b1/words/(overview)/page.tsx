@@ -5,6 +5,7 @@ import { examPageMetadata } from '@/features/exam-area/page.server'
 import { examWordsFor } from '@/features/exam-area/words/service.server'
 import { WordsPageContent } from '@/features/exam-area/words/words-page-content'
 import type { Locale } from '@/features/i18n/types'
+import { OnScreen } from '@/features/native-navigation/on-screen'
 
 type WordsPageProps = { params: Promise<{ locale: Locale }> }
 
@@ -13,5 +14,11 @@ export const generateMetadata = ({ params }: WordsPageProps): Promise<Metadata> 
 export default async function ExamWordsPage() {
   const words = examWordsFor(await requireExam('dtz-b1'))
   const [overview, examPath] = await Promise.all([words.overview(), words.examPath()])
-  return <WordsPageContent examPath={examPath} overview={overview} />
+  return (
+    <>
+      {/* The day's progress snapshot is kept once the page is on screen (#221). */}
+      <OnScreen snapshot />
+      <WordsPageContent examPath={examPath} overview={overview} />
+    </>
+  )
 }
