@@ -7,7 +7,7 @@ import { DEFAULT_MINUTES_PER_DAY } from './minutes'
 import { isMockSuggested } from './mock-rhythm'
 import { leftOut, planDay, planKinds, shownKinds, type DayBasis, type PlanEntry, type PlanGaps, type PlanKind } from './plan'
 import { isDay, type ExamProfileInput } from './profile-input'
-import type { PayloadExamProfiles, StoredExamProfile, StoredPlan } from './profile-repository'
+import type { PayloadExamProfiles, StoredPlan } from './profile-repository'
 
 /** What a plan's entry is about, as far as its name needs it. */
 export type TodayEntry = PlanEntry & { ticked: boolean }
@@ -33,6 +33,15 @@ export interface TodayView {
    * switched on); null where the site sends no email.
    */
   weeklyEmail: null | { confirmed: boolean; on: boolean }
+}
+
+/** A plan as a page showed it, kept once the page is on the learner's screen (#221). */
+export interface ShownPlan {
+  basis: DayBasis
+  /** What was stored of the day's plan when it was shown; null before the day had one. */
+  before: null | Pick<StoredPlan, 'basis' | 'shown'>
+  day: Day
+  shown: PlanKind[]
 }
 
 /**
@@ -115,29 +124,78 @@ export class TodayService {
     private readonly email: null | { confirmed: boolean } = null,
   ) {}
 
-  async today(now: Date): Promise<TodayView> {
+  /**
+   * The page as it is now. Writes nothing, so that it can be fetched ahead (#221): `toKeep` is what it shows that is not
+   * stored yet, for `keep`; null when everything is.
+   */
+  async today(now: Date): Promise<TodayView & { toKeep: null | ShownPlan }> {
     const day = siteDay(now)
-    const { mockSkipped, planned, practised: kept, weeklyEmail, ...profile } = await this.planOf(day)
-    const { basis, held, shortDay, shown, ticked } = planned
-    const usual = profile.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
+    const stored = await this.profiles.find()
+    const { examDate = null, minutesPerDay = null, mockSkipped = null, practised: kept = {}, weeklyEmail = false } = stored ?? {}
+    const profile = { examDate, minutesPerDay }
+    const before = stored?.planned?.day === day ? stored.planned : null
+    // A day that began before there was something new to do has no field for it. As it would come back from the database.
+    const basis = JSON.parse(JSON.stringify(await this.basisOf(day, { ...nothingYet, ...before?.basis }, before?.ticked ?? []))) as DayBasis
+    const usual = minutesPerDay ?? DEFAULT_MINUTES_PER_DAY
+    const planned: StoredPlan = before ? { ...before, basis } : { basis, day, held: [], shortDay: false, shown: [], ticked: [] }
+    const { held, shortDay, shown } = planned
     const entries = planDay({ basis, day, held, minutes: usual, shortDay, shown })
+    const ticked = before ? before.ticked : await this.done(planned, entries)
     const nowShown = shownKinds(day, basis, shown, entries)
-    if (!isDeepStrictEqual(nowShown, shown)) await this.profiles.keepShown(day, nowShown)
     const practised = minutesTicked(entries, ticked)
-    if ((kept[day] ?? 0) !== practised) await this.profiles.keepPractised(day, practised)
+    const isKept = before !== null && isDeepStrictEqual(basis, before.basis) && isDeepStrictEqual(nowShown, shown) && (kept[day] ?? 0) === practised
     return {
       basis,
       day,
-      daysLeft: profile.examDate === null ? null : daysLeft(profile.examDate, now),
+      daysLeft: examDate === null ? null : daysLeft(examDate, now),
       entries: entries.map((entry) => ({ ...entry, ticked: ticked.includes(entry.kind) })),
       leftOut: leftOut(basis, entries),
       minutes: shortDay ? Math.floor(usual / 2) : usual,
-      mock: isMockSuggested({ examDate: profile.examDate, lastMock: await this.source.lastMock(), skipped: mockSkipped, today: day }),
+      mock: isMockSuggested({ examDate, lastMock: await this.source.lastMock(), skipped: mockSkipped, today: day }),
       nextCards: basis.cards > 0 ? nextMinute(await this.source.nextCards(now, day)) : null,
       profile,
       shortDay,
+      toKeep: isKept ? null : { basis, before: before && { basis: before.basis, shown: before.shown }, day, shown: nowShown },
       weeklyEmail: this.weeklyEmailOf(weeklyEmail),
     }
+  }
+
+  /**
+   * Stores a plan as `today` showed it. Safe to repeat and safe twice at once: what was stored since the page was rendered
+   * stays. Shown on a later day than it was rendered, that day's plan begins instead.
+   */
+  async keep(plan: ShownPlan, now: Date): Promise<void> {
+    const day = siteDay(now)
+    if (plan.day !== day) {
+      const { toKeep } = await this.today(now)
+      if (toKeep) await this.keep(toKeep, now)
+      return
+    }
+    const { basis, before, shown } = plan
+    if (!before) await this.profiles.beginDay(day, basis)
+    else if (!isDeepStrictEqual(basis, before.basis)) await this.profiles.changeBasis(day, basis, before.basis)
+    const stored = await this.profiles.find()
+    if (stored?.planned?.day !== day || !isDeepStrictEqual(stored.planned.basis, basis)) return
+    // A plan that begins ticks what was finished that day before there was one (#170), under the same rule as later.
+    if (!before) {
+      const entries = planDay({ ...stored.planned, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY })
+      for (const kind of await this.done(stored.planned, entries)) await this.profiles.tickUnlessHeld(day, kind)
+    }
+    if (!isDeepStrictEqual(shown, before?.shown ?? [])) await this.profiles.keepShown(day, shown, before?.shown ?? [])
+    await this.keepDone(day)
+  }
+
+  /** The entries of a plan that lead to something finished that day. */
+  private async done({ day }: StoredPlan, entries: readonly PlanEntry[]): Promise<PlanKind[]> {
+    const finished = await this.source.finished(day)
+    return planKinds.filter((kind) => entries.some((entry) => entry.kind === kind && finished.some((target) => target.kind === kind && target.href === entry.href)))
+  }
+
+  /** Before something of today's plan is changed, the plan is there: the page may not have kept it yet (#221). */
+  private async begun(day: unknown, now: Date): Promise<void> {
+    if (day !== siteDay(now) || (await this.profiles.find())?.planned?.day === day) return
+    const { toKeep } = await this.today(now)
+    if (toKeep) await this.keep(toKeep, now)
   }
 
   /** What the settings need, without building or changing the plan of the day. */
@@ -149,31 +207,6 @@ export class TodayService {
 
   private weeklyEmailOf(on: boolean): TodayView['weeklyEmail'] {
     return this.email && { confirmed: this.email.confirmed, on: this.email.confirmed && on }
-  }
-
-  /** The profile with the plan of this day, begun or brought up to date. */
-  private async planOf(day: Day): Promise<StoredExamProfile & { planned: StoredPlan }> {
-    let stored = await this.profiles.find()
-    const before = stored?.planned?.day === day ? stored.planned : null
-    // A day that began before there was something new to do has no field for it.
-    const basis = await this.basisOf(day, { ...nothingYet, ...before?.basis }, before?.ticked ?? [])
-    if (!before || !isDeepStrictEqual(basis, before.basis)) {
-      await (before ? this.profiles.changeBasis(day, basis) : this.profiles.beginDay(day, basis))
-      stored = await this.profiles.find()
-    }
-    if (!before && stored?.planned) {
-      await this.tickWhatIsDone(stored.planned, stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY)
-      stored = await this.profiles.find()
-    }
-    if (!stored?.planned) throw new Error('The plan of the day was not kept')
-    return { ...stored, planned: stored.planned }
-  }
-
-  /** A plan that begins ticks what was finished that day before there was one (#170), under the same rule as later. */
-  private async tickWhatIsDone({ basis, day, held, shortDay, shown }: StoredPlan, minutes: number): Promise<void> {
-    const finished = await this.source.finished(day)
-    const done = planDay({ basis, day, held, minutes, shortDay, shown }).filter(({ href, kind }) => finished.some((target) => target.kind === kind && target.href === href))
-    for (const { kind } of done) await this.profiles.tickUnlessHeld(day, kind)
   }
 
   /** What was ticked stays as it was; the rest is asked for what is still there. Cards are only counted while there are none. */
@@ -206,8 +239,9 @@ export class TodayService {
   }
 
   /** Ticks an entry of that day off, or back. Of a day that is over nothing is kept any more. */
-  async tick(day: unknown, kind: unknown, ticked: boolean): Promise<void> {
+  async tick(day: unknown, kind: unknown, ticked: boolean, now: Date = new Date()): Promise<void> {
     if (!isDay(day) || !planKinds.includes(kind as PlanKind)) return
+    await this.begun(day, now)
     await this.profiles.tick(day, kind as PlanKind, ticked)
     // The minutes practised are kept at once for the day ticked, whatever day the page shows next (#161).
     await this.keepDone(day)
@@ -219,7 +253,9 @@ export class TodayService {
     if (stored?.planned?.day !== day) return
     const { basis, held, shortDay, shown, ticked } = stored.planned
     const entries = planDay({ basis, day, held, minutes: stored.minutesPerDay ?? DEFAULT_MINUTES_PER_DAY, shortDay, shown })
-    await this.profiles.keepPractised(day, minutesTicked(entries, ticked))
+    const practised = minutesTicked(entries, ticked)
+    // A day with nothing ticked has no minutes to keep.
+    if ((stored.practised[day] ?? 0) !== practised) await this.profiles.keepPractised(day, practised)
   }
 
   /**
@@ -241,7 +277,9 @@ export class TodayService {
     await this.profiles.skipMock(siteDay(now))
   }
 
-  async setShortDay(day: unknown, shortDay: boolean): Promise<void> {
-    if (isDay(day)) await this.profiles.setShortDay(day, shortDay)
+  async setShortDay(day: unknown, shortDay: boolean, now: Date = new Date()): Promise<void> {
+    if (!isDay(day)) return
+    await this.begun(day, now)
+    await this.profiles.setShortDay(day, shortDay)
   }
 }

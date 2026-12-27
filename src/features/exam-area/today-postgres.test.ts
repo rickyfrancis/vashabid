@@ -18,7 +18,21 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   let learner: ApiAccount
   let other: ApiAccount
   let made = 0
+  /** The service of an account, as if each look at Today came onto the screen: what it shows is then kept (#221). */
   let serviceOf: (account: ApiAccount) => TodayService
+  /** The same, rendering only, as for a page fetched ahead. */
+  let unseen: (account: ApiAccount) => TodayService
+  const opened = (service: TodayService): TodayService =>
+    new Proxy(service, {
+      get: (target, name) =>
+        name === 'today'
+          ? async (now: Date) => {
+              const { toKeep, ...view } = await target.today(now)
+              if (toKeep) await target.keep(toKeep, now)
+              return view
+            }
+          : (Reflect.get(target, name) as () => unknown).bind(target),
+    })
   const articles = { name: 'Artikel', slug: 'articles' }
   const perfect = { name: 'Perfekt', slug: 'perfect' }
   /** What there is to do now; `gone` are the topics and tasks that are no longer there. */
@@ -50,7 +64,8 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     api = restApi(payload)
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
-    serviceOf = (account) => new TodayService(new PayloadExamProfiles({ id: account.id }, async () => payload), source)
+    unseen = (account) => new TodayService(new PayloadExamProfiles({ id: account.id }, async () => payload), source)
+    serviceOf = (account) => opened(unseen(account))
   }, 180_000)
   afterAll(() => close?.())
   beforeEach(async () => {
@@ -164,7 +179,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
     for (const confirmed of [true, false]) {
-      const service = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed })
+      const service = opened(new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed }))
       await service.setWeeklyEmail(true, monday)
       const { profile, weeklyEmail } = await service.today(monday)
       expect(weeklyEmail?.confirmed).toBe(confirmed)
@@ -175,7 +190,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('the weekly email: off by default, switched on and off; not there without email (#161)', async () => {
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
-    const withEmail = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: true })
+    const withEmail = opened(new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: true }))
     expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: false })
     await withEmail.setWeeklyEmail(true, monday)
     expect((await withEmail.today(monday)).weeklyEmail).toEqual({ confirmed: true, on: true })
@@ -187,7 +202,7 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
   test('without a confirmed address the weekly email cannot be switched on (#161)', async () => {
     const { TodayService } = await import('./today-service')
     const { PayloadExamProfiles } = await import('./profile-repository')
-    const unconfirmed = new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: false })
+    const unconfirmed = opened(new TodayService(new PayloadExamProfiles({ id: learner.id }, async () => payload), source, { confirmed: false }))
     await unconfirmed.setWeeklyEmail(true, monday)
     expect((await unconfirmed.today(monday)).weeklyEmail).toEqual({ confirmed: false, on: false })
   })
@@ -474,5 +489,70 @@ describe.skipIf(!process.env.DATABASE_URL)('the exam page Today (real Postgres)'
     expect((await api.call('GET', 'exam-profiles', null)).status).toBe(403)
     expect((await api.call('PATCH', `exam-profiles/${id}`, learner, { minutesPerDay: 15 })).status).toBe(403)
     expect((await api.call('POST', 'exam-profiles', other, {})).status).toBe(403)
+  })
+
+  describe('a page that is fetched ahead stores nothing until it is on screen (#221)', () => {
+    const profilesOf = async (account: ApiAccount) => {
+      const { PayloadExamProfiles } = await import('./profile-repository')
+      return new PayloadExamProfiles({ id: account.id }, async () => payload)
+    }
+    const planned = async () => (await (await profilesOf(learner)).find())?.planned ?? null
+
+    test('looking stores nothing; what is kept is what was shown', async () => {
+      there.finished = [{ href: '/shadowing', kind: 'shadowing' }]
+      const { toKeep, ...shown } = await unseen(learner).today(monday)
+      expect(await planned()).toBeNull()
+      expect(shown.entries.filter(({ ticked: done }) => done).map(({ kind }) => kind)).toEqual(['shadowing'])
+
+      // Reviewed and read on in between: the plan that is kept is still the one on the screen.
+      there = { ...there, cards: 5, readingBatch: 2 }
+      await unseen(learner).keep(toKeep!, monday)
+      expect((await planned())!.basis).toEqual(shown.basis)
+      expect((await planned())!.ticked).toEqual(['shadowing'])
+      const after = await unseen(learner).today(monday)
+      expect(after).toEqual({ ...shown, toKeep: null })
+      expect((await (await profilesOf(learner)).practised())['2026-06-01']).toBe(shown.entries.find(({ kind }) => kind === 'shadowing')!.minutes)
+    })
+
+    test('a page fetched before midnight and opened after it begins the new day’s plan', async () => {
+      const { toKeep } = await unseen(learner).today(new Date('2026-06-01T21:59:00Z'))
+      await unseen(learner).keep(toKeep!, new Date('2026-06-01T22:01:00Z'))
+      expect((await planned())!.day).toBe('2026-06-02')
+    })
+
+    test('kept twice at once, there is one plan', async () => {
+      const { toKeep, ...shown } = await unseen(learner).today(monday)
+      await Promise.all([unseen(learner).keep(toKeep!, monday), unseen(learner).keep(toKeep!, monday)])
+      expect(await unseen(learner).today(monday)).toEqual({ ...shown, toKeep: null })
+      expect((await payload.find({ collection: 'exam-profiles', overrideAccess: true, where: { learner: { equals: learner.id } } })).totalDocs).toBe(1)
+    })
+
+    test('a page fetched earlier does not replace what was kept since', async () => {
+      const early = (await unseen(learner).today(monday)).toKeep!
+      there = { ...there, grammar: perfect }
+      const late = (await unseen(learner).today(monday)).toKeep!
+      await unseen(learner).keep(late, monday)
+      await unseen(learner).keep(early, monday)
+      expect((await planned())!.basis.grammar).toEqual(perfect)
+
+      // The same for a plan that had begun: its topic went, another came, and then an old page is shown.
+      there = { ...there, grammar: articles, gone: ['perfect'] }
+      const old = (await unseen(learner).today(monday)).toKeep!
+      there = { ...there, grammar: { name: 'Dativ', slug: 'dative' } }
+      await unseen(learner).keep((await unseen(learner).today(monday)).toKeep!, monday)
+      await unseen(learner).keep(old, monday)
+      expect((await planned())!.basis.grammar!.slug).toBe('dative')
+    })
+
+    test('a tick or a short day set before the plan is kept is not lost', async () => {
+      const { entries } = await unseen(learner).today(monday)
+      await unseen(learner).tick('2026-06-01', entries[0]!.kind, true, monday)
+      expect((await planned())!.ticked).toEqual([entries[0]!.kind])
+      await unseen(other).setShortDay('2026-06-01', true, monday)
+      expect((await (await profilesOf(other)).find())!.planned).toMatchObject({ day: '2026-06-01', shortDay: true })
+      // Of another day nothing begins.
+      await unseen(other).tick('2026-05-31', 'grammar', true, monday)
+      expect((await (await profilesOf(other)).find())!.planned!.day).toBe('2026-06-01')
+    })
   })
 })
