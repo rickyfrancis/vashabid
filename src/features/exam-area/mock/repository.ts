@@ -1,12 +1,14 @@
 import 'server-only'
 
 import { sql } from '@payloadcms/db-postgres/drizzle'
+import type { Payload } from 'payload'
 
 import type { ExamKey } from '@/features/exams/registry'
 import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
+import type { Rehearsal } from '../rehearsal'
 import { emptyPlan } from '../writing/letter'
 import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type ItemResults, type KeptAnswers } from '../item-tasks/rules'
 import type { FormTask, MockSection } from './rules'
@@ -282,5 +284,42 @@ export class PayloadMocks {
       UPDATE "exam_attempts" SET ${column} = ${points}, "updated_at" = now()
       WHERE "id" = ${id} AND "learner_id" = ${this.learnerId} AND "exam" = ${this.exam} AND "kind" = 'mock' AND "finished_at" IS NOT NULL
     `)
+  }
+}
+
+/** The mocks as they will be once the time that ran out has ended their sections: kept in the rehearsal only (#221). */
+export class RehearsedMocks extends PayloadMocks {
+  constructor(
+    private readonly rehearsal: Rehearsal,
+    learner: ActingLearner,
+    payload?: () => Promise<Payload>,
+  ) {
+    super(learner, payload)
+  }
+
+  private asRehearsed = (mock: StoredMock): StoredMock => ({ ...mock, ...this.rehearsal.mocks.get(mock.id) })
+
+  override async findAll(): Promise<StoredMock[]> {
+    return (await super.findAll()).map(this.asRehearsed)
+  }
+
+  override async find(id: number): Promise<null | StoredMock> {
+    const found = await super.find(id)
+    return found && this.asRehearsed(found)
+  }
+
+  override async endSection(id: number, section: MockSection, changes: Changes, now: Date, next: (mock: StoredMock) => SectionEnd): Promise<boolean> {
+    const mock = await this.find(id)
+    if (!mock || mock.finishedAt || mock.section !== section) return false
+    const { answeredAt, answers } = isOver(mock.deadline, now) ? mock : withChanges(mock, changes)
+    const end = next({ ...mock, answeredAt, answers })
+    const before = this.rehearsal.mocks.get(id)
+    if (end.kind === 'next') {
+      this.rehearsal.mocks.set(id, { ...before, answeredAt, answers, deadline: end.deadline, section: end.section, sectionStartedAt: end.at })
+    } else {
+      const { points, results } = end.grade(answers)
+      this.rehearsal.mocks.set(id, { ...before, answeredAt, answers, deadline: null, finishedAt: end.at, hoerenLesen: points, results, section: null })
+    }
+    return true
   }
 }

@@ -7,8 +7,9 @@ import type { ExamKey } from '@/features/exams/registry'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, storedDay } from '../days'
+import type { Rehearsal } from '../rehearsal'
 import type { LidAnswer } from '@/features/exam/lid'
-import { isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type KeptAnswers } from '../item-tasks/rules'
+import { atHandIn, isOver, withChanges, type AnsweredAt, type Changes, type GivenAnswers, type KeptAnswers } from '../item-tasks/rules'
 
 /** The right answers when the test was handed in, by place: the score and the result list both go by them. */
 export type TestKeys = Record<string, LidAnswer | null>
@@ -153,8 +154,7 @@ export class PayloadLidTests {
   /** Ends an open test and keeps its right answers, with the last changes if they are in time; false when there was none. */
   async finish(id: number, changes: Changes, keys: TestKeys, now: Date): Promise<boolean> {
     const done = await this.whileLocked(id, async (tx, before, deadline) => {
-      const { answeredAt, answers } = isOver(deadline, now) ? before : withChanges(before, changes)
-      const end = deadline < now ? deadline : now
+      const { answeredAt, answers, end } = atHandIn(before, deadline, changes, now)
       await tx.execute(sql`
         UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb,
           "results" = ${JSON.stringify(keys)}::jsonb, "finished_at" = ${end.toISOString()}::timestamptz, "updated_at" = now()
@@ -163,5 +163,44 @@ export class PayloadLidTests {
       return true
     })
     return done === true
+  }
+}
+
+/** The tests as they will be once handed in: `finish` writes into the rehearsal, not the database (#221). */
+export class RehearsedLidTests extends PayloadLidTests {
+  constructor(
+    private readonly rehearsal: Rehearsal,
+    learner: { id: number | string },
+    payload?: () => Promise<Payload>,
+  ) {
+    super(learner, payload)
+  }
+
+  private asRehearsed = (test: StoredLidTest): StoredLidTest => ({ ...test, ...this.rehearsal.lidTests.get(test.id) })
+
+  override async find(id: number): Promise<null | StoredLidTest> {
+    const found = await super.find(id)
+    return found && this.asRehearsed(found)
+  }
+
+  override async findOpen(): Promise<null | StoredLidTest> {
+    const found = await super.findOpen()
+    const test = found && this.asRehearsed(found)
+    return test && !test.finishedAt ? test : null
+  }
+
+  override async findFinished(limit: number): Promise<StoredLidTest[]> {
+    const ended = await Promise.all([...this.rehearsal.lidTests.keys()].map((id) => this.find(id)))
+    return [...(await super.findFinished(limit)), ...ended.flatMap((test) => test ?? [])]
+      .sort((a, b) => b.finishedAt!.getTime() - a.finishedAt!.getTime() || b.id - a.id)
+      .slice(0, limit)
+  }
+
+  override async finish(id: number, changes: Changes, keys: TestKeys, now: Date): Promise<boolean> {
+    const before = await this.find(id)
+    if (!before || before.finishedAt) return false
+    const { answeredAt, answers, end } = atHandIn(before, before.deadline, changes, now)
+    this.rehearsal.lidTests.set(id, { answeredAt, answers, finishedAt: end, results: keys })
+    return true
   }
 }
