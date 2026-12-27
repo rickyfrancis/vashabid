@@ -30,7 +30,7 @@ function foldersTo(folder: string, segments: readonly string[]): null | string[]
   return null
 }
 
-type Component = (props: object) => ReactNode
+type Component = (props: { children?: ReactNode; params?: unknown; searchParams?: unknown }) => ReactNode
 
 const load = async (file: string): Promise<Component> => ((await import(/* @vite-ignore */ file)) as { default: Component }).default
 
