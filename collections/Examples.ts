@@ -1,4 +1,4 @@
-import type { CollectionConfig, FieldAccess } from 'payload'
+import type { CollectionConfig, Field, FieldAccess } from 'payload'
 
 import {
   canAccessAdminPanel,
@@ -61,6 +61,8 @@ export const Examples: CollectionConfig = {
       'germanSentence',
       'word',
       'grammarTopic',
+      'batch',
+      'rank',
       'kind',
       'order',
       'hasRecording',
@@ -137,6 +139,17 @@ export const Examples: CollectionConfig = {
         },
       ],
     },
+    // The word's batch and rank, read through the relationship and stored
+    // nowhere: the list filters and sorts by them (#43).
+    ...(['batch', 'rank'] as const).map(
+      (name): Field => ({
+        name,
+        type: 'number',
+        admin: { condition: (data) => Boolean(data?.word), description: `The word’s ${name}.`, readOnly: true },
+        label: name === 'batch' ? 'Batch' : 'Rank',
+        virtual: `word.${name}`,
+      }),
+    ),
     {
       type: 'row',
       fields: [exampleGrammarTopicField, exampleGrammarTopicsField],

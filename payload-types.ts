@@ -2011,6 +2011,14 @@ export interface Example {
    */
   meaningId?: string | null;
   /**
+   * The word’s batch.
+   */
+  batch?: number | null;
+  /**
+   * The word’s rank.
+   */
+  rank?: number | null;
+  /**
    * The grammar topic the example shows, for a grammar topic’s own examples. An example has a word or a grammar topic.
    */
   grammarTopic?: (number | null) | GrammarTopic;
@@ -6790,6 +6798,8 @@ export interface ExamplesSelect<T extends boolean = true> {
       };
   word?: T;
   meaningId?: T;
+  batch?: T;
+  rank?: T;
   grammarTopic?: T;
   grammarTopics?: T;
   kind?: T;

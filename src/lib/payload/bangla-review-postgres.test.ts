@@ -171,6 +171,18 @@ describe.skipIf(!url)('the Bangla review (real Postgres)', () => {
     expect((await read('examples', id)).review).toMatchObject({ banglaReviewed: true, banglaReviewedBy: accounts.second.id, banglaStatus: 'reviewed' })
   })
 
+  test('deleting the reviewer’s account leaves the Bangla reviewed, by nobody', async () => {
+    await account('leaving' as 'second', 'admin')
+    const { id } = await make('examples')
+    await save('examples', id, { ...documents.examples.bangla, review: { banglaReviewed: true } }, 'leaving' as 'second')
+
+    await payload.delete({ collection: 'users', id: accounts['leaving' as 'second'].id, overrideAccess: true })
+
+    const { review } = await read('examples', id)
+    expect(review).toMatchObject({ banglaReviewed: true, banglaStatus: 'reviewed' })
+    expect(review.banglaReviewedBy ?? null).toBeNull()
+  })
+
   test('Bangla reviewed before there was a record stays reviewed, by nobody at no time, and is outdated by a later change', async () => {
     const { id } = await make('examples')
     await save('examples', id, documents.examples.bangla)
