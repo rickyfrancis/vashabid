@@ -14,6 +14,9 @@ Bangla reviewed before there was a record has no reviewer, time or fingerprint. 
 later save takes the fingerprint from the texts as they were before it. So nothing turns outdated by the migration, and a
 change made by that very save is still noticed.
 
+Restoring a version brings back its fingerprint with its texts, so Bangla that was outdated comes back outdated. The
+restore is still a save: who restored is recorded as for any change.
+
 ## Considered options
 
 - **Compute the status when read.** Nothing to keep right, but a list could not filter by it, and "outdated" needs what
@@ -25,5 +28,6 @@ change made by that very save is still noticed.
 ## Consequences
 
 A write that goes around Payload's hooks (SQL in a migration) changes neither status nor record: whoever writes one
-that touches Bangla or source texts sets them too. A new Bangla field, or a new text one is written against, belongs in
+that touches Bangla or source texts sets them too. The migration that added the status fills it for what had Bangla,
+and unticks "reviewed" where there is none: the first text typed there would otherwise count as reviewed. A new Bangla field, or a new text one is written against, belongs in
 `bangla-texts.ts`; a test walks the collection configs and fails for a Bangla field the status does not see.

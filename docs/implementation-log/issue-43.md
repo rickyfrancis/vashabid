@@ -38,6 +38,16 @@ No Bangla content was written (#98).
 - **Examples' batch and rank** are virtual fields through the word, so no row is
   rewritten.
 
+## The migration
+
+Two, so that no reader waits for the long part. `issue_43_bangla_review` adds the columns (constant defaults, no row
+rewritten), gives a status to what had Bangla already and adds the reviewer's foreign keys `NOT VALID`.
+`issue_43_bangla_indexes` builds the indexes and validates the keys. Both set `lock_timeout`; both have a `down`.
+`down` drops the new columns and doesn't put back a tick the backfill took from a document without Bangla.
+
+The app from before serves while a deploy migrates and writes no status. The second migration runs the backfill once
+more; a document saved after that gets its status on its next save.
+
 ## Decisions
 
 - **Source texts** are the German and the English counterparts of the Bangla
@@ -62,6 +72,12 @@ No Bangla content was written (#98).
   (`word.batch`), not as the field's name.
 - **Only the Wörter import gives a word its batch**: an API create silently
   drops it.
+
+- **An old migration that reads through Payload uses today's collections.** #29's search index read the whole
+  `review` group, so the new columns would have stopped `pnpm migrate` on an empty database. The migration tests stub
+  that read; `migrations-fresh-postgres.test.ts` now runs them all with the real config.
+- **`isRestoringVersion` doesn't bring field access with it.** A restore drops fields nobody may update before the
+  hooks see them.
 
 ## Known follow-ups
 
