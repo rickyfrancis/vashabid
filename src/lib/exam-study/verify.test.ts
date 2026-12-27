@@ -182,7 +182,7 @@ test('knows which grades are out of date: the letter file changed, or the versio
   writeLetter(folder, another('zweiter-brief'))
   script.answers.push(...good(), ...good())
   await run('--yes')
-  expect(readReport(folder).letters['zweiter-brief']).toMatchObject({ gradingVersion: '2', hash: expect.stringMatching(/^[0-9a-f]{64}$/), studyVersion: '2' })
+  expect(readReport(folder).letters['zweiter-brief']).toMatchObject({ gradingVersion: '2', hash: expect.stringMatching(/^[0-9a-f]{64}$/), studyVersion: '3' })
 
   // One file is edited, the other was graded with other instructions; a run of the third letter does not grade them.
   writeLetter(folder, { ...exampleLetter, signature: 'Eine Andere' })

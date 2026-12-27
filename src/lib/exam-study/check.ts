@@ -32,7 +32,28 @@ export function structureProblems(letter: StudyLetter): string[] {
   for (const { sentence } of letter.phraseTable) {
     if (!b1Ids.has(sentence)) problems.push(`phrase table: "${sentence}" is not the id of a sentence of the B1 letter`)
   }
-  return problems
+  return [...problems, ...capitalAfterGreeting(letter)]
+}
+
+/**
+ * Words that are no noun and no name, as a letter's first sentence may begin. *Sie*, *Ihnen* and *Ihr* keep their capital,
+ * and so may *Du* and *Dein* in a letter; *Morgen* and *Bitte* can be nouns but are not as a first word.
+ */
+const NOT_NOUNS = new Set(
+  ('Ab Als Am An Auf Aus Bei Bitte Da Danke Das Dem Den Der Die Ein Eine Einen Endlich Es Für Gern Gerne Gestern Heute Hiermit Ich Im In Jetzt Leider ' +
+    'Letzte Letzten Mein Meine Meinem Meinen Meiner Mit Nach Nun Nächste Nächsten Seit Um Unser Unsere Unserem Unseren Viel Vielen Vor Wegen Weil Wenn Wie Wir Zum Zur').split(' '),
+)
+
+/** After a greeting that ends with a comma, a letter goes on with a small letter (#202), in the variants of its first words too. */
+function capitalAfterGreeting({ greeting, opening }: StudyLetter): string[] {
+  const first = opening[0]
+  if (!first || !greeting.german.trimEnd().endsWith(',')) return []
+  const problem = (where: string, text: string) => {
+    const word = /^\s*(\p{L}+)/u.exec(text)?.[1]
+    return word && NOT_NOUNS.has(word) ? [`${where}: "${word}" follows the comma of the greeting: write "${word.toLowerCase()}"`] : []
+  }
+  const atStart = (first.variants ?? []).filter(({ text }) => first.german.startsWith(text))
+  return [...problem('opening', first.german), ...atStart.flatMap(({ options }) => options.flatMap((option) => problem('opening variant', option)))]
 }
 
 /** The letter with no sentence linked to an exam phrase. */

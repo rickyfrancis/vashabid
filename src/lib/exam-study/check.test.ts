@@ -110,3 +110,43 @@ describe('phrase links', () => {
     expect(dropLinks(alone, linkProblems(alone, phrases)).sections[0].sentences[0]).not.toHaveProperty('phrases')
   })
 })
+
+describe('after a greeting that ends with a comma', () => {
+  const opening = (german: string, greeting = 'Sehr geehrte Frau Dr. Arnold,') =>
+    edit((l) => void ((l.greeting.german = greeting), (l.opening[0].german = german), (l.opening[0].variants = undefined), (l.opening[0].phrases = undefined)))
+  const rest = 'habe nächsten Dienstag um 9 Uhr einen Termin bei Ihnen.'
+
+  test('a letter that goes on with "Ich" fails, and passes once it goes on with "ich"', () => {
+    expect(structureProblems(opening(`Ich ${rest}`))).toEqual([expect.stringContaining('opening: "Ich" follows the comma of the greeting: write "ich"')])
+    expect(structureProblems(opening(`ich ${rest}`))).toEqual([])
+  })
+
+  test.each(['Wir', 'Vielen', 'Leider', 'Heute', 'Gestern', 'Seit', 'Mein', 'Meine'])('"%s" is no noun and takes a small letter', (word) => {
+    expect(structureProblems(opening(`${word} ${rest}`)).join('\n')).toContain(`write "${word.toLowerCase()}"`)
+  })
+
+  test.each(['Sie', 'Ihnen', 'Ihr', 'Ihre', 'Frau', 'Dienstag', 'Du'])('"%s" may keep its capital', (word) => {
+    expect(structureProblems(opening(`${word} ${rest}`))).toEqual([])
+  })
+
+  test('where the greeting ends otherwise, a capital starts a new sentence', () => {
+    expect(structureProblems(opening(`Ich ${rest}`, 'Hallo Frau Arnold!'))).toEqual([])
+  })
+
+  const variants = (options: string[], text = 'ich habe') => edit((l) => void (l.opening[0].variants = [{ options, text }]))
+
+  test('a variant of the first words goes on with a small letter too', () => {
+    expect(structureProblems(variants(['ich hätte', 'Ich besitze']))).toEqual([expect.stringContaining('opening variant: "Ich" follows the comma of the greeting: write "ich"')])
+    expect(structureProblems(variants(['ich hätte', 'mir gehört']))).toEqual([])
+  })
+
+  test('a variant later in the sentence is not at its start', () => {
+    expect(structureProblems(variants(['Ich-Termin', 'Heute-Termin'], 'einen Termin'))).toEqual([])
+  })
+
+  test('a phrase or variant copied with the capital no longer matches, and is found', () => {
+    const letter = edit((l) => void (l.opening[0].phrases = [{ phrase: 'beispiel-verschieben', text: 'Ich habe' }]))
+    expect(linkProblems(letter, phrases).map(({ message }) => message)).toContainEqual(expect.stringContaining('"Ich habe" is not in the sentence'))
+    expect(structureProblems(variants(['ich hätte', 'mir gehört'], 'Ich habe')).join('\n')).toMatch(/opening\[0\]\.variants\[0\]\.text: is not in the sentence/)
+  })
+})
