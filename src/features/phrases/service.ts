@@ -39,12 +39,12 @@ function banglaMeaningOf(phrase: null | Pick<Phrase, 'bangla' | 'review'>): { ba
   return banglaMeaning ? { banglaMeaning } : {}
 }
 
-function toCard(phrase: Phrase): null | PhraseCardViewModel {
+function toCard(phrase: Phrase, bangla = true): null | PhraseCardViewModel {
   const text = cleanText(phrase.phrase)
   const slug = cleanText(phrase.slug)
   if (!text || !slug) return null
   return {
-    ...banglaMeaningOf(phrase),
+    ...(bangla ? banglaMeaningOf(phrase) : {}),
     english: cleanRows(phrase.english?.terms, 'term')[0] ?? null,
     phrase: text,
     slug,
@@ -53,8 +53,8 @@ function toCard(phrase: Phrase): null | PhraseCardViewModel {
   }
 }
 
-function toCards(phrases: Phrase[]): PhraseCardViewModel[] {
-  return phrases.map(toCard).filter((card) => card !== null)
+function toCards(phrases: Phrase[], bangla = true): PhraseCardViewModel[] {
+  return phrases.map((phrase) => toCard(phrase, bangla)).filter((card) => card !== null)
 }
 
 function readSingle(value: string | string[] | undefined): { canonical: boolean; value?: string } {
@@ -201,7 +201,7 @@ export class PhraseService {
             slug: filed?.slug ?? null,
           }
         : null,
-      phrases: toCards(bangla ? result.docs : result.docs.map(({ bangla: _bangla, ...phrase }) => phrase)),
+      phrases: toCards(result.docs, bangla),
       total: result.totalDocs,
       wordSlug: word.slug,
     }
