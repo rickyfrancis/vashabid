@@ -129,11 +129,13 @@ async function swept(page: Page, state: string) {
       // Legacy mode: otherwise every run opens a blank page to merge what cross-origin frames found, and there are none.
       const axe = new AxeBuilder({ page }).setLegacyMode(true)
       const isFirst = theme === themes[0] && mode === modes[0]
-      const { violations } = await (isFirst ? axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']) : axe.withRules(byLook)).analyze()
+      const { violations } = await (isFirst ? axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).disableRules(['document-title']) : axe.withRules(byLook)).analyze()
       for (const violation of violations) found.push(`${theme} ${mode}: ${violation.id} ${violation.nodes.map(({ any, target }) => `${target.join(' ')} [${any[0]?.message ?? ''}]`).slice(0, 3).join(', ')}`)
     }
   }
   expect(found, state).toEqual([])
+  // Apart from axe, which looks once: after an answer the page comes anew, and its title a moment after it.
+  await expect(page, `${state}: has a title`).toHaveTitle(/\S/)
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await look(page, 'coded', 'light')
   await walk(page, state)
