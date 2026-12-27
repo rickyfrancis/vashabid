@@ -67,7 +67,7 @@ describe("words collection: a word's relations (#25)", () => {
     }
   })
 
-  test("a collocation's pattern is one of Wörter's, and weak ones are explained as not shown", () => {
+  test("a collocation's pattern is one of Wörter's, and weak ones are explained as shown only for a word with no others", () => {
     const pattern = named(arrayField('collocations').fields, 'pattern')
     if (pattern?.type !== 'select') throw new Error('pattern must be a select')
     expect(pattern.options.map((option) => (typeof option === 'string' ? option : option.value))).toEqual([
@@ -75,7 +75,7 @@ describe("words collection: a word's relations (#25)", () => {
     ])
     const weak = named(arrayField('collocations').fields, 'weak')
     expect(weak?.type).toBe('checkbox')
-    expect(String((weak as { admin?: { description?: unknown } }).admin?.description)).toMatch(/not shown on the word page/)
+    expect(String((weak as { admin?: { description?: unknown } }).admin?.description)).toMatch(/only for a word whose collocations are all weak/)
   })
 
   test('links to list words are import keys, as synonyms are', () => {

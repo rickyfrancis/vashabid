@@ -249,7 +249,8 @@ test.describe('with AI', () => {
     await page.getByRole('textbox', { name: /^Note on Grammar and spelling/ }).fill('Wortstellung nach weil')
     await page.getByRole('radio', { name: 'Teacher' }).check()
     await page.getByRole('button', { name: 'Save the points' }).click()
-    const rated = page.getByRole('region', { name: "A person's points" })
+    // Exact: the table's scrolling box inside it is named "A person's points Criterion" while it scrolls (#242).
+    const rated = page.getByRole('region', { exact: true, name: "A person's points" })
     await expect(rated).toContainText('7 of 20 points')
     await expect(rated).toContainText('Wortstellung nach weil')
     await expect(rated.getByRole('row').nth(3)).toContainText('-1')
