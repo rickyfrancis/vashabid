@@ -67,6 +67,8 @@ import * as migration_20261221_005145_issue_195_study_marks from './20261221_005
 import * as migration_20261225_153133_issue_213_exams_and_start_page from './20261225_153133_issue_213_exams_and_start_page';
 import * as migration_20261225_165438_issue_214_exam_keys from './20261225_165438_issue_214_exam_keys';
 import * as migration_20261226_130421_issue_228_reading_token_links_index from './20261226_130421_issue_228_reading_token_links_index';
+import * as migration_20261227_135103_issue_43_bangla_review from './20261227_135103_issue_43_bangla_review';
+import * as migration_20261227_135104_issue_43_bangla_indexes from './20261227_135104_issue_43_bangla_indexes';
 
 export const migrations = [
   {
@@ -412,6 +414,16 @@ export const migrations = [
   {
     up: migration_20261226_130421_issue_228_reading_token_links_index.up,
     down: migration_20261226_130421_issue_228_reading_token_links_index.down,
-    name: '20261226_130421_issue_228_reading_token_links_index'
+    name: '20261226_130421_issue_228_reading_token_links_index',
+  },
+  {
+    up: migration_20261227_135103_issue_43_bangla_review.up,
+    down: migration_20261227_135103_issue_43_bangla_review.down,
+    name: '20261227_135103_issue_43_bangla_review'
+  },
+  {
+    up: migration_20261227_135104_issue_43_bangla_indexes.up,
+    down: migration_20261227_135104_issue_43_bangla_indexes.down,
+    name: '20261227_135104_issue_43_bangla_indexes'
   },
 ];
