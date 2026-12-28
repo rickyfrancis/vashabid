@@ -185,7 +185,7 @@ export function contentWarnings(tasks: readonly ExamTaskFile[]): Warning[] {
 type StudyWarning = Warning & { key: string }
 
 /**
- * What the checker warns of in study letters that are right in form (#193): a length outside 100 to 140 words, a
+ * What the checker warns of in study letters that are right in form (#193): a length outside 100 to 125 words, a
  * situation that a letter task or another study letter has, and words that are not on the exam word list, where a list
  * is given (by their lower-case form: a list holds lemmas, so an inflected form shows too).
  */

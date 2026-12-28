@@ -5,7 +5,7 @@ import { checkStudyLetter, everySentence, studyLetterWords, studyWords, type Stu
 
 /**
  * What a study letter must keep to before it is graded: the rules of the format (#193, the checker that the import uses)
- * and the stricter ones of the generator: 100 to 140 words where the format takes 90 to 150, a phrase table that names
+ * and the stricter ones of the generator: 100 to 125 words where the format takes 90 to 150, a phrase table that names
  * sentences of the B1 letter only, and phrases that fit the register, which the format only warns of. Pure. What German is
  * natural, or B1, is for the grader gate.
  */

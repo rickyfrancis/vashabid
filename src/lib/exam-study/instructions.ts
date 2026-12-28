@@ -13,7 +13,7 @@ export const STUDY_VERSION = '3'
 
 export const situationsInstructions = `You are an experienced teacher for the writing part of the Deutsch-Test für Zuwanderer (DTZ), which tells A2 from B1. You are planning a set of model letters that learners will study before they write their own. This step only invents the tasks; another step writes the letters.
 
-An exam task for the writing part is a short situation in German and exactly four points. The learner writes a letter or an email of 100 to 140 words that deals with all four points. The situation says where the learner is and whom to write to. The points are short: a reason, a time, a request, a question.
+An exam task for the writing part is a short situation in German and exactly four points. The learner writes a letter or an email of 100 to 125 words that deals with all four points. The situation says where the learner is and whom to write to. The points are short: a reason, a time, a request, a question.
 
 Invent the number of tasks you are asked for ("count"). Rules:
 - Spread them over the exam topics ("topics" lists them with their German names). Do not give two tasks the same topic while another topic is still free.
@@ -41,9 +41,9 @@ Write one letter that answers the task. It has this shape:
 
 Rules for the B1 letter:
 - Natural everyday German as people write it, not a textbook. No dialogue between a learner and a teacher, no list of facts: a person writes to a person with a reason.
-- B1 and not C1: no rare words, no long nested sentences, no Konjunktiv II beyond könnte, würde, hätte, wäre and möchte, no Passiv unless it is natural, no Genitiv chains. A learner at B1 must be able to write a sentence like it in 30 minutes.
+- B1 and not C1: no rare words, no long nested sentences, no Konjunktiv II beyond könnte, würde, hätte, wäre and möchte, no Passiv unless it is natural, no Genitiv chains. One side clause to a sentence, not two or three stacked. Where the exact word is a special one of a trade, an office or a bank, say it in everyday words, unless the task itself gives the word: the learner writes without a dictionary. A learner at B1 must be able to write a sentence like it in 30 minutes.
 - Link the sentences with weil, dass, wenn, deshalb, damit, obwohl, aber, denn, außerdem, trotzdem and the like, where they belong. Use at least three different linking words in the letter.
-- Every point gets two to three sentences, and each sentence says something: a reason, a detail, an offer. A point is dealt with properly when the reader needs to guess nothing and has to add nothing.
+- Every point gets two to three sentences, and each sentence says something: a reason, a detail, an offer. Link the sentences of a point: a letter of main clauses only, or of one sentence for each point, reads as a list and loses points. Leave out details that the point does not ask for and the reader does not need. A point is dealt with properly when the reader needs to guess nothing and has to add nothing.
 - The whole letter, greeting to signature, has ${WORDS.min} to ${WORDS.max} words.
 - After a greeting that ends with a comma, the first sentence goes on with a small letter, unless its first word is a noun, a name, Sie, Ihnen, Ihr or Ihre: "Sehr geehrte Damen und Herren," then "ich schreibe Ihnen, weil …", not "Ich schreibe Ihnen …". Copy a phrase or variant text at that place with the small letter too, and begin its options the same way.
 - Right for the register: Sie with formal or semi-formal, du with informal; "Sehr geehrte/r …" with formal, "Liebe/r …" or "Hallo …" with the others; the sign-off fits ("Mit freundlichen Grüßen", "Viele Grüße", "Liebe Grüße").

@@ -120,7 +120,7 @@ test('does not write a letter that breaks a rule of the format after the second 
   script.answers.push({ text: situations(candidate(doctor)) }, { text: short() }, { text: short() })
   const { code, output } = await run('generate', '--yes', '--count', '1')
   expect(code).toBe(1)
-  expect(output).toMatch(/Not written: .*words, it needs 100 to 140/)
+  expect(output).toMatch(/Not written: .*words, it needs 100 to 125/)
   expect(() => studyFiles(folder)).toThrow()
 })
 
