@@ -381,10 +381,10 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     ])
   })
 
-  test('a letter of 90 to 99 or 141 to 150 words is a warning, one outside 90 to 150 an error', () => {
+  test('a letter of 90 to 99 or 126 to 150 words is a warning, one outside 90 to 150 an error', () => {
     copy.change('study/beispiel-heizung.json', (letter) => (letter.signature = `Maria ${'Beispiel '.repeat(20).trim()}`))
     expect(studyFindings().map(({ message, severity }) => [severity, message])).toEqual([
-      ['warning', 'has 143 words, usually 100 to 140'],
+      ['warning', 'has 143 words, usually 100 to 125'],
     ])
     copy.change('study/beispiel-heizung.json', (letter) => (letter.signature = `Maria ${'Beispiel '.repeat(40).trim()}`))
     expect(errors().map(({ message }) => message)).toEqual(['the letter has 163 words, must be 90 to 150'])

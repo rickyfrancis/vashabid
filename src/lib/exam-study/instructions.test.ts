@@ -8,7 +8,7 @@ test("the letter brief carries the grader's own criteria, not a copy of them", (
 })
 
 test('the letter brief has the rules of the issue', () => {
-  for (const rule of ['100 to 140 words', 'weil', 'deshalb', 'damit', 'B1 and not C1', 'Never plant a mistake', 'Invent first and last names', 'published practice material', 'at least 16 of 20 points', 'B1-good']) {
+  for (const rule of ['100 to 125 words', 'weil', 'deshalb', 'damit', 'B1 and not C1', 'Never plant a mistake', 'Invent first and last names', 'published practice material', 'at least 16 of 20 points', 'B1-good']) {
     expect(letterInstructions).toContain(rule)
   }
 })
@@ -19,8 +19,8 @@ test('both briefs are generic: no task, no name, no exam content of anyone', () 
   }
 })
 
-test('both briefs give the letter length of the format, 100 to 140 words, and no other', () => {
-  expect(situationsInstructions).toContain('100 to 140 words')
+test('both briefs give the letter length of the format, 100 to 125 words, and no other', () => {
+  expect(situationsInstructions).toContain('100 to 125 words')
   for (const brief of [letterInstructions, situationsInstructions]) expect(brief).not.toContain('80 to 120')
 })
 

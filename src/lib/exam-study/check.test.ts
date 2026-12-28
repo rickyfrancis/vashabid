@@ -24,7 +24,7 @@ describe('the structure of a study letter', () => {
     ['one sentence in a point', (l: StudyLetter) => void l.sections[0].sentences.pop(), /sections\[0\]\.sentences: must hold 2 to 3 sentences/],
     ['four sentences in a point', (l: StudyLetter) => void l.sections[0].sentences.push(structuredClone(l.sections[0].sentences[0]), structuredClone(l.sections[0].sentences[0])), /sections\[0\]\.sentences: must hold 2 to 3 sentences/],
     ['no A2 sentence in a point', (l: StudyLetter) => void (l.sections[1].a2 = []), /sections\[1\]\.a2: must hold 1 to 2 sentences/],
-    ['a letter that is too short', (l: StudyLetter) => void l.sections.forEach((section) => (section.sentences[0].german = 'Ich komme nicht.')), /words, it needs 100 to 140/],
+    ['a letter that is too short', (l: StudyLetter) => void l.sections.forEach((section) => (section.sentences[0].german = 'Ich komme nicht.')), /words, it needs 100 to 125/],
     ['a variant text that is in its sentence twice', (l: StudyLetter) => void (l.sections[1].sentences[0].variants = [{ options: ['ein Test', 'eine Prüfung'], text: 'ich' }]), /sections\[1\]\.sentences\[0\]\.variants\[0\]\.text: stands \d+ times/],
     ['variants whose texts overlap', (l: StudyLetter) => void (l.sections[0].sentences[0].variants!.push({ options: ['Ich muss', 'Ich werde'], text: 'ich den Termin' })), /variants\[1\]\.text: overlaps "den Termin verschieben"/],
     ['an id used twice', (l: StudyLetter) => void (l.closing[0].id = 'o1'), /closing\[0\]\.id: repeats the sentence id "o1"/],
@@ -36,7 +36,7 @@ describe('the structure of a study letter', () => {
 
   test('has a letter that is too long', () => {
     const long = edit((l) => void (l.sections[0].sentences[0].german += ` ${'Das ist wichtig für mich. '.repeat(10)}`))
-    expect(structureProblems(long).join('\n')).toMatch(/words, it needs 100 to 140/)
+    expect(structureProblems(long).join('\n')).toMatch(/words, it needs 100 to 125/)
   })
 })
 

@@ -52,7 +52,7 @@ const studyLetterSchema = z.strictObject({
 /** A study letter as its file in the exam bundle holds it. */
 export type StudyLetterFile = z.infer<typeof studyLetterSchema>
 
-export const studyWords = { max: 150, min: 90, warnBelow: 100, warnAbove: 140 } as const
+export const studyWords = { max: 150, min: 90, warnBelow: 100, warnAbove: 125 } as const
 
 /** The sentences of the B1 letter, in reading order, each with its field. */
 function letterSentences(letter: StudyLetterFile) {

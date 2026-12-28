@@ -49,7 +49,7 @@ provider did nothing with is sent again up to three times, a wrong key stops eve
    `p1a1`, `c1`, `so`), the letter its `order` (after the letters that are there) and a `key` from the title (kebab-case,
    unique); it takes the task (situation, points, register, topic) from the candidate.
 3. **Checks.** The rules of the format, by the checker that the import uses (`src/lib/exam-import`), and the generator's
-   stricter ones: 100 to 140 words (the format takes 90 to 150), a phrase table of B1 sentences only, and phrase links (the
+   stricter ones: 100 to 125 words (the format takes 90 to 150), a phrase table of B1 sentences only, and phrase links (the
    key must be a phrase of the bundle for the letter's register, its text must stand in the sentence once, and share no
    words with a variant or another link). And the small letter after the greeting: where
    the greeting ends with a comma, German goes on with a small letter (*Sehr geehrte Damen und Herren,* then *ich schreibe
