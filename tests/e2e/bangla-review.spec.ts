@@ -74,6 +74,9 @@ test('an editor enters and reviews Bangla for an example, and a learner reads it
     const examples = reader.getByRole('region', { name: 'German examples' })
     await expect(examples).toContainText('This is a test sentence.')
 
+    // The editor's page is still open, and may hold the document's lock: the admin then takes it over.
+    const takeOver = admin.getByRole('button', { name: 'Take over' })
+    await admin.addLocatorHandler(takeOver, () => takeOver.click())
     await admin.goto(`/admin/collections/examples/${example.id}`)
     await admin.getByRole('button', { name: 'Publish changes' }).click()
     await expect(admin.getByText(/successfully/i).first()).toBeVisible()
