@@ -169,6 +169,8 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
       return settled !== null
     },
     isFinished: (at: number) => sheets[at]!.isFinished,
+    /** The statements of a sheet as they are stored, those taken back too. */
+    stored: (at: number) => sheets[at]!.said.answers,
     /** A new sheet, checked in one go. */
     check(answers: SheetAnswers, said: Said = {}) {
       const at = api.begin(answers)
@@ -237,58 +239,6 @@ describe('a point of one sheet, when another is corrected', () => {
     expect(sheets.results(first)[1]).toBe(false)
   })
 
-  test('is never there, over random sheets, checks and corrections, unless the key has the letter or it was confirmed there', () => {
-    const numbers = [1, 10] as const
-    for (let seed = 1; seed <= 2000; seed += 1) {
-      const random = randomOf(seed)
-      const pick = <T,>(of: readonly T[]) => of[Math.floor(random() * of.length)]!
-      const lettersOf = (number: number) => (number === 10 ? ['richtig', 'falsch'] : ['a', 'b', 'c'])
-      const statements = () =>
-        Object.fromEntries(numbers.filter(() => random() < 0.7).map((number) => [number, random() < 0.6 ? wrong(pick([null, null, ...lettersOf(number)])) : right()]))
-
-      const sheets = sheetsOfOneTest(['hoeren-1', 'hoeren-3'])
-      /** What the learner has said is right, sheet by sheet: what they confirmed themselves. */
-      const confirmed: { answers: SheetAnswers; numbers: Set<number> }[] = []
-      const rightByKey = (number: number, answer: string, key: AnswerKey) => {
-        const entry = key[number]
-        return !entry ? null : 'right' in entry ? entry.right === answer : entry.wrong.includes(answer) ? false : null
-      }
-      const history: string[] = []
-
-      for (let step = 0; step < 8; step += 1) {
-        const before = sheets.key()
-        const said = statements()
-        if (confirmed.length === 0 || random() < 0.5) {
-          const answers: SheetAnswers = Object.fromEntries(numbers.map((number) => [number, pick([null, ...lettersOf(number)])]))
-          history.push(`check ${JSON.stringify(answers)} ${JSON.stringify(said)}`)
-          sheets.check(answers, said)
-          // Asked and left right: that is the learner saying so.
-          const left = numbers.filter((number) => answers[number] && rightByKey(number, answers[number], before) === null && !said[number]?.wrong)
-          confirmed.push({ answers, numbers: new Set(left) })
-        } else {
-          const at = Math.floor(random() * confirmed.length)
-          const shown = sheets.results(at)
-          history.push(`correct ${at} ${JSON.stringify(said)}`)
-          sheets.correct(at, said)
-          for (const number of numbers) {
-            if (said[number]?.wrong) confirmed[at]!.numbers.delete(number)
-            else if (said[number] && !shown[number] && confirmed[at]!.answers[number]) confirmed[at]!.numbers.add(number)
-          }
-        }
-        // A letter the key calls wrong is no longer confirmed anywhere.
-        const key = sheets.key()
-        for (const sheet of confirmed) for (const number of numbers) if (sheet.answers[number] && rightByKey(number, sheet.answers[number], key) === false) sheet.numbers.delete(number)
-
-        confirmed.forEach((sheet, at) => {
-          for (const number of numbers) {
-            const answer = sheet.answers[number]
-            const expected = answer ? (rightByKey(number, answer, key) ?? sheet.numbers.has(number)) : false
-            expect(sheets.results(at)[number], `seed ${seed}, sheet ${at}, question ${number} after:\n${history.join('\n')}`).toBe(expected)
-          }
-        })
-      }
-    }
-  })
 })
 
 describe('a check that was left open while the key moved on', () => {
@@ -365,6 +315,181 @@ describe('a check page that shows an older key', () => {
     sheets.check({ 1: 'b' })
     expect(sheets.finish(second, asked)).toBe(true)
     expect([sheets.results(second)[1], sheets.key()[1], sheets.said(second)[1]]).toEqual([false, { right: 'b' }, wrong()])
+  })
+})
+
+/**
+ * Sheets of one test, done at random: checks that begin and end apart, several open at once, pages that show an older
+ * key, and corrections in between. What the learner has said is kept here by itself, and after every step: no point that
+ * nobody confirmed, no right letter shown that was marked wrong, and no key entry that the latest word contradicts.
+ */
+describe('over random sheets, checks and corrections of one test', () => {
+  const numbers = [1, 10] as const
+  const lettersOf = (number: number) => (number === 10 ? ['richtig', 'falsch'] : ['a', 'b', 'c'])
+  /** What the key says of a letter; null where it says nothing. */
+  const byKey = (number: number, letter: string, key: AnswerKey): boolean | null => {
+    const entry = key[number]
+    return !entry ? null : 'right' in entry ? entry.right === letter : entry.wrong.includes(letter) ? false : null
+  }
+  const keyRight = (entry: AnswerKey[string] | undefined) => (entry && 'right' in entry ? entry.right : null)
+
+  test('holds', { timeout: 60_000 }, () => {
+    const seen = { confirmedByAnOlderPage: 0, correctionsFromAnOlderPage: 0, ended: 0, sentBack: 0 }
+    for (let seed = 1; seed <= 8000; seed += 1) {
+      const random = randomOf(seed)
+      const pick = <T,>(of: readonly T[]) => of[Math.floor(random() * of.length)]!
+      const sheets = sheetsOfOneTest(['hoeren-1', 'hoeren-3'])
+
+      const model: { answers: SheetAnswers; confirmed: Set<number>; named: Record<number, string>; drafts: Record<number, { at: number; statement: null | Statement }> }[] = []
+      /** Check pages, as they were loaded or last answered by the server. */
+      const checkPages: { asked: number[]; key: AnswerKey; said: Record<string, null | Statement>; sheet: number }[] = []
+      /** Result pages, as they were loaded. */
+      const resultPages: { key: AnswerKey; sheet: number; shown: Record<string, Statement> }[] = []
+      /** The latest word on each letter that the key has learned from, by when it was said. */
+      const words = new Map<string, { at: number; isRight: boolean }>()
+      const word = (number: number, letter: string, isRight: boolean, at: number) => {
+        const set = (each: string, value: boolean) => {
+          if ((words.get(`${number} ${each}`)?.at ?? 0) <= at) words.set(`${number} ${each}`, { at, isRight: value })
+        }
+        set(letter, isRight)
+        // One letter is right, so the others are not. Of richtig and falsch the other one follows.
+        for (const other of lettersOf(number).filter((each) => each !== letter)) if (isRight || number === 10) set(other, !isRight)
+      }
+      const history: string[] = []
+
+      for (let step = 1; step <= 24; step += 1) {
+        const open = model.flatMap((_, at) => (sheets.isFinished(at) ? [] : [at]))
+        const finished = model.flatMap((_, at) => (sheets.isFinished(at) ? [at] : []))
+        const move = pick(['begin', 'begin', 'open', 'open', 'tap', 'end', 'look', 'correct', 'correct', 'correct', 'look'] as const)
+
+        if (move === 'begin' && open.length < 3) {
+          const answers: SheetAnswers = Object.fromEntries(numbers.map((number) => [number, pick([null, ...lettersOf(number)])]))
+          const sheet = sheets.begin(answers)
+          model.push({ answers, confirmed: new Set(), drafts: {}, named: {} })
+          history.push(`begin ${sheet} ${JSON.stringify(answers)}`)
+        } else if (move === 'open' && open.length > 0) {
+          const sheet = pick(open)
+          checkPages.push({ asked: sheets.asks(sheet), key: sheets.key(), said: { ...sheets.stored(sheet) }, sheet })
+          history.push(`open the check of ${sheet}`)
+        } else if (move === 'tap' && checkPages.some((page) => !sheets.isFinished(page.sheet))) {
+          const page = pick(checkPages.filter((each) => !sheets.isFinished(each.sheet)))
+          const number = pick(numbers)
+          const { answers, drafts } = model[page.sheet]!
+          const answer = answers[number] ?? null
+          const entry = page.key[number]
+          const verdict = verdictOf(answer, entry, page.said[number] ?? undefined)
+          const taps: (null | Statement)[] = []
+          if (verdict.asked) taps.push(verdict.wrong ? null : wrong())
+          // The right box: not where the key has it, nor for richtig and falsch where it follows from the answer.
+          if (verdict.wrong && keyRight(entry) === null && !(number === 10 && answer)) {
+            const excluded = entry && 'wrong' in entry ? entry.wrong : []
+            for (const letter of lettersOf(number)) if (letter !== answer && !excluded.includes(letter)) taps.push(wrong(letter))
+          }
+          if (taps.length === 0) continue
+          const statement = pick(taps)
+          history.push(`tap on ${page.sheet}: ${number} ${JSON.stringify(statement)}`)
+          sheets.say(page.sheet, { [number]: statement })
+          drafts[number] = { at: step, statement }
+          page.said = { ...sheets.stored(page.sheet) }
+        } else if (move === 'end' && checkPages.some((page) => !sheets.isFinished(page.sheet))) {
+          const page = pick(checkPages.filter((each) => !sheets.isFinished(each.sheet)))
+          const sheet = model[page.sheet]!
+          const before = sheets.key()
+          const isSentBack = sheets.asks(page.sheet).some((number) => !page.asked.includes(number))
+          history.push(`end the check of ${page.sheet} (page asked ${page.asked.join(' ')})`)
+          expect(sheets.finish(page.sheet, page.asked), history.join('\n')).toBe(!isSentBack)
+          if (isSentBack) seen.sentBack += 1
+          else {
+            seen.ended += 1
+            for (const number of numbers) {
+              const answer = sheet.answers[number] ?? null
+              const draft = sheet.drafts[number]
+              const statement = draft?.statement ?? null
+              const isAsked = page.asked.includes(number)
+              if (answer && isAsked && !statement?.wrong && byKey(number, answer, before) !== false) {
+                sheet.confirmed.add(number)
+                word(number, answer, true, step)
+                if (byKey(number, answer, before) === true) seen.confirmedByAnOlderPage += 1
+              }
+              if (answer && isAsked && statement?.wrong && byKey(number, answer, before) !== true) word(number, answer, false, step)
+              if (statement?.wrong && statement.right && keyRight(before[number]) === null) {
+                sheet.named[number] = statement.right
+                word(number, statement.right, true, draft!.at)
+              }
+            }
+          }
+        } else if (move === 'look' && finished.length > 0) {
+          const sheet = pick(finished)
+          resultPages.push({ key: sheets.key(), sheet, shown: sheets.shown(sheet) })
+          history.push(`look at ${sheet}`)
+        } else if (move === 'correct' && resultPages.length > 0) {
+          const page = pick(resultPages)
+          const sheet = model[page.sheet]!
+          const sent: Said = {}
+          for (const number of numbers.filter(() => random() < 0.7)) {
+            const answer = sheet.answers[number] ?? null
+            const was = page.shown[number]!
+            let now = was
+            for (let tap = pick([1, 1, 2]); tap > 0; tap -= 1) {
+              const taps: Statement[] = []
+              if (answer) taps.push(now.wrong ? right() : wrong(was.right))
+              if (now.wrong && !(number === 10 && answer)) for (const letter of lettersOf(number)) if (letter !== answer) taps.push(wrong(now.right === letter ? null : letter))
+              if (taps.length > 0) now = pick(taps)
+            }
+            // The page sends only what differs from what it showed.
+            if (now.wrong !== was.wrong || now.right !== was.right) sent[number] = now
+          }
+          const current = sheets.shown(page.sheet)
+          if (JSON.stringify(page.key) !== JSON.stringify(sheets.key())) seen.correctionsFromAnOlderPage += 1
+          history.push(`correct ${page.sheet} ${JSON.stringify(sent)}`)
+          sheets.correct(page.sheet, sent)
+          for (const number of numbers) {
+            const statement = sent[number]
+            if (!statement || (statement.wrong === current[number]!.wrong && (!statement.wrong || statement.right === current[number]!.right))) continue
+            const answer = sheet.answers[number] ?? null
+            delete sheet.named[number]
+            if (!statement.wrong) sheet.confirmed.add(number)
+            else sheet.confirmed.delete(number)
+            if (answer) word(number, answer, !statement.wrong, step)
+            if (statement.right) {
+              sheet.named[number] = statement.right
+              word(number, statement.right, true, step)
+            }
+          }
+        } else continue
+
+        const key = sheets.key()
+        const told = (what: string) => `seed ${seed}: ${what}, after:\n${history.join('\n')}\nkey ${JSON.stringify(key)}`
+        model.forEach((sheet, at) => {
+          for (const number of numbers) {
+            const answer = sheet.answers[number] ?? null
+            // What the key calls wrong is gone for good: the confirmation, and a letter named as right.
+            if (answer && byKey(number, answer, key) === false) sheet.confirmed.delete(number)
+            if (sheet.named[number] && byKey(number, sheet.named[number], key) === false) delete sheet.named[number]
+            const draft = sheet.drafts[number]
+            if (draft?.statement?.right && byKey(number, draft.statement.right, key) === false) draft.statement = wrong()
+
+            if (!sheets.isFinished(at)) {
+              expect(sheets.stored(at)[number]?.right ?? null, told(`named in the open check of ${at}, ${number}`)).toBe(draft?.statement?.right ?? null)
+              continue
+            }
+            const result = sheets.results(at)[number]
+            expect(result, told(`point of sheet ${at}, ${number}`)).toBe(answer ? (byKey(number, answer, key) ?? sheet.confirmed.has(number)) : false)
+            if (result) continue
+            const known = keyRight(key[number]) ?? sheet.named[number] ?? null
+            expect(sheets.shown(at)[number]!.right, told(`right letter shown on sheet ${at}, ${number}`)).toBe(known === answer ? null : known)
+          }
+        })
+        for (const number of numbers) {
+          for (const letter of lettersOf(number)) {
+            const said = words.get(`${number} ${letter}`)
+            if (said) expect(byKey(number, letter, key), told(`the key on ${number} ${letter}, said ${said.isRight ? 'right' : 'wrong'}`)).not.toBe(!said.isRight)
+          }
+        }
+      }
+    }
+    // The cases this is here for did happen.
+    for (const [what, count] of Object.entries(seen)) expect(count, what).toBeGreaterThan(40)
   })
 })
 
