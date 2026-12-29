@@ -100,7 +100,15 @@ test.describe('the headers', () => {
         const listening = /^exams\/dtz-b1\/(?:practise\/(?:listening\/|dictation|learning\/writing\/letters\/beispiel-heizung$)|mock\/\d+$)/.test(page) && {
           policy: SITE_POLICY.replace(/media-src [^;]+/, "media-src https://upload.wikimedia.org https://tatoeba.org 'self' blob:"),
         }
-        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, referrer })
+        // Only an answer sheet may load YouTube's player, and only where one is begun may the location be asked for (#257).
+        const video = page === 'exams/dtz-b1/practise/sheets/1' && {
+          policy: SITE_POLICY.replace(
+            "script-src 'self' 'nonce-…'",
+            "script-src 'self' 'nonce-…' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; frame-src https://www.youtube-nocookie.com/embed/",
+          ),
+        }
+        const located = page === 'exams/dtz-b1/practise/sheets' && { permissions: 'camera=(), geolocation=(self), microphone=()' }
+        expect({ page, ...securityHeaders(answer) }).toEqual({ page, ...withPolicy(SITE_POLICY), ...recording, ...listening, ...video, ...located, referrer })
       }
     }
   })
