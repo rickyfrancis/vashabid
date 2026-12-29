@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 
-import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, shownOf, verdictOf, type AnswerKey, type Said, type SheetAnswers } from './check'
+import { withChanges, type KeptAnswers } from '../item-tasks/rules'
+import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, shownOf, standingSaid, verdictOf, type AnswerKey, type Said, type SheetAnswers, type Statement } from './check'
+import { statementsOf } from './stored'
 import { questionsOf } from './table'
 
 const right = (letter: null | string = null) => ({ right: letter, wrong: false })
@@ -131,32 +133,49 @@ function randomOf(seed: number) {
   }
 }
 
-/** The sheets of one test, each check and correction settled as the repository does it. */
+/** The sheets of one test, each statement, check and correction settled as the repository does it. */
 function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
   let key: AnswerKey = {}
-  const sheets: { answers: SheetAnswers; said: Said }[] = []
+  let time = 0
+  const sheets: { answers: SheetAnswers; isFinished: boolean; said: KeptAnswers<null | Statement> }[] = []
+  const saidOf = (at: number) => statementsOf(sheets[at]!.said.answers)
   const settle = (at: number, settled: { key: AnswerKey; said: Said }) => {
     key = settled.key
-    sheets[at]!.said = settled.said
-    for (const sheet of sheets) sheet.said = regrade(parts, sheet.answers, key, sheet.said).said
+    sheets[at]!.said = { answeredAt: sheets[at]!.said.answeredAt, answers: settled.said }
+    sheets[at]!.isFinished = true
+    for (const sheet of sheets) sheet.said = sheet.isFinished ? { ...sheet.said, answers: regrade(parts, sheet.answers, key, statementsOf(sheet.said.answers)).said } : standingSaid(sheet.answers, key, sheet.said)
   }
-  return {
-    /** A new sheet, checked. Returns which one it is. */
-    check(answers: SheetAnswers, said: Said = {}) {
-      sheets.push({ answers, said: {} })
-      settle(sheets.length - 1, endCheck(parts, answers, key, said))
+  const api = {
+    /** A new sheet, handed in: its check is open. Returns which one it is. */
+    begin(answers: SheetAnswers) {
+      sheets.push({ answers, isFinished: false, said: { answeredAt: {}, answers: {} } })
       return sheets.length - 1
     },
-    correct: (at: number, sent: Said) => settle(at, correctCheck(parts, sheets[at]!.answers, key, sheets[at]!.said, sent)),
+    /** Statements made in an open check. */
+    say(at: number, statements: Record<string, null | Statement>) {
+      time += 1
+      const { answers, said } = sheets[at]!
+      sheets[at]!.said = standingSaid(answers, key, withChanges(said, Object.fromEntries(Object.entries(statements).map(([number, answer]) => [number, { answer, at: time }]))))
+    },
+    finish: (at: number) => settle(at, endCheck(parts, sheets[at]!.answers, key, saidOf(at))),
+    /** A new sheet, checked in one go. */
+    check(answers: SheetAnswers, said: Said = {}) {
+      const at = api.begin(answers)
+      api.say(at, said)
+      api.finish(at)
+      return at
+    },
+    correct: (at: number, sent: Said) => settle(at, correctCheck(parts, sheets[at]!.answers, key, saidOf(at), sent)),
     key: () => key,
-    results: (at: number) => resultsOf(parts, sheets[at]!.answers, key, sheets[at]!.said),
+    results: (at: number) => resultsOf(parts, sheets[at]!.answers, key, saidOf(at)),
+    said: saidOf,
     /** By number, what the page of a sheet shows of each question. */
     shown(at: number) {
-      const { answers, said } = sheets[at]!
-      const results = resultsOf(parts, answers, key, said)
-      return Object.fromEntries(questionsOf(parts).map(({ number }) => [number, shownOf(answers[number], results[number]!, key[number], said[number])]))
+      const results = api.results(at)
+      return Object.fromEntries(questionsOf(parts).map(({ number }) => [number, shownOf(sheets[at]!.answers[number], results[number]!, key[number], saidOf(at)[number])]))
     },
   }
+  return api
 }
 
 describe('a point of one sheet, when another is corrected', () => {
@@ -261,12 +280,52 @@ describe('a point of one sheet, when another is corrected', () => {
   })
 })
 
+describe('a check that was left open while the key moved on', () => {
+  const sheetWith = () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const open = sheets.begin({ 1: 'a' })
+    sheets.say(open, { 1: wrong('b') })
+    const other = sheets.check({ 1: 'b' })
+    // What the open check named as right is marked wrong, later.
+    sheets.correct(other, { 1: wrong() })
+    return { open, other, sheets }
+  }
+
+  test('does not take back a later “that was wrong” with the letter it named before', () => {
+    const { open, other, sheets } = sheetWith()
+    expect(sheets.shown(open)[1]).toBeDefined()
+    sheets.finish(open)
+    expect(sheets.key()[1]).toEqual({ wrong: ['a', 'b'] })
+    expect(sheets.results(other)[1]).toBe(false)
+  })
+
+  test('does not bring that letter back once the key has forgotten the mark', () => {
+    const { open, other, sheets } = sheetWith()
+    const third = sheets.check({ 1: 'c' })
+    sheets.correct(third, { 1: wrong() })
+    sheets.finish(open)
+    expect(sheets.key()[1]).not.toEqual({ right: 'b' })
+    expect(sheets.results(other)[1]).toBe(false)
+    expect(sheets.said(open)[1]).toEqual(wrong())
+  })
+})
+
 describe('a finished question, as it is shown', () => {
   test('has no right letter that was said on the sheet and has been marked wrong since', () => {
     const sheets = sheetsOfOneTest(['hoeren-1'])
     const first = sheets.check({ 1: 'a' }, { 1: wrong('b') })
     const second = sheets.check({ 1: 'b' })
     sheets.correct(second, { 1: wrong() })
+    expect(sheets.shown(first)[1]).toEqual(wrong())
+  })
+
+  test('does not get that letter back once the key forgets the mark', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' }, { 1: wrong('b') })
+    const second = sheets.check({ 1: 'b' })
+    sheets.correct(second, { 1: wrong() })
+    const third = sheets.check({ 1: 'c' })
+    sheets.correct(third, { 1: wrong() })
     expect(sheets.shown(first)[1]).toEqual(wrong())
   })
 })

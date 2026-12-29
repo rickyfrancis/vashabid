@@ -1,4 +1,5 @@
 import { areaLevel, type ExamLevel } from '@/features/exam/scoring'
+import type { KeptAnswers } from '../item-tasks/rules'
 import { acceptedLetters, questionOf, questionsOf, sheetAreas, sheetQuestions, type SheetArea, type SheetPart } from './table'
 
 /**
@@ -30,6 +31,31 @@ export function judge(answer: null | string | undefined, entry: KeyEntry | undef
   return entry.wrong.includes(answer) ? 'wrong' : 'ask'
 }
 
+/** The right letter a statement names, unless the key calls it wrong: then the statement is the older word. */
+const namedRight = (said: Statement | undefined, entry: KeyEntry | undefined): null | string => (said?.right && judge(said.right, entry) !== 'wrong' ? said.right : null)
+
+/** A statement as it stands under the key, without what the key contradicts; the same one where that is nothing. */
+function standingOf(answer: null | string | undefined, entry: KeyEntry | undefined, said: Statement): Statement {
+  if (said.wrong) return said.right && !namedRight(said, entry) ? { right: null, wrong: true } : said
+  return judge(answer, entry) === 'wrong' ? { right: null, wrong: true } : said
+}
+
+/**
+ * What is kept of the statements of an open check under the key. One that loses something counts as said just after it
+ * was: the page that sent it then has its answer from the server, and does not send it again.
+ */
+export function standingSaid(answers: SheetAnswers, key: AnswerKey, { answeredAt, answers: said }: KeptAnswers<null | Statement>): KeptAnswers<null | Statement> {
+  const kept = { answeredAt: { ...answeredAt }, answers: { ...said } }
+  for (const [number, statement] of Object.entries(said)) {
+    if (!statement) continue
+    const standing = standingOf(answers[number], key[number], statement)
+    if (standing === statement) continue
+    kept.answers[number] = standing
+    kept.answeredAt[number] = (answeredAt[Number(number)] ?? 0) + 1
+  }
+  return kept
+}
+
 /** What a check shows of a question. `asked`: the learner says whether it is wrong. */
 export interface Verdict extends Statement {
   asked: boolean
@@ -38,9 +64,10 @@ export interface Verdict extends Statement {
 export function verdictOf(answer: null | string | undefined, entry: KeyEntry | undefined, said?: Statement): Verdict {
   const judged = judge(answer, entry)
   if (judged === 'right') return { asked: false, right: null, wrong: false }
-  if (judged === 'ask') return { asked: true, right: said?.wrong ? said.right : null, wrong: said?.wrong === true }
+  const named = said?.wrong ? namedRight(said, entry) : null
+  if (judged === 'ask') return { asked: true, right: named, wrong: said?.wrong === true }
   const known = entry && 'right' in entry ? entry.right : null
-  return { asked: false, right: known ?? (said?.wrong ? said.right : null), wrong: true }
+  return { asked: false, right: known ?? named, wrong: true }
 }
 
 /** The key with what these statements teach. A later statement of the same question takes the place of an earlier one. */
@@ -95,25 +122,16 @@ export function resultsOf(parts: readonly SheetPart[], answers: SheetAnswers, ke
   )
 }
 
-/**
- * What a finished sheet scores with the key as it is now, and what it keeps of its statements. That an answer was
- * confirmed as right is withdrawn for good once the key calls it wrong: a later correction may make the key forget
- * that, and the point must not come back with it.
- */
+/** What a finished sheet scores with the key as it is now, and what it keeps of its statements under that key. */
 export function regrade(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): { results: Record<string, boolean>; said: Said } {
-  const standing = { ...said }
-  for (const { number } of questionsOf(parts)) {
-    if (standing[number]?.wrong === false && judge(answers[number], key[number]) === 'wrong') standing[number] = { right: null, wrong: true }
-  }
+  const standing = Object.fromEntries(Object.entries(said).map(([number, statement]) => [number, standingOf(answers[number], key[number], statement)]))
   return { results: resultsOf(parts, answers, key, standing), said: standing }
 }
 
 /** A question of a finished sheet, as it is shown: what the statement would be that says what is there. */
 export function shownOf(answer: null | string | undefined, result: boolean, entry: KeyEntry | undefined, said?: Statement): Statement {
   if (result) return { right: null, wrong: false }
-  // A letter said here may have been marked wrong since, on another sheet.
-  const isMarkedWrong = entry && 'wrong' in entry && said?.right && entry.wrong.includes(said.right)
-  const known = entry && 'right' in entry ? entry.right : isMarkedWrong ? null : (said?.right ?? null)
+  const known = entry && 'right' in entry ? entry.right : namedRight(said, entry)
   return { right: known === answer ? null : known, wrong: true }
 }
 

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -369,6 +370,60 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const open = await begin(learner, ['hoeren-1'])
       await serviceOf(learner).correct(first, { 1: wrong('b') })
       expect(await serviceOf(learner).view(open)).toMatchObject({ state: 'answering' })
+    })
+  })
+
+  describe('a check left open while the key moves on', () => {
+    /** Sheet A names b as right and stays open; sheet B has b, and then says that b was wrong. */
+    async function leftOpen() {
+      const open = await begin(learner, ['hoeren-1'])
+      await serviceOf(learner).handIn(open, crosses({ 1: 'a' }), morning)
+      await serviceOf(learner).say(open, says({ 1: wrong('b') }), morning)
+      const other = await done(learner, ['hoeren-1', 'hoeren-2'], { 1: 'b' })
+      await serviceOf(learner).correct(other, { 1: wrong() })
+      return { open, other }
+    }
+    const checkOf = async (id: number) => {
+      const view = await serviceOf(learner).view(id)
+      if (view?.state !== 'checking') throw new Error(`not in its check: ${view?.state}`)
+      return view
+    }
+
+    test('does not take back that later word with the letter it named before', async () => {
+      const { open, other } = await leftOpen()
+      expect((await checkOf(open)).said.answers[1]).toEqual(wrong())
+      await serviceOf(learner).finish(open, {}, morning)
+      expect((await viewOf(learner, open)).key[1]).toEqual({ wrong: ['a', 'b'] })
+      expect((await viewOf(learner, other)).results[1]).toBe(false)
+    })
+
+    test('does not bring the letter back once the key has forgotten the mark', async () => {
+      const { open, other } = await leftOpen()
+      const third = await done(learner, ['hoeren-1', 'hoeren-3'], { 1: 'c' })
+      await serviceOf(learner).correct(third, { 1: wrong() })
+      await serviceOf(learner).finish(open, {}, morning)
+      expect((await viewOf(learner, open)).key[1]).not.toEqual({ right: 'b' })
+      expect((await viewOf(learner, other)).results[1]).toBe(false)
+    })
+
+    test('takes no such letter from a request that arrives late, and tells the page what it keeps', async () => {
+      const { open } = await leftOpen()
+      const late = await serviceOf(learner).say(open, says({ 1: wrong('b') }, at('01T11:00:00')), morning)
+      expect(late).toMatchObject({ answeredAt: { 1: at('01T11:00:00').getTime() + 1 }, answers: { 1: wrong() }, kind: 'open' })
+    })
+
+    test('holds a statement against the key of a check that is settling just then', async () => {
+      const id = await begin(learner, ['hoeren-1'])
+      await serviceOf(learner).handIn(id, crosses({ 1: 'a' }), morning)
+      const { drizzle } = payload.db as unknown as { drizzle: { transaction(work: (tx: { execute(query: unknown): Promise<unknown> }) => Promise<void>): Promise<void> } }
+      let saying: Promise<unknown> | undefined
+      await drizzle.transaction(async (tx) => {
+        await tx.execute(sql`UPDATE "exam_outside_tests" SET "answer_key" = '{"1":{"wrong":["b"]}}'::jsonb WHERE "id" = (SELECT "outside_test_id" FROM "exam_attempts" WHERE "id" = ${id})`)
+        saying = serviceOf(learner).say(id, says({ 1: wrong('b') }), morning)
+        // Long enough for a statement that does not wait to be written.
+        await new Promise((resolve) => setTimeout(resolve, 500))
+      })
+      expect(await saying).toMatchObject({ answers: { 1: wrong() } })
     })
   })
 
