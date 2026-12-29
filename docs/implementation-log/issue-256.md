@@ -42,6 +42,10 @@ ADR 0014.
 - A new value of a Postgres enum can't be dropped; the way down has to remove its rows and build the type again.
 - Every page carries all interface texts, so a message group named `errors` puts `"errors":` into each of them, which
   `private-hosts.spec.ts` rightly takes for an API answer leaking to a public host.
+- A key that learns can also forget: a correction takes a right letter back. So a sheet keeps, for every answer the key
+  decided, that the learner confirmed nothing, and a confirmation is withdrawn for good once the key calls the letter
+  wrong. Judging by the key alone would turn such answers into points later. A randomised test over checks and
+  corrections found the second case (`check.test.ts`).
 - A full-page screenshot shows a sticky bar in the middle of the page; look at a screen-sized one too.
 
 ## Known follow-ups
