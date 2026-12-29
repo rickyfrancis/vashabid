@@ -309,7 +309,8 @@ describe('a finished answer sheet (#256)', () => {
     expect(screen.getByText('Question 2').closest('li')).toHaveTextContent('you: b · right: c')
     expect(screen.getByText('Question 4').closest('li')).toHaveTextContent('you: empty')
     expect(screen.getByText('Unsure, but right: 1.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Do it again' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets?again=127')
+    // Plain links, which load the start page with its own policy (#257).
+    expect(screen.getByRole('link', { name: 'Do it again' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets?again=127')
     expect(boxOf(1, 'b')).toHaveAttribute('aria-disabled', 'true')
   })
 

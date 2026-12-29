@@ -3885,7 +3885,9 @@
       "allRight": "Everything right.",
       "repeat": "Do it again",
       "correct": "Correct the check",
-      "all": "All sheets"
+      "all": "All sheets",
+      "replay": "Replay from {time}",
+      "replayName": "Replay from {time}, question {number, number}"
     },
     "correcting": {
       "title": "Correct the check",
@@ -3894,6 +3896,18 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "failed": "That did not work. Please try again."
+    },
+    "video": {
+      "title": "Video",
+      "play": "Play the video",
+      "from": "Plays from YouTube",
+      "loading": "Loading the video…",
+      "gone": "This video is not on YouTube any more.",
+      "notAllowed": "Its owner does not let this video play here.",
+      "cantPlay": "This video can’t play here.",
+      "offline": "YouTube could not be reached. Check your connection.",
+      "retry": "Try again",
+      "open": "Open it on YouTube"
     }
   }
 }

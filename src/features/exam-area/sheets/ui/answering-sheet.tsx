@@ -22,8 +22,11 @@ type Answering = Extract<SheetView, { state: 'answering' }>
 
 const sameMark = (one: Mark, other: Mark) => one.answer === other.answer && one.unsure === other.unsure && one.filled.join() === other.filled.join()
 
-/** Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. */
-export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answering }) {
+/**
+ * Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. `moment`: where the
+ * video stands at a tap, kept with the answer (#257).
+ */
+export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment: () => null | number; view: Answering }) {
   const t = useTranslations('ExamSheets')
   const locale = useLocale()
   const router = useRouter()
@@ -58,7 +61,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
 
   function tap(number: number, letter: string) {
     const before = markOf(number)
-    const next = tapBox(number, before, letter)
+    const next = tapBox(number, before, letter, moment())
     if (!next || isEnding) return
     answer(number, next)
     const filled = next.filled.find((each) => !before.filled.includes(each))

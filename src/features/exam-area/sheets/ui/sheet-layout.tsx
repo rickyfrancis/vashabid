@@ -6,16 +6,19 @@ import type { ReactNode } from 'react'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { Sending } from '../../item-tasks/use-attempt'
 
-/** What to do and how far one is, beside the sheet or, on a narrow screen, above it and along the foot of the page. */
+/**
+ * What to do and how far one is, beside the sheet or, on a narrow screen, above it and along the foot of the page. Both
+ * go into the screen's `as-app`, beside the video where there is one.
+ */
 export function SheetLayout({ children, dock, info }: { children: ReactNode; dock?: ReactNode; info: ReactNode }) {
   return (
-    <div className="as-app">
+    <>
       <div className="as-side">
         <div className="as-info space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground">{info}</div>
         {dock ? <div className="as-dock space-y-2 text-foreground">{dock}</div> : null}
       </div>
       <div className="as-main">{children}</div>
-    </div>
+    </>
   )
 }
 
