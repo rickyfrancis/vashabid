@@ -14,6 +14,7 @@ const FRESH = [
   `${dtz}/words/*`,
   `${dtz}/practise/(dictation|listening|reading|speaking|writing)/*`,
   `${dtz}/practise/(listening|reading)/attempt/*`,
+  `${dtz}/practise/sheets(/*)?`,
   `${dtz}/practise/speaking/*/record`,
 ]
 

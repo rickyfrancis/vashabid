@@ -24,6 +24,8 @@ const routes = [
   'exams/dtz-b1/practise/listening/[task]',
   'exams/dtz-b1/practise/reading/attempt/[attempt]',
   'exams/dtz-b1/practise/reading/[task]',
+  'exams/dtz-b1/practise/sheets/(overview)',
+  'exams/dtz-b1/practise/sheets/[sheet]',
   'exams/dtz-b1/practise/speaking/[task]/record',
   'exams/dtz-b1/practise/speaking/[task]/(task)',
   'exams/dtz-b1/practise/writing/[task]',
