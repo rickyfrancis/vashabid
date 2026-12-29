@@ -319,6 +319,51 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect((await viewOf(learner, second)).attemptNumber).toBe(2)
     })
 
+    /** Whether question 1 counts on these sheets, as their pages say and as is stored. */
+    const counts = async (...ids: number[]) => {
+      const seen: unknown[] = []
+      for (const id of ids) {
+        const { results } = await viewOf(learner, id)
+        expect(await stored(id)).toMatchObject({ results: { 1: results[1] } })
+        seen.push(results[1])
+      }
+      return seen
+    }
+    const correct = async (id: number, statement: ReturnType<typeof wrong>) => expect(await serviceOf(learner).correct(id, { 1: statement })).toBe(true)
+
+    test('gives no sheet a point for an answer that the key alone had called wrong', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const second = await done(learner, ['hoeren-1'], { 1: 'b' })
+      await correct(first, wrong())
+      expect(await counts(first, second)).toEqual([false, false])
+    })
+
+    test('gives no sheet a point for a letter that had been marked wrong, once the key forgets the mark', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' }, { 1: wrong() })
+      const second = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const third = await done(learner, ['hoeren-1'], { 1: 'b' })
+      await correct(third, wrong())
+      expect(await counts(first, second)).toEqual([false, false])
+    })
+
+    test.each([['a wrong answer', { 1: 'a' }], ['an empty answer', {}]])('takes the point of the key with it, when a right letter given for %s is taken back', async (_, answers) => {
+      const first = await done(learner, ['hoeren-1'], answers as Record<number, string>, { 1: wrong('c') })
+      const second = await done(learner, ['hoeren-1'], { 1: 'c' })
+      expect(await counts(second)).toEqual([true])
+      await correct(first, wrong())
+      expect(await counts(first, second)).toEqual([false, false])
+    })
+
+    test('does not give back a confirmation that was withdrawn by marking the letter wrong', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const second = await done(learner, ['hoeren-1'], { 1: 'a' })
+      await correct(second, wrong())
+      expect(await counts(first)).toEqual([false])
+      const third = await done(learner, ['hoeren-1'], { 1: 'b' })
+      await correct(third, wrong())
+      expect(await counts(first, second, third)).toEqual([false, false, false])
+    })
+
     test('leaves a sheet of the same test that is still open as it is', async () => {
       const first = await done(learner, ['hoeren-1'], { 1: 'a' })
       const open = await begin(learner, ['hoeren-1'])

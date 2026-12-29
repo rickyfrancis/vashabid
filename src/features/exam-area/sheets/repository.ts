@@ -8,7 +8,7 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
-import { resultsOf, scoreOf, type AnswerKey, type SheetAnswers, type Statement } from './check'
+import { regrade, scoreOf, type AnswerKey, type SheetAnswers, type Statement } from './check'
 import type { Start, StartTest } from './input'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
@@ -272,9 +272,9 @@ export class PayloadSheets {
       // A test an admin prepared has no learner: the statement changes nothing of it.
       await tx.execute(sql`UPDATE "exam_outside_tests" SET "answer_key" = ${JSON.stringify(key)}::jsonb, "updated_at" = now() WHERE "id" = ${test} AND "learner_id" = ${this.learnerId}`)
       await tx.execute(sql`UPDATE "exam_attempts" SET "finished_at" = ${finishedAt.toISOString()}::timestamptz, "attempt_number" = ${attemptNumber} WHERE "id" = ${id}`)
-      await this.writeSheet(tx, id, { said })
       for (const each of [{ ...sheet, sheet: { ...sheet.sheet, said } }, ...others]) {
-        const { points, results } = gradeOf(each, key)
+        const { points, results, said: standing } = gradeOf(each, key)
+        await this.writeSheet(tx, each.id, { said: standing })
         await tx.execute(sql`
           UPDATE "exam_attempts" SET "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${points}, "updated_at" = now() WHERE "id" = ${each.id}
         `)
@@ -292,9 +292,9 @@ export interface Settled {
   said: SheetData['said']
 }
 
-/** The results of a sheet with a key, and its points of Hören and Lesen: those only where all 45 were done. */
+/** A sheet regraded with a key, and its points of Hören and Lesen: those only where all 45 were done. */
 function gradeOf({ answers, sheet }: StoredSheet, key: AnswerKey) {
-  const results = resultsOf(sheet.parts, answers, key, statementsOf(sheet.said))
+  const { results, said } = regrade(sheet.parts, answers, key, statementsOf(sheet.said))
   const { right, total } = scoreOf(sheet.parts, results)
-  return { points: total === sheetQuestions.length ? right : null, results }
+  return { points: total === sheetQuestions.length ? right : null, results, said }
 }

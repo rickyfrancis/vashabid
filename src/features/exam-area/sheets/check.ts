@@ -67,18 +67,22 @@ function teach(key: AnswerKey, answers: SheetAnswers, said: Said): AnswerKey {
 
 /**
  * Ends a check: an answer left as right makes its letter the key, and so does a right letter that was given. `said` is
- * what this sheet keeps: every asked question's statement, and the right letters given where the answer was wrong anyway.
+ * what this sheet keeps: every asked question's statement, the right letters given where the answer was wrong anyway,
+ * and for every other answer the key decided that nothing was confirmed of it (`wrong`). The key may forget a letter
+ * that a correction takes back, and the sheet must then not count as right what nobody confirmed. Those teach nothing.
  */
 export function endCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): { key: AnswerKey; said: Said } {
   const kept: Said = {}
+  const unconfirmed: Said = {}
   for (const { number } of questionsOf(parts)) {
     const entry = key[number]
     const given = said[number]
     const { asked, right, wrong } = verdictOf(answers[number], entry, given)
     if (asked) kept[number] = { right, wrong }
     else if (wrong && right && !(entry && 'right' in entry)) kept[number] = { right, wrong }
+    else if (answers[number]) unconfirmed[number] = { right: null, wrong: true }
   }
-  return { key: teach(key, answers, kept), said: kept }
+  return { key: teach(key, answers, kept), said: { ...unconfirmed, ...kept } }
 }
 
 /** Right or not, by number, for the questions of the sheet: what the key says goes before what the sheet says. */
@@ -89,6 +93,19 @@ export function resultsOf(parts: readonly SheetPart[], answers: SheetAnswers, ke
       return [number, judged === 'ask' ? !said[number]?.wrong : judged === 'right']
     }),
   )
+}
+
+/**
+ * What a finished sheet scores with the key as it is now, and what it keeps of its statements. That an answer was
+ * confirmed as right is withdrawn for good once the key calls it wrong: a later correction may make the key forget
+ * that, and the point must not come back with it.
+ */
+export function regrade(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): { results: Record<string, boolean>; said: Said } {
+  const standing = { ...said }
+  for (const { number } of questionsOf(parts)) {
+    if (standing[number]?.wrong === false && judge(answers[number], key[number]) === 'wrong') standing[number] = { right: null, wrong: true }
+  }
+  return { results: resultsOf(parts, answers, key, standing), said: standing }
 }
 
 /** A question of a finished sheet, as it is shown: what the statement would be that says what is there. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, resultsOf, scoreOf, verdictOf, type AnswerKey } from './check'
+import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, verdictOf, type AnswerKey, type Said, type SheetAnswers } from './check'
 import { questionsOf } from './table'
 
 const right = (letter: null | string = null) => ({ right: letter, wrong: false })
@@ -66,14 +66,15 @@ describe('a check that ends', () => {
     const before: AnswerKey = { 1: { right: 'b' }, 2: { wrong: ['b'] } }
     const { key, said } = endCheck(parts, answers, before, {})
     expect(key).toEqual({ 1: { right: 'b' }, 2: { wrong: ['b'] }, 3: { right: 'c' } })
-    expect(said).toEqual({ 3: right() })
+    // Nothing is confirmed of what the key decides: once it no longer does, the answer is not right.
+    expect(said).toEqual({ 1: wrong(), 2: wrong(), 3: right() })
   })
 
   test('takes no statement about a question that is not on the sheet, or that the key decides', () => {
     const { key, said } = endCheck(parts, answers, { 1: { right: 'b' } }, { 1: right(), 5: wrong('a') })
     expect(key[1]).toEqual({ right: 'b' })
     expect(key[5]).toBeUndefined()
-    expect(said[1]).toBeUndefined()
+    expect(said[1]).toEqual(wrong())
     expect(said[5]).toBeUndefined()
   })
 })
@@ -116,6 +117,141 @@ describe('a finished check that is corrected', () => {
   test('can change what a known key decided on a repeat', () => {
     const { key } = correctCheck(parts, { 1: 'b' }, { 1: { right: 'a' } }, {}, { 1: right() })
     expect(key[1]).toEqual({ right: 'b' })
+  })
+})
+
+/** The same numbers from 0 to 1 for the same seed (mulberry32). */
+function randomOf(seed: number) {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** The sheets of one test, each check and correction settled as the repository does it. */
+function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
+  let key: AnswerKey = {}
+  const sheets: { answers: SheetAnswers; said: Said }[] = []
+  const settle = (at: number, settled: { key: AnswerKey; said: Said }) => {
+    key = settled.key
+    sheets[at]!.said = settled.said
+    for (const sheet of sheets) sheet.said = regrade(parts, sheet.answers, key, sheet.said).said
+  }
+  return {
+    /** A new sheet, checked. Returns which one it is. */
+    check(answers: SheetAnswers, said: Said = {}) {
+      sheets.push({ answers, said: {} })
+      settle(sheets.length - 1, endCheck(parts, answers, key, said))
+      return sheets.length - 1
+    },
+    correct: (at: number, sent: Said) => settle(at, correctCheck(parts, sheets[at]!.answers, key, sheets[at]!.said, sent)),
+    key: () => key,
+    results: (at: number) => resultsOf(parts, sheets[at]!.answers, key, sheets[at]!.said),
+  }
+}
+
+describe('a point of one sheet, when another is corrected', () => {
+  test('is not given for an answer that the key alone had called wrong', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' })
+    const second = sheets.check({ 1: 'b' })
+    sheets.correct(first, { 1: wrong() })
+    expect(sheets.results(second)[1]).toBe(false)
+  })
+
+  test('is not given for a letter that had been marked wrong, once the key forgets the mark', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' }, { 1: wrong() })
+    const second = sheets.check({ 1: 'a' })
+    const third = sheets.check({ 1: 'b' })
+    sheets.correct(third, { 1: wrong() })
+    expect([sheets.results(first)[1], sheets.results(second)[1]]).toEqual([false, false])
+  })
+
+  test.each([['a wrong answer', { 1: 'a' }], ['an empty answer', {}]])('is not kept by the key alone, when a right letter given for %s is taken back', (_, answers) => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check(answers, { 1: wrong('c') })
+    const second = sheets.check({ 1: 'c' })
+    expect(sheets.results(second)[1]).toBe(true)
+    sheets.correct(first, { 1: wrong() })
+    expect(sheets.results(second)[1]).toBe(false)
+  })
+
+  test('stays where the learner had confirmed the answer on that sheet and it was not marked wrong', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' })
+    const second = sheets.check({ 1: 'b' })
+    // The right letter is taken off the second sheet: the key knows only that b is wrong.
+    sheets.correct(second, { 1: wrong() })
+    expect(sheets.results(first)[1]).toBe(true)
+  })
+
+  test('does not come back to a sheet that had confirmed a letter marked wrong since', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' })
+    const second = sheets.check({ 1: 'a' })
+    sheets.correct(second, { 1: wrong() })
+    expect(sheets.results(first)[1]).toBe(false)
+    // The third makes b the right letter and takes that back: the key has forgotten that a was wrong.
+    const third = sheets.check({ 1: 'b' })
+    sheets.correct(third, { 1: wrong() })
+    expect(sheets.results(first)[1]).toBe(false)
+  })
+
+  test('is never there, over random sheets, checks and corrections, unless the key has the letter or it was confirmed there', () => {
+    const numbers = [1, 10] as const
+    for (let seed = 1; seed <= 2000; seed += 1) {
+      const random = randomOf(seed)
+      const pick = <T,>(of: readonly T[]) => of[Math.floor(random() * of.length)]!
+      const lettersOf = (number: number) => (number === 10 ? ['richtig', 'falsch'] : ['a', 'b', 'c'])
+      const statements = () =>
+        Object.fromEntries(numbers.filter(() => random() < 0.7).map((number) => [number, random() < 0.6 ? wrong(pick([null, null, ...lettersOf(number)])) : right()]))
+
+      const sheets = sheetsOfOneTest(['hoeren-1', 'hoeren-3'])
+      /** What the learner has said is right, sheet by sheet: what they confirmed themselves. */
+      const confirmed: { answers: SheetAnswers; numbers: Set<number> }[] = []
+      const rightByKey = (number: number, answer: string, key: AnswerKey) => {
+        const entry = key[number]
+        return !entry ? null : 'right' in entry ? entry.right === answer : entry.wrong.includes(answer) ? false : null
+      }
+      const history: string[] = []
+
+      for (let step = 0; step < 8; step += 1) {
+        const before = sheets.key()
+        const said = statements()
+        if (confirmed.length === 0 || random() < 0.5) {
+          const answers: SheetAnswers = Object.fromEntries(numbers.map((number) => [number, pick([null, ...lettersOf(number)])]))
+          history.push(`check ${JSON.stringify(answers)} ${JSON.stringify(said)}`)
+          sheets.check(answers, said)
+          // Asked and left right: that is the learner saying so.
+          const left = numbers.filter((number) => answers[number] && rightByKey(number, answers[number], before) === null && !said[number]?.wrong)
+          confirmed.push({ answers, numbers: new Set(left) })
+        } else {
+          const at = Math.floor(random() * confirmed.length)
+          const shown = sheets.results(at)
+          history.push(`correct ${at} ${JSON.stringify(said)}`)
+          sheets.correct(at, said)
+          for (const number of numbers) {
+            if (said[number]?.wrong) confirmed[at]!.numbers.delete(number)
+            else if (said[number] && !shown[number] && confirmed[at]!.answers[number]) confirmed[at]!.numbers.add(number)
+          }
+        }
+        // A letter the key calls wrong is no longer confirmed anywhere.
+        const key = sheets.key()
+        for (const sheet of confirmed) for (const number of numbers) if (sheet.answers[number] && rightByKey(number, sheet.answers[number], key) === false) sheet.numbers.delete(number)
+
+        confirmed.forEach((sheet, at) => {
+          for (const number of numbers) {
+            const answer = sheet.answers[number]
+            const expected = answer ? (rightByKey(number, answer, key) ?? sheet.numbers.has(number)) : false
+            expect(sheets.results(at)[number], `seed ${seed}, sheet ${at}, question ${number} after:\n${history.join('\n')}`).toBe(expected)
+          }
+        })
+      }
+    }
   })
 })
 
