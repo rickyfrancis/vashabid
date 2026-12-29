@@ -622,7 +622,9 @@ crosses the new one, with a few seconds to undo. After **handing in** (the answe
 answer is right until the learner marks it wrong and says which box was right; an empty one is wrong. Its **key** (the right
 letter of a number, or the letters known to be wrong) is learned from that, kept with the test, and scores a repeat by
 itself. A finished check can be corrected, and every sheet of the test follows. An answer counts as right only where the
-key has that letter, or the learner left it right on that sheet and the key has not called it wrong since.
+key has that letter, or the learner left it right on that sheet and the key has not called it wrong since. Where the test is
+a YouTube video, it plays inside the sheet, each answer keeps the moment of the video it was given at, and a wrong answer
+can be **replayed**: from the moment of the question answered before it, at most 90 seconds before its own.
 _Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
 
 **Outside test**:

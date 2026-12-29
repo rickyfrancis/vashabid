@@ -1,6 +1,7 @@
 /**
  * Where a test from outside the site comes from (#256), pure: a link or a book's name, as the learner enters it. A test
- * is only ever linked: nothing is fetched from the address and nothing of it copied (ADR 0014).
+ * is only ever linked: nothing of it is copied (ADR 0014). The address as entered is never fetched; for a video, its id
+ * alone is used to ask YouTube for the title and to play it (#257).
  */
 export const sourceKinds = ['youtube', 'link', 'book'] as const
 export type SourceKind = (typeof sourceKinds)[number]
