@@ -12,6 +12,39 @@
 .as-seg button { min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; }
 .as-seg button[aria-pressed="true"] { background: var(--foreground); color: var(--surface); font-weight: 700; }
 
+/*
+  The video of a YouTube test (#257). YouTube asks for 200 px at least with nothing over the player, so it stays in view
+  above everything that scrolls, and nothing is laid on it. These rules come before the container queries below, which
+  change them where there is room beside the sheet: written after, they would win over those.
+*/
+.as-screen { --as-top: env(safe-area-inset-top, 0px); }
+.as-video { order: 0; z-index: 5; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.as-screenbox { display: grid; grid-template-columns: minmax(0, 1fr); height: var(--as-video-height); background: #0d1113; color: #fff; }
+.as-screenbox[hidden] { display: none; }
+.as-screenbox > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+.as-player iframe { display: block; width: 100%; height: 100%; border: 0; }
+.as-loading { place-self: center; margin: 0; }
+.as-play { display: grid; place-content: center; justify-items: center; gap: 6px; cursor: pointer; border: 0; background: linear-gradient(160deg, #24333a, #0c1215); color: #fff; }
+.as-play:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
+.as-play-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; border: 2px solid currentColor; }
+/* Where the video stays at the top of the screen, what scrolls passes under it. */
+.as-video[data-state]:not([data-state="failed"]) { position: sticky; top: var(--as-top); }
+.as-video:not([data-state="failed"])::before { content: ''; position: absolute; inset: auto 0 100% 0; height: var(--as-top); background: var(--canvas); }
+
+/* One column: the video at the top from edge to edge, 16:9, 200 px at least. */
+.as-app[data-video] { --as-video-height: clamp(200px, calc((100cqw + 24px) * 9 / 16), max(200px, 45dvh)); }
+.as-video { margin-inline: -12px; }
+.as-video[data-state="failed"] { margin-inline: 0; }
+/* Only where the video lies over the column: what the focus moves to is scrolled clear of it. */
+@media (max-width: 1023px) and (min-height: 501px) {
+  html:has(.as-video:not([data-state="failed"])) { scroll-padding-top: calc(clamp(200px, 56.25vw, 45dvh) + 72px); }
+}
+/* The new design's top bar on a phone stays above the video. */
+@media (max-width: 599px) {
+  .ds-frame .as-screen { --as-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); }
+  .ds-frame .as-video::before { content: none; }
+}
+
 /* The side column (what to do, how far one is) and the sheet: one under the other until both have room. */
 .as-app { display: flex; flex-direction: column; gap: 12px; }
 .as-side { display: contents; }
@@ -54,35 +87,6 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
     .as-app[data-video] > .as-main { grid-column: 2; grid-row: 2; }
     .as-app[data-video] > .as-side > .as-dock { grid-row: 3; margin-inline: 0; }
   }
-}
-
-/*
-  The video of a YouTube test (#257). YouTube asks for 200 px at least with nothing over the player, so it stays in
-  view above everything that scrolls, and nothing is laid on it.
-*/
-.as-screen { --as-top: env(safe-area-inset-top, 0px); }
-.as-video { order: 0; z-index: 5; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.as-screenbox { display: grid; grid-template-columns: minmax(0, 1fr); height: var(--as-video-height); background: #0d1113; color: #fff; }
-.as-screenbox[hidden] { display: none; }
-.as-screenbox > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
-.as-player iframe { display: block; width: 100%; height: 100%; border: 0; }
-.as-loading { place-self: center; margin: 0; }
-.as-play { display: grid; place-content: center; justify-items: center; gap: 6px; cursor: pointer; border: 0; background: linear-gradient(160deg, #24333a, #0c1215); color: #fff; }
-.as-play:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
-.as-play-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; border: 2px solid currentColor; }
-/* Where the video stays at the top of the screen, what scrolls passes under it. */
-.as-video[data-state]:not([data-state="failed"]) { position: sticky; top: var(--as-top); }
-.as-video:not([data-state="failed"])::before { content: ''; position: absolute; inset: auto 0 100% 0; height: var(--as-top); background: var(--canvas); }
-
-/* One column: the video at the top from edge to edge, 16:9, 200 px at least. */
-.as-app[data-video] { --as-video-height: clamp(200px, calc((100cqw + 24px) * 9 / 16), max(200px, 45dvh)); }
-.as-video { margin-inline: -12px; }
-.as-video[data-state="failed"] { margin-inline: 0; }
-html:has(.as-video:not([data-state="failed"])) { scroll-padding-top: calc(clamp(200px, 56.25vw, 45dvh) + 72px); }
-/* The new design's top bar on a phone stays above the video. */
-@media (max-width: 599px) {
-  .ds-frame .as-screen { --as-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); }
-  .ds-frame .as-video::before { content: none; }
 }
 
 .as-tabs { display: flex; gap: 6px; }

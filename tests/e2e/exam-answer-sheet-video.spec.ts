@@ -134,6 +134,7 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
   await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
   await expect(main(page).getByRole('heading', { name: 'Now compare with the solutions' })).toBeVisible()
   // Question 2 was wrong, and c was right.
+  await box(page, 2, 'b').click()
   await box(page, 2, 'c').click()
   await saved(page)
   await main(page).getByRole('button', { name: 'Show my score' }).click()
@@ -158,7 +159,7 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
   expect(refused).toEqual([])
 
   // The way back to the start page loads it anew, with its leave to ask for the location.
-  await main(page).getByRole('link', { name: 'All sheets' }).click()
+  await main(page).getByRole('link', { name: 'All sheets' }).first().click()
   await expect(page).toHaveURL(/\/practise\/sheets$/)
   await main(page).getByRole('button', { name: 'Use my location' }).click()
   await expect(main(page).getByLabel('Town')).toHaveValue('Berlin')
@@ -226,6 +227,8 @@ test('on a computer the video stands beside the sheet and stays in view', async 
 
   const [video, sheet] = await Promise.all([player(page).boundingBox(), paper(page).boundingBox()])
   expect(video!.x + video!.width).toBeLessThan(sheet!.x)
+  // The shape of a video, with no bars above and below it.
+  expect(video!.width / video!.height).toBeCloseTo(16 / 9, 1)
   await page.mouse.wheel(0, 4000)
   await playerIsClear(page)
   await looksRight(page)
