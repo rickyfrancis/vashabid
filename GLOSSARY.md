@@ -461,7 +461,8 @@ _Avoid_: attempt (that is shadowing's, and never leaves the page), audio upload,
 **Account data**:
 Everything Vashabid keeps that belongs to one account: the learner profile, vocabulary, review cards and review log,
 exercise results, done and read marks, shadowed sentences, voice samples, progress snapshots, the learner's own memory
-hooks, the exam profile, exam attempts and letters with their grades, the account's features and granted exams, and its start page.
+hooks, the exam profile (with the details typed for the head of the answer sheet), exam attempts and letters with their grades,
+the learner's outside tests, the account's features and granted exams, and its start page.
 The learner can
 download it and it is deleted with the account. The feedback they sent while signed in is in the download too, but stays
 when the account goes, without its sender and the address they gave.
@@ -614,9 +615,30 @@ and the next suggested mock exam, never answers or letters. Only to a confirmed 
 in the week after it is switched on. Its link switches it off without signing in and is meant to last.
 _Avoid_: newsletter, digest, notification
 
+**Answer sheet**:
+The exam's *Antwortbogen* on screen, for the questions 1 to 45 of *Hören* and *Lesen* as the exam numbers them. A learner
+marks it for an **outside test**, whole or single *Teile*: a box is crossed; another answer fills that box for good and
+crosses the new one, with a few seconds to undo. After **handing in** (the answers stay as they are) comes the **check**: an
+answer is right until the learner marks it wrong and says which box was right; an empty one is wrong. Its **key** (the right
+letter of a number, or the letters known to be wrong) is learned from that, kept with the test, and scores a repeat by
+itself. A finished check can be corrected, and every sheet of the test follows.
+_Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
+
+**Outside test**:
+A test that is not on the site: a YouTube video, a web page or a book, named by the learner who does it on the **answer
+sheet**. The site keeps its name, where it is and its key, never its questions, texts or recordings (ADR 0014). The same
+video or page written another way is the same test.
+_Avoid_: external exam, exam form, exam task
+
+**Prepared test**:
+An outside test an admin has entered for all learners, with a key that no learner can change. Its right answers reach a
+page only after the hand-in.
+_Avoid_: official test, template
+
 **Exam attempt**:
 Something a learner did for the exam on one day: a speaking task they finished, their answers to a task with exam items
-from beginning it to having it checked, or a practice exam on paper with the points they typed in. A level area that was
+from beginning it to having it checked, an **answer sheet** of an outside test, or a practice exam on paper with the points
+they typed in. A level area that was
 not done has no points, and then there is no overall result.
 _Avoid_: exercise result, score
 
