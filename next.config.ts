@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // `next dev` writes each Server Action with its arguments by default. A position is among them (#257), which belongs
+  // in no log.
+  logging: { serverFunctions: false },
   poweredByHeader: false,
   redirects: async () => oldExamRedirects,
   rewrites: async () => ({ afterFiles: [], beforeFiles: oldExamRewrites, fallback: [] }),
