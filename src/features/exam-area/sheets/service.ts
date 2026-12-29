@@ -68,7 +68,7 @@ export class SheetService {
   }
 
   /** A sheet of the learner; null when there is none. */
-  async view(id: unknown, _now: Date): Promise<null | SheetView> {
+  async view(id: unknown): Promise<null | SheetView> {
     const stored = isId(id) ? await this.sheets.find(id) : null
     return stored && this.viewOf(stored)
   }
@@ -128,7 +128,7 @@ export class SheetService {
   }
 
   /** Other statements about a finished check: the key, and every finished sheet of the test, follow. */
-  async correct(id: unknown, sent: unknown, _now: Date): Promise<boolean> {
+  async correct(id: unknown, sent: unknown): Promise<boolean> {
     const stored = isId(id) ? await this.sheets.find(id) : null
     if (!stored?.finishedAt) return false
     return this.sheets.settle(stored.id, (sheet) => {

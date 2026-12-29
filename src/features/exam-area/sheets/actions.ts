@@ -38,7 +38,7 @@ export async function setSheetLook(id: number, look: string): Promise<boolean> {
 }
 
 export async function correctSheet(id: number, said: unknown): Promise<boolean> {
-  return withService('A check could not be corrected', false, (service) => service.correct(id, said, new Date()))
+  return withService('A check could not be corrected', false, (service) => service.correct(id, said))
 }
 
 export async function discardSheet(id: number): Promise<boolean> {

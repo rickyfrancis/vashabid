@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -63,7 +62,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
   }
 
   const viewOf = async (account: ApiAccount, id: number) => {
-    const view = await serviceOf(account).view(id, morning)
+    const view = await serviceOf(account).view(id)
     if (view?.state !== 'finished') throw new Error(`not finished: ${view?.state}`)
     return view
   }
@@ -81,7 +80,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     test('fills the head in from what was typed, with the day in Germany and a number of seven digits', async () => {
       // 23:30 UTC on the last of May is already June in Germany.
       const id = await begin(learner, ['hoeren-1', 'hoeren-2'], {}, new Date('2026-05-31T23:30:00Z'))
-      expect(await serviceOf(learner).view(id, morning)).toMatchObject({
+      expect(await serviceOf(learner).view(id)).toMatchObject({
         header: { birthDate: '1992-06-28', centre: 'Musterprüfstelle', day: '2026-06-01', firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' },
         look: 'teal',
         number: String(id).padStart(7, '0'),
@@ -96,8 +95,8 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const first = await begin(learner, ['hoeren-1'])
       expect((await serviceOf(learner).startPage()).details).toEqual(maria)
       const second = await begin(learner, ['lesen-1'], { ...nobody, surname: 'Muster' })
-      expect((await serviceOf(learner).view(second, morning))!.header).toMatchObject({ birthDate: '', centre: '', firstName: '', surname: 'Muster', town: '' })
-      expect((await serviceOf(learner).view(first, morning))!.header).toMatchObject({ firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' })
+      expect((await serviceOf(learner).view(second))!.header).toMatchObject({ birthDate: '', centre: '', firstName: '', surname: 'Muster', town: '' })
+      expect((await serviceOf(learner).view(first))!.header).toMatchObject({ firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' })
       // The town stays suggested when the last sheet has none.
       expect((await serviceOf(learner).startPage()).details).toEqual({ ...nobody, surname: 'Muster', town: 'Musterstadt' })
     })
@@ -120,7 +119,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     })
 
     test('takes a test again by its id, with its own name', async () => {
-      const first = await serviceOf(learner).view(await begin(learner, ['hoeren-1']), morning)
+      const first = await serviceOf(learner).view(await begin(learner, ['hoeren-1']))
       const started = await serviceOf(learner).start({ ...maria, parts: ['lesen-1'], test: first!.test.id }, morning)
       expect(started.kind).toBe('begun')
       expect(await count('exam-outside-tests', learner)).toBe(1)
@@ -145,15 +144,15 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     })
 
     test('does not take another learner’s test', async () => {
-      const view = await serviceOf(learner).view(await begin(learner, ['hoeren-1']), morning)
+      const view = await serviceOf(learner).view(await begin(learner, ['hoeren-1']))
       expect(await serviceOf(other).start({ ...maria, parts: ['hoeren-1'], test: view!.test.id }, morning)).toEqual({ kind: 'gone' })
       expect(await count('exam-attempts', other)).toBe(0)
     })
 
     test('is not to be seen by another learner', async () => {
       const id = await begin(learner, ['hoeren-1'])
-      expect(await serviceOf(other).view(id, morning)).toBeNull()
-      for (const nonsense of [0, -1, 1.5, '1', null]) expect(await serviceOf(learner).view(nonsense, morning)).toBeNull()
+      expect(await serviceOf(other).view(id)).toBeNull()
+      for (const nonsense of [0, -1, 1.5, '1', null]) expect(await serviceOf(learner).view(nonsense)).toBeNull()
     })
   })
 
@@ -170,12 +169,12 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       })
       // An older one that arrives late does not replace a newer one; a newer one does, also an undo.
       await service.save(id, { 1: mark('c', 500), 2: mark(null, 2000, ['a', 'b'], false) }, morning)
-      expect((await serviceOf(learner).view(id, morning))!.marks).toEqual({
+      expect((await serviceOf(learner).view(id))!.marks).toEqual({
         answeredAt: { 1: 1000, 2: 2000 },
         answers: { 1: { answer: 'a', filled: [], unsure: false }, 2: { answer: null, filled: ['a', 'b'], unsure: false } },
       })
       await service.save(id, { 2: mark('b', 3000, ['a'], true) }, morning)
-      expect((await serviceOf(learner).view(id, morning))!.marks.answers[2]).toEqual({ answer: 'b', filled: ['a'], unsure: true })
+      expect((await serviceOf(learner).view(id))!.marks.answers[2]).toEqual({ answer: 'b', filled: ['a'], unsure: true })
     })
 
     test('takes only marks of the sheet’s questions that the pen makes', async () => {
@@ -192,11 +191,11 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const id = await begin(learner, ['hoeren-1'])
       expect(await service.sign(id, at('01T10:01:00'))).toBe(true)
       expect(await service.sign(id, at('01T10:09:00'))).toBe(true)
-      expect((await service.view(id, morning))!.signedAt).toBe('2026-06-01T10:01:00.000Z')
+      expect((await service.view(id))!.signedAt).toBe('2026-06-01T10:01:00.000Z')
       expect(await service.setLook(id, 'grey')).toBe(true)
       expect(await service.setLook(id, 'pink')).toBe(false)
-      expect((await service.view(id, morning))!.look).toBe('grey')
-      expect((await service.view(await begin(learner, ['lesen-1']), morning))!.look).toBe('grey')
+      expect((await service.view(id))!.look).toBe('grey')
+      expect((await service.view(await begin(learner, ['lesen-1'])))!.look).toBe('grey')
     })
 
     test('takes nothing of another learner', async () => {
@@ -206,7 +205,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(await theirs.sign(id, morning)).toBe(false)
       expect(await theirs.setLook(id, 'grey')).toBe(false)
       expect(await theirs.handIn(id, crosses({ 1: 'a' }), morning)).toBeNull()
-      expect((await serviceOf(learner).view(id, morning))).toMatchObject({ look: 'teal', marks: { answers: {} }, signedAt: null, state: 'answering' })
+      expect((await serviceOf(learner).view(id))).toMatchObject({ look: 'teal', marks: { answers: {} }, signedAt: null, state: 'answering' })
     })
   })
 
@@ -218,13 +217,13 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(await service.handIn(id, crosses({ 2: 'b' }), at('01T10:20:00'))).toBe('checking')
       expect(await service.save(id, crosses({ 1: 'c' }, at('01T10:21:00')), at('01T10:21:00'))).toEqual({ kind: 'finished' })
       expect(await service.handIn(id, crosses({ 3: 'c' }, at('01T10:21:00')), at('01T10:21:00'))).toBe('checking')
-      expect(await serviceOf(learner).view(id, morning)).toMatchObject({
+      expect(await serviceOf(learner).view(id)).toMatchObject({
         key: {},
         marks: { answers: { 1: { answer: 'a' }, 2: { answer: 'b' } } },
         said: { answeredAt: {}, answers: {} },
         state: 'checking',
       })
-      expect((await serviceOf(learner).view(id, morning))!.marks.answers[3]).toBeUndefined()
+      expect((await serviceOf(learner).view(id))!.marks.answers[3]).toBeUndefined()
     })
   })
 
@@ -235,20 +234,20 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       await service.handIn(id, crosses({ 1: 'a', 2: 'b' }), morning)
       expect(await service.say(id, says({ 1: wrong('c'), 2: wrong(), 5: wrong('a'), 3: { right: 'd', wrong: true } }), morning)).toMatchObject({ kind: 'open' })
       await service.say(id, says({ 2: null }, at('01T10:05:00')), at('01T10:05:00'))
-      expect(await serviceOf(learner).view(id, morning)).toMatchObject({ said: { answers: { 1: wrong('c'), 2: null } }, state: 'checking' })
-      expect(Object.keys((await serviceOf(learner).view(id, morning) as { said: { answers: object } }).said.answers).sort()).toEqual(['1', '2'])
+      expect(await serviceOf(learner).view(id)).toMatchObject({ said: { answers: { 1: wrong('c'), 2: null } }, state: 'checking' })
+      expect(Object.keys((await serviceOf(learner).view(id) as { said: { answers: object } }).said.answers).sort()).toEqual(['1', '2'])
     })
 
     test('is not open before the hand-in or for another learner', async () => {
       const id = await begin(learner, ['hoeren-1'])
       expect(await serviceOf(learner).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'finished' })
       expect(await serviceOf(learner).finish(id, {}, morning)).toBe(false)
-      expect(await serviceOf(learner).correct(id, { 1: right }, morning)).toBe(false)
+      expect(await serviceOf(learner).correct(id, { 1: right })).toBe(false)
       await serviceOf(learner).handIn(id, {}, morning)
       expect(await serviceOf(other).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'gone' })
       expect(await serviceOf(other).finish(id, {}, morning)).toBe(false)
       await serviceOf(learner).finish(id, {}, morning)
-      expect(await serviceOf(other).correct(id, { 1: right }, morning)).toBe(false)
+      expect(await serviceOf(other).correct(id, { 1: right })).toBe(false)
     })
 
     test('ends with the points of each Teil, and the key learned is kept with the test', async () => {
@@ -276,7 +275,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     test('shows nothing of the key before the hand-in, then scores itself and asks only what the key does not know', async () => {
       await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'c', 4: 'c' }, { 2: wrong(), 3: wrong('b') })
       const id = await begin(learner, ['hoeren-1'])
-      const open = await serviceOf(learner).view(id, morning)
+      const open = await serviceOf(learner).view(id)
       expect(open).toMatchObject({ hasKey: true, state: 'answering' })
       expect(open).not.toHaveProperty('key')
       expect(open).not.toHaveProperty('results')
@@ -285,7 +284,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(JSON.stringify(await serviceOf(learner).startPage())).not.toContain('answerKey')
 
       expect(await serviceOf(learner).handIn(id, crosses({ 1: 'b', 2: 'b', 3: 'b' }), morning)).toBe('checking')
-      expect(await serviceOf(learner).view(id, morning)).toMatchObject({ key: { 1: { right: 'a' }, 2: { wrong: ['b'] }, 3: { right: 'b' }, 4: { right: 'c' } }, state: 'checking' })
+      expect(await serviceOf(learner).view(id)).toMatchObject({ key: { 1: { right: 'a' }, 2: { wrong: ['b'] }, 3: { right: 'b' }, 4: { right: 'c' } }, state: 'checking' })
       await serviceOf(learner).finish(id, {}, morning)
       expect(await viewOf(learner, id)).toMatchObject({ attemptNumber: 2, results: { 1: false, 2: false, 3: true, 4: false } })
     })
@@ -312,7 +311,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const second = await done(learner, ['hoeren-1'], { 1: 'b', 2: 'b' })
       expect((await viewOf(learner, second)).results).toMatchObject({ 1: false, 2: true })
 
-      expect(await serviceOf(learner).correct(second, { 1: right, 2: wrong('c') }, at('02T10:00:00'))).toBe(true)
+      expect(await serviceOf(learner).correct(second, { 1: right, 2: wrong('c') })).toBe(true)
       expect(await viewOf(learner, second)).toMatchObject({ key: { 1: { right: 'b' }, 2: { right: 'c' } }, results: { 1: true, 2: false }, score: { right: 1 } })
       expect((await viewOf(learner, first)).results).toMatchObject({ 1: false, 2: false })
       expect(await stored(first)).toMatchObject({ results: { 1: false, 2: false } })
@@ -323,8 +322,8 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     test('leaves a sheet of the same test that is still open as it is', async () => {
       const first = await done(learner, ['hoeren-1'], { 1: 'a' })
       const open = await begin(learner, ['hoeren-1'])
-      await serviceOf(learner).correct(first, { 1: wrong('b') }, morning)
-      expect(await serviceOf(learner).view(open, morning)).toMatchObject({ state: 'answering' })
+      await serviceOf(learner).correct(first, { 1: wrong('b') })
+      expect(await serviceOf(learner).view(open)).toMatchObject({ state: 'answering' })
     })
   })
 
@@ -339,7 +338,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const test = await prepared({ 1: { right: 'c' }, 2: { right: 'b' } })
       expect(await payload.findByID({ collection: 'exam-outside-tests', depth: 0, id: test, overrideAccess: true })).toMatchObject({ learner: null, sameAs: `youtube:${VIDEO}`, source: 'youtube', videoId: VIDEO })
       const id = await begin(learner, ['hoeren-1'], { entry: undefined, name: undefined, test })
-      const view = await serviceOf(learner).view(id, morning)
+      const view = await serviceOf(learner).view(id)
       expect(view).toMatchObject({ hasKey: true, state: 'answering', test: { name: 'Prepared 1', prepared: true } })
       expect(JSON.stringify(view)).not.toMatch(/right|wrong/i)
     })
@@ -349,7 +348,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const test = await prepared(key)
       const id = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'a' }, { 3: wrong('b') }, { entry: undefined, name: undefined, test })
       expect((await viewOf(learner, id)).results).toEqual({ 1: false, 2: true, 3: false, 4: false })
-      await serviceOf(learner).correct(id, { 1: right, 3: right }, morning)
+      await serviceOf(learner).correct(id, { 1: right, 3: right })
       // What the key decides stays; what it does not know is what the learner says of their own sheet.
       expect((await viewOf(learner, id)).results).toEqual({ 1: false, 2: true, 3: true, 4: false })
       expect(await keyOfTest(test)).toEqual(key)
@@ -360,7 +359,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const id = await begin(learner, ['hoeren-1'], { entry: undefined, name: undefined, test })
       const theirs = await begin(other, ['hoeren-1'], { entry: undefined, name: undefined, test })
       expect(theirs).not.toBe(id)
-      expect(await serviceOf(other).view(id, morning)).toBeNull()
+      expect(await serviceOf(other).view(id)).toBeNull()
     })
   })
 
@@ -392,7 +391,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const service = serviceOf(learner)
       const only = await begin(learner, ['hoeren-1'], { entry: 'Musterbuch', name: 'Test 1' })
       expect(await service.discard(only)).toBe(true)
-      expect(await service.view(only, morning)).toBeNull()
+      expect(await service.view(only)).toBeNull()
       expect(await count('exam-outside-tests', learner)).toBe(0)
 
       const first = await done(learner, ['hoeren-1'], { 1: 'a' })
@@ -408,14 +407,14 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(await serviceOf(learner).discard(finished)).toBe(false)
       const open = await begin(learner, ['lesen-1'])
       expect(await serviceOf(other).discard(open)).toBe(false)
-      expect(await serviceOf(learner).view(open, morning)).not.toBeNull()
+      expect(await serviceOf(learner).view(open)).not.toBeNull()
     })
   })
 
   describe('beside the rest of the exam area', () => {
     test('an outside test with sheets can not be deleted by itself', async () => {
       const id = await begin(learner, ['hoeren-1'])
-      const test = (await serviceOf(learner).view(id, morning))!.test.id
+      const test = (await serviceOf(learner).view(id))!.test.id
       await expect(payload.delete({ collection: 'exam-outside-tests', id: test, overrideAccess: true })).rejects.toThrow()
       await serviceOf(learner).discard(id)
       const free = await payload.create({ collection: 'exam-outside-tests', data: { address: 'Musterbuch', name: 'Prepared 2' } as never, overrideAccess: true })
@@ -424,7 +423,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
 
     test('a learner reads no outside test through the API, nor finds its key through their own attempts', async () => {
       const id = await done(learner, ['hoeren-1'], { 1: 'a' })
-      const test = (await serviceOf(learner).view(id, morning))!.test.id
+      const test = (await serviceOf(learner).view(id))!.test.id
       for (const route of ['exam-outside-tests', `exam-outside-tests/${test}`]) {
         expect((await api.call('GET', route, learner)).status).toBe(403)
       }

@@ -96,7 +96,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     const { correctSheet, discardSheet, setSheetLook, signSheet, startSheet } = await actions()
     const id = await begin()
     const { sheetServiceFor } = await import('./service')
-    const test = (await sheetServiceFor(learner).view(id, new Date()))!.test.id
+    const test = (await sheetServiceFor(learner).view(id))!.test.id
 
     now.user = other
     for (const route of [answerSheetMarks, answerSheetCheck]) {
@@ -109,10 +109,10 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     expect(await correctSheet(id, {})).toBe(false)
     expect(await discardSheet(id)).toBe(false)
     expect(await startSheet({ parts: ['hoeren-1'], test }, 'en')).toEqual({ kind: 'gone' })
-    expect(await sheetServiceFor(other).view(id, new Date())).toBeNull()
+    expect(await sheetServiceFor(other).view(id)).toBeNull()
 
     now.user = learner
-    expect(await sheetServiceFor(learner).view(id, new Date())).toMatchObject({ look: 'teal', marks: { answers: {} }, signedAt: null, state: 'answering' })
+    expect(await sheetServiceFor(learner).view(id)).toMatchObject({ look: 'teal', marks: { answers: {} }, signedAt: null, state: 'answering' })
   })
 
   test('somebody who may not be here is told why, and nothing is kept', async () => {

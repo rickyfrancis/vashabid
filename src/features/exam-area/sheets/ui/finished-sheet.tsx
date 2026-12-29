@@ -1,0 +1,137 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useState, useTransition } from 'react'
+
+import { Button, buttonStyles } from '@/components/ui'
+import { Link, useRouter } from '@/features/i18n/navigation'
+import { examPath } from '@/features/exams/paths'
+import { correctSheet } from '../actions'
+import { judge, shownOf, type Said } from '../check'
+import type { SheetLook } from '../looks'
+import { unmarked } from '../pen'
+import { questionsOf, type SheetQuestion } from '../table'
+import type { SheetView } from '../types'
+import { german } from './german'
+import { JudgedRow } from './judged-row'
+import { Paper } from './paper'
+import { SheetLayout } from './sheet-layout'
+
+type Finished = Extract<SheetView, { state: 'finished' }>
+
+/** A finished sheet with its score; the check can be corrected, and the key of the test follows. */
+export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished }) {
+  const t = useTranslations('ExamSheets')
+  const router = useRouter()
+  /** The statements changed in a correction; null when none is going on. */
+  const [changes, setChanges] = useState<null | Said>(null)
+  const [hasFailed, setHasFailed] = useState(false)
+  const [isSaving, startSaving] = useTransition()
+
+  const markOf = (number: number) => view.marks.answers[number] ?? unmarked
+  const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
+
+  const row = (question: SheetQuestion) => {
+    const { number } = question
+    const mark = markOf(number)
+    const entry = view.key[number]
+    const statement = changes?.[number] ?? shown(number)
+    const { prepared } = view.test
+    // A prepared test's key stands: only what it does not decide is the learner's to say.
+    const isDecided = prepared && judge(mark.answer, entry) !== 'ask'
+    const change = (next: { right: null | string; wrong: boolean }) => setChanges((current) => ({ ...current, [number]: next }))
+    return (
+      <JudgedRow
+        knownWrong={prepared ? entry : undefined}
+        mark={mark}
+        onRight={changes && !(prepared && entry && 'right' in entry) ? (letter) => change({ right: letter, wrong: true }) : undefined}
+        onToggle={changes && mark.answer !== null && !isDecided ? () => change({ right: null, wrong: !statement.wrong }) : undefined}
+        question={question}
+        right={statement.right}
+        tone={statement.wrong ? 'wrong' : 'good'}
+        wrong={statement.wrong}
+      />
+    )
+  }
+
+  const save = () =>
+    startSaving(async () => {
+      const kept = await correctSheet(view.id, changes).catch(() => false)
+      setHasFailed(!kept)
+      if (!kept) return
+      setChanges(null)
+      router.refresh()
+    })
+
+  const { level, right, teile, total } = view.score
+  const questions = questionsOf(view.parts)
+  const missed = questions.filter(({ number }) => !view.results[number])
+  const lucky = questions.filter(({ number }) => view.results[number] && markOf(number).unsure).map(({ number }) => number)
+
+  const score = (
+    <>
+      <h2 className="text-lg font-semibold">{t('score.title')}</h2>
+      <p className="as-big">{t('score.of', { right, total })}</p>
+      <p className="leading-7">{t('score.share', { percent: Math.round((right / total) * 100) })}</p>
+      {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
+      {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      <div>
+        <h3 className="font-semibold">{t('score.teile')}</h3>
+        {teile.map((each) => (
+          <div className="as-track-line" key={`${each.area}-${each.teil}`}>
+            <span lang="de">{german.areas[each.area].slice(2)} {each.teil}</span>
+            <span aria-hidden="true" className="as-track"><i style={{ width: `${(each.right / each.total) * 100}%` }} /><b /></span>
+            <span className="font-semibold tabular-nums">{each.right}/{each.total}</span>
+          </div>
+        ))}
+      </div>
+      <div>
+        <h3 className="font-semibold">{t('score.missed')}</h3>
+        {missed.length === 0 ? <p>{t('score.allRight')}</p> : null}
+        <ul className="divide-y divide-border">
+          {missed.map(({ number }) => {
+            const given = markOf(number).answer
+            const known = shown(number).right
+            return (
+              <li className="py-2" key={number}>
+                <b>{t('score.question', { number })}</b>
+                {' · '}
+                {t('score.you', { letter: given ?? t('score.empty') })}
+                {known ? ` · ${t('score.right', { letter: known })}` : ''}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.join(', ') })}</p> : null}
+      <div className="grid gap-2">
+        <Link className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</Link>
+        <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
+        <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</Link>
+      </div>
+    </>
+  )
+
+  const info = changes ? (
+    <>
+      <h2 className="text-lg font-semibold">{t('correcting.title')}</h2>
+      <p className="leading-7 text-muted">{t('correcting.how')}</p>
+    </>
+  ) : score
+
+  const dock = changes ? (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={isSaving} onClick={save} size="lg">{t(isSaving ? 'correcting.saving' : 'correcting.save')}</Button>
+        <Button disabled={isSaving} onClick={() => setChanges(null)} size="lg" variant="secondary">{t('correcting.cancel')}</Button>
+      </div>
+      {hasFailed ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('correcting.failed')}</p> : null}
+    </>
+  ) : null
+
+  return (
+    <SheetLayout dock={dock} info={info}>
+      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} />
+    </SheetLayout>
+  )
+}

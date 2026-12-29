@@ -1,0 +1,273 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import enMessages from '../../../../../messages/en.json'
+import type { SheetView } from '../types'
+import { SheetScreen } from './sheet-screen'
+
+const { correctSheet, refresh, setSheetLook, signSheet } = vi.hoisted(() => ({ correctSheet: vi.fn(), refresh: vi.fn(), setSheetLook: vi.fn(), signSheet: vi.fn() }))
+vi.mock('../actions', () => ({ correctSheet, setSheetLook, signSheet }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  useRouter: () => ({ refresh }),
+}))
+
+type Answering = Extract<SheetView, { state: 'answering' }>
+type Checking = Extract<SheetView, { state: 'checking' }>
+type Finished = Extract<SheetView, { state: 'finished' }>
+
+const base = {
+  header: { birthDate: '1992-06-28', centre: 'Musterprüfstelle', day: '2026-06-01', firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' },
+  id: 127,
+  look: 'teal' as const,
+  marks: { answeredAt: {}, answers: {} },
+  number: '0000127',
+  parts: ['hoeren-1' as const],
+  signedAt: null,
+  test: { address: 'https://www.youtube.com/watch?v=abcDEF12_-3', id: 5, name: 'Modelltest 3', prepared: false, source: 'youtube' as const, videoId: 'abcDEF12_-3' },
+}
+const answering: Answering = { ...base, hasKey: false, state: 'answering' }
+
+/** What the page sent, and the server's answer: what it keeps is what was sent. */
+let sent: { body: { answers: Record<string, { answer: unknown; at: number }>; end?: boolean }; url: string }[] = []
+
+beforeEach(() => {
+  sent = []
+  vi.clearAllMocks()
+  signSheet.mockResolvedValue(true)
+  setSheetLook.mockResolvedValue(true)
+  correctSheet.mockResolvedValue(true)
+  const kept: Record<string, { answer: unknown; at: number }> = {}
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body))
+    sent.push({ body, url })
+    Object.assign(kept, body.answers)
+    const reply = body.end
+      ? { kind: 'result', result: { state: url.endsWith('/check') ? 'finished' : 'checking' } }
+      : { answeredAt: Object.fromEntries(Object.entries(kept).map(([key, { at }]) => [key, at])), answers: Object.fromEntries(Object.entries(kept).map(([key, { answer }]) => [key, answer])), kind: 'open', msLeft: null, now: Date.now() }
+    return Response.json(reply)
+  }))
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+async function show(view: SheetView) {
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+      <SheetScreen view={view} />
+    </NextIntlClientProvider>,
+  )
+  await act(async () => {})
+}
+
+const question = (number: number) => screen.getByRole('radiogroup', { name: new RegExp(`^Frage ${number}\\b`) })
+const boxOf = (number: number, letter: string) => within(question(number)).getByRole('radio', { name: new RegExp(`^${letter}\\b`) })
+const tap = (element: HTMLElement) => act(async () => void fireEvent.click(element))
+const button = (name: RegExp | string) => screen.getByRole('button', { name })
+
+describe('an answer sheet that is answered (#256)', () => {
+  test('has the sheet’s head in German and the questions of the parts picked, by number', async () => {
+    await show(answering)
+    const paper = screen.getByRole('region', { name: 'Antwortbogen' })
+    expect(paper).toHaveAttribute('lang', 'de')
+    expect(within(paper).getByText('Deutsch-Test für Zuwanderer')).toBeInTheDocument()
+    for (const text of ['Mustermann', 'Maria', '0000127', 'Musterprüfstelle', 'Musterstadt']) expect(within(paper).getAllByText(text).length).toBeGreaterThan(0)
+    expect(within(paper).getAllByRole('radiogroup').map((group) => group.getAttribute('aria-label'))).toEqual(['Frage 1', 'Frage 2', 'Frage 3', 'Frage 4'])
+    expect(within(question(1)).getAllByRole('radio')).toHaveLength(3)
+    // Both areas on the sheet: one at a time, by its tab.
+    expect(screen.queryByRole('button', { name: '2 Lesen' })).not.toBeInTheDocument()
+  })
+
+  test('crosses a box, fills the wrong one when the answer changes, and takes that back for five seconds', async () => {
+    vi.useFakeTimers()
+    await show(answering)
+
+    await tap(boxOf(1, 'a'))
+    expect(boxOf(1, 'a')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+
+    await tap(boxOf(1, 'b'))
+    expect(boxOf(1, 'b')).toHaveAttribute('aria-checked', 'true')
+    expect(boxOf(1, 'a')).toHaveAccessibleName('a, ausgefüllt')
+    expect(boxOf(1, 'a')).toHaveAttribute('aria-disabled', 'true')
+    await tap(boxOf(1, 'a'))
+    expect(boxOf(1, 'a')).toHaveAttribute('aria-checked', 'false')
+
+    const announced = () => screen.getAllByRole('status').map((status) => status.textContent).filter((text) => text?.includes('Question 1'))
+    expect(announced()).toEqual(['Question 1: a filled in, b crossed'])
+    await tap(button('Undo'))
+    expect(boxOf(1, 'a')).toHaveAttribute('aria-checked', 'true')
+    expect(boxOf(1, 'a')).toHaveAccessibleName('a')
+    expect(boxOf(1, 'b')).toHaveAttribute('aria-checked', 'false')
+
+    // A tap on the crossed box fills it; after five seconds there is no way back.
+    await tap(boxOf(1, 'a'))
+    expect(boxOf(1, 'a')).toHaveAccessibleName('a, ausgefüllt')
+    expect(announced()).toEqual(['Question 1: a filled in'])
+    await act(async () => void vi.advanceTimersByTime(5000))
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    expect(announced()).toEqual([])
+  })
+
+  test('moves between boxes with the arrow keys without marking any, and has one tab stop a question', async () => {
+    await show(answering)
+    expect(within(question(2)).getAllByRole('radio').map((radio) => radio.tabIndex)).toEqual([0, -1, -1])
+    boxOf(2, 'a').focus()
+    await act(async () => void fireEvent.keyDown(boxOf(2, 'a'), { key: 'ArrowRight' }))
+    expect(boxOf(2, 'b')).toHaveFocus()
+    await act(async () => void fireEvent.keyDown(boxOf(2, 'b'), { key: 'ArrowLeft' }))
+    await act(async () => void fireEvent.keyDown(boxOf(2, 'a'), { key: 'ArrowLeft' }))
+    expect(boxOf(2, 'c')).toHaveFocus()
+    expect(within(question(2)).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
+  })
+
+  test('saves every tap with its filled boxes and flag, and counts what is answered', async () => {
+    vi.useFakeTimers()
+    await show(answering)
+    await tap(boxOf(3, 'a'))
+    await tap(boxOf(3, 'c'))
+    await tap(button('Frage 3 unsicher'))
+    expect(button('Frage 3 unsicher')).toHaveAttribute('aria-pressed', 'true')
+    expect(sent.at(-1)).toMatchObject({ body: { answers: {} }, url: expect.any(String) })
+    expect(sent.filter(({ body }) => body.answers[3]).at(-1)).toMatchObject({ body: { answers: { 3: { answer: { answer: 'c', filled: ['a'], unsure: true } } } }, url: '/en/exams/dtz-b1/practise/sheets/127/answers' })
+    // For five seconds the way back stands where the count does.
+    await act(async () => void vi.advanceTimersByTime(5000))
+    expect(screen.getByText('1 of 4 answered')).toBeInTheDocument()
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+  })
+
+  test('is signed by a tap on the line, which folds the head to one line', async () => {
+    await show(answering)
+    await tap(button('Unterschreiben'))
+    expect(signSheet).toHaveBeenCalledWith(127)
+    expect(screen.queryByText('Geburtsdatum:')).not.toBeInTheDocument()
+    expect(screen.getByText('Mustermann, Maria')).toBeInTheDocument()
+    await tap(button('Ganzen Kopf zeigen'))
+    expect(screen.getByText('Geburtsdatum:')).toBeInTheDocument()
+    expect(screen.getByText(/, Maria Mustermann$/)).toBeInTheDocument()
+  })
+
+  test('changes its look and remembers it', async () => {
+    await show(answering)
+    await tap(button('Grey'))
+    expect(screen.getByRole('region', { name: 'Antwortbogen' })).toHaveAttribute('data-look', 'grey')
+    expect(setSheetLook).toHaveBeenCalledWith(127, 'grey')
+  })
+
+  test('asks before the hand-in, with the number of empty answers, then hands in', async () => {
+    await show(answering)
+    await tap(boxOf(1, 'a'))
+    await tap(button('Hand in and check'))
+    expect(screen.getByText(/After this you can’t change your answers/)).toHaveTextContent('3 questions have no answer.')
+    await tap(button('No, go on'))
+    expect(sent.some(({ body }) => body.end)).toBe(false)
+    await tap(button('Hand in and check'))
+    await tap(button('Yes, hand in'))
+    expect(sent.at(-1)?.body.end).toBe(true)
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  test('leads to the test’s source in a new tab', async () => {
+    await show(answering)
+    const link = screen.getByRole('link', { name: /Open the test/ })
+    expect(link).toHaveAttribute('href', base.test.address)
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+})
+
+describe('the check of an answer sheet (#256)', () => {
+  const marks = {
+    answeredAt: { 10: 1, 11: 1, 12: 1 },
+    answers: { 10: { answer: 'richtig', filled: [], unsure: false }, 11: { answer: 'b', filled: [], unsure: true }, 12: { answer: 'falsch', filled: [], unsure: false } },
+  }
+  const checking: Checking = { ...base, key: {}, marks, parts: ['hoeren-3'], said: { answeredAt: {}, answers: {} }, state: 'checking' }
+
+  test('starts with everything right: a tap on the cross marks it wrong, then the right box can be chosen, both can be taken back', async () => {
+    await show(checking)
+    // Five empty ones are wrong already.
+    expect(screen.getByText('5 wrong so far')).toBeInTheDocument()
+    expect(boxOf(11, 'c')).toHaveAttribute('aria-disabled', 'true')
+
+    await tap(boxOf(11, 'b'))
+    expect(screen.getByText('6 wrong so far')).toBeInTheDocument()
+    expect(question(11)).toHaveAccessibleName('Frage 11, falsch')
+    await tap(boxOf(11, 'c'))
+    expect(boxOf(11, 'c')).toHaveAccessibleName('c, richtige Antwort')
+    expect(sent.at(-1)).toMatchObject({ body: { answers: { 11: { answer: { right: 'c', wrong: true } } } }, url: '/en/exams/dtz-b1/practise/sheets/127/check' })
+    await tap(boxOf(11, 'c'))
+    expect(boxOf(11, 'c')).toHaveAccessibleName('c')
+    await tap(boxOf(11, 'b'))
+    expect(screen.getByText('5 wrong so far')).toBeInTheDocument()
+    expect(sent.at(-1)?.body.answers[11].answer).toBeNull()
+
+    // Of richtig and falsch the other one follows by itself.
+    await tap(boxOf(10, 'richtig'))
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch, richtige Antwort')
+  })
+
+  test('scores what the key knows by itself, and takes the right box of an empty question', async () => {
+    await show({ ...checking, key: { 11: { right: 'a' }, 12: { right: 'falsch' }, 13: { wrong: ['a'] } } })
+    expect(question(11)).toHaveAccessibleName('Frage 11, falsch')
+    expect(boxOf(11, 'a')).toHaveAccessibleName('a, richtige Antwort')
+    await tap(boxOf(11, 'b'))
+    await tap(boxOf(12, 'falsch'))
+    expect(screen.getByText('6 wrong so far')).toBeInTheDocument()
+    expect(sent.filter(({ body }) => Object.keys(body.answers).length > 0)).toEqual([])
+    await tap(boxOf(13, 'b'))
+    expect(boxOf(13, 'b')).toHaveAccessibleName('b, richtige Antwort')
+    expect(boxOf(13, 'a')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('ends with the score when asked for it', async () => {
+    await show(checking)
+    await tap(button('Show my score'))
+    expect(sent.at(-1)).toMatchObject({ body: { end: true }, url: '/en/exams/dtz-b1/practise/sheets/127/check' })
+    expect(refresh).toHaveBeenCalled()
+  })
+})
+
+describe('a finished answer sheet (#256)', () => {
+  const finished: Finished = {
+    ...base,
+    attemptNumber: 2,
+    key: { 1: { right: 'a' }, 2: { right: 'c' } },
+    marks: { answeredAt: { 1: 1, 2: 1, 3: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: true }, 2: { answer: 'b', filled: [], unsure: false }, 3: { answer: 'c', filled: [], unsure: false } } },
+    results: { 1: true, 2: false, 3: true, 4: false },
+    said: {},
+    score: { areas: [{ area: 'hoeren', right: 2, total: 4 }], level: null, right: 2, teile: [{ area: 'hoeren', right: 2, teil: 1, total: 4 }], total: 4 },
+    state: 'finished',
+  }
+
+  test('shows points in all and per Teil against the B1 line, what was wrong, and the way to repeat', async () => {
+    await show(finished)
+    expect(screen.getByText('2 / 4')).toBeInTheDocument()
+    expect(screen.getByText('50 % right. The B1 line is at 73 %.')).toBeInTheDocument()
+    expect(screen.queryByText(/Hören and Lesen:/)).not.toBeInTheDocument()
+    expect(screen.getByText('Attempt 2 of this test')).toBeInTheDocument()
+    expect(screen.getByText('Question 2').closest('li')).toHaveTextContent('you: b · right: c')
+    expect(screen.getByText('Question 4').closest('li')).toHaveTextContent('you: empty')
+    expect(screen.getByText('Unsure, but right: 1.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Do it again' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets?again=127')
+    expect(boxOf(1, 'b')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('has the level when all 45 were done', async () => {
+    await show({ ...finished, score: { ...finished.score, level: 'below-A2', right: 2, total: 45 } })
+    expect(screen.getByText('Hören and Lesen: below A2')).toBeInTheDocument()
+  })
+
+  test('lets the check be corrected', async () => {
+    await show(finished)
+    await tap(button('Correct the check'))
+    await tap(boxOf(2, 'b'))
+    await tap(boxOf(3, 'c'))
+    await tap(boxOf(3, 'a'))
+    await tap(button('Save corrections'))
+    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, wrong: false }, 3: { right: 'a', wrong: true } })
+    expect(refresh).toHaveBeenCalled()
+  })
+})
