@@ -68,6 +68,21 @@ async function playerIsClear(page: Page) {
   })).toEqual({ covered: 0, inView: true, isHigh: true })
 }
 
+/** Down to the end of the page, and there: `mouse.wheel` returns before anything has moved. */
+async function scrollToEnd(page: Page) {
+  await page.evaluate(() => window.scrollTo({ behavior: 'instant', top: document.documentElement.scrollHeight }))
+  await expect.poll(() => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight && scrollY > 0)).toBe(true)
+}
+
+/** Nothing of the sheet shows above the video that stays at the top: the video, or what fills the gap over it. */
+async function nothingAbove(page: Page) {
+  await expect.poll(() => page.evaluate(() => {
+    const video = document.querySelector('.as-video')!
+    const { left, width } = video.getBoundingClientRect()
+    return document.elementFromPoint(left + width / 2, 1)?.closest('.as-video') === video
+  })).toBe(true)
+}
+
 /** Begins a sheet of Hören 1, four questions, for the video with this id. */
 async function begin(page: Page, videoId: string) {
   await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`)
@@ -125,8 +140,9 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
   await at(page, 215)
   await box(page, 3, 'c').click()
   // Far down the sheet the video is still in view, and nothing lies on it.
-  await page.mouse.wheel(0, 4000)
+  await scrollToEnd(page)
   await playerIsClear(page)
+  await nothingAbove(page)
   await saved(page)
   await looksRight(page)
 
@@ -229,7 +245,63 @@ test('on a computer the video stands beside the sheet and stays in view', async 
   expect(video!.x + video!.width).toBeLessThan(sheet!.x)
   // The shape of a video, with no bars above and below it.
   expect(video!.width / video!.height).toBeCloseTo(16 / 9, 1)
-  await page.mouse.wheel(0, 4000)
+  await scrollToEnd(page)
   await playerIsClear(page)
+  await nothingAbove(page)
   await looksRight(page)
+})
+
+/** The new design for everyone, or for admins alone again (the four themes and the app frame belong to it). */
+async function switchNewDesign(browser: Browser, on: boolean) {
+  const admin = await browser.newContext()
+  expect((await admin.request.post(`${origin}/api/users/login`, { data: { email: 'admin@vashabid.local', password: 'change-me-in-development' } })).ok()).toBe(true)
+  expect((await admin.request.post(`${origin}/api/globals/design-preview`, { data: { exam: on, frame: on, players: on } })).ok()).toBe(true)
+  await admin.close()
+}
+
+test.describe('in the new design', () => {
+  test.beforeAll(({ browser }) => switchNewDesign(browser, true))
+  test.afterAll(({ browser }) => switchNewDesign(browser, false))
+
+  test('the video’s sheet and its start page in four themes, light and dark: the player clear, no axe violation, nothing sticks out', async ({ browser, page }) => {
+    test.setTimeout(300_000)
+    await standInForYouTube(page)
+    await signIn(browser, page)
+    const { user } = (await (await page.request.get(`${origin}/api/users/me`)).json()) as { user: { id: number } }
+    await begin(page, 'plays-Vid04')
+    const sheet = page.url()
+    await playButton(page).click()
+    await expect.poll(() => calls(page)).toEqual(['new plays-Vid04', 'play'])
+    await at(page, 95)
+    await box(page, 1, 'a').click()
+    await saved(page)
+    await main(page).getByRole('button', { name: 'Hand in and check' }).click()
+    await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
+    await main(page).getByRole('button', { name: 'Show my score' }).click()
+    const replay = main(page).getByRole('button', { name: 'Replay from 1:35, question 2' })
+    await expect(replay).toBeVisible()
+
+    // A large phone upright and sideways, a small one, a computer.
+    const sizes = [{ height: 956, width: 440 }, { height: 440, width: 956 }, phone, { height: 1080, width: 1920 }]
+    for (const theme of ['coded', 'quiet', 'quiet-blue', 'native']) {
+      for (const colorMode of ['light', 'dark']) {
+        expect((await page.request.patch(`${origin}/api/users/${user.id}`, { data: { colorMode, theme } })).ok()).toBe(true)
+        for (const viewport of sizes) {
+          await page.setViewportSize(viewport)
+          await page.goto(sheet)
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+          await replay.click()
+          await playerIsClear(page)
+          await scrollToEnd(page)
+          await playerIsClear(page)
+          await nothingAbove(page)
+          await looksRight(page)
+
+          await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`)
+          await expect(main(page).getByRole('button', { name: 'Use my location' })).toBeVisible()
+          await looksRight(page)
+        }
+      }
+    }
+  })
 })
