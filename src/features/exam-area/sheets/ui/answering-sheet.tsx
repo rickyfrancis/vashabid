@@ -28,6 +28,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
   const locale = useLocale()
   const router = useRouter()
   const [signedAt, setSignedAt] = useState(view.signedAt)
+  const [isNotSigned, setIsNotSigned] = useState(false)
   /** A box was filled in: the mark as it was, for the few seconds in which that can be taken back. */
   const [undo, setUndo] = useState<null | { before: Mark; letter: string; message: string; number: number }>(null)
   const { answer, answers, end, ending, sending } = useAttempt<SheetResult, Mark>({
@@ -77,7 +78,14 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
 
   const sign = () => {
     setSignedAt(new Date().toISOString())
-    void signSheet(view.id).then((kept) => kept || setSignedAt(null))
+    setIsNotSigned(false)
+    void signSheet(view.id)
+      .catch(() => false)
+      .then((kept) => {
+        if (kept) return
+        setSignedAt(null)
+        setIsNotSigned(true)
+      })
   }
 
   const row = (each: SheetQuestion) => {
@@ -128,6 +136,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
         </div>
       )}
       <Refusal sending={sending} />
+      {isNotSigned ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('answering.notSigned')}</p> : null}
       {asksAboutMissing ? (
         <div className="space-y-2">
           <div className="font-semibold focus:outline-none" ref={question} tabIndex={-1}>

@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
+import { Component, type ReactNode } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -65,6 +67,70 @@ describe('beginning an answer sheet (#256)', () => {
     expect(screen.getByLabelText('Link or name of the book')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByText('Enter the name of the test, 120 characters at most.')).toBeInTheDocument()
     expect(screen.getByText('Choose at least one part.')).toBeInTheDocument()
+  })
+
+  test('takes the focus to the first field with a mistake, far below as the button may be, and announces it', async () => {
+    startSheet.mockResolvedValue({ errors: { name: true, parts: true, town: true }, kind: 'invalid' })
+    await show(empty)
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByLabelText('Name of the test')).toHaveFocus()
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Enter the name of the test, 120 characters at most.', 'Choose at least one part.', expect.any(String)])
+  })
+
+  test('takes the focus to the parts where they are the first mistake', async () => {
+    startSheet.mockResolvedValue({ errors: { parts: true, town: true }, kind: 'invalid' })
+    await show(empty)
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    const all = within(parts('Hören')).getByRole('checkbox', { name: 'All of Hören' })
+    expect(all).toHaveFocus()
+    expect(all).toHaveAttribute('aria-invalid', 'true')
+    expect(all).toHaveAccessibleDescription('Choose at least one part.')
+  })
+
+  test('opens the folded head for a mistake in it, with the focus there', async () => {
+    startSheet.mockResolvedValue({ errors: { surname: true }, kind: 'invalid' })
+    await show({ ...full, tests: [] })
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByLabelText('Name')).toHaveFocus()
+  })
+
+  test('keeps what was typed when the connection is lost, and says that it did not work', async () => {
+    startSheet.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show(empty)
+    await type('Name of the test', 'Modelltest 3')
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+    expect(screen.getByLabelText('Name of the test')).toHaveValue('Modelltest 3')
+  })
+
+  test('lets the way to the new sheet through, which arrives as a rejection', async () => {
+    const thrown: unknown[] = []
+    class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+      state = { failed: false }
+      static getDerivedStateFromError = () => ({ failed: true })
+      componentDidCatch(error: unknown) {
+        thrown.push(error)
+      }
+      render() {
+        return this.state.failed ? null : this.props.children
+      }
+    }
+    let way: unknown
+    try {
+      redirect('/exams/dtz-b1/practise/sheets/12')
+    } catch (error) {
+      way = error
+    }
+    startSheet.mockRejectedValue(way)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+        <Boundary><StartScreen page={empty} /></Boundary>
+      </NextIntlClientProvider>,
+    )
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(thrown).toEqual([way])
+    vi.mocked(console.error).mockRestore()
   })
 
   test('repeats a test done before with its parts, without typing it again', async () => {

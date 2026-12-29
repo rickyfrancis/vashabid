@@ -3840,6 +3840,7 @@
       "title": "Answer on the sheet",
       "how": "Tap a box to cross it. Tap the number on the right of a question if you are unsure.",
       "sign": "Sign the sheet to fold its head away.",
+      "notSigned": "The sheet is not signed. Tap the signature line again.",
       "knownKey": "You have done questions of this test before: those score themselves.",
       "progress": "{answered, number} of {total, number} answered",
       "saved": "Saved",

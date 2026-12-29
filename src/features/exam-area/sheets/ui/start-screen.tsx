@@ -1,12 +1,14 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { unstable_rethrow } from 'next/navigation'
 import { useActionState, useEffect, useId, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { Link, useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
-import { discardSheet, startSheet } from '../actions'
+import { useFirstMistake } from '../../form-field'
+import { discardSheet, startSheet, type StartFailure } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
@@ -160,7 +162,7 @@ function TextField({ error, hint, id, label, ...props }: InputHTMLAttributes<HTM
       <label className="block font-semibold text-foreground" htmlFor={id}>{label}</label>
       <Input aria-describedby={described || undefined} aria-invalid={error ? true : undefined} id={id} {...props} />
       {hint ? <p className="text-sm text-muted" id={`${id}-hint`}>{hint}</p> : null}
-      {error ? <p className="text-sm font-semibold text-error dark:text-accent-300" id={`${id}-error`}>{error}</p> : null}
+      {error ? <p className="text-sm font-semibold text-error dark:text-accent-300" id={`${id}-error`} role="alert">{error}</p> : null}
     </div>
   )
 }
@@ -176,7 +178,16 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
-  const [result, send, isPending] = useActionState((_: unknown, input: object) => startSheet(input, locale), null)
+  const [result, send, isPending] = useActionState(
+    (_: unknown, input: object) =>
+      startSheet(input, locale).catch((error: unknown): StartFailure => {
+        // The way to the new sheet arrives as a rejection too.
+        unstable_rethrow(error)
+        return { kind: 'failed' }
+      }),
+    null,
+  )
+  const form = useFirstMistake(result?.kind === 'invalid' ? result : null)
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
   const errorOf = (field: StartField) =>
@@ -197,7 +208,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 
   return (
     <Card aria-labelledby={`${id}-title`} className="p-4" role="region">
-      <form className="space-y-5" noValidate onSubmit={submit}>
+      <form className="space-y-5" noValidate onSubmit={submit} ref={form}>
         <div className="space-y-2">
           <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" id={`${id}-title`} tabIndex={-1}>
             {repeat ? t('again', { name: repeat.test.name }) : t('title')}
@@ -213,10 +224,10 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 
         <div className="space-y-3">
           <p className="font-semibold text-foreground" id={`${id}-parts`}>{t('parts')}</p>
-          {sheetAreas.map((area) => (
-            <Area area={area} chosen={parts} key={area} onChoose={choose} />
+          {sheetAreas.map((area, index) => (
+            <Area area={area} chosen={parts} errorId={errors.parts && index === 0 ? `${id}-parts-error` : undefined} key={area} onChoose={choose} />
           ))}
-          {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('invalid.parts')}</p> : null}
+          {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" id={`${id}-parts-error`} role="alert">{t('invalid.parts')}</p> : null}
         </div>
 
         <fieldset className="space-y-3">
@@ -250,8 +261,8 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 const box = 'size-5 shrink-0 accent-brand-700'
 const boxLabel = 'flex min-h-11 cursor-pointer items-center gap-3 text-foreground'
 
-/** One area's Teile to pick, or all of it at once. */
-function Area({ area, chosen, onChoose }: { area: (typeof sheetAreas)[number]; chosen: readonly SheetPart[]; onChoose: (parts: readonly SheetPart[], on: boolean) => void }) {
+/** One area's Teile to pick, or all of it at once. `errorId`: what is wrong with the parts, told and focused here. */
+function Area({ area, chosen, errorId, onChoose }: { area: (typeof sheetAreas)[number]; chosen: readonly SheetPart[]; errorId?: string; onChoose: (parts: readonly SheetPart[], on: boolean) => void }) {
   const t = useTranslations('ExamSheets.form')
   const names = useTranslations('ExamArea.practise.parts')
   const own = sheetParts.filter((part) => part.startsWith(`${area}-`))
@@ -266,7 +277,7 @@ function Area({ area, chosen, onChoose }: { area: (typeof sheetAreas)[number]; c
     <fieldset className="rounded-xl border border-border px-3 py-1">
       <legend className="px-1 font-semibold text-foreground" lang="de">{german[area]}</legend>
       <label className={`${boxLabel} font-semibold`}>
-        <input checked={picked === own.length} className={box} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
+        <input aria-describedby={errorId} aria-invalid={errorId ? true : undefined} checked={picked === own.length} className={box} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
         {t('all', { area: german[area] })}
       </label>
       {own.map((part, index) => (

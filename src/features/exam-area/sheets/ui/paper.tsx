@@ -91,12 +91,17 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
   const [chosen, setChosen] = useState<null | SheetArea>(null)
   const [unfolded, setUnfolded] = useState(false)
   const unfold = useRef<HTMLButtonElement>(null)
+  const line = useRef<HTMLButtonElement>(null)
   const hasSigned = useRef(false)
-  // The signature line folds away under the finger: the focus goes to the way to see the head again.
+  // The signature line folds away under the finger: the focus goes to the way to see the head again. Where the
+  // signature was not kept, the line is back, and a focus that went with the fold goes back to it.
   useEffect(() => {
-    if (!hasSigned.current || signedAt === null) return
-    hasSigned.current = false
-    unfold.current?.focus({ preventScroll: true })
+    if (!hasSigned.current) return
+    if (signedAt !== null) unfold.current?.focus({ preventScroll: true })
+    else {
+      hasSigned.current = false
+      if (document.activeElement === document.body) line.current?.focus({ preventScroll: true })
+    }
   }, [signedAt])
   const sign = () => {
     hasSigned.current = true
@@ -137,7 +142,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
               <div className="as-box">
                 <p>{german.declaration}</p>
                 {signedAt === null && onSign ? (
-                  <button aria-label={german.sign} className="as-sign" onClick={sign} type="button">&nbsp;</button>
+                  <button aria-label={german.sign} className="as-sign" onClick={sign} ref={line} type="button">&nbsp;</button>
                 ) : (
                   <div className="as-sign">{signature}</div>
                 )}

@@ -164,6 +164,20 @@ describe('an answer sheet that is answered (#256)', () => {
     expect(screen.getByText(/, Maria Mustermann$/)).toBeInTheDocument()
   })
 
+  test.each([
+    ['the server does not keep it', () => signSheet.mockResolvedValueOnce(false)],
+    ['the connection is lost', () => signSheet.mockRejectedValueOnce(new TypeError('Failed to fetch'))],
+  ])('says that the sheet is not signed and shows the line again, when %s', async (_, fails) => {
+    fails()
+    await show(answering)
+    await tap(button('Unterschreiben'))
+    expect(screen.getByRole('alert')).toHaveTextContent('The sheet is not signed. Tap the signature line again.')
+    expect(button('Unterschreiben')).toHaveFocus()
+    await tap(button('Unterschreiben'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(button('Ganzen Kopf zeigen')).toHaveFocus()
+  })
+
   test('changes its look and remembers it', async () => {
     await show(answering)
     await tap(button('Grey'))
