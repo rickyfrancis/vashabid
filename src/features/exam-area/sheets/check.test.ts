@@ -326,7 +326,8 @@ describe('a check page that shows an older key', () => {
 /**
  * Sheets of one test, done at random: checks that begin and end apart, several open at once, pages that show an older
  * key, and corrections in between. What the learner has said is kept here by itself, and after every step: no point that
- * nobody confirmed, no right letter shown that was marked wrong, and no key entry that the latest word contradicts.
+ * nobody confirmed, no right letter shown that was marked wrong, and no key entry that the latest word contradicts or has
+ * forgotten: what was said of a letter stays until a later statement about that question changes it.
  */
 describe('over random sheets, checks and corrections of one test', () => {
   const numbers = [1, 10] as const
@@ -352,7 +353,13 @@ describe('over random sheets, checks and corrections of one test', () => {
       const resultPages: { key: AnswerKey; sheet: number; shown: Record<string, Statement> }[] = []
       /** The latest word on each letter that the key has learned from, by when it was said. */
       const words = new Map<string, { at: number; isRight: boolean }>()
+      /** The right letter of a question is withdrawn: what followed from it, and from the question before it, goes. */
+      const forget = (number: number) => {
+        for (const letter of lettersOf(number)) words.delete(`${number} ${letter}`)
+      }
       const word = (number: number, letter: string, isRight: boolean, at: number) => {
+        // The letter that was right is called wrong: the others were wrong only because it was right.
+        if (!isRight && number !== 10 && words.get(`${number} ${letter}`)?.isRight && words.get(`${number} ${letter}`)!.at <= at) forget(number)
         const set = (each: string, value: boolean) => {
           if ((words.get(`${number} ${each}`)?.at ?? 0) <= at) words.set(`${number} ${each}`, { at, isRight: value })
         }
@@ -445,13 +452,17 @@ describe('over random sheets, checks and corrections of one test', () => {
             if (now.wrong !== was.wrong || now.right !== was.right) sent[number] = now
           }
           const current = sheets.shown(page.sheet)
+          const before = sheets.key()
           if (JSON.stringify(page.key) !== JSON.stringify(sheets.key())) seen.correctionsFromAnOlderPage += 1
           history.push(`correct ${page.sheet} ${JSON.stringify(sent)}`)
-          sheets.correct(page.sheet, sent)
+          sheets.correct(page.sheet, sent, page.shown)
           for (const number of numbers) {
             const statement = sent[number]
             if (!statement || (statement.wrong === current[number]!.wrong && (!statement.wrong || statement.right === current[number]!.right))) continue
             const answer = sheet.answers[number] ?? null
+            // The right letter is taken off: the one the page showed, where the key still has it.
+            const takenOff = statement.wrong && !statement.right ? page.shown[number]!.right : null
+            if (takenOff && keyRight(before[number]) === takenOff) forget(number)
             delete sheet.named[number]
             if (!statement.wrong) sheet.confirmed.add(number)
             else sheet.confirmed.delete(number)
@@ -488,7 +499,7 @@ describe('over random sheets, checks and corrections of one test', () => {
         for (const number of numbers) {
           for (const letter of lettersOf(number)) {
             const said = words.get(`${number} ${letter}`)
-            if (said) expect(byKey(number, letter, key), told(`the key on ${number} ${letter}, said ${said.isRight ? 'right' : 'wrong'}`)).not.toBe(!said.isRight)
+            if (said) expect(byKey(number, letter, key), told(`the key on ${number} ${letter}, said ${said.isRight ? 'right' : 'wrong'}`)).toBe(said.isRight)
           }
         }
       }
