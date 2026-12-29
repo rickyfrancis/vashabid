@@ -75,6 +75,11 @@ export type SheetView =
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Said[string]>; state: 'checking' })
   | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
 
+/** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
+export type SavedMarks =
+  | (KeptAnswers<Mark> & { kind: 'open'; msLeft: null; now: number })
+  | { kind: 'finished' | 'gone' }
+
 export interface ListedTest {
   /** The last finished sheet of the test: its points and the parts it had. */
   last: null | { day: Day; parts: SheetPart[]; right: number; sheet: number; total: number }

@@ -1,6 +1,8 @@
 import type { Day } from '../days'
+import type { Changes } from '../item-tasks/rules'
+import { cleanMark, type Mark } from './pen'
 import { sourceOf, type TestSource } from './source'
-import { sheetParts, type SheetPart } from './table'
+import { questionsOf, sheetParts, type SheetPart } from './table'
 import type { SheetHeader, StartField } from './types'
 
 export const maxLengths = { centre: 100, firstName: 60, name: 120, surname: 60, town: 100 } as const
@@ -22,6 +24,24 @@ const textOf = (value: unknown) => (typeof value === 'string' ? value.trim() : '
 /** A birth date: a day of the calendar, not before 1900 and not after today. */
 const isBirthDate = (value: string, today: Day) =>
   /^(?:19|20)\d\d-\d\d-\d\d$/.test(value) && value <= today && new Date(`${value}T00:00:00.000Z`).toJSON()?.startsWith(value) === true
+
+/** Of what the browser sends of the boxes, the changes that can be ones to the questions of this sheet, by number. */
+export function cleanMarkChanges(sent: unknown, parts: readonly SheetPart[]): Changes<Mark> {
+  return cleanChangesOf(sent, parts, cleanMark)
+}
+
+/** The changes sent for the sheet's numbers, each with when it was made, whose value `clean` takes. */
+function cleanChangesOf<Value>(sent: unknown, parts: readonly SheetPart[], clean: (number: number, value: unknown) => null | Value): Changes<Value> {
+  if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
+  return Object.fromEntries(
+    questionsOf(parts).flatMap(({ number }) => {
+      const { answer, at } = ((sent as Record<string, unknown>)[number] ?? {}) as { answer?: unknown; at?: unknown }
+      if (answer === undefined || !Number.isSafeInteger(at) || (at as number) <= 0) return []
+      const value = clean(number, answer)
+      return value === null ? [] : [[String(number), { answer: value, at: at as number }]]
+    }),
+  )
+}
 
 /** These Teile of the sheet, in its order; none of anything else. */
 export function partsOf(sent: unknown): SheetPart[] {

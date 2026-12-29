@@ -43,6 +43,11 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
   const count = async (collection: 'exam-attempts' | 'exam-outside-tests', account: ApiAccount) =>
     (await payload.count({ collection, overrideAccess: true, where: { learner: { equals: account.id } } })).totalDocs
 
+  /** A crossed box as a page sends it, given at that time. */
+  const mark = (answer: null | string, when: Date | number = morning, filled: string[] = [], unsure = false) => ({ answer: { answer, filled, unsure }, at: Number(when) })
+  /** Crosses for these numbers. */
+  const crosses = (answers: Record<number, null | string>, when = morning) => Object.fromEntries(Object.entries(answers).map(([number, answer]) => [number, mark(answer, when)]))
+
   /** Starts a sheet and returns its id. */
   async function begin(account: ApiAccount, parts: string[], more: Record<string, unknown> = {}, now = morning): Promise<number> {
     const started = await serviceOf(account).start({ ...maria, entry: `https://youtu.be/${VIDEO}`, name: 'Hören 3', parts, ...more }, now)
@@ -127,6 +132,77 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const id = await begin(learner, ['hoeren-1'])
       expect(await serviceOf(other).view(id, morning)).toBeNull()
       for (const nonsense of [0, -1, 1.5, '1', null]) expect(await serviceOf(learner).view(nonsense, morning)).toBeNull()
+    })
+  })
+
+  describe('while it is answered', () => {
+    test('keeps each cross, filled box and flag, and of two the one given last', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, ['hoeren-1'])
+      expect(await service.save(id, { 1: mark('a', 1000), 2: mark('b', 1000, ['a'], true) }, morning)).toMatchObject({
+        answeredAt: { 1: 1000, 2: 1000 },
+        answers: { 1: { answer: 'a', filled: [], unsure: false }, 2: { answer: 'b', filled: ['a'], unsure: true } },
+        kind: 'open',
+        msLeft: null,
+        now: morning.getTime(),
+      })
+      // An older one that arrives late does not replace a newer one; a newer one does, also an undo.
+      await service.save(id, { 1: mark('c', 500), 2: mark(null, 2000, ['a', 'b'], false) }, morning)
+      expect((await serviceOf(learner).view(id, morning))!.marks).toEqual({
+        answeredAt: { 1: 1000, 2: 2000 },
+        answers: { 1: { answer: 'a', filled: [], unsure: false }, 2: { answer: null, filled: ['a', 'b'], unsure: false } },
+      })
+      await service.save(id, { 2: mark('b', 3000, ['a'], true) }, morning)
+      expect((await serviceOf(learner).view(id, morning))!.marks.answers[2]).toEqual({ answer: 'b', filled: ['a'], unsure: true })
+    })
+
+    test('takes only marks of the sheet’s questions that the pen makes', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, ['hoeren-1'])
+      const saved = await service.save(id, { 1: mark('d'), 2: mark('a', morning, ['a']), 3: { answer: 'a', at: 5 }, 5: mark('a'), 4: mark('c') }, morning)
+      expect(saved).toMatchObject({ answers: { 4: { answer: 'c' } } })
+      expect(Object.keys((saved as { answers: object }).answers)).toEqual(['4'])
+      for (const nonsense of [null, 'a', [mark('a')], 7]) expect(await service.save(id, nonsense, morning)).toMatchObject({ kind: 'open' })
+    })
+
+    test('is signed once, and keeps the look that was chosen for the next sheet too', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, ['hoeren-1'])
+      expect(await service.sign(id, at('01T10:01:00'))).toBe(true)
+      expect(await service.sign(id, at('01T10:09:00'))).toBe(true)
+      expect((await service.view(id, morning))!.signedAt).toBe('2026-06-01T10:01:00.000Z')
+      expect(await service.setLook(id, 'grey')).toBe(true)
+      expect(await service.setLook(id, 'pink')).toBe(false)
+      expect((await service.view(id, morning))!.look).toBe('grey')
+      expect((await service.view(await begin(learner, ['lesen-1']), morning))!.look).toBe('grey')
+    })
+
+    test('takes nothing of another learner', async () => {
+      const id = await begin(learner, ['hoeren-1'])
+      const theirs = serviceOf(other)
+      expect(await theirs.save(id, crosses({ 1: 'a' }), morning)).toEqual({ kind: 'gone' })
+      expect(await theirs.sign(id, morning)).toBe(false)
+      expect(await theirs.setLook(id, 'grey')).toBe(false)
+      expect(await theirs.handIn(id, crosses({ 1: 'a' }), morning)).toBeNull()
+      expect((await serviceOf(learner).view(id, morning))).toMatchObject({ look: 'teal', marks: { answers: {} }, signedAt: null, state: 'answering' })
+    })
+  })
+
+  describe('handing in', () => {
+    test('keeps the last marks, and after it no answer can be changed', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, ['hoeren-1'])
+      await service.save(id, crosses({ 1: 'a' }), morning)
+      expect(await service.handIn(id, crosses({ 2: 'b' }), at('01T10:20:00'))).toBe('checking')
+      expect(await service.save(id, crosses({ 1: 'c' }, at('01T10:21:00')), at('01T10:21:00'))).toEqual({ kind: 'finished' })
+      expect(await service.handIn(id, crosses({ 3: 'c' }, at('01T10:21:00')), at('01T10:21:00'))).toBe('checking')
+      expect(await serviceOf(learner).view(id, morning)).toMatchObject({
+        key: {},
+        marks: { answers: { 1: { answer: 'a' }, 2: { answer: 'b' } } },
+        said: { answeredAt: {}, answers: {} },
+        state: 'checking',
+      })
+      expect((await serviceOf(learner).view(id, morning))!.marks.answers[3]).toBeUndefined()
     })
   })
 })

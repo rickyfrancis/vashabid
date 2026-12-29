@@ -7,11 +7,13 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
-import type { AnsweredAt } from '../item-tasks/rules'
+import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, SheetAnswers } from './check'
 import type { Start, StartTest } from './input'
+import type { SheetLook } from './looks'
+import type { Mark } from './pen'
 import type { SourceKind } from './source'
-import { parseKey, parseParts, parseSheet } from './stored'
+import { marksOf, parseKey, parseParts, parseSheet, storedMarks } from './stored'
 import type { SheetPart } from './table'
 import type { SheetData, SheetTest } from './types'
 
@@ -155,5 +157,61 @@ export class PayloadSheets {
       await tx.execute(sql`UPDATE "exam_outside_tests" SET "parts" = ${JSON.stringify(covered)}::jsonb, "updated_at" = now() WHERE "id" = ${locked.id} AND "learner_id" = ${this.learnerId}`)
       return { kind: 'begun' as const, sheet: Number(rows[0].id) }
     })
+  }
+
+  /** Does something with a sheet while nobody else can write it; null when it is not there. */
+  private async whileLocked<T>(id: number, work: (tx: Executor, sheet: StoredSheet) => Promise<T>): Promise<null | T> {
+    return this.transaction(async (tx) => {
+      const { rows } = await tx.execute(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} AND a."id" = ${id} FOR UPDATE OF a`)
+      return rows[0] ? work(tx, toSheet(rows[0])) : null
+    })
+  }
+
+  /** Writes parts of the sheet's JSON over what is there; what else is there stays. */
+  private async writeSheet(tx: Executor, id: number, changed: Partial<SheetData>): Promise<void> {
+    await tx.execute(sql`UPDATE "exam_attempts" SET "sheet" = COALESCE("sheet", '{}'::jsonb) || ${JSON.stringify(changed)}::jsonb, "updated_at" = now() WHERE "id" = ${id}`)
+  }
+
+  private async writeMarks(tx: Executor, sheet: StoredSheet, changes: Changes<Mark>): Promise<KeptAnswers<Mark>> {
+    const kept = withChanges(marksOf(sheet), changes)
+    if (Object.keys(changes).length > 0) {
+      const { answeredAt, answers, filled, unsure } = storedMarks(kept)
+      await tx.execute(sql`
+        UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb, "updated_at" = now() WHERE "id" = ${sheet.id}
+      `)
+      await this.writeSheet(tx, sheet.id, { filled, unsure })
+    }
+    return kept
+  }
+
+  /** Keeps marks while the sheet is answered: null when it is not there, `closed` after the hand-in. */
+  save(id: number, changes: Changes<Mark>): Promise<'closed' | KeptAnswers<Mark> | null> {
+    return this.whileLocked(id, async (tx, sheet) => (sheet.sheet.handedInAt || sheet.finishedAt ? 'closed' : this.writeMarks(tx, sheet, changes)))
+  }
+
+  /** Hands a sheet in with the last marks, if it was not yet. */
+  handIn(id: number, changes: Changes<Mark>, now: Date): Promise<'checking' | 'finished' | null> {
+    return this.whileLocked(id, async (tx, sheet) => {
+      if (sheet.finishedAt) return 'finished'
+      if (!sheet.sheet.handedInAt) {
+        await this.writeMarks(tx, sheet, changes)
+        await this.writeSheet(tx, id, { handedInAt: now.toISOString() })
+      }
+      return 'checking'
+    })
+  }
+
+  async sign(id: number, now: Date): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx, sheet) => {
+      if (!sheet.sheet.signedAt && !sheet.finishedAt) await this.writeSheet(tx, id, { signedAt: now.toISOString() })
+      return true
+    })) === true
+  }
+
+  async setLook(id: number, look: SheetLook): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx) => {
+      await this.writeSheet(tx, id, { look })
+      return true
+    })) === true
   }
 }

@@ -1,8 +1,29 @@
-import type { AnswerKey } from './check'
+import type { AnsweredAt, KeptAnswers } from '../item-tasks/rules'
+import type { AnswerKey, SheetAnswers } from './check'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
+import type { Mark } from './pen'
 import { acceptedLetters, sheetParts, type SheetPart } from './table'
 import type { SheetData, SheetHeader } from './types'
+
+/** The crossed and filled boxes and the flags, number by number, from what an attempt stores of them. */
+export function marksOf({ answeredAt, answers, sheet }: { answeredAt: AnsweredAt; answers: SheetAnswers; sheet: SheetData }): KeptAnswers<Mark> {
+  return {
+    answeredAt,
+    answers: Object.fromEntries(Object.keys(answeredAt).map((number) => [number, { answer: answers[number] ?? null, filled: sheet.filled[number] ?? [], unsure: sheet.unsure.includes(Number(number)) }])),
+  }
+}
+
+/** The way back: the letters are the attempt's answers, the filled boxes and flags belong to the sheet. */
+export function storedMarks({ answeredAt, answers }: KeptAnswers<Mark>) {
+  const marks = Object.entries(answers)
+  return {
+    answeredAt,
+    answers: Object.fromEntries(marks.map(([number, { answer }]) => [number, answer])),
+    filled: Object.fromEntries(marks.flatMap(([number, { filled }]) => (filled.length > 0 ? [[number, filled]] : []))),
+    unsure: marks.flatMap(([number, { unsure }]) => (unsure ? [Number(number)] : [])),
+  }
+}
 
 /** What is stored as JSON, read into its type: what has another shape is left out. */
 
