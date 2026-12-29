@@ -198,6 +198,21 @@ describe('an answer sheet that is answered (#256)', () => {
     expect(refresh).toHaveBeenCalled()
   })
 
+  test('takes no flag and no way back while the hand-in is on its way, so that nothing shown is left out of it', async () => {
+    await show(answering)
+    await tap(boxOf(1, 'a'))
+    await tap(boxOf(1, 'b'))
+    // The hand-in is never answered.
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>(() => {}))
+    await tap(button('Hand in and check'))
+    await tap(button('Yes, hand in'))
+    await tap(button('Frage 1 unsicher'))
+    expect(button('Frage 1 unsicher')).toHaveAttribute('aria-pressed', 'false')
+    await tap(button('Undo'))
+    expect(boxOf(1, 'b')).toHaveAttribute('aria-checked', 'true')
+    expect(boxOf(1, 'a')).toHaveAccessibleName('a, ausgefüllt')
+  })
+
   test('leads to the test’s source in a new tab', async () => {
     await show(answering)
     const link = screen.getByRole('link', { name: /Open the test/ })

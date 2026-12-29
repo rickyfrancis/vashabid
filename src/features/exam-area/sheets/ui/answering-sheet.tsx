@@ -67,8 +67,9 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
     setUndo({ before, letter: filled, message, number })
   }
 
+  // While the hand-in is on its way nothing is taken: it is not in that request, and would be gone with the answer.
   function takeBack() {
-    if (!undo) return
+    if (!undo || isEnding) return
     // The flag may have been set since: it stays.
     answer(undo.number, { ...undo.before, unsure: markOf(undo.number).unsure })
     // The button goes away: the focus goes to the box that is free again.
@@ -93,7 +94,12 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
     return (
       <QuestionRow
         box={(letter) => ({ disabled: isEnding || mark.filled.includes(letter), state: boxState(mark, letter) })}
-        flag={{ on: mark.unsure, toggle: () => answer(each.number, { ...mark, unsure: !mark.unsure }) }}
+        flag={{
+          on: mark.unsure,
+          toggle: () => {
+            if (!isEnding) answer(each.number, { ...mark, unsure: !mark.unsure })
+          },
+        }}
         onTap={(letter) => tap(each.number, letter)}
         question={each}
       />
