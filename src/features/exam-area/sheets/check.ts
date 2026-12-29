@@ -1,0 +1,150 @@
+import { areaLevel, type ExamLevel } from '@/features/exam/scoring'
+import { acceptedLetters, questionOf, questionsOf, sheetAreas, sheetQuestions, type SheetArea, type SheetPart } from './table'
+
+/**
+ * Checking and scoring an answer sheet (#256), pure. A test from outside has no key at first: the learner checks their
+ * answers against the source's solutions, and so the site learns the key, with which a repeat scores itself.
+ */
+
+/** What is known of one question of a test: its right letter, or letters known to be wrong. */
+export type KeyEntry = { right: string } | { wrong: readonly string[] }
+/** By number. */
+export type AnswerKey = Record<string, KeyEntry>
+
+/** The crossed letter of each question, by number; null or missing where none is. */
+export type SheetAnswers = Record<string, null | string>
+
+/** What the learner said of one question in a check: whether their answer was wrong, and then the right letter. */
+export interface Statement {
+  right: null | string
+  wrong: boolean
+}
+/** By number. */
+export type Said = Record<string, Statement>
+
+/** Whether an answer is right, wrong, or for the learner to say. An empty one is wrong. */
+export function judge(answer: null | string | undefined, entry: KeyEntry | undefined): 'ask' | 'right' | 'wrong' {
+  if (!answer) return 'wrong'
+  if (!entry) return 'ask'
+  if ('right' in entry) return entry.right === answer ? 'right' : 'wrong'
+  return entry.wrong.includes(answer) ? 'wrong' : 'ask'
+}
+
+/** What a check shows of a question. `asked`: the learner says whether it is wrong. */
+export interface Verdict extends Statement {
+  asked: boolean
+}
+
+export function verdictOf(answer: null | string | undefined, entry: KeyEntry | undefined, said?: Statement): Verdict {
+  const judged = judge(answer, entry)
+  if (judged === 'right') return { asked: false, right: null, wrong: false }
+  if (judged === 'ask') return { asked: true, right: said?.wrong ? said.right : null, wrong: said?.wrong === true }
+  const known = entry && 'right' in entry ? entry.right : null
+  return { asked: false, right: known ?? (said?.wrong ? said.right : null), wrong: true }
+}
+
+/** The key with what these statements teach. A later statement of the same question takes the place of an earlier one. */
+function teach(key: AnswerKey, answers: SheetAnswers, said: Said): AnswerKey {
+  const learned = { ...key }
+  for (const [number, { right, wrong }] of Object.entries(said)) {
+    const answer = answers[number] ?? null
+    if (!wrong) {
+      if (answer) learned[number] = { right: answer }
+    } else if (right && right !== answer) {
+      learned[number] = { right }
+    } else {
+      // A right letter that was said before is taken back; what is known to be wrong stays.
+      const before = key[number] && 'wrong' in key[number] ? key[number].wrong : []
+      const known = acceptedLetters(Number(number)).filter((letter) => letter === answer || before.includes(letter))
+      // Of richtig and falsch, the other one follows.
+      if (questionOf(Number(number))?.kind === 'rf' && known.length === 1) learned[number] = { right: acceptedLetters(Number(number)).find((letter) => letter !== known[0])! }
+      else if (known.length > 0) learned[number] = { wrong: known }
+      else delete learned[number]
+    }
+  }
+  return learned
+}
+
+/**
+ * Ends a check: an answer left as right makes its letter the key, and so does a right letter that was given. `said` is
+ * what this sheet keeps: every asked question's statement, and the right letters given where the answer was wrong anyway.
+ */
+export function endCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): { key: AnswerKey; said: Said } {
+  const kept: Said = {}
+  for (const { number } of questionsOf(parts)) {
+    const entry = key[number]
+    const given = said[number]
+    const { asked, right, wrong } = verdictOf(answers[number], entry, given)
+    if (asked) kept[number] = { right, wrong }
+    else if (wrong && right && !(entry && 'right' in entry)) kept[number] = { right, wrong }
+  }
+  return { key: teach(key, answers, kept), said: kept }
+}
+
+/** Right or not, by number, for the questions of the sheet: what the key says goes before what the sheet says. */
+export function resultsOf(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): Record<string, boolean> {
+  return Object.fromEntries(
+    questionsOf(parts).map(({ number }) => {
+      const judged = judge(answers[number], key[number])
+      return [number, judged === 'ask' ? !said[number]?.wrong : judged === 'right']
+    }),
+  )
+}
+
+/** A question of a finished sheet, as it is shown: what the statement would be that says what is there. */
+export function shownOf(answer: null | string | undefined, result: boolean, entry: KeyEntry | undefined, said?: Statement): Statement {
+  if (result) return { right: null, wrong: false }
+  const known = entry && 'right' in entry ? entry.right : (said?.right ?? null)
+  return { right: known === answer ? null : known, wrong: true }
+}
+
+/** A finished check with other statements: only those that say something else than what is shown teach the key anew. */
+export function correctCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said, sent: Said): { key: AnswerKey; said: Said } {
+  const results = resultsOf(parts, answers, key, said)
+  const changed: Said = {}
+  for (const { number } of questionsOf(parts)) {
+    const statement = sent[number]
+    if (!statement) continue
+    const shown = shownOf(answers[number], results[number], key[number], said[number])
+    if (statement.wrong !== shown.wrong || (statement.wrong && statement.right !== shown.right)) changed[number] = statement
+  }
+  return { key: teach(key, answers, changed), said: { ...said, ...changed } }
+}
+
+/** A statement as the browser sends it, or null where it is none of that question. */
+export function cleanStatement(number: number, sent: unknown): null | Statement {
+  const letters = acceptedLetters(number)
+  if (letters.length === 0 || typeof sent !== 'object' || sent === null) return null
+  const { right, wrong } = sent as Partial<Statement>
+  if (typeof wrong !== 'boolean' || (right !== null && !(typeof right === 'string' && letters.includes(right)))) return null
+  return { right: wrong ? right : null, wrong }
+}
+
+export interface SheetScore {
+  areas: { area: SheetArea; right: number; total: number }[]
+  /** The level of Hören and Lesen: only when all 45 questions were done. */
+  level: ExamLevel | null
+  right: number
+  teile: { area: SheetArea; right: number; teil: number; total: number }[]
+  total: number
+}
+
+/** The points of each Teil, each area and all, of the parts of a sheet. */
+export function scoreOf(parts: readonly SheetPart[], results: Record<string, boolean>): SheetScore {
+  const questions = questionsOf(parts)
+  const count = (of: typeof questions) => ({ right: of.filter(({ number }) => results[number] === true).length, total: of.length })
+  const teile = sheetQuestions
+    .filter((question, at) => parts.includes(question.part) && sheetQuestions[at - 1]?.part !== question.part)
+    .map(({ area, part, teil }) => ({ area, teil, ...count(questions.filter((each) => each.part === part)) }))
+  const areas = sheetAreas.map((area) => ({ area, ...count(questions.filter((each) => each.area === area)) })).filter(({ total }) => total > 0)
+  const all = count(questions)
+  return { areas, level: all.total === sheetQuestions.length ? areaLevel('hoeren-lesen', all.right) : null, teile, ...all }
+}
+
+/**
+ * Which try a sheet is of its test: 1 where no earlier finished sheet of the learner shares a Teil, else one more than
+ * the highest among those that do. So Hören today and Lesen tomorrow from one test are both first tries.
+ */
+export function attemptNumberFor(parts: readonly SheetPart[], earlier: readonly { attemptNumber: number; parts: readonly SheetPart[] }[]): number {
+  return 1 + Math.max(0, ...earlier.filter((sheet) => sheet.parts.some((part) => parts.includes(part))).map(({ attemptNumber }) => attemptNumber))
+}
