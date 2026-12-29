@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'vitest'
 
 import { withChanges, type KeptAnswers } from '../item-tasks/rules'
-import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, shownOf, standingSaid, verdictOf, type AnswerKey, type Said, type SheetAnswers, type Statement } from './check'
+import { asksOf, attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, shownOf, standingSaid, verdictOf, type AnswerKey, type Said, type SheetAnswers, type Statement } from './check'
 import { statementsOf } from './stored'
 import { questionsOf } from './table'
 
 const right = (letter: null | string = null) => ({ right: letter, wrong: false })
 const wrong = (letter: null | string = null) => ({ right: letter, wrong: true })
+
+/** A check ended by a page that was opened with this key: it asked what the key leaves open. */
+const checkedNow = (parts: Parameters<typeof asksOf>[0], answers: SheetAnswers, key: AnswerKey, said: Said) => endCheck(parts, answers, key, said, asksOf(parts, answers, key))!
 
 describe('judging an answer by the key', () => {
   test('counts an empty answer as wrong, whatever the key knows', () => {
@@ -40,40 +43,40 @@ describe('a check that ends', () => {
   const answers = { 1: 'a', 2: 'b', 3: 'c' }
 
   test('makes an answer left as right the key, and a right letter given the key', () => {
-    const { key, said } = endCheck(parts, answers, {}, { 2: wrong('c') })
+    const { key, said } = checkedNow(parts, answers, {}, { 2: wrong('c') })
     expect(key).toEqual({ 1: { right: 'a' }, 2: { right: 'c' }, 3: { right: 'c' } })
     // Also what was only left standing is kept, so that another sheet's correction can not change what this one said.
     expect(said).toEqual({ 1: right(), 2: wrong('c'), 3: right() })
   })
 
   test('keeps an answer marked wrong without the right letter as known wrong', () => {
-    const { key } = endCheck(parts, answers, {}, { 2: wrong(), 4: wrong() })
+    const { key } = checkedNow(parts, answers, {}, { 2: wrong(), 4: wrong() })
     expect(key).toEqual({ 1: { right: 'a' }, 2: { wrong: ['b'] }, 3: { right: 'c' } })
   })
 
   test('learns the right letter of an empty answer when it is given', () => {
-    expect(endCheck(parts, answers, {}, { 4: wrong('a') }).key[4]).toEqual({ right: 'a' })
+    expect(checkedNow(parts, answers, {}, { 4: wrong('a') }).key[4]).toEqual({ right: 'a' })
   })
 
   test('adds up the letters known to be wrong, without guessing the third', () => {
-    const { key } = endCheck(parts, { 2: 'c' }, { 2: { wrong: ['b'] } }, { 2: wrong() })
+    const { key } = checkedNow(parts, { 2: 'c' }, { 2: { wrong: ['b'] } }, { 2: wrong() })
     expect(key[2]).toEqual({ wrong: ['b', 'c'] })
   })
 
   test('knows that the other of richtig and falsch is right', () => {
-    expect(endCheck(['hoeren-3'], { 10: 'richtig' }, {}, { 10: wrong() }).key[10]).toEqual({ right: 'falsch' })
+    expect(checkedNow(['hoeren-3'], { 10: 'richtig' }, {}, { 10: wrong() }).key[10]).toEqual({ right: 'falsch' })
   })
 
   test('asks nothing about what the key decides, and leaves it as it is', () => {
     const before: AnswerKey = { 1: { right: 'b' }, 2: { wrong: ['b'] } }
-    const { key, said } = endCheck(parts, answers, before, {})
+    const { key, said } = checkedNow(parts, answers, before, {})
     expect(key).toEqual({ 1: { right: 'b' }, 2: { wrong: ['b'] }, 3: { right: 'c' } })
     // Nothing is confirmed of what the key decides: once it no longer does, the answer is not right.
     expect(said).toEqual({ 1: wrong(), 2: wrong(), 3: right() })
   })
 
   test('takes no statement about a question that is not on the sheet, or that the key decides', () => {
-    const { key, said } = endCheck(parts, answers, { 1: { right: 'b' } }, { 1: right(), 5: wrong('a') })
+    const { key, said } = checkedNow(parts, answers, { 1: { right: 'b' } }, { 1: right(), 5: wrong('a') })
     expect(key[1]).toEqual({ right: 'b' })
     expect(key[5]).toBeUndefined()
     expect(said[1]).toEqual(wrong())
@@ -98,7 +101,7 @@ describe('the results of a sheet', () => {
 describe('a finished check that is corrected', () => {
   const parts = ['hoeren-1'] as const
   const answers = { 1: 'a', 2: 'b', 3: 'c' }
-  const finished = endCheck(parts, answers, {}, { 2: wrong('a'), 4: wrong('b') })
+  const finished = checkedNow(parts, answers, {}, { 2: wrong('a'), 4: wrong('b') })
 
   test('rewrites the key where the learner says something else now', () => {
     const { key, said } = correctCheck(parts, answers, finished.key, finished.said, { 1: wrong('c'), 2: right() })
@@ -157,7 +160,15 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
       const { answers, said } = sheets[at]!
       sheets[at]!.said = standingSaid(answers, key, withChanges(said, Object.fromEntries(Object.entries(statements).map(([number, answer]) => [number, { answer, at: time }]))))
     },
-    finish: (at: number) => settle(at, endCheck(parts, sheets[at]!.answers, key, saidOf(at))),
+    /** The numbers a page of this check that is opened now asks about. */
+    asks: (at: number) => asksOf(parts, sheets[at]!.answers, key),
+    /** Ends the check of a page that asked these. False: the key has changed, and nothing is settled. */
+    finish(at: number, asked = api.asks(at)) {
+      const settled = endCheck(parts, sheets[at]!.answers, key, saidOf(at), asked)
+      if (settled) settle(at, settled)
+      return settled !== null
+    },
+    isFinished: (at: number) => sheets[at]!.isFinished,
     /** A new sheet, checked in one go. */
     check(answers: SheetAnswers, said: Said = {}) {
       const at = api.begin(answers)
@@ -307,6 +318,53 @@ describe('a check that was left open while the key moved on', () => {
     expect(sheets.key()[1]).not.toEqual({ right: 'b' })
     expect(sheets.results(other)[1]).toBe(false)
     expect(sheets.said(open)[1]).toEqual(wrong())
+  })
+})
+
+describe('a check page that shows an older key', () => {
+  test('settles nothing when another question is open by now', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' })
+    const second = sheets.begin({ 1: 'b' })
+    // Its page shows b as wrong, with a as the right box: nothing to ask.
+    const asked = sheets.asks(second)
+    sheets.correct(first, { 1: wrong() })
+    expect(sheets.finish(second, asked)).toBe(false)
+    expect([sheets.isFinished(second), sheets.key()[1]]).toEqual([false, { wrong: ['a'] }])
+    // Shown afresh, it asks.
+    expect(sheets.finish(second)).toBe(true)
+  })
+
+  test('counts what it asked and left right as said, where the key has settled it so since', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const second = sheets.begin({ 1: 'a' })
+    const asked = sheets.asks(second)
+    const first = sheets.check({ 1: 'b' }, { 1: wrong('a') })
+    expect(sheets.finish(second, asked)).toBe(true)
+    // The right letter is taken off the first sheet again: the second had confirmed its own.
+    sheets.correct(first, { 1: wrong() })
+    expect(sheets.results(second)[1]).toBe(true)
+  })
+
+  test('does not count as said what contradicts the key since: marked wrong, where the letter is the right one now', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const second = sheets.begin({ 1: 'a' })
+    sheets.say(second, { 1: wrong() })
+    const asked = sheets.asks(second)
+    const first = sheets.check({ 1: 'b' }, { 1: wrong('a') })
+    expect(sheets.finish(second, asked)).toBe(true)
+    expect(sheets.results(second)[1]).toBe(true)
+    sheets.correct(first, { 1: wrong() })
+    expect([sheets.results(second)[1], sheets.key()[1]]).toEqual([false, { wrong: ['b'] }])
+  })
+
+  test('does not count as said what contradicts the key since: left right, where another letter is right now', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const second = sheets.begin({ 1: 'a' })
+    const asked = sheets.asks(second)
+    sheets.check({ 1: 'b' })
+    expect(sheets.finish(second, asked)).toBe(true)
+    expect([sheets.results(second)[1], sheets.key()[1], sheets.said(second)[1]]).toEqual([false, { right: 'b' }, wrong()])
   })
 })
 

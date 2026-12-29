@@ -92,21 +92,32 @@ function teach(key: AnswerKey, answers: SheetAnswers, said: Said): AnswerKey {
   return learned
 }
 
+/** The numbers a check asks about with this key: those its page leaves to the learner. */
+export function asksOf(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey): number[] {
+  return questionsOf(parts).flatMap(({ number }) => (judge(answers[number], key[number]) === 'ask' ? [number] : []))
+}
+
 /**
  * Ends a check: an answer left as right makes its letter the key, and so does a right letter that was given. `said` is
  * what this sheet keeps: every asked question's statement, the right letters given where the answer was wrong anyway,
  * and for every other answer the key decided that nothing was confirmed of it (`wrong`). The key may forget a letter
  * that a correction takes back, and the sheet must then not count as right what nobody confirmed. Those teach nothing.
+ *
+ * `asked` are the numbers the page left to the learner. Null, and nothing is settled, where another is open by now: the
+ * page showed an older key.
  */
-export function endCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said): { key: AnswerKey; said: Said } {
+export function endCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said, asked: readonly number[]): null | { key: AnswerKey; said: Said } {
+  if (asksOf(parts, answers, key).some((number) => !asked.includes(number))) return null
   const kept: Said = {}
   const unconfirmed: Said = {}
   for (const { number } of questionsOf(parts)) {
     const entry = key[number]
     const given = said[number]
-    const { asked, right, wrong } = verdictOf(answers[number], entry, given)
-    if (asked) kept[number] = { right, wrong }
+    const { asked: isOpen, right, wrong } = verdictOf(answers[number], entry, given)
+    if (isOpen) kept[number] = { right, wrong }
     else if (wrong && right && !(entry && 'right' in entry)) kept[number] = { right, wrong }
+    // Asked on the page and left right, and the key has come to say the same meanwhile: the learner said so too.
+    else if (!wrong && !given?.wrong && asked.includes(number)) kept[number] = { right: null, wrong: false }
     else if (answers[number]) unconfirmed[number] = { right: null, wrong: true }
   }
   return { key: teach(key, answers, kept), said: { ...unconfirmed, ...kept } }

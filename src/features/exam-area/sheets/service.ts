@@ -5,7 +5,6 @@ import type { Payload } from 'payload'
 import type { ActingLearner } from '@/features/learning/repository'
 import { siteDay } from '../days'
 import { PayloadExamProfiles } from '../profile-repository'
-import { withChanges } from '../item-tasks/rules'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { isSheetLook } from './looks'
@@ -100,8 +99,8 @@ export class SheetService {
     const state = await this.sheets.handIn(stored.id, cleanMarkChanges(changes, stored.sheet.parts), now)
     const known = questionsOf(stored.sheet.parts).every(({ number }) => 'right' in (stored.test.key[number] ?? {}))
     if (state !== 'checking' || !known) return state
-    await this.finish(stored.id, {}, now)
-    return 'finished'
+    // No page has asked about anything.
+    return this.finish(stored.id, {}, [], now)
   }
 
   /** Keeps the statements of the check as they are made. With none it tells what is kept. */
@@ -115,23 +114,28 @@ export class SheetService {
   }
 
   /**
-   * Ends the check with the last statements: the key learns from it, and the sheet is scored. True also when it was
-   * over already; false when there is no sheet of the learner's that was handed in.
+   * Ends the check with the last statements: the key learns from it, and the sheet is scored. `asked`: the numbers the
+   * page left to the learner. Where the key has changed so that another is open now, nothing is settled and the check
+   * goes on. What was said is kept either way. Null when there is no sheet of the learner's that was handed in.
    */
-  async finish(id: unknown, changes: unknown, now: Date): Promise<boolean> {
+  async finish(id: unknown, changes: unknown, asked: unknown, now: Date): Promise<'checking' | 'finished' | null> {
     const stored = isId(id) ? await this.sheets.find(id) : null
-    if (!stored?.sheet.handedInAt) return false
-    if (stored.finishedAt) return true
+    if (!stored?.sheet.handedInAt) return null
+    if (stored.finishedAt) return 'finished'
+    await this.sheets.say(stored.id, cleanSaidChanges(changes, stored.sheet.parts))
+    const numbers = Array.isArray(asked) ? asked.filter((number): number is number => Number.isInteger(number)) : []
     const settled = await this.sheets.settle(stored.id, (sheet, others) => {
       if (sheet.finishedAt || !sheet.sheet.handedInAt) return null
       const { parts } = sheet.sheet
-      const said = statementsOf(withChanges({ answeredAt: sheet.sheet.saidAt, answers: sheet.sheet.said }, cleanSaidChanges(changes, parts)).answers)
-      const checked = endCheck(parts, sheet.answers, sheet.test.key, said)
+      const checked = endCheck(parts, sheet.answers, sheet.test.key, statementsOf(sheet.sheet.said), numbers)
+      if (!checked) return null
       const earlier = others.map((each) => ({ attemptNumber: each.attemptNumber, parts: each.sheet.parts }))
       return { attemptNumber: attemptNumberFor(parts, earlier), finishedAt: now, key: sheet.test.prepared ? sheet.test.key : checked.key, said: checked.said }
     })
-    // Two windows at once: the other one ended it.
-    return settled || (await this.sheets.find(stored.id))?.finishedAt != null
+    if (settled) return 'finished'
+    // The page showed an older key, or another window has ended the check meanwhile.
+    const found = await this.sheets.find(stored.id)
+    return found ? (found.finishedAt ? 'finished' : 'checking') : null
   }
 
   /** Other statements about a finished check: the key, and every finished sheet of the test, follow. */

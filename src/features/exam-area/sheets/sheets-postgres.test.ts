@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vit
 
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
 import { restApi, type ApiAccount } from '@/test/rest-api'
+import { asksOf } from './check'
 import type { SheetService } from './service'
 
 // Read when the collections are loaded.
@@ -58,9 +59,18 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
   async function done(account: ApiAccount, parts: string[], answers: Record<number, null | string>, said: Record<number, ReturnType<typeof wrong> | typeof right> = {}, more: Record<string, unknown> = {}, now = morning) {
     const id = await begin(account, parts, more, now)
     const service = serviceOf(account)
-    if ((await service.handIn(id, crosses(answers, now), now)) === 'checking') await service.finish(id, says(said, now), now)
+    if ((await service.handIn(id, crosses(answers, now), now)) === 'checking') await finish(account, id, says(said, now), now)
     return id
   }
+
+  /** The numbers the page of a check that is opened now asks about. */
+  async function asks(account: ApiAccount, id: number): Promise<number[]> {
+    const view = await serviceOf(account).view(id)
+    return view?.state === 'checking' ? asksOf(view.parts, Object.fromEntries(Object.entries(view.marks.answers).map(([number, { answer }]) => [number, answer])), view.key) : []
+  }
+
+  /** Ends the check from a page that is opened now. */
+  const finish = async (account: ApiAccount, id: number, statements: ReturnType<typeof says> = {}, now = morning) => serviceOf(account).finish(id, statements, await asks(account, id), now)
 
   const viewOf = async (account: ApiAccount, id: number) => {
     const view = await serviceOf(account).view(id)
@@ -242,12 +252,12 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     test('is not open before the hand-in or for another learner', async () => {
       const id = await begin(learner, ['hoeren-1'])
       expect(await serviceOf(learner).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'finished' })
-      expect(await serviceOf(learner).finish(id, {}, morning)).toBe(false)
+      expect(await serviceOf(learner).finish(id, {}, [], morning)).toBeNull()
       expect(await serviceOf(learner).correct(id, { 1: right })).toBe(false)
       await serviceOf(learner).handIn(id, {}, morning)
       expect(await serviceOf(other).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'gone' })
-      expect(await serviceOf(other).finish(id, {}, morning)).toBe(false)
-      await serviceOf(learner).finish(id, {}, morning)
+      expect(await serviceOf(other).finish(id, {}, [], morning)).toBeNull()
+      await finish(learner, id)
       expect(await serviceOf(other).correct(id, { 1: right })).toBe(false)
     })
 
@@ -286,7 +296,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
 
       expect(await serviceOf(learner).handIn(id, crosses({ 1: 'b', 2: 'b', 3: 'b' }), morning)).toBe('checking')
       expect(await serviceOf(learner).view(id)).toMatchObject({ key: { 1: { right: 'a' }, 2: { wrong: ['b'] }, 3: { right: 'b' }, 4: { right: 'c' } }, state: 'checking' })
-      await serviceOf(learner).finish(id, {}, morning)
+      await finish(learner, id)
       expect(await viewOf(learner, id)).toMatchObject({ attemptNumber: 2, results: { 1: false, 2: false, 3: true, 4: false } })
     })
 
@@ -392,7 +402,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     test('does not take back that later word with the letter it named before', async () => {
       const { open, other } = await leftOpen()
       expect((await checkOf(open)).said.answers[1]).toEqual(wrong())
-      await serviceOf(learner).finish(open, {}, morning)
+      await finish(learner, open)
       expect((await viewOf(learner, open)).key[1]).toEqual({ wrong: ['a', 'b'] })
       expect((await viewOf(learner, other)).results[1]).toBe(false)
     })
@@ -401,7 +411,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const { open, other } = await leftOpen()
       const third = await done(learner, ['hoeren-1', 'hoeren-3'], { 1: 'c' })
       await serviceOf(learner).correct(third, { 1: wrong() })
-      await serviceOf(learner).finish(open, {}, morning)
+      await finish(learner, open)
       expect((await viewOf(learner, open)).key[1]).not.toEqual({ right: 'b' })
       expect((await viewOf(learner, other)).results[1]).toBe(false)
     })
@@ -424,6 +434,44 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
         await new Promise((resolve) => setTimeout(resolve, 500))
       })
       expect(await saying).toMatchObject({ answers: { 1: wrong() } })
+    })
+  })
+
+  describe('a check page that shows an older key', () => {
+    const handedIn = async (answers: Record<number, string>, parts = ['hoeren-1', 'hoeren-2']) => {
+      const id = await begin(learner, parts)
+      await serviceOf(learner).handIn(id, crosses(answers), morning)
+      return id
+    }
+
+    test('does not end the check when another question is open by now, and keeps what it said', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const second = await handedIn({ 1: 'b', 5: 'c' })
+      // The page shows question 1 as wrong, locked: it asks about 5 only.
+      const asked = await asks(learner, second)
+      expect(asked).toEqual([5])
+      await serviceOf(learner).correct(first, { 1: wrong() })
+      expect(await serviceOf(learner).finish(second, says({ 5: wrong('a') }), asked, morning)).toBe('checking')
+      expect(await serviceOf(learner).view(second)).toMatchObject({ said: { answers: { 5: wrong('a') } }, state: 'checking' })
+      expect((await viewOf(learner, first)).key).toEqual({ 1: { wrong: ['a'] } })
+      expect(await finish(learner, second)).toBe('finished')
+    })
+
+    test('counts what it asked and left right as said, where the key has settled it so since', async () => {
+      const second = await handedIn({ 1: 'a' })
+      const asked = await asks(learner, second)
+      const first = await done(learner, ['hoeren-1'], { 1: 'b' }, { 1: wrong('a') })
+      expect(await serviceOf(learner).finish(second, {}, asked, morning)).toBe('finished')
+      await serviceOf(learner).correct(first, { 1: wrong() })
+      expect((await viewOf(learner, second)).results[1]).toBe(true)
+    })
+
+    test('does not let what it asked stand against the key: left right, where another letter is right now', async () => {
+      const second = await handedIn({ 1: 'a' })
+      const asked = await asks(learner, second)
+      await done(learner, ['hoeren-1'], { 1: 'b' })
+      expect(await serviceOf(learner).finish(second, {}, asked, morning)).toBe('finished')
+      expect(await viewOf(learner, second)).toMatchObject({ key: { 1: { right: 'b' } }, results: { 1: false } })
     })
   })
 
