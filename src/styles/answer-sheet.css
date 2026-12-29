@@ -39,11 +39,6 @@
 @media (max-width: 1023px) and (min-height: 501px) {
   html:has(.as-video:not([data-state="failed"])) { scroll-padding-top: calc(clamp(200px, 56.25vw, 45dvh) + 72px); }
 }
-/* The new design's top bar on a phone stays above the video. */
-@media (max-width: 599px) {
-  .ds-frame .as-screen { --as-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px)); }
-  .ds-frame .as-video::before { content: none; }
-}
 
 /* The side column (what to do, how far one is) and the sheet: one under the other until both have room. */
 .as-app { display: flex; flex-direction: column; gap: 12px; }
