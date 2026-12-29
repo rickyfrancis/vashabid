@@ -5,13 +5,14 @@ import type { Payload } from 'payload'
 import type { ActingLearner } from '@/features/learning/repository'
 import { siteDay } from '../days'
 import { PayloadExamProfiles } from '../profile-repository'
-import type { AnswerKey } from './check'
-import { cleanMarkChanges, isId, parseStart } from './input'
+import { withChanges } from '../item-tasks/rules'
+import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
+import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { isSheetLook } from './looks'
 import { PayloadSheets, type StoredSheet } from './repository'
-import { marksOf } from './stored'
+import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { SavedMarks, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
+import type { SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -65,10 +66,60 @@ export class SheetService {
     return { answeredAt: saved.answeredAt, answers: saved.answers, kind: 'open', msLeft: null, now: now.getTime() }
   }
 
-  /** Hands a sheet in with the last marks; null when there is none. */
+  /**
+   * Hands a sheet in with the last marks; null when there is none. Where the key knows the right letter of every
+   * question there is nothing to check, and the sheet is scored at once.
+   */
   async handIn(id: unknown, changes: unknown, now: Date): Promise<'checking' | 'finished' | null> {
     const stored = isId(id) ? await this.sheets.find(id) : null
-    return stored && this.sheets.handIn(stored.id, cleanMarkChanges(changes, stored.sheet.parts), now)
+    if (!stored) return null
+    const state = await this.sheets.handIn(stored.id, cleanMarkChanges(changes, stored.sheet.parts), now)
+    const known = questionsOf(stored.sheet.parts).every(({ number }) => 'right' in (stored.test.key[number] ?? {}))
+    if (state !== 'checking' || !known) return state
+    await this.finish(stored.id, {}, now)
+    return 'finished'
+  }
+
+  /** Keeps the statements of the check as they are made. With none it tells what is kept. */
+  async say(id: unknown, changes: unknown, now: Date): Promise<SavedSaid> {
+    const stored = isId(id) ? await this.sheets.find(id) : null
+    if (!stored) return { kind: 'gone' }
+    const saved = await this.sheets.say(stored.id, cleanSaidChanges(changes, stored.sheet.parts))
+    if (saved === null) return { kind: 'gone' }
+    if (saved === 'closed') return { kind: 'finished' }
+    return { ...saved, kind: 'open', msLeft: null, now: now.getTime() }
+  }
+
+  /**
+   * Ends the check with the last statements: the key learns from it, and the sheet is scored. True also when it was
+   * over already; false when there is no sheet of the learner's that was handed in.
+   */
+  async finish(id: unknown, changes: unknown, now: Date): Promise<boolean> {
+    const stored = isId(id) ? await this.sheets.find(id) : null
+    if (!stored?.sheet.handedInAt) return false
+    if (stored.finishedAt) return true
+    const settled = await this.sheets.settle(stored.id, (sheet, others) => {
+      if (sheet.finishedAt || !sheet.sheet.handedInAt) return null
+      const { parts } = sheet.sheet
+      const said = statementsOf(withChanges({ answeredAt: sheet.sheet.saidAt, answers: sheet.sheet.said }, cleanSaidChanges(changes, parts)).answers)
+      const checked = endCheck(parts, sheet.answers, sheet.test.key, said)
+      const earlier = others.map((each) => ({ attemptNumber: each.attemptNumber, parts: each.sheet.parts }))
+      return { attemptNumber: attemptNumberFor(parts, earlier), finishedAt: now, key: sheet.test.prepared ? sheet.test.key : checked.key, said: checked.said }
+    })
+    // Two windows at once: the other one ended it.
+    return settled || (await this.sheets.find(stored.id))?.finishedAt != null
+  }
+
+  /** Other statements about a finished check: the key, and every finished sheet of the test, follow. */
+  async correct(id: unknown, sent: unknown, _now: Date): Promise<boolean> {
+    const stored = isId(id) ? await this.sheets.find(id) : null
+    if (!stored?.finishedAt) return false
+    return this.sheets.settle(stored.id, (sheet) => {
+      if (!sheet.finishedAt) return null
+      const { parts } = sheet.sheet
+      const corrected = correctCheck(parts, sheet.answers, sheet.test.key, statementsOf(sheet.sheet.said), cleanSaid(sent, parts))
+      return { attemptNumber: sheet.attemptNumber, finishedAt: sheet.finishedAt, key: sheet.test.prepared ? sheet.test.key : corrected.key, said: corrected.said }
+    })
   }
 
   async sign(id: unknown, now: Date): Promise<boolean> {
@@ -96,7 +147,10 @@ export class SheetService {
     }
     // Nothing of the key before the hand-in, only whether this sheet has something that scores itself.
     if (!sheet.handedInAt) return { ...base, hasKey: questionsOf(sheet.parts).some(({ number }) => number in test.key), state: 'answering' }
-    return { ...base, key: keyOf(test.key, sheet.parts), said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
+    const key = keyOf(test.key, sheet.parts)
+    if (!stored.finishedAt) return { ...base, key, said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
+    const results = stored.results ?? resultsOf(sheet.parts, stored.answers, test.key, statementsOf(sheet.said))
+    return { ...base, attemptNumber: stored.attemptNumber, key, results, said: statementsOf(sheet.said), score: scoreOf(sheet.parts, results), state: 'finished' }
   }
 }
 

@@ -1,5 +1,5 @@
 import type { AnsweredAt, KeptAnswers } from '../item-tasks/rules'
-import type { AnswerKey, SheetAnswers } from './check'
+import type { AnswerKey, Said, SheetAnswers } from './check'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
 import type { Mark } from './pen'
@@ -24,6 +24,9 @@ export function storedMarks({ answeredAt, answers }: KeptAnswers<Mark>) {
     unsure: marks.flatMap(([number, { unsure }]) => (unsure ? [Number(number)] : [])),
   }
 }
+
+/** The statements that stand: those taken back are left out. */
+export const statementsOf = (said: SheetData['said']): Said => Object.fromEntries(Object.entries(said).flatMap(([number, statement]) => (statement ? [[number, statement]] : [])))
 
 /** What is stored as JSON, read into its type: what has another shape is left out. */
 

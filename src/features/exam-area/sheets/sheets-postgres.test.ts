@@ -48,6 +48,28 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
   /** Crosses for these numbers. */
   const crosses = (answers: Record<number, null | string>, when = morning) => Object.fromEntries(Object.entries(answers).map(([number, answer]) => [number, mark(answer, when)]))
 
+  /** A statement of the check as a page sends it. */
+  const says = (statements: Record<number, null | { right: null | string; wrong: boolean }>, when = morning) =>
+    Object.fromEntries(Object.entries(statements).map(([number, answer]) => [number, { answer, at: when.getTime() }]))
+  const wrong = (right: null | string = null) => ({ right, wrong: true })
+  const right = { right: null, wrong: false }
+
+  /** A sheet that has these crosses and is handed in and checked with these statements. */
+  async function done(account: ApiAccount, parts: string[], answers: Record<number, null | string>, said: Record<number, ReturnType<typeof wrong> | typeof right> = {}, more: Record<string, unknown> = {}, now = morning) {
+    const id = await begin(account, parts, more, now)
+    const service = serviceOf(account)
+    if ((await service.handIn(id, crosses(answers, now), now)) === 'checking') await service.finish(id, says(said, now), now)
+    return id
+  }
+
+  const viewOf = async (account: ApiAccount, id: number) => {
+    const view = await serviceOf(account).view(id, morning)
+    if (view?.state !== 'finished') throw new Error(`not finished: ${view?.state}`)
+    return view
+  }
+
+  const stored = async (id: number) => payload.findByID({ collection: 'exam-attempts', depth: 0, id, overrideAccess: true })
+
   /** Starts a sheet and returns its id. */
   async function begin(account: ApiAccount, parts: string[], more: Record<string, unknown> = {}, now = morning): Promise<number> {
     const started = await serviceOf(account).start({ ...maria, entry: `https://youtu.be/${VIDEO}`, name: 'Hören 3', parts, ...more }, now)
@@ -203,6 +225,142 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
         state: 'checking',
       })
       expect((await serviceOf(learner).view(id, morning))!.marks.answers[3]).toBeUndefined()
+    })
+  })
+
+  describe('the check', () => {
+    test('is kept while it goes on, can be taken back, and takes only statements about the sheet', async () => {
+      const service = serviceOf(learner)
+      const id = await begin(learner, ['hoeren-1'])
+      await service.handIn(id, crosses({ 1: 'a', 2: 'b' }), morning)
+      expect(await service.say(id, says({ 1: wrong('c'), 2: wrong(), 5: wrong('a'), 3: { right: 'd', wrong: true } }), morning)).toMatchObject({ kind: 'open' })
+      await service.say(id, says({ 2: null }, at('01T10:05:00')), at('01T10:05:00'))
+      expect(await serviceOf(learner).view(id, morning)).toMatchObject({ said: { answers: { 1: wrong('c'), 2: null } }, state: 'checking' })
+      expect(Object.keys((await serviceOf(learner).view(id, morning) as { said: { answers: object } }).said.answers).sort()).toEqual(['1', '2'])
+    })
+
+    test('is not open before the hand-in or for another learner', async () => {
+      const id = await begin(learner, ['hoeren-1'])
+      expect(await serviceOf(learner).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'finished' })
+      expect(await serviceOf(learner).finish(id, {}, morning)).toBe(false)
+      expect(await serviceOf(learner).correct(id, { 1: right }, morning)).toBe(false)
+      await serviceOf(learner).handIn(id, {}, morning)
+      expect(await serviceOf(other).say(id, says({ 1: wrong() }), morning)).toEqual({ kind: 'gone' })
+      expect(await serviceOf(other).finish(id, {}, morning)).toBe(false)
+      await serviceOf(learner).finish(id, {}, morning)
+      expect(await serviceOf(other).correct(id, { 1: right }, morning)).toBe(false)
+    })
+
+    test('ends with the points of each Teil, and the key learned is kept with the test', async () => {
+      const id = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'c' }, { 2: wrong('a') }, {}, at('01T10:30:00'))
+      expect(await viewOf(learner, id)).toMatchObject({
+        attemptNumber: 1,
+        key: { 1: { right: 'a' }, 2: { right: 'a' }, 3: { right: 'c' } },
+        results: { 1: true, 2: false, 3: true, 4: false },
+        score: { level: null, right: 2, teile: [{ right: 2, teil: 1, total: 4 }], total: 4 },
+      })
+      expect(await stored(id)).toMatchObject({ finishedAt: '2026-06-01T10:30:00.000Z', hoerenLesen: null, results: { 1: true } })
+    })
+
+    test('has the level when all 45 were done, and keeps the points', async () => {
+      const parts = ['hoeren-1', 'hoeren-2', 'hoeren-3', 'hoeren-4', 'lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5']
+      const abc = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45].map((number) => [number, 'a']))
+      const rf = Object.fromEntries([10, 12, 14, 16, 31, 33, 35, 37, 38, 39].map((number) => [number, 'falsch']))
+      const id = await done(learner, parts, { ...abc, ...rf, 11: 'b', 26: 'x' })
+      expect((await viewOf(learner, id)).score).toMatchObject({ level: 'A2', right: 32, total: 45 })
+      expect(await stored(id)).toMatchObject({ hoerenLesen: 32 })
+    })
+  })
+
+  describe('a repeat', () => {
+    test('shows nothing of the key before the hand-in, then scores itself and asks only what the key does not know', async () => {
+      await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'c', 4: 'c' }, { 2: wrong(), 3: wrong('b') })
+      const id = await begin(learner, ['hoeren-1'])
+      const open = await serviceOf(learner).view(id, morning)
+      expect(open).toMatchObject({ hasKey: true, state: 'answering' })
+      expect(open).not.toHaveProperty('key')
+      expect(open).not.toHaveProperty('results')
+      expect(JSON.stringify(open)).not.toMatch(/right|wrong/i)
+      // Nor does the start page.
+      expect(JSON.stringify(await serviceOf(learner).startPage())).not.toContain('answerKey')
+
+      expect(await serviceOf(learner).handIn(id, crosses({ 1: 'b', 2: 'b', 3: 'b' }), morning)).toBe('checking')
+      expect(await serviceOf(learner).view(id, morning)).toMatchObject({ key: { 1: { right: 'a' }, 2: { wrong: ['b'] }, 3: { right: 'b' }, 4: { right: 'c' } }, state: 'checking' })
+      await serviceOf(learner).finish(id, {}, morning)
+      expect(await viewOf(learner, id)).toMatchObject({ attemptNumber: 2, results: { 1: false, 2: false, 3: true, 4: false } })
+    })
+
+    test('is scored at once when the key knows every right letter', async () => {
+      await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'c', 4: 'a' })
+      const id = await begin(learner, ['hoeren-1'])
+      expect(await serviceOf(learner).handIn(id, crosses({ 1: 'a', 2: 'b' }), at('02T10:00:00'))).toBe('finished')
+      expect(await viewOf(learner, id)).toMatchObject({ results: { 1: true, 2: true, 3: false, 4: false }, score: { right: 2 } })
+    })
+
+    test('counts as a first try where the parts were not done before: Hören today, Lesen tomorrow', async () => {
+      const hoeren = await done(learner, ['hoeren-1', 'hoeren-2'], { 1: 'a' })
+      const lesen = await done(learner, ['lesen-1'], { 21: 'a' })
+      const again = await done(learner, ['hoeren-2', 'lesen-1'], { 21: 'a' })
+      const third = await done(learner, ['lesen-1'], { 21: 'a' })
+      expect(await Promise.all([hoeren, lesen, again, third].map(async (id) => (await viewOf(learner, id)).attemptNumber))).toEqual([1, 1, 2, 3])
+    })
+  })
+
+  describe('a corrected check', () => {
+    test('rewrites the key and the results of every finished sheet of the test', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b' })
+      const second = await done(learner, ['hoeren-1'], { 1: 'b', 2: 'b' })
+      expect((await viewOf(learner, second)).results).toMatchObject({ 1: false, 2: true })
+
+      expect(await serviceOf(learner).correct(second, { 1: right, 2: wrong('c') }, at('02T10:00:00'))).toBe(true)
+      expect(await viewOf(learner, second)).toMatchObject({ key: { 1: { right: 'b' }, 2: { right: 'c' } }, results: { 1: true, 2: false }, score: { right: 1 } })
+      expect((await viewOf(learner, first)).results).toMatchObject({ 1: false, 2: false })
+      expect(await stored(first)).toMatchObject({ results: { 1: false, 2: false } })
+      // The number of each attempt stays.
+      expect((await viewOf(learner, second)).attemptNumber).toBe(2)
+    })
+
+    test('leaves a sheet of the same test that is still open as it is', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const open = await begin(learner, ['hoeren-1'])
+      await serviceOf(learner).correct(first, { 1: wrong('b') }, morning)
+      expect(await serviceOf(learner).view(open, morning)).toMatchObject({ state: 'answering' })
+    })
+  })
+
+  describe('a test an admin prepared', () => {
+    async function prepared(answerKey: Record<number, unknown>) {
+      const test = await payload.create({ collection: 'exam-outside-tests', data: { address: `https://youtu.be/${VIDEO}`, answerKey, name: 'Prepared 1', parts: ['hoeren-1'] } as never, overrideAccess: true })
+      return Number(test.id)
+    }
+    const keyOfTest = async (id: number) => (await payload.findByID({ collection: 'exam-outside-tests', depth: 0, id, overrideAccess: true })).answerKey
+
+    test('gets its source from its address, and shows no key before the hand-in', async () => {
+      const test = await prepared({ 1: { right: 'c' }, 2: { right: 'b' } })
+      expect(await payload.findByID({ collection: 'exam-outside-tests', depth: 0, id: test, overrideAccess: true })).toMatchObject({ learner: null, sameAs: `youtube:${VIDEO}`, source: 'youtube', videoId: VIDEO })
+      const id = await begin(learner, ['hoeren-1'], { entry: undefined, name: undefined, test })
+      const view = await serviceOf(learner).view(id, morning)
+      expect(view).toMatchObject({ hasKey: true, state: 'answering', test: { name: 'Prepared 1', prepared: true } })
+      expect(JSON.stringify(view)).not.toMatch(/right|wrong/i)
+    })
+
+    test('has a key that no check or correction of a learner changes', async () => {
+      const key = { 1: { right: 'c' }, 2: { right: 'b' } }
+      const test = await prepared(key)
+      const id = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'a' }, { 3: wrong('b') }, { entry: undefined, name: undefined, test })
+      expect((await viewOf(learner, id)).results).toEqual({ 1: false, 2: true, 3: false, 4: false })
+      await serviceOf(learner).correct(id, { 1: right, 3: right }, morning)
+      // What the key decides stays; what it does not know is what the learner says of their own sheet.
+      expect((await viewOf(learner, id)).results).toEqual({ 1: false, 2: true, 3: true, 4: false })
+      expect(await keyOfTest(test)).toEqual(key)
+    })
+
+    test('can be done by each learner on their own sheets', async () => {
+      const test = await prepared({ 1: { right: 'c' } })
+      const id = await begin(learner, ['hoeren-1'], { entry: undefined, name: undefined, test })
+      const theirs = await begin(other, ['hoeren-1'], { entry: undefined, name: undefined, test })
+      expect(theirs).not.toBe(id)
+      expect(await serviceOf(other).view(id, morning)).toBeNull()
     })
   })
 })

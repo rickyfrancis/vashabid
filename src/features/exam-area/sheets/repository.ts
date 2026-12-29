@@ -8,13 +8,13 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
-import type { AnswerKey, SheetAnswers } from './check'
+import { resultsOf, scoreOf, type AnswerKey, type SheetAnswers, type Statement } from './check'
 import type { Start, StartTest } from './input'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
-import { marksOf, parseKey, parseParts, parseSheet, storedMarks } from './stored'
-import type { SheetPart } from './table'
+import { marksOf, parseKey, parseParts, parseSheet, statementsOf, storedMarks } from './stored'
+import { sheetQuestions, type SheetPart } from './table'
 import type { SheetData, SheetTest } from './types'
 
 /** A test as the server has it, with its key: never for a page as it is. */
@@ -214,4 +214,66 @@ export class PayloadSheets {
       return true
     })) === true
   }
+
+  /** Keeps statements while the check goes on; `closed` before the hand-in and after the check. */
+  say(id: number, changes: Changes<null | Statement>): Promise<'closed' | KeptAnswers<null | Statement> | null> {
+    return this.whileLocked(id, async (tx, sheet) => {
+      if (!sheet.sheet.handedInAt || sheet.finishedAt) return 'closed'
+      const kept = withChanges({ answeredAt: sheet.sheet.saidAt, answers: sheet.sheet.said }, changes)
+      if (Object.keys(changes).length > 0) await this.writeSheet(tx, id, { said: kept.answers, saidAt: kept.answeredAt })
+      return kept
+    })
+  }
+
+  /**
+   * Ends a check, or corrects a finished one, with the test's key locked: `settle` gets the sheet and the other finished
+   * sheets of its test, and says what the key and this sheet become. The results of every finished sheet of the test are
+   * made again with that key, all in one transaction. False when the sheet is not there, or `settle` refuses it.
+   */
+  settle(id: number, settle: (sheet: StoredSheet, others: StoredSheet[]) => null | Settled): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      const { rows: found } = await tx.execute(sql`SELECT a."outside_test_id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id}`)
+      if (!found[0]) return false
+      const test = Number(found[0].outside_test_id)
+      // Every check of this test waits here, so that two do not learn the key over each other.
+      await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${test} FOR UPDATE`)
+      const { rows } = await tx.execute(sql`
+        SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id"
+        WHERE ${this.own()} AND a."outside_test_id" = ${test} AND (a."id" = ${id} OR a."finished_at" IS NOT NULL) ORDER BY a."id" FOR UPDATE OF a
+      `)
+      const sheets = rows.map(toSheet)
+      const sheet = sheets.find((each) => each.id === id)
+      if (!sheet) return false
+      const others = sheets.filter((each) => each.id !== id)
+      const settled = settle(sheet, others)
+      if (!settled) return false
+      const { attemptNumber, finishedAt, key, said } = settled
+      // A test an admin prepared has no learner: the statement changes nothing of it.
+      await tx.execute(sql`UPDATE "exam_outside_tests" SET "answer_key" = ${JSON.stringify(key)}::jsonb, "updated_at" = now() WHERE "id" = ${test} AND "learner_id" = ${this.learnerId}`)
+      await tx.execute(sql`UPDATE "exam_attempts" SET "finished_at" = ${finishedAt.toISOString()}::timestamptz, "attempt_number" = ${attemptNumber} WHERE "id" = ${id}`)
+      await this.writeSheet(tx, id, { said })
+      for (const each of [{ ...sheet, sheet: { ...sheet.sheet, said } }, ...others]) {
+        const { points, results } = gradeOf(each, key)
+        await tx.execute(sql`
+          UPDATE "exam_attempts" SET "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${points}, "updated_at" = now() WHERE "id" = ${each.id}
+        `)
+      }
+      return true
+    })
+  }
+}
+
+/** What a check settles. */
+export interface Settled {
+  attemptNumber: number
+  finishedAt: Date
+  key: AnswerKey
+  said: SheetData['said']
+}
+
+/** The results of a sheet with a key, and its points of Hören and Lesen: those only where all 45 were done. */
+function gradeOf({ answers, sheet }: StoredSheet, key: AnswerKey) {
+  const results = resultsOf(sheet.parts, answers, key, statementsOf(sheet.said))
+  const { right, total } = scoreOf(sheet.parts, results)
+  return { points: total === sheetQuestions.length ? right : null, results }
 }

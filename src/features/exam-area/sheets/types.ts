@@ -1,6 +1,6 @@
 import type { Day } from '../days'
 import type { KeptAnswers } from '../item-tasks/rules'
-import type { AnswerKey, Said, SheetScore } from './check'
+import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
@@ -31,8 +31,8 @@ export interface SheetData {
   header: SheetHeader
   look: SheetLook
   parts: SheetPart[]
-  /** What was said in the check, by number, and when. */
-  said: Said
+  /** What was said in the check, by number, and when; null for a statement taken back. */
+  said: Record<string, null | Statement>
   saidAt: Record<string, number>
   signedAt: null | string
   /** The numbers flagged as unsure. */
@@ -72,12 +72,17 @@ interface SheetBase {
 /** A sheet as its page gets it. Before the hand-in nothing of the key is in it, only whether there is one. */
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
-  | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Said[string]>; state: 'checking' })
+  | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
   | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =
   | (KeptAnswers<Mark> & { kind: 'open'; msLeft: null; now: number })
+  | { kind: 'finished' | 'gone' }
+
+/** What became of statements of the check that were sent. `finished`: the check is over, or has not begun. */
+export type SavedSaid =
+  | (KeptAnswers<null | Statement> & { kind: 'open'; msLeft: null; now: number })
   | { kind: 'finished' | 'gone' }
 
 export interface ListedTest {

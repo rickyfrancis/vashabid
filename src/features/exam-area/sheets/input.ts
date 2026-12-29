@@ -1,5 +1,6 @@
 import type { Day } from '../days'
 import type { Changes } from '../item-tasks/rules'
+import { cleanStatement, type Said, type Statement } from './check'
 import { cleanMark, type Mark } from './pen'
 import { sourceOf, type TestSource } from './source'
 import { questionsOf, sheetParts, type SheetPart } from './table'
@@ -27,18 +28,38 @@ const isBirthDate = (value: string, today: Day) =>
 
 /** Of what the browser sends of the boxes, the changes that can be ones to the questions of this sheet, by number. */
 export function cleanMarkChanges(sent: unknown, parts: readonly SheetPart[]): Changes<Mark> {
-  return cleanChangesOf(sent, parts, cleanMark)
+  return cleanChangesOf(sent, parts, cleanMark, (mark) => mark)
+}
+
+/** The statements of a check; null takes one back. */
+export function cleanSaidChanges(sent: unknown, parts: readonly SheetPart[]): Changes<null | Statement> {
+  // Wrapped, since null is a value here and not a refusal.
+  return cleanChangesOf(sent, parts, (number, value) => {
+    const statement = value === null ? null : cleanStatement(number, value)
+    return value === null || statement ? { statement } : null
+  }, ({ statement }) => statement)
+}
+
+/** The statements of a correction of a finished check, by number. */
+export function cleanSaid(sent: unknown, parts: readonly SheetPart[]): Said {
+  if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
+  return Object.fromEntries(
+    questionsOf(parts).flatMap(({ number }) => {
+      const statement = cleanStatement(number, (sent as Record<string, unknown>)[number])
+      return statement ? [[String(number), statement]] : []
+    }),
+  )
 }
 
 /** The changes sent for the sheet's numbers, each with when it was made, whose value `clean` takes. */
-function cleanChangesOf<Value>(sent: unknown, parts: readonly SheetPart[], clean: (number: number, value: unknown) => null | Value): Changes<Value> {
+function cleanChangesOf<Checked, Value>(sent: unknown, parts: readonly SheetPart[], check: (number: number, value: unknown) => Checked | null, valueOf: (checked: Checked) => Value): Changes<Value> {
   if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
   return Object.fromEntries(
     questionsOf(parts).flatMap(({ number }) => {
       const { answer, at } = ((sent as Record<string, unknown>)[number] ?? {}) as { answer?: unknown; at?: unknown }
       if (answer === undefined || !Number.isSafeInteger(at) || (at as number) <= 0) return []
-      const value = clean(number, answer)
-      return value === null ? [] : [[String(number), { answer: value, at: at as number }]]
+      const checked = check(number, answer)
+      return checked === null ? [] : [[String(number), { answer: valueOf(checked), at: at as number }]]
     }),
   )
 }
