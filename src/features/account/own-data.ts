@@ -34,6 +34,16 @@ export const accountFieldsLeftOut = [
  */
 const feedbackFields = ['contentType', 'feedbackType', 'message', 'related', 'relatedSlug', 'email', 'submitterLocale', 'createdAt'] as const
 
+/**
+ * What the download says about the learner's own tests from outside the site (#256), with the key made of what they
+ * marked as right. The collection is closed to learners, since a prepared test's key must not reach them: this reads
+ * only the tests that name the learner, past their access, and only these fields.
+ */
+const outsideTestFields = ['exam', 'name', 'source', 'address', 'videoId', 'parts', 'answerKey', 'letterTasks', 'createdAt', 'updatedAt'] as const
+
+/** Collections a learner can not read, and what of their own documents there is in the download. */
+const readPastAccess: Partial<Record<CollectionSlug, readonly string[]>> = { 'exam-outside-tests': outsideTestFields, feedback: feedbackFields }
+
 /** How a document the learner's data points at is named, so the file can be read without Vashabid's ids. */
 const namedBy: Partial<Record<CollectionSlug, string>> = {
   examples: 'germanSentence',
@@ -124,7 +134,7 @@ export async function* ownData(
 
   for (const data of [...accountData, ...emptiedWithAccount]) {
     if (!data.download) continue
-    const only: readonly string[] | null = data.collection === 'feedback' ? feedbackFields : null
+    const only = readPastAccess[data.collection] ?? null
     const pointers = payload.collections[data.collection].config.flattenedFields.filter(
       (field) => field.type === 'relationship' && field.name !== data.field && (!only || only.includes(field.name)),
     ) as RelationshipField[]

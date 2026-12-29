@@ -163,6 +163,12 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     minutesPerDay: 60,
     mockSkipped: '2026-12-01T00:00:00.000Z',
     practised: { '2026-12-01': 45 },
+    sheetBirthDate: '2000-01-31T00:00:00.000Z',
+    sheetCentre: 'Musterprüfstelle',
+    sheetFirstName: 'Maria',
+    sheetLook: 'grey',
+    sheetName: 'Mustermann',
+    sheetTown: 'Musterstadt',
     weeklyEmail: true,
     weeklyEmailWeek: '2026-W49',
   })
@@ -176,6 +182,12 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
     ...own, answeredAt: { 21: 3 }, answers: { 21: 'b' }, attemptNumber: 1, day: '2026-12-03T00:00:00.000Z', finishedAt: AT, form: content.examForm,
     formTasks: [{ id: content.examTask, items: 1, part: 'lesen-2' }], hoerenLesen: 1, kind: 'mock', played: [content.examTask], results: { 21: true }, schreiben: 12, section: null,
     sectionStartedAt: AT, sprechen: 80, startedAt: AT,
+  })
+  // A test from outside the site with a sheet of it (#256), which has to go before the test.
+  const outside = await make(payload, 'exam-outside-tests', { ...own, address: `Buch von ${email}`, answerKey: { 1: { right: 'a' } }, name: 'Test 1', parts: ['hoeren-1'] })
+  await make(payload, 'exam-attempts', {
+    ...own, answeredAt: { 1: 5 }, answers: { 1: 'a' }, attemptNumber: 1, day: '2026-12-04T00:00:00.000Z', finishedAt: AT, kind: 'sheet', outsideTest: outside, results: { 1: true },
+    sheet: { header: { surname: 'Mustermann' }, parts: ['hoeren-1'] }, startedAt: AT,
   })
   await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, sentenceHash: 'a'.repeat(64), task: content.examTask })
 
