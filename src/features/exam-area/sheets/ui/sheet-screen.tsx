@@ -17,6 +17,8 @@ import { FinishedSheet } from './finished-sheet'
 export function SheetScreen({ view }: { view: SheetView }) {
   const t = useTranslations('ExamSheets.bar')
   const [look, setLook] = useState<SheetLook>(view.look)
+  /** How often the check was not ended because the key had changed under it. */
+  const [sentBack, setSentBack] = useState(0)
 
   function choose(next: SheetLook) {
     setLook(next)
@@ -43,7 +45,10 @@ export function SheetScreen({ view }: { view: SheetView }) {
         </fieldset>
       </div>
       {view.state === 'answering' ? <AnsweringSheet look={look} view={view} /> : null}
-      {view.state === 'checking' ? <CheckingSheet look={look} view={view} /> : null}
+      {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
+      {view.state === 'checking' ? (
+        <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />
+      ) : null}
       {view.state === 'finished' ? <FinishedSheet look={look} view={view} /> : null}
     </div>
   )

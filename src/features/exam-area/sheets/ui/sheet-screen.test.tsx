@@ -31,7 +31,7 @@ const base = {
 const answering: Answering = { ...base, hasKey: false, state: 'answering' }
 
 /** What the page sent, and the server's answer: what it keeps is what was sent. */
-let sent: { body: { answers: Record<string, { answer: unknown; at: number }>; end?: boolean }; url: string }[] = []
+let sent: { body: { answers: Record<string, { answer: unknown; at: number }>; asked?: number[]; end?: boolean }; url: string }[] = []
 
 beforeEach(() => {
   sent = []
@@ -55,13 +55,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const screenOf = (view: SheetView) => (
+  <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+    <SheetScreen view={view} />
+  </NextIntlClientProvider>
+)
+
 async function show(view: SheetView) {
-  render(
-    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
-      <SheetScreen view={view} />
-    </NextIntlClientProvider>,
-  )
+  const page = render(screenOf(view))
   await act(async () => {})
+  /** The page is loaded anew, as after `router.refresh`. */
+  return async (next: SheetView) => {
+    page.rerender(screenOf(next))
+    await act(async () => {})
+  }
 }
 
 const question = (number: number) => screen.getByRole('radiogroup', { name: new RegExp(`^Frage ${number}\\b`) })
@@ -280,6 +287,29 @@ describe('the check of an answer sheet (#256)', () => {
     expect(screen.getByText(note)).toBeInTheDocument()
   })
 
+  test('tells the server what it asked about, and starts afresh with what was said where the key has changed meanwhile', async () => {
+    const reload = await show({ ...checking, key: { 11: { right: 'a' } } })
+    await tap(boxOf(12, 'falsch'))
+    vi.mocked(fetch).mockImplementationOnce(async (_, init) => {
+      sent.push({ body: JSON.parse(String(init!.body)), url: '' })
+      return Response.json({ kind: 'result', result: { state: 'checking' } })
+    })
+    await tap(button('Show my score'))
+    const ends = () => sent.filter(({ body }) => body.end).map(({ body }) => body)
+    expect(ends()).toMatchObject([{ asked: [10, 12], end: true }])
+    expect(refresh).toHaveBeenCalled()
+
+    await reload({ ...checking, key: { 11: { wrong: ['b'] } }, said: { answeredAt: { 12: 2 }, answers: { 12: { right: null, wrong: true } } } })
+    expect(screen.getByRole('alert')).toHaveTextContent('The key of this test has changed. Look again, then show your score.')
+    expect(screen.getByRole('alert')).toHaveFocus()
+    expect(button('Show my score')).toBeEnabled()
+    expect(question(12)).toHaveAccessibleName('Frage 12, falsch')
+    // Question 11 shows what the key knows now.
+    expect(boxOf(11, 'a')).toHaveAccessibleName('a')
+    await tap(button('Show my score'))
+    expect(ends()).toMatchObject([{ asked: [10, 12] }, { asked: [10, 12] }])
+  })
+
   test('ends with the score when asked for it', async () => {
     await show(checking)
     await tap(button('Show my score'))
@@ -334,8 +364,10 @@ describe('a finished answer sheet (#256)', () => {
     await tap(button('Correct the check'))
     await tap(boxOf(2, 'b'))
     await tap(boxOf(2, 'b'))
+    expect(boxOf(2, 'c')).toHaveAccessibleName('c, richtige Antwort')
     await tap(button('Save corrections'))
-    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: 'c', wrong: true } })
+    // Nothing was changed, so nothing is said: what the page shows may be older than the key.
+    expect(correctSheet).toHaveBeenCalledWith(127, {})
   })
 
   test('rounds the share down, so that it does not seem to reach the B1 line', async () => {
