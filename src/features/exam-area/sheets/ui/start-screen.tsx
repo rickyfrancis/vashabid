@@ -180,7 +180,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
   const errorOf = (field: StartField) =>
-    errors[field] ? t(`errors.${field}`, { max: field === 'name' || field === 'centre' || field === 'town' || field === 'surname' || field === 'firstName' ? maxLengths[field] : 0 }) : undefined
+    errors[field] ? t(`invalid.${field}`, { max: field === 'name' || field === 'centre' || field === 'town' || field === 'surname' || field === 'firstName' ? maxLengths[field] : 0 }) : undefined
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -216,7 +216,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           {sheetAreas.map((area) => (
             <Area area={area} chosen={parts} key={area} onChoose={choose} />
           ))}
-          {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('errors.parts')}</p> : null}
+          {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('invalid.parts')}</p> : null}
         </div>
 
         <fieldset className="space-y-3">

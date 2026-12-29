@@ -40,6 +40,8 @@ ADR 0014.
 - Payload's generated `down` for a new table with relations drops the table with `CASCADE` and then the constraints that
   went with it: run every `down` against a real database.
 - A new value of a Postgres enum can't be dropped; the way down has to remove its rows and build the type again.
+- Every page carries all interface texts, so a message group named `errors` puts `"errors":` into each of them, which
+  `private-hosts.spec.ts` rightly takes for an API answer leaking to a public host.
 - A full-page screenshot shows a sticky bar in the middle of the page; look at a screen-sized one too.
 
 ## Known follow-ups

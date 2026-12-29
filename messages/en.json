@@ -3814,7 +3814,7 @@
       "change": "Change",
       "start": "Start",
       "starting": "Starting…",
-      "errors": {
+      "invalid": {
         "entry": "Enter a web link or the name of a book.",
         "name": "Enter the name of the test, {max, number} characters at most.",
         "parts": "Choose at least one part.",
