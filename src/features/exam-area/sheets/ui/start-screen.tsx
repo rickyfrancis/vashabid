@@ -1,0 +1,282 @@
+'use client'
+
+import { useLocale, useTranslations } from 'next-intl'
+import { useActionState, useEffect, useId, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
+
+import { Button, buttonStyles, Card, Input } from '@/components/ui'
+import { Link, useRouter } from '@/features/i18n/navigation'
+import { examPath } from '@/features/exams/paths'
+import { discardSheet, startSheet } from '../actions'
+import { maxLengths } from '../input'
+import { partsSummary } from '../parts-summary'
+import { sheetAreas, sheetParts, type SheetPart } from '../table'
+import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+
+/** A test that is to be done again, with the parts it had. */
+export interface Repeat {
+  parts: SheetPart[]
+  test: SheetTest
+}
+
+const sheetHref = (sheet: number) => examPath('dtz-b1', 'practise', 'sheets', sheet)
+const german = { hoeren: 'Hören', lesen: 'Lesen' } as const
+
+/** Where a test from outside is entered or chosen again, with the open sheets and the tests done before (#256). */
+export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartPage }) {
+  const [repeat, setRepeat] = useState<null | Repeat>(again ?? null)
+  const form = useRef<HTMLDivElement>(null)
+  const chosen = useRef(false)
+
+  useEffect(() => {
+    if (!chosen.current) return
+    chosen.current = false
+    form.current?.querySelector<HTMLElement>('h2')?.focus()
+  }, [repeat])
+
+  return (
+    <>
+      {page.open.length > 0 ? <OpenSheets sheets={page.open} /> : null}
+      <div ref={form}>
+        {/* A new form for each choice, so that it starts with what was chosen. */}
+        <StartForm details={page.details} key={repeat ? `${repeat.test.id}` : 'new'} onOther={() => setRepeat(null)} repeat={repeat} />
+      </div>
+      {page.tests.length > 0 ? (
+        <Earlier
+          onRepeat={(test) => {
+            chosen.current = true
+            setRepeat({ parts: test.last.parts, test: test.test })
+          }}
+          tests={page.tests}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function OpenSheets({ sheets }: { sheets: OpenSheet[] }) {
+  const t = useTranslations('ExamSheets.open')
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="space-y-3">
+      <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>{t('title')}</h2>
+      <ul className="space-y-3">
+        {sheets.map((sheet) => <OpenRow key={sheet.id} sheet={sheet} />)}
+      </ul>
+    </section>
+  )
+}
+
+function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet }) {
+  const t = useTranslations('ExamSheets.open')
+  const router = useRouter()
+  const [isAsking, setIsAsking] = useState(false)
+  const [hasFailed, setHasFailed] = useState(false)
+  const [isDiscarding, start] = useTransition()
+  const question = useRef<HTMLParagraphElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const hasPressed = useRef(false)
+
+  // The button pressed is gone: the focus goes to the question, and back after a "no".
+  useEffect(() => {
+    if (!hasPressed.current) return
+    hasPressed.current = false
+    if (isAsking) question.current?.focus()
+    else button.current?.focus()
+  }, [isAsking])
+
+  const ask = (asks: boolean) => {
+    hasPressed.current = true
+    setIsAsking(asks)
+  }
+  const discard = () =>
+    start(async () => {
+      const gone = await discardSheet(id).catch(() => false)
+      setHasFailed(!gone)
+      if (gone) router.refresh()
+    })
+
+  return (
+    <li>
+      <Card className="space-y-3 p-4">
+        <p className="min-w-0">
+          <span className="block text-lg font-semibold text-foreground">{test.name}</span>
+          <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
+        </p>
+        {isAsking ? (
+          <div className="space-y-2">
+            <p className="font-semibold text-foreground focus:outline-none" ref={question} tabIndex={-1}>{t('question')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={isDiscarding} onClick={discard} size="lg">{t('yes')}</Button>
+              <Button disabled={isDiscarding} onClick={() => ask(false)} size="lg" variant="secondary">{t('no')}</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Link aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={sheetHref(id)}>
+              {t(handedIn ? 'check' : 'goOn')}
+            </Link>
+            <Button aria-label={t('discardName', { name: test.name })} onClick={() => ask(true)} ref={button} size="lg" variant="ghost">{t('discard')}</Button>
+          </div>
+        )}
+        {hasFailed ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('failed')}</p> : null}
+      </Card>
+    </li>
+  )
+}
+
+function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; tests: ListedTest[] }) {
+  const t = useTranslations('ExamSheets.earlier')
+  const locale = useLocale()
+  const titleId = useId()
+  const dateOf = (day: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(`${day}T00:00:00Z`))
+  return (
+    <section aria-labelledby={titleId} className="space-y-3">
+      <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>{t('title')}</h2>
+      <ul className="space-y-3">
+        {tests.map((each) => (
+          <li key={each.test.id}>
+            <Card className="space-y-3 p-4">
+              <p>
+                <span className="block text-lg font-semibold text-foreground">{each.test.name}</span>
+                <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts)}</span>
+                <span className="block text-sm text-muted">{t('last', { date: dateOf(each.last.day), right: each.last.right, total: each.last.total })}</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>
+                <Link aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</Link>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function TextField({ error, hint, id, label, ...props }: InputHTMLAttributes<HTMLInputElement> & { error?: string; hint?: string; id: string; label: string }) {
+  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ')
+  return (
+    <div className="space-y-1">
+      <label className="block font-semibold text-foreground" htmlFor={id}>{label}</label>
+      <Input aria-describedby={described || undefined} aria-invalid={error ? true : undefined} id={id} {...props} />
+      {hint ? <p className="text-sm text-muted" id={`${id}-hint`}>{hint}</p> : null}
+      {error ? <p className="text-sm font-semibold text-error dark:text-accent-300" id={`${id}-error`}>{error}</p> : null}
+    </div>
+  )
+}
+
+const detailFields = ['surname', 'firstName', 'birthDate', 'centre'] as const
+
+function StartForm({ details, onOther, repeat }: { details: SheetStartPage['details']; onOther: () => void; repeat: null | Repeat }) {
+  const t = useTranslations('ExamSheets.form')
+  const locale = useLocale()
+  const id = useId()
+  const [entry, setEntry] = useState('')
+  const [name, setName] = useState('')
+  const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
+  const [head, setHead] = useState(details)
+  const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
+  const [result, send, isPending] = useActionState((_: unknown, input: object) => startSheet(input, locale), null)
+
+  const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
+  const errorOf = (field: StartField) =>
+    errors[field] ? t(`errors.${field}`, { max: field === 'name' || field === 'centre' || field === 'town' || field === 'surname' || field === 'firstName' ? maxLengths[field] : 0 }) : undefined
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name, parts }
+    startTransition(() => send(input))
+  }
+
+  const set = (field: keyof SheetDetails | 'town', value: string) => setHead((current) => ({ ...current, [field]: value }))
+  const choose = (chosen: readonly SheetPart[], on: boolean) =>
+    setParts((current) => sheetParts.filter((part) => (chosen.includes(part) ? on : current.includes(part))))
+  const detail = (field: keyof SheetDetails | 'town', props: InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <TextField error={errorOf(field)} id={`${id}-${field}`} label={t(field)} onChange={(event) => set(field, event.target.value)} value={head[field]} {...props} />
+  )
+
+  return (
+    <Card aria-labelledby={`${id}-title`} className="p-4" role="region">
+      <form className="space-y-5" noValidate onSubmit={submit}>
+        <div className="space-y-2">
+          <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" id={`${id}-title`} tabIndex={-1}>
+            {repeat ? t('again', { name: repeat.test.name }) : t('title')}
+          </h2>
+          {repeat ? <Button onClick={onOther} variant="secondary">{t('other')}</Button> : null}
+        </div>
+        {repeat ? null : (
+          <>
+            <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => setEntry(event.target.value)} value={entry} />
+            <TextField autoComplete="off" error={errorOf('name')} hint={t('nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName(event.target.value)} value={name} />
+          </>
+        )}
+
+        <div className="space-y-3">
+          <p className="font-semibold text-foreground" id={`${id}-parts`}>{t('parts')}</p>
+          {sheetAreas.map((area) => (
+            <Area area={area} chosen={parts} key={area} onChoose={choose} />
+          ))}
+          {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('errors.parts')}</p> : null}
+        </div>
+
+        <fieldset className="space-y-3">
+          <legend className="font-semibold text-foreground">{t('head')}</legend>
+          <p className="text-sm text-muted">{t('headHint')}</p>
+          {isHeadShown || detailFields.some((field) => errors[field]) ? (
+            <>
+              {detail('surname', { autoComplete: 'family-name' })}
+              {detail('firstName', { autoComplete: 'given-name' })}
+              {detail('birthDate', { autoComplete: 'bday', type: 'date' })}
+              {detail('centre', { autoComplete: 'off' })}
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 break-words text-foreground">
+                {[`${head.surname}, ${head.firstName}`, head.birthDate.split('-').reverse().join('.'), head.centre].join(' · ')}
+              </p>
+              <Button onClick={() => setIsHeadShown(true)} variant="secondary">{t('change')}</Button>
+            </div>
+          )}
+          {detail('town', { autoComplete: 'address-level2' })}
+        </fieldset>
+
+        <Button className="w-full" disabled={isPending} size="lg" type="submit">{t(isPending ? 'starting' : 'start')}</Button>
+        {result && result.kind !== 'invalid' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
+      </form>
+    </Card>
+  )
+}
+
+const box = 'size-5 shrink-0 accent-brand-700'
+const boxLabel = 'flex min-h-11 cursor-pointer items-center gap-3 text-foreground'
+
+/** One area's Teile to pick, or all of it at once. */
+function Area({ area, chosen, onChoose }: { area: (typeof sheetAreas)[number]; chosen: readonly SheetPart[]; onChoose: (parts: readonly SheetPart[], on: boolean) => void }) {
+  const t = useTranslations('ExamSheets.form')
+  const names = useTranslations('ExamArea.practise.parts')
+  const own = sheetParts.filter((part) => part.startsWith(`${area}-`))
+  const picked = own.filter((part) => chosen.includes(part)).length
+  const all = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (all.current) all.current.indeterminate = picked > 0 && picked < own.length
+  }, [picked, own.length])
+
+  return (
+    <fieldset className="rounded-xl border border-border px-3 py-1">
+      <legend className="px-1 font-semibold text-foreground" lang="de">{german[area]}</legend>
+      <label className={`${boxLabel} font-semibold`}>
+        <input checked={picked === own.length} className={box} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
+        {t('all', { area: german[area] })}
+      </label>
+      {own.map((part, index) => (
+        <label className={boxLabel} key={part}>
+          <input checked={chosen.includes(part)} className={box} onChange={(event) => onChoose([part], event.target.checked)} type="checkbox" />
+          <span>
+            <span lang="de">Teil {index + 1}</span> · {names(part)}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}

@@ -9,6 +9,7 @@ import { lidServiceFor } from './lid/service'
 import { mockServiceFor } from './mock/service'
 import { listeningServiceFor } from './listening/service'
 import { readingServiceFor } from './reading/service'
+import { sheetServiceFor } from './sheets/service'
 import { conversationFor, isConversationTask } from './speaking/conversation/service'
 import { speakingPracticeFor } from './speaking/practice/service'
 import { speakingServiceFor } from './speaking/service'
@@ -85,3 +86,6 @@ export const mockRecordTask = cache(async ({ user }: Session, mock: string, task
 
 /** The printed answer sheet of a form, to type its marks in. */
 export const mockSheet = cache(async ({ user }: Session, form: string) => (number(form) === null ? null : mockServiceFor(user).sheet(Number(form))))
+
+/** An answer sheet of the learner (#256); another's is not there. */
+export const sheetView = cache(async ({ user }: Session, id: string) => (number(id) === null ? null : sheetServiceFor(user).view(Number(id))))

@@ -8,6 +8,7 @@ import { PractisePageContent } from '@/features/exam-area/practise-page-content'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
 import { overdueAsShown } from '@/features/exam-area/overdue'
 import { listeningServiceFor } from '@/features/exam-area/listening/service'
+import { sheetServiceFor } from '@/features/exam-area/sheets/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { speakingServiceFor } from '@/features/exam-area/speaking/service'
 import { learningMaterial } from '@/features/exam-area/study/study.server'
@@ -33,18 +34,19 @@ export default async function ExamPractisePage() {
   }
   // What is overdue is shown as handed in and stored once the page is on screen (#221).
   const rehearsal = await overdueAsShown(user)
-  const [letters, reading, listening, tasks, { open }, { schreiben }] = await Promise.all([
+  const [letters, reading, listening, tasks, { open }, { schreiben }, sheets] = await Promise.all([
     writingServiceFor(user, { rehearsal }).tasks(),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(new Date()),
     listeningServiceFor(user, getPayloadClient, undefined, rehearsal).items.overview(new Date()),
     speakingServiceFor(user).tasks(),
     mockServiceFor(user, { rehearsal }).forms(new Date()),
     learningMaterial(),
+    sheetServiceFor(user).openSheets(),
   ])
   return (
     <>
       <OnScreen />
-      <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} study={schreiben} tasks={tasks} />
+      <PractisePageContent letters={letters} listening={listening} mock={open} reading={reading} sheets={sheets} study={schreiben} tasks={tasks} />
     </>
   )
 }

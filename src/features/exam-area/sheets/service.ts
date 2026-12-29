@@ -12,7 +12,7 @@ import { isSheetLook } from './looks'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { ListedTest, SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
+import type { ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -21,6 +21,12 @@ const keyOf = (key: AnswerKey, parts: readonly SheetPart[]): AnswerKey =>
   Object.fromEntries(questionsOf(parts).flatMap(({ number }) => (key[number] ? [[number, key[number]]] : [])))
 
 const testOf = ({ address, id, name, prepared, source, videoId }: SheetTest): SheetTest => ({ address, id, name, prepared, source, videoId })
+
+const openOf = (sheets: readonly StoredSheet[]): OpenSheet[] =>
+  sheets
+    .filter(({ finishedAt }) => !finishedAt)
+    .reverse()
+    .map(({ id, sheet, test }) => ({ handedIn: sheet.handedInAt !== null, id, parts: sheet.parts, test: testOf(test) }))
 
 /**
  * The answer sheet for tests from outside the site (#256). Everything the browser sends is checked here, and nothing of
@@ -44,13 +50,14 @@ export class SheetService {
     return begun
   }
 
+  /** The sheets that are not finished, the newest first. */
+  async openSheets(): Promise<OpenSheet[]> {
+    return openOf(await this.sheets.findAll())
+  }
+
   /** What the start page shows. */
   async startPage(): Promise<SheetStartPage> {
     const [{ birthDate, centre, firstName, surname, town }, sheets] = await Promise.all([this.profiles.findSheetSettings(), this.sheets.findAll()])
-    const open = sheets
-      .filter(({ finishedAt }) => !finishedAt)
-      .reverse()
-      .map(({ id, sheet, test }) => ({ handedIn: sheet.handedInAt !== null, id, parts: sheet.parts, test: testOf(test) }))
     // By test, the one finished last first.
     const tests = new Map<number, ListedTest>()
     const finished = sheets.filter((sheet) => sheet.finishedAt).sort((one, other) => other.finishedAt!.getTime() - one.finishedAt!.getTime() || other.id - one.id)
@@ -59,7 +66,7 @@ export class SheetService {
       const { right, total } = scoreOf(sheet.parts, results ?? {})
       tests.set(test.id, { last: { day, parts: sheet.parts, right, sheet: id, total }, test: testOf(test) })
     }
-    return { details: { birthDate, centre, firstName, surname, town }, open, tests: [...tests.values()] }
+    return { details: { birthDate, centre, firstName, surname, town }, open: openOf(sheets), tests: [...tests.values()] }
   }
 
   /** Throws away a sheet that is not finished. */

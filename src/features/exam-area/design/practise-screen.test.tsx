@@ -154,3 +154,19 @@ describe('the way to Learning (#206)', () => {
     expect(screen.queryByRole('link', { name: /Learning: Schreiben/ })).toBeNull()
   })
 })
+
+describe('the answer sheet on Practise in the new design (#256)', () => {
+  const openSheet = { handedIn: false, id: 12, parts: ['lesen-1' as const], test: { address: 'Musterbuch', id: 6, name: 'Test 4', prepared: false, source: 'book' as const, videoId: null } }
+
+  test('is one entry below the areas, with the open sheets, and gone where another kind of area is chosen', () => {
+    show({ sheets: [openSheet] })
+    const entry = () => screen.queryByRole('region', { name: 'Answer sheet' })
+    expect(within(entry()!).getByRole('link', { name: /Open the answer sheet/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets')
+    expect(within(entry()!).getByRole('link', { name: /Go on: Test 4/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
+    const group = screen.getByRole('radiogroup', { name: 'Show' })
+    fireEvent.click(within(group).getByRole('radio', { name: 'Sprechen' }))
+    expect(entry()).toBeNull()
+    fireEvent.click(within(group).getByRole('radio', { name: 'Hören' }))
+    expect(entry()).not.toBeNull()
+  })
+})

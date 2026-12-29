@@ -13,6 +13,7 @@ import { PayloadExamProfiles } from '../profile-repository'
 import { areasOf, readinessOf } from '../readiness/service'
 import { speakingPracticeFor } from '../speaking/practice/service'
 import { readingServiceFor } from '../reading/service'
+import { sheetServiceFor } from '../sheets/service'
 import { speakingServiceFor } from '../speaking/service'
 import { sealPlan, todayServiceFor } from '../today.server'
 import { writingServiceFor } from '../writing/service'
@@ -61,7 +62,7 @@ export async function newPractise(session: Session) {
   const { user } = session
   const now = new Date()
   const rehearsal = await overdueAsShown(user)
-  const [letters, reading, listening, tasks, { open }, settings, { schreiben }] = await Promise.all([
+  const [letters, reading, listening, tasks, { open }, settings, { schreiben }, sheets] = await Promise.all([
     writingServiceFor(user, { rehearsal }).tasks(),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(now),
     listeningServiceFor(user, getPayloadClient, undefined, rehearsal).items.overview(now),
@@ -69,8 +70,9 @@ export async function newPractise(session: Session) {
     mockServiceFor(user, { rehearsal }).forms(now),
     settingsFor(session),
     learningMaterial(),
+    sheetServiceFor(user).openSheets(),
   ])
-  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} study={schreiben} tasks={tasks} />
+  return <PractiseScreen letters={letters} listening={listening} mock={open} reading={reading} settings={settings} sheets={sheets} study={schreiben} tasks={tasks} />
 }
 
 /** The Learning tab of Practise (#206), with the settings button Practise has. */

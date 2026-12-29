@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronRight, ExternalLink } from 'lucide-react'
+import { ChevronRight, ExternalLink, FileCheck2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
@@ -18,6 +18,8 @@ import type { ListedWritingTask } from '../writing/types'
 import { partsWithMaterial, type WritingMaterial } from '../learning/parts'
 import { writingHref } from '../study/progress'
 import { areaClass, AreaTile, type DesignArea } from './areas'
+import { partsSummary } from '../sheets/parts-summary'
+import type { OpenSheet } from '../sheets/types'
 import { examPath } from '@/features/exams/paths'
 
 /** The makers' page with their practice exams: linked to, never copied. */
@@ -50,11 +52,13 @@ function rowOf(area: DesignArea, label: string, name: null | string, tasks: read
   }
 }
 
-export function PractiseList({ letters, listening, mock, reading, study = null, tasks }: {
+export function PractiseList({ letters, listening, mock, reading, sheets = [], study = null, tasks }: {
   letters: ListedWritingTask[]
   listening: ItemTaskOverview
   mock: null | number
   reading: ItemTaskOverview
+  /** The open answer sheets of tests from outside (#256). */
+  sheets?: OpenSheet[]
   /** What Schreiben has to learn from (#206): a link to Learning under Schreiben, where there is anything. */
   study?: null | WritingMaterial
   tasks: PractisedSpeakingTask[]
@@ -212,6 +216,9 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
         </section>
       ))}
 
+      {/* The answer sheet for tests from outside (#256): one entry below the areas it is for, not a filter of its own. */}
+      {filter === 'all' || filter === 'lesen' || filter === 'hoeren' ? <AnswerSheetEntry open={sheets} /> : null}
+
       {filter === 'all' ? (
         <section aria-labelledby="ed-more" className="ed-stack">
           <h2 className="ds-t-section" id="ed-more">{h('officialTitle')}</h2>
@@ -227,6 +234,33 @@ export function PractiseList({ letters, listening, mock, reading, study = null, 
         </section>
       ) : null}
     </>
+  )
+}
+
+function AnswerSheetEntry({ open }: { open: OpenSheet[] }) {
+  const t = useTranslations('ExamSheets')
+  const row = (href: string, title: string, description: React.ReactNode) => (
+    <li className="ds-list-item" key={href}>
+      <Link className="ds-row" href={href}>
+        <FileCheck2 aria-hidden="true" className="ds-icon" />
+        <span className="ds-row-text">
+          <span className="ds-row-title">{title}</span>
+          <span className="ds-row-description">{description}</span>
+        </span>
+        <span className="ds-row-trail"><ChevronRight aria-hidden="true" className="ds-icon ds-chevron" /></span>
+      </Link>
+    </li>
+  )
+  return (
+    <section aria-labelledby="ed-sheets" className="ed-stack">
+      <h2 className="ds-t-section" id="ed-sheets">{t('title')}</h2>
+      <ul className="ds-list">
+        {open.map(({ handedIn, id, parts, test }) =>
+          row(examPath('dtz-b1', 'practise', 'sheets', id), t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name }), <span lang="de">{partsSummary(parts)}</span>),
+        )}
+        {row(examPath('dtz-b1', 'practise', 'sheets'), t('cardLink'), t('cardText'))}
+      </ul>
+    </section>
   )
 }
 
