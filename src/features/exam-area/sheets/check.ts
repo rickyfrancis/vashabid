@@ -5,6 +5,24 @@ import { acceptedLetters, questionOf, questionsOf, sheetAreas, sheetQuestions, t
 /**
  * Checking and scoring an answer sheet (#256), pure. A test from outside has no key at first: the learner checks their
  * answers against the source's solutions, and so the site learns the key, with which a repeat scores itself.
+ *
+ * ## An older statement and a newer key
+ *
+ * A statement can be older than the key it meets: stored with a sheet, shown on a page loaded before the key changed, or
+ * sent by a request that arrives late. Two things hold, whatever the order: no point that nobody confirmed, and no key
+ * entry that the learner's latest word contradicts. So:
+ *
+ * - What the key contradicts is taken from a stored statement for good, so that it does not come back when the key
+ *   forgets: a right letter it calls wrong (`standingOf`), in open checks (`standingSaid`, also for what arrives now) and
+ *   in finished sheets (`regrade`); and on a finished sheet the confirmation of an answer it calls wrong.
+ * - A finished sheet has a point only where the key has the letter, or the sheet was said to be right. So a check stores
+ *   "not confirmed" for what the key decided (`endCheck`), which holds when the key forgets.
+ * - A check ends only if its page asked about every question that is open now. What the page asked and the key has
+ *   settled since counts as said only where both say the same.
+ * - A correction is made on a result that is seen, and may overturn the key. Its page sends only what differs from what
+ *   it shows, so that nothing older than the key is said again by the way.
+ *
+ * The key keeps no times: a statement is measured against what the key says when the statement meets it.
  */
 
 /** What is known of one question of a test: its right letter, or letters known to be wrong. */
