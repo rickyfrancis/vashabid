@@ -39,6 +39,28 @@ describe('the pen', () => {
   })
 })
 
+/** Seconds into the video of a YouTube test (#257); null while its player is not running. */
+describe('the moment in the video', () => {
+  test('is kept with the box that is crossed, and anew with the next', () => {
+    const b = tapBox(1, unmarked, 'b', 95)!
+    expect(b).toEqual({ answer: 'b', filled: [], unsure: false, videoAt: 95 })
+    expect(tapBox(1, b, 'c', 130)).toEqual({ answer: 'c', filled: ['b'], unsure: false, videoAt: 130 })
+  })
+
+  test('stays as it was where the player is not running', () => {
+    const b = tapBox(1, unmarked, 'b', 95)!
+    expect(tapBox(1, b, 'c', null)).toEqual({ answer: 'c', filled: ['b'], unsure: false, videoAt: 95 })
+    expect(tapBox(1, unmarked, 'b', null)).toEqual({ answer: 'b', filled: [], unsure: false })
+  })
+
+  test('is taken from the browser as whole seconds, and left out where it is none', () => {
+    const mark = { answer: 'b', filled: [], unsure: false }
+    expect(cleanMark(1, { ...mark, videoAt: 0 })).toEqual({ ...mark, videoAt: 0 })
+    expect(cleanMark(1, { ...mark, videoAt: 5400 })).toEqual({ ...mark, videoAt: 5400 })
+    for (const videoAt of [-1, 1.5, '12', null, 100_000, Number.NaN]) expect(cleanMark(1, { ...mark, videoAt })).toEqual(mark)
+  })
+})
+
 describe('a mark as the browser sends it', () => {
   test('is taken where it has the shape the pen makes, with letters of that question only', () => {
     expect(cleanMark(1, { answer: 'b', filled: ['c', 'a'], unsure: true })).toEqual({ answer: 'b', filled: ['a', 'c'], unsure: true })

@@ -175,11 +175,11 @@ export class PayloadSheets {
   private async writeMarks(tx: Executor, sheet: StoredSheet, changes: Changes<Mark>): Promise<KeptAnswers<Mark>> {
     const kept = withChanges(marksOf(sheet), changes)
     if (Object.keys(changes).length > 0) {
-      const { answeredAt, answers, filled, unsure } = storedMarks(kept)
+      const { answeredAt, answers, filled, unsure, videoAt } = storedMarks(kept)
       await tx.execute(sql`
         UPDATE "exam_attempts" SET "answers" = ${JSON.stringify(answers)}::jsonb, "answered_at" = ${JSON.stringify(answeredAt)}::jsonb, "updated_at" = now() WHERE "id" = ${sheet.id}
       `)
-      await this.writeSheet(tx, sheet.id, { filled, unsure })
+      await this.writeSheet(tx, sheet.id, { filled, unsure, videoAt })
     }
     return kept
   }
