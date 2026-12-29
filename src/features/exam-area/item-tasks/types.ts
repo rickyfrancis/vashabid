@@ -52,8 +52,8 @@ export type AttemptView =
   | (AttemptBase & { kind: 'open'; msLeft: null | number })
 
 /** What became of answers that were sent. `finished`: they came too late, or another window has handed in. */
-export type SavedAnswers =
-  | (KeptAnswers & {
+export type SavedAnswers<Value = null | string> =
+  | (KeptAnswers<Value> & {
       kind: 'open'
       msLeft: null | number
       /** The server's time in ms. */
@@ -62,4 +62,4 @@ export type SavedAnswers =
   | { kind: 'finished' | 'gone' }
 
 /** What the server answers to the page of an attempt. Handing in is answered with the result, which each part shapes itself. */
-export type AttemptReply<Result> = { kind: 'result'; result: Result } | { kind: 'signed-out' | 'switched-off' } | SavedAnswers
+export type AttemptReply<Result, Value = null | string> = { kind: 'result'; result: Result } | { kind: 'signed-out' | 'switched-off' } | SavedAnswers<Value>

@@ -85,6 +85,11 @@ export type SavedSaid =
   | (KeptAnswers<null | Statement> & { kind: 'open'; msLeft: null; now: number })
   | { kind: 'finished' | 'gone' }
 
+/** What handing in and ending the check are answered with: what the sheet is now. */
+export interface SheetResult {
+  state: 'checking' | 'finished'
+}
+
 /** A test done before. */
 export interface ListedTest {
   /** The finished sheet of the test that was finished last: its points and the parts it had. */
