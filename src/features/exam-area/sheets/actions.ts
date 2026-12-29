@@ -5,8 +5,14 @@ import { getPathname, redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
 import { examPath } from '@/features/exams/paths'
 import { kindOf } from '@/lib/error-kind'
+import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 import { sheetServiceFor, type SheetService } from './service'
+import { isVideoId } from './source'
 import type { StartResult } from './types'
+import { videoTitle } from './video/title'
+
+/** Far more videos than a learner enters in an hour; it limits what a script can make this site ask of YouTube. */
+const titlesAsked = oncePerProcess('sheet-titles-per-hour', () => new SlidingWindowRateLimiter({ limit: 60, windowMs: 60 * 60 * 1000 }))
 
 /** The answer sheet's actions that no tap on a box waits for. Each checks the learner anew; the service checks the rest. */
 
@@ -52,4 +58,11 @@ export async function correctSheet(id: number, said: unknown): Promise<boolean> 
 
 export async function discardSheet(id: number): Promise<boolean> {
   return withService('An answer sheet could not be thrown away', false, (service) => service.discard(id))
+}
+
+/** The title of a YouTube video, to suggest as the test's name (#257); null where there is none to suggest. */
+export async function videoTitleOf(videoId: string): Promise<null | string> {
+  const { user } = await requireExam('dtz-b1')
+  if (!isVideoId(videoId) || !titlesAsked.consume(String(user.id)).allowed) return null
+  return videoTitle(videoId)
 }

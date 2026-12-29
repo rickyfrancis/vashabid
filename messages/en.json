@@ -3802,6 +3802,7 @@
       "entryHint": "A YouTube or web link, or the book’s name.",
       "name": "Name of the test",
       "nameHint": "For example: Model test 3, Hören.",
+      "nameFromVideo": "Taken from the video’s title. You can change it.",
       "parts": "What are you doing?",
       "all": "All of {area}",
       "head": "For the head of the sheet",

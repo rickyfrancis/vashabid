@@ -10,9 +10,10 @@ import { examPath } from '@/features/exams/paths'
 import { asksLocationOn } from '@/lib/security-headers'
 import { useFirstMistake } from '../../form-field'
 import { useOwnPolicy } from '../../use-own-policy'
-import { discardSheet, startSheet, type StartReply } from '../actions'
+import { discardSheet, startSheet, videoTitleOf, type StartReply } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
+import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
 import { SheetLink } from './sheet-link'
@@ -178,7 +179,10 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const locale = useLocale()
   const id = useId()
   const [entry, setEntry] = useState('')
-  const [name, setName] = useState('')
+  /** `isSuggested`: the name is the video's title, which goes again with the video. */
+  const [name, setName] = useState({ isSuggested: false, text: '' })
+  /** The video of the link that is entered now; an answer about another is dropped. */
+  const video = useRef<null | string>(null)
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
@@ -209,8 +213,23 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name, parts }
+    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name: name.text, parts }
     startTransition(() => send(input))
+  }
+
+  /** For a link to a video, its title is asked for and put where no name has been typed (#257). */
+  function changeEntry(value: string) {
+    setEntry(value)
+    const videoId = sourceOf(value)?.videoId ?? null
+    if (videoId === video.current) return
+    video.current = videoId
+    setName((current) => (current.isSuggested ? { isSuggested: false, text: '' } : current))
+    if (!videoId) return
+    void videoTitleOf(videoId)
+      .catch(() => null)
+      .then((title) => {
+        if (title && video.current === videoId) setName((current) => (current.text === '' ? { isSuggested: true, text: title } : current))
+      })
   }
 
   const set = (field: keyof SheetDetails | 'town', value: string) => setHead((current) => ({ ...current, [field]: value }))
@@ -231,8 +250,8 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
         </div>
         {repeat ? null : (
           <>
-            <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => setEntry(event.target.value)} value={entry} />
-            <TextField autoComplete="off" error={errorOf('name')} hint={t('nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName(event.target.value)} value={name} />
+            <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => changeEntry(event.target.value)} value={entry} />
+            <TextField autoComplete="off" error={errorOf('name')} hint={t(name.isSuggested ? 'nameFromVideo' : 'nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName({ isSuggested: false, text: event.target.value })} value={name.text} />
           </>
         )}
 

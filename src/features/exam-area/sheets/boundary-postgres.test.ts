@@ -69,6 +69,25 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     expect(started).toEqual({ href: expect.stringMatching(/^\/en\/exams\/dtz-b1\/practise\/sheets\/\d+$/), kind: 'video' })
   })
 
+  test('the title of a video is asked for the learner, sixty times an hour at most (#257)', async () => {
+    const { videoTitleOf } = await actions()
+    const ask = vi.fn(async () => Response.json({ title: 'Hören 3' }))
+    vi.stubGlobal('fetch', ask)
+    try {
+      expect(await videoTitleOf('abcDEF12_-3')).toBe('Hören 3')
+      expect(await videoTitleOf('no id')).toBeNull()
+      for (let request = 1; request < 60; request++) await videoTitleOf('abcDEF12_-3')
+      expect(ask).toHaveBeenCalledTimes(60)
+      expect(await videoTitleOf('abcDEF12_-3')).toBeNull()
+      expect(ask).toHaveBeenCalledTimes(60)
+      // Each learner has an hour of their own.
+      now.user = other
+      expect(await videoTitleOf('abcDEF12_-3')).toBe('Hören 3')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   test('marks are saved, the sheet is handed in, checked and finished through the routes', async () => {
     const { answerSheetCheck, answerSheetMarks } = await routes()
     const id = await begin()

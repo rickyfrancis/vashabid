@@ -8,8 +8,8 @@ import enMessages from '../../../../../messages/en.json'
 import type { SheetStartPage } from '../types'
 import { StartScreen, type Repeat } from './start-screen'
 
-const { discardSheet, refresh, startSheet } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn() }))
-vi.mock('../actions', () => ({ discardSheet, startSheet }))
+const { discardSheet, refresh, startSheet, videoTitleOf } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn(), videoTitleOf: vi.fn() }))
+vi.mock('../actions', () => ({ discardSheet, startSheet, videoTitleOf }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -28,6 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   startSheet.mockResolvedValue({ kind: 'failed' })
   discardSheet.mockResolvedValue(true)
+  videoTitleOf.mockResolvedValue(null)
 })
 
 async function show(page: SheetStartPage, again?: Repeat) {
@@ -191,5 +192,75 @@ describe('beginning an answer sheet (#256)', () => {
     await tap(screen.getByRole('button', { name: 'Yes, throw it away' }))
     expect(discardSheet).toHaveBeenCalledWith(12)
     expect(refresh).toHaveBeenCalled()
+  })
+})
+
+describe('the name of a test on YouTube (#257)', () => {
+  const link = 'Link or name of the book'
+  const name = () => screen.getByLabelText('Name of the test')
+  const hint = 'Taken from the video’s title. You can change it.'
+
+  test('is suggested from the video’s title, once for a video', async () => {
+    videoTitleOf.mockResolvedValue('<b>Hören</b> 3')
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    expect(videoTitleOf).toHaveBeenCalledExactlyOnceWith('abcDEF12_-3')
+    // Plain text, whatever stands in it.
+    expect(name()).toHaveValue('<b>Hören</b> 3')
+    expect(name()).toHaveAccessibleDescription(new RegExp(hint))
+    await type(link, 'https://youtu.be/abcDEF12_-3?t=4')
+    expect(videoTitleOf).toHaveBeenCalledTimes(1)
+  })
+
+  test('is not asked for a link to another site or a book', async () => {
+    await show(empty)
+    await type(link, 'https://example.com/test')
+    await type(link, 'Musterbuch')
+    await type(link, 'https://youtu.be/abc')
+    expect(videoTitleOf).not.toHaveBeenCalled()
+  })
+
+  test('never takes the place of a name that was typed, before the answer or while it was on its way', async () => {
+    let answer: (title: string) => void = () => {}
+    videoTitleOf.mockReturnValue(new Promise<string>((resolve) => (answer = resolve)))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type('Name of the test', 'My own')
+    await act(async () => answer('Hören 3'))
+    expect(name()).toHaveValue('My own')
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+
+    videoTitleOf.mockClear()
+    await type(link, 'https://youtu.be/XYZ_xyz-123')
+    expect(name()).toHaveValue('My own')
+  })
+
+  test('follows the link: another video has another name, and what is no video has none of it', async () => {
+    videoTitleOf.mockImplementation(async (id: string) => (id === 'abcDEF12_-3' ? 'Hören 3' : 'Hören 4'))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type(link, 'https://youtu.be/XYZ_xyz-123')
+    expect(name()).toHaveValue('Hören 4')
+    await type(link, 'Musterbuch')
+    expect(name()).toHaveValue('')
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+  })
+
+  test('drops the answer about a link that is not there any more', async () => {
+    let answer: (title: string) => void = () => {}
+    videoTitleOf.mockReturnValueOnce(new Promise<string>((resolve) => (answer = resolve)))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type(link, 'Musterbuch')
+    await act(async () => answer('Hören 3'))
+    expect(name()).toHaveValue('')
+  })
+
+  test('is left to type where there is no answer', async () => {
+    videoTitleOf.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    expect(name()).toHaveValue('')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
