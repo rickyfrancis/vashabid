@@ -60,6 +60,28 @@ const listeningPage = examPage(
   `${examPath('dtz-b1')}/(?:practise/(?:listening/(?:attempt/)?\\d+|dictation(?:/\\d+)?|learning/writing/letters/[a-z0-9-]+)|mock/\\d+)`,
 )
 
+/** One answer sheet (#256): only here does the player of a YouTube test load YouTube's script and frame (#257). */
+const sheetPage = examPage(examPath('dtz-b1', 'practise', 'sheets', '\\d+'))
+
+/** Where a sheet is begun (#257): only here may the site ask where the learner is, to fill in the town. */
+const sheetStartPage = examPage(examPath('dtz-b1', 'practise', 'sheets'))
+
+/**
+ * What YouTube's documented IFrame Player API loads: its loader, the player script that loader adds, and the frame, from
+ * the host that sets no cookie before the video plays. Like the other policies, a page keeps them only if it was *loaded*
+ * with them (`useOwnPolicy`).
+ */
+const videoPlayer = {
+  frames: ['https://www.youtube-nocookie.com/embed/'],
+  scripts: ['https://www.youtube.com/iframe_api', 'https://www.youtube.com/s/player/'],
+}
+
+/** Whether the page with this address may show a video of YouTube. */
+export const showsVideoOn = (pathname: string): boolean => sheetPage.test(pathname)
+
+/** Whether the page with this address may ask for the location. */
+export const asksLocationOn = (pathname: string): boolean => sheetStartPage.test(pathname)
+
 /** Whether the page with this address plays the site's own listening audio. */
 export const playsOwnAudioOn = (pathname: string): boolean => listeningPage.test(pathname)
 
@@ -76,9 +98,11 @@ export function contentSecurityPolicy(
   area: 'admin' | 'site',
   { development, nonce, pathname = '' }: { development: boolean; nonce: string; pathname?: string },
 ): string {
+  const video = area === 'site' && showsVideoOn(pathname) ? videoPlayer : null
   const policy: Directives = {
     'default-src': ["'none'"],
-    'script-src': ["'self'", `'nonce-${nonce}'`, ...(development ? ["'unsafe-eval'"] : [])],
+    'script-src': ["'self'", `'nonce-${nonce}'`, ...(video?.scripts ?? []), ...(development ? ["'unsafe-eval'"] : [])],
+    ...(video ? { 'frame-src': video.frames } : {}),
     // Style attributes (progress bars, the image component) can't carry a nonce.
     'style-src': ["'self'", "'unsafe-inline'"],
     'img-src': ["'self'"],
@@ -98,9 +122,13 @@ export function contentSecurityPolicy(
   return write({ ...policy, ...Object.fromEntries(added) })
 }
 
-/** Camera and location are off everywhere, the microphone on all pages but `recordingPages`. */
+/**
+ * The camera is off everywhere, the location on all pages but the one that begins a sheet (#257), and the microphone on
+ * all pages but `recordingPages`.
+ */
 export function permissionsPolicy(pathname: string): string {
-  return `camera=(), geolocation=(), microphone=${recordsOn(pathname) ? '(self)' : '()'}`
+  const own = (allowed: boolean) => (allowed ? '(self)' : '()')
+  return `camera=(), geolocation=${own(asksLocationOn(pathname))}, microphone=${own(recordsOn(pathname))}`
 }
 
 /**
