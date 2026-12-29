@@ -1,5 +1,5 @@
 import type { AnsweredAt, KeptAnswers } from '../item-tasks/rules'
-import type { AnswerKey, Said, SheetAnswers } from './check'
+import type { AnswerKey, KeyEntry, Said, SheetAnswers } from './check'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
 import type { Mark } from './pen'
@@ -57,7 +57,7 @@ export const parseParts = (json: unknown): SheetPart[] => sheetParts.filter((par
 /** A key, as the site has learned it or an admin has written it: entries of another shape count as unknown. */
 export function parseKey(json: unknown): AnswerKey {
   return Object.fromEntries(
-    Object.entries(record(json)).flatMap(([number, entry]) => {
+    Object.entries(record(json)).flatMap(([number, entry]): [string, KeyEntry][] => {
       const letters = acceptedLetters(Number(number))
       const { right, wrong } = record(entry)
       if (typeof right === 'string' && letters.includes(right)) return [[number, { right }]]

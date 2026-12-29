@@ -25,7 +25,7 @@ export interface SheetHeader extends SheetDetails {
  */
 export interface SheetData {
   /** The boxes filled in, by number. */
-  filled: Record<string, string[]>
+  filled: Record<string, readonly string[]>
   handedInAt: null | string
   /** The head as it was when the sheet was begun. */
   header: SheetHeader

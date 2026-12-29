@@ -94,12 +94,12 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
 
     test('keeps the details for the next sheet, leaves empty ones empty, and does not change old sheets', async () => {
       const first = await begin(learner, ['hoeren-1'])
-      expect((await serviceOf(learner).startPage(morning)).details).toEqual(maria)
+      expect((await serviceOf(learner).startPage()).details).toEqual(maria)
       const second = await begin(learner, ['lesen-1'], { ...nobody, surname: 'Muster' })
       expect((await serviceOf(learner).view(second, morning))!.header).toMatchObject({ birthDate: '', centre: '', firstName: '', surname: 'Muster', town: '' })
       expect((await serviceOf(learner).view(first, morning))!.header).toMatchObject({ firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' })
       // The town stays suggested when the last sheet has none.
-      expect((await serviceOf(learner).startPage(morning)).details).toEqual({ ...nobody, surname: 'Muster', town: 'Musterstadt' })
+      expect((await serviceOf(learner).startPage()).details).toEqual({ ...nobody, surname: 'Muster', town: 'Musterstadt' })
     })
 
     test('continues the open sheet of the same test and parts, however its link is written, also on two taps at once', async () => {

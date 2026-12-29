@@ -25,7 +25,7 @@ async function withService<T>(what: string, failed: T, work: (service: SheetServ
 /** Begins a sheet, or goes on with the open one, and shows it. */
 export async function startSheet(input: unknown, locale: string): Promise<StartFailure> {
   const started = await withService<StartFailure | StartResult>('An answer sheet could not begin', { kind: 'failed' }, (service) => service.start(input, new Date()))
-  if (started.kind !== 'begun' && started.kind !== 'open') return started
+  if (!('sheet' in started)) return started
   return redirect({ href: examPath('dtz-b1', 'practise', 'sheets', started.sheet), locale: isLocale(locale) ? locale : defaultLocale })
 }
 
