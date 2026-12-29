@@ -92,6 +92,20 @@ describe('SourcesPageContent', () => {
   })
 })
 
+describe('the list of towns on the sources page (#257)', () => {
+  test.each([
+    ['en', 'The towns of Germany', /find the town you are in/, /some were given their German names/],
+    ['bn', 'জার্মানির শহর', /আপনি কোন শহরে আছেন/, /জার্মান নাম/],
+  ] as const)('is credited with its link and licence, also where there is no other source (%s)', (locale, title, use, adapted) => {
+    renderPage([], locale)
+    const part = screen.getByRole('region', { name: title })
+    expect(within(part).getByRole('link', { name: /^GeoNames/ })).toHaveAttribute('href', 'https://www.geonames.org/')
+    expect(within(part).getByRole('link', { name: /^CC BY 4\.0/ })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/')
+    expect(part).toHaveTextContent(use)
+    expect(part).toHaveTextContent(adapted)
+  })
+})
+
 describe.each([
   ['English', enMessages],
   ['Bangla', bnMessages],
