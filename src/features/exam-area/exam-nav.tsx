@@ -25,6 +25,7 @@ export function ExamNav({ granted }: { granted: readonly ExamKey[] }) {
   return (
     <nav
       aria-label={t('area')}
+      data-exam-nav=""
       className="sticky bottom-0 z-30 order-last border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] sm:static sm:order-none sm:border-b sm:border-t-0"
     >
       <ul className="mx-auto grid max-w-4xl auto-cols-fr grid-flow-col sm:px-8">

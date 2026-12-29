@@ -82,6 +82,7 @@ export interface Config {
     'voice-samples': VoiceSample;
     'exam-profiles': ExamProfile;
     'exam-attempts': ExamAttempt;
+    'exam-outside-tests': ExamOutsideTest;
     'exam-submissions': ExamSubmission;
     'exam-handwritings': ExamHandwriting;
     'exam-letter-photos': ExamLetterPhoto;
@@ -144,6 +145,7 @@ export interface Config {
     'voice-samples': VoiceSamplesSelect<false> | VoiceSamplesSelect<true>;
     'exam-profiles': ExamProfilesSelect<false> | ExamProfilesSelect<true>;
     'exam-attempts': ExamAttemptsSelect<false> | ExamAttemptsSelect<true>;
+    'exam-outside-tests': ExamOutsideTestsSelect<false> | ExamOutsideTestsSelect<true>;
     'exam-submissions': ExamSubmissionsSelect<false> | ExamSubmissionsSelect<true>;
     'exam-handwritings': ExamHandwritingsSelect<false> | ExamHandwritingsSelect<true>;
     'exam-letter-photos': ExamLetterPhotosSelect<false> | ExamLetterPhotosSelect<true>;
@@ -2779,6 +2781,18 @@ export interface ExamProfile {
     | number
     | boolean
     | null;
+  sheetName?: string | null;
+  sheetFirstName?: string | null;
+  /**
+   * Stored at midnight UTC.
+   */
+  sheetBirthDate?: string | null;
+  sheetCentre?: string | null;
+  /**
+   * The last one used, suggested for the next sheet.
+   */
+  sheetTown?: string | null;
+  sheetLook?: ('teal' | 'grey') | null;
   /**
    * What was ticked off that day; false where the tick was taken back.
    */
@@ -2807,7 +2821,7 @@ export interface ExamAttempt {
    */
   learner: number | User;
   exam: 'dtz-b1' | 'lid';
-  kind: 'speaking' | 'paper' | 'items' | 'mock' | 'lid';
+  kind: 'speaking' | 'paper' | 'items' | 'mock' | 'lid' | 'sheet';
   /**
    * The day in Germany, stored at midnight UTC.
    */
@@ -2932,6 +2946,19 @@ export interface ExamAttempt {
    * Right or not, by item. Only once it is finished: the learner can read this.
    */
   results?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  outsideTest?: (number | null) | ExamOutsideTest;
+  /**
+   * The answer sheet: its header, look and parts, the boxes filled in, what was flagged as unsure, when it was signed and handed in, and what was said in the check.
+   */
+  sheet?:
     | {
         [k: string]: unknown;
       }
@@ -3215,6 +3242,66 @@ export interface ExamForm {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Tests from outside the site, for answer sheets. Without a learner: prepared by an admin, with a key learners can’t change.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-outside-tests".
+ */
+export interface ExamOutsideTest {
+  id: number;
+  /**
+   * Whose test it is. Empty: prepared by an admin.
+   */
+  learner?: (number | null) | User;
+  exam: 'dtz-b1' | 'lid';
+  name: string;
+  source: 'youtube' | 'link' | 'book';
+  /**
+   * An http(s) link, or the name of a book.
+   */
+  address: string;
+  videoId?: string | null;
+  sameAs: string;
+  /**
+   * The Teile of the answer sheet that the test covers.
+   */
+  parts?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * By number: the right letter, or the letters known to be wrong.
+   */
+  answerKey?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Schreiben: the letter tasks A and B.
+   */
+  letterTasks?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Letters that learners wrote for the exam, with their grades. Written by the server. For calibration, /api/exam-submissions/ratings.csv has the letters a person gave points beside the AI's grade: no learner field, but the letter text may contain names.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3231,6 +3318,22 @@ export interface ExamSubmission {
    * The mock exam the letter was written in (#151); empty for practice.
    */
   mock?: (number | null) | ExamAttempt;
+  /**
+   * The answer sheet of a test from outside (#256) the letter was written for; empty otherwise.
+   */
+  sheet?: (number | null) | ExamAttempt;
+  /**
+   * A copy of the letter task of the test from outside, which has no exam task.
+   */
+  sheetTask?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * How often the learner has begun this task.
    */
@@ -5331,6 +5434,10 @@ export interface PayloadLockedDocument {
         value: number | ExamAttempt;
       } | null)
     | ({
+        relationTo: 'exam-outside-tests';
+        value: number | ExamOutsideTest;
+      } | null)
+    | ({
         relationTo: 'exam-submissions';
         value: number | ExamSubmission;
       } | null)
@@ -5841,6 +5948,12 @@ export interface ExamProfilesSelect<T extends boolean = true> {
   practised?: T;
   mockSkipped?: T;
   dayPhrases?: T;
+  sheetName?: T;
+  sheetFirstName?: T;
+  sheetBirthDate?: T;
+  sheetCentre?: T;
+  sheetTown?: T;
+  sheetLook?: T;
   ticked?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5876,6 +5989,26 @@ export interface ExamAttemptsSelect<T extends boolean = true> {
   answers?: T;
   answeredAt?: T;
   results?: T;
+  outsideTest?: T;
+  sheet?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-outside-tests_select".
+ */
+export interface ExamOutsideTestsSelect<T extends boolean = true> {
+  learner?: T;
+  exam?: T;
+  name?: T;
+  source?: T;
+  address?: T;
+  videoId?: T;
+  sameAs?: T;
+  parts?: T;
+  answerKey?: T;
+  letterTasks?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5887,6 +6020,8 @@ export interface ExamSubmissionsSelect<T extends boolean = true> {
   learner?: T;
   task?: T;
   mock?: T;
+  sheet?: T;
+  sheetTask?: T;
   round?: T;
   version?: T;
   mode?: T;

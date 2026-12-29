@@ -16,6 +16,7 @@ const EXAMPLES: Record<string, string> = {
   'exams/dtz-b1/practise/listening/attempt/[attempt]': 'exams/dtz-b1/practise/listening/attempt/1',
   'exams/dtz-b1/practise/reading/[task]': 'exams/dtz-b1/practise/reading/1',
   'exams/dtz-b1/practise/reading/attempt/[attempt]': 'exams/dtz-b1/practise/reading/attempt/1',
+  'exams/dtz-b1/practise/sheets/[sheet]': 'exams/dtz-b1/practise/sheets/1',
   'exams/dtz-b1/practise/speaking/[task]': 'exams/dtz-b1/practise/speaking/1',
   'exams/dtz-b1/practise/speaking/[task]/record': 'exams/dtz-b1/practise/speaking/1/record',
   'exams/dtz-b1/practise/writing/[task]': 'exams/dtz-b1/practise/writing/1',

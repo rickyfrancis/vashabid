@@ -14,6 +14,8 @@ import { PractiseSwitch } from './learning/practise-switch'
 import { partsWithMaterial, type WritingMaterial } from './learning/parts'
 import { writingHref } from './study/progress'
 import { speakingParts, type SpeakingPart } from './speaking/run'
+import { AnswerSheetCard } from './sheets/ui/practise-card'
+import type { OpenSheet } from './sheets/types'
 import type { ListedWritingTask } from './writing/types'
 import { examPath } from '@/features/exams/paths'
 
@@ -21,12 +23,14 @@ import { examPath } from '@/features/exams/paths'
 const OFFICIAL_PRACTICE =
   'https://www.gast.de/de/forschung-entwicklung/entwicklung/auftraege/deutsch-test-fuer-zuwanderer-dtz/der-dtz-auf-einen-blick'
 
-export function PractisePageContent({ letters, listening, mock = null, reading, study = null, tasks }: {
+export function PractisePageContent({ letters, listening, mock = null, reading, sheets = [], study = null, tasks }: {
   letters: ListedWritingTask[]
   listening: ItemTaskOverview
   /** The mock exam that is open (#151), to go on with. */
   mock?: null | number
   reading: ItemTaskOverview
+  /** The open answer sheets of tests from outside (#256). */
+  sheets?: OpenSheet[]
   /** What Schreiben has to learn from (#206): a link to Learning under Schreiben, where there is anything. */
   study?: null | WritingMaterial
   tasks: PractisedSpeakingTask[]
@@ -67,6 +71,8 @@ export function PractisePageContent({ letters, listening, mock = null, reading, 
           ? speakingParts.map((part) => <PartCard area="speaking" key={part} part={part} tasks={tasks.filter((task) => task.part === part)} />)
           : null}
       </section>
+
+      <AnswerSheetCard open={sheets} />
 
       <section aria-labelledby="official-title">
         <h2 className="font-display text-2xl font-semibold text-foreground" id="official-title">{t('officialTitle')}</h2>

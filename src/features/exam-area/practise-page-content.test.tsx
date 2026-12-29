@@ -202,3 +202,18 @@ describe('the way to Learning (#206), in the older page', () => {
     expect(screen.getByRole('link', { name: /Learning: Schreiben/ })).not.toHaveTextContent('studied')
   })
 })
+
+describe('the answer sheet on Practise (#256)', () => {
+  const openSheet = { handedIn: false, id: 12, parts: ['lesen-1' as const], test: { address: 'Musterbuch', id: 6, name: 'Test 4', prepared: false, source: 'book' as const, videoId: null } }
+
+  test('has one card that leads to it, with the open sheets to go on with', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <PractisePageContent letters={[]} listening={noReading} reading={noReading} sheets={[openSheet]} tasks={[]} />
+      </NextIntlClientProvider>,
+    )
+    const card = screen.getByRole('region', { name: 'Answer sheet' })
+    expect(within(card).getByRole('link', { name: 'Open the answer sheet' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets')
+    expect(within(card).getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
+  })
+})

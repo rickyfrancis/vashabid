@@ -21,16 +21,19 @@ const RETRY_MS = 3000
  * back to the page. At the end the attempt is handed in, again and again until that has worked.
  *
  * One request is on its way at a time. `ask` has to give it up when its signal says so.
+ *
+ * An answer is a letter, or more than that, as on an answer sheet (#256): then `same` says whether two are one.
  */
-export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
+export function useAttempt<Result, Value = null | string>({ ask, kept, msLeft, onResult, onTimed, same }: {
   /** Sends changes, with `end` to hand in. */
-  ask: (changes: Changes, end: boolean, signal: AbortSignal) => Promise<AttemptReply<Result>>
-  kept: KeptAnswers
+  ask: (changes: Changes<Value>, end: boolean, signal: AbortSignal) => Promise<AttemptReply<Result, Value>>
+  kept: KeptAnswers<Value>
   msLeft: null | number
   /** `unconfirmed`: the changes made here that the server had not confirmed. They may be in the result or not. */
-  onResult: (result: Result, unconfirmed: Changes) => void
+  onResult: (result: Result, unconfirmed: Changes<Value>) => void
   /** Another window has begun it under exam conditions. */
   onTimed: () => void
+  same?: (one: Value, other: Value) => boolean
 }) {
   const [answers, setAnswers] = useState(kept.answers)
   const [sending, setSending] = useState<Sending>('saved')
@@ -38,7 +41,7 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
   const [failures, setFailures] = useState(0)
   const [left, setLeft] = useState(msLeft)
   const [mayBeLate, setMayBeLate] = useState<null | number>(null)
-  const unconfirmed = useRef<Changes>({})
+  const unconfirmed = useRef<Changes<Value>>({})
   const answeredAt = useRef(kept.answeredAt)
   /** How far the server's clock is ahead of this device's. */
   const ahead = useRef(0)
@@ -50,7 +53,7 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
   const isOver = () => endsAt.current !== null && endsAt.current <= Date.now()
 
   /** Null when another request has taken the place of this one. */
-  async function exchange(isEnd: boolean): Promise<'failed' | AttemptReply<Result> | null> {
+  async function exchange(isEnd: boolean): Promise<'failed' | AttemptReply<Result, Value> | null> {
     request.current?.controller.abort()
     const mine = { controller: new AbortController(), isEnd }
     request.current = mine
@@ -85,7 +88,7 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
     answeredAt.current = reply.answeredAt
     ahead.current = reply.now - asked
     endsAt.current = reply.msLeft === null ? null : asked + reply.msLeft
-    const open = notKept(unconfirmed.current, reply)
+    const open = notKept(unconfirmed.current, reply, same)
     unconfirmed.current = open
     setAnswers({ ...reply.answers, ...answersOf(open) })
     if (reply.msLeft !== null && msLeft === null) onTimed()
@@ -149,7 +152,7 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
   }, [failures])
 
   return {
-    answer(index: number, answer: null | string) {
+    answer(index: number, answer: Value) {
       const at = Math.max(Date.now() + ahead.current, (answeredAt.current[index] ?? 0) + 1, (unconfirmed.current[index]?.at ?? 0) + 1)
       unconfirmed.current = { ...unconfirmed.current, [index]: { answer, at } }
       setAnswers((current) => ({ ...current, [index]: answer }))
@@ -166,4 +169,4 @@ export function useAttempt<Result>({ ask, kept, msLeft, onResult, onTimed }: {
   }
 }
 
-const answersOf = (changes: Changes): GivenAnswers => Object.fromEntries(Object.entries(changes).map(([item, { answer }]) => [item, answer]))
+const answersOf = <Value,>(changes: Changes<Value>): GivenAnswers<Value> => Object.fromEntries(Object.entries(changes).map(([item, { answer }]) => [item, answer]))

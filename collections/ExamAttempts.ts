@@ -20,15 +20,18 @@ const isPaper = (data: { kind?: string }) => data?.kind === 'paper'
 const isOnScreen = (data: { kind?: string }) => data?.kind === 'items' || data?.kind === 'lid'
 const isItems = (data: { kind?: string }) => data?.kind === 'items'
 const isMock = (data: { kind?: string }) => data?.kind === 'mock'
+const isSheet = (data: { kind?: string }) => data?.kind === 'sheet'
 /** Answered against a clock, its answers kept by item. */
 const isTimed = (data: { kind?: string }) => isOnScreen(data) || isMock(data)
+/** Answers kept by item or number, with when they were given and what was right. */
+const hasAnswers = (data: { kind?: string }) => isTimed(data) || isSheet(data)
 
 /**
  * What a learner did for the exam: a speaking task on a day (#136), a practice exam on paper with the points they typed
  * in, a task with exam items on the screen (#139), begun or finished, or a mock exam (#151): an exam form taken as on the
  * day, its answers by their number on the answer sheet. Levels are not stored, they follow from the
  * points (`src/features/exam/scoring.ts`). A test "Leben in Deutschland" (#152) is one too: its questions by id, its answers and
- * its deadline. Owned like read marks: a learner reads their own and writes them through the
+ * its deadline. So is an answer sheet (#256) of a test from outside the site, its answers by their number. Owned like read marks: a learner reads their own and writes them through the
  * server, never the API. So nothing here may tell a right answer before the attempt is finished.
  */
 export const ExamAttempts: CollectionConfig = {
@@ -59,6 +62,7 @@ export const ExamAttempts: CollectionConfig = {
         { label: 'Task with items on the screen (Hören, Lesen)', value: 'items' },
         { label: 'Mock exam', value: 'mock' },
         { label: 'Test "Leben in Deutschland"', value: 'lid' },
+        { label: 'Answer sheet of a test from outside', value: 'sheet' },
       ],
       required: true,
     },
@@ -72,7 +76,7 @@ export const ExamAttempts: CollectionConfig = {
     {
       name: 'task',
       type: 'relationship',
-      admin: { condition: (data) => !isPaper(data) && !isMock(data) && data?.kind !== 'lid' },
+      admin: { condition: (data) => !isPaper(data) && !isMock(data) && data?.kind !== 'lid' && !isSheet(data) },
       label: 'Exam task',
       maxDepth: 0,
       relationTo: 'exam-tasks',
@@ -135,7 +139,7 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: (data) => isItems(data) || isMock(data) },
+      admin: { condition: (data) => isItems(data) || isMock(data) || isSheet(data) },
       fields: [
         {
           name: 'part',
@@ -162,7 +166,7 @@ export const ExamAttempts: CollectionConfig = {
     },
     {
       type: 'row',
-      admin: { condition: isTimed },
+      admin: { condition: hasAnswers },
       fields: [
         { name: 'startedAt', type: 'date', label: 'Begun' },
         { name: 'deadline', type: 'date', admin: { description: 'Exam conditions: no answer is taken after it.' }, label: 'Deadline' },
@@ -181,18 +185,36 @@ export const ExamAttempts: CollectionConfig = {
       admin: { condition: isOnScreen, description: 'The items asked, by their place from 0; in a test "Leben in Deutschland", its questions by id.' },
       label: 'Items',
     },
-    { name: 'answers', type: 'json', admin: { condition: isTimed, description: 'The answers given, by item.' }, label: 'Answers' },
+    { name: 'answers', type: 'json', admin: { condition: hasAnswers, description: 'The answers given, by item.' }, label: 'Answers' },
     {
       name: 'answeredAt',
       type: 'json',
-      admin: { condition: isTimed, description: 'When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.' },
+      admin: { condition: hasAnswers, description: 'When each answer was given, in milliseconds, by item. An older one that arrives late does not replace it.' },
       label: 'Answered at',
     },
     {
       name: 'results',
       type: 'json',
-      admin: { condition: isTimed, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },
+      admin: { condition: hasAnswers, description: 'Right or not, by item. Only once it is finished: the learner can read this.' },
       label: 'Results',
+    },
+    {
+      name: 'outsideTest',
+      type: 'relationship',
+      admin: { condition: isSheet },
+      index: true,
+      label: 'Outside test',
+      maxDepth: 0,
+      relationTo: 'exam-outside-tests',
+    },
+    {
+      name: 'sheet',
+      type: 'json',
+      admin: {
+        condition: isSheet,
+        description: 'The answer sheet: its header, look and parts, the boxes filled in, what was flagged as unsure, when it was signed and handed in, and what was said in the check.',
+      },
+      label: 'Sheet',
     },
   ],
   hooks: {

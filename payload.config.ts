@@ -27,6 +27,7 @@ import { ExamPhrases } from './collections/ExamPhrases'
 import { ExamStrategyPages } from './collections/ExamStrategyPages'
 import { ExamStudyLetters } from './collections/ExamStudyLetters'
 import { ExamListEntries } from './collections/ExamListEntries'
+import { ExamOutsideTests } from './collections/ExamOutsideTests'
 import { LidQuestions } from './collections/LidQuestions'
 import { ExamTasks } from './collections/ExamTasks'
 import { ReadingPool } from './collections/ReadingPool'
@@ -107,6 +108,7 @@ const config = buildConfig({
     VoiceSamples,
     ExamProfiles,
     ExamAttempts,
+    ExamOutsideTests,
     ExamSubmissions,
     ExamHandwritings,
     ExamLetterPhotos,

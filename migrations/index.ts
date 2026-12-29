@@ -69,6 +69,7 @@ import * as migration_20261225_165438_issue_214_exam_keys from './20261225_16543
 import * as migration_20261226_130421_issue_228_reading_token_links_index from './20261226_130421_issue_228_reading_token_links_index';
 import * as migration_20261227_135103_issue_43_bangla_review from './20261227_135103_issue_43_bangla_review';
 import * as migration_20261227_135104_issue_43_bangla_indexes from './20261227_135104_issue_43_bangla_indexes';
+import * as migration_20261229_183305_issue_256_answer_sheet from './20261229_183305_issue_256_answer_sheet';
 
 export const migrations = [
   {
@@ -419,11 +420,16 @@ export const migrations = [
   {
     up: migration_20261227_135103_issue_43_bangla_review.up,
     down: migration_20261227_135103_issue_43_bangla_review.down,
-    name: '20261227_135103_issue_43_bangla_review'
+    name: '20261227_135103_issue_43_bangla_review',
   },
   {
     up: migration_20261227_135104_issue_43_bangla_indexes.up,
     down: migration_20261227_135104_issue_43_bangla_indexes.down,
-    name: '20261227_135104_issue_43_bangla_indexes'
+    name: '20261227_135104_issue_43_bangla_indexes',
+  },
+  {
+    up: migration_20261229_183305_issue_256_answer_sheet.up,
+    down: migration_20261229_183305_issue_256_answer_sheet.down,
+    name: '20261229_183305_issue_256_answer_sheet'
   },
 ];

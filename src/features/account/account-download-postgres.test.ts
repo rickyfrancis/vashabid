@@ -69,6 +69,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examDictations',
       'examHandwritings',
       'examLetterPhotos',
+      'examOutsideTests',
       'examProfile',
       'examRecordings',
       'examSpeakingAnswers',
@@ -149,6 +150,9 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
         minutesPerDay: 60,
         mockSkipped: '2026-12-01T00:00:00.000Z',
         practised: { '2026-12-01': 45 },
+        sheetBirthDate: '2000-01-31T00:00:00.000Z',
+        sheetFirstName: 'Maria',
+        sheetName: 'Mustermann',
         weeklyEmail: true,
         weeklyEmailWeek: '2026-W49',
       }),
@@ -158,7 +162,10 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),
       // A mock exam (#151).
       expect.objectContaining({ answers: { 21: 'b' }, form: content.examForm, hoerenLesen: 1, kind: 'mock', played: [content.examTask], schreiben: 12, sprechen: 80 }),
+      // An answer sheet (#256) and the test it is of.
+      expect.objectContaining({ answers: { 1: 'a' }, kind: 'sheet', outsideTest: data.examOutsideTests[0].id, sheet: expect.objectContaining({ header: { surname: 'Mustermann' } }) }),
     ])
+    expect(data.examOutsideTests).toEqual([expect.objectContaining({ address: 'Buch von own-learner@example.com', answerKey: { 1: { right: 'a' } }, name: 'Test 1', source: 'book' })])
     expect(data.examDictations).toEqual([expect.objectContaining({ given: 'Diktat von own-learner@example.com', isRight: false, sentence: 1, task: content.examTask })])
     // The title of an exam task may tell what happens in it, and an attempt can still be open.
     expect(JSON.stringify(data)).not.toContain('Alle finden einen Kurs')

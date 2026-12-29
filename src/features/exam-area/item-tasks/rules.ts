@@ -9,24 +9,24 @@ import type { ExamItemView } from '@/features/exam/types'
 export const attemptModes = ['practice', 'exam'] as const
 export type AttemptMode = (typeof attemptModes)[number]
 
-/** Answers by item; null for one that was emptied again. */
-export type GivenAnswers = Record<string, null | string>
+/** Answers by item; null for one that was emptied again. An answer sheet (#256) keeps more than a letter for each. */
+export type GivenAnswers<Value = null | string> = Record<string, Value>
 /** When each answer was given, in ms. */
 export type AnsweredAt = Record<string, number>
 /** The answers of an attempt as the server has them. */
-export interface KeptAnswers {
+export interface KeptAnswers<Value = null | string> {
   answeredAt: AnsweredAt
-  answers: GivenAnswers
+  answers: GivenAnswers<Value>
 }
 /**
  * An answer as a page gives it. `at` is when, by the server's clock, and always more than any `at` the page knows for
  * this item. So among two windows and requests that arrive late, the answer given last counts.
  */
-export interface Change {
-  answer: null | string
+export interface Change<Value = null | string> {
+  answer: Value
   at: number
 }
-export type Changes = Record<string, Change>
+export type Changes<Value = null | string> = Record<string, Change<Value>>
 /** Whether each item that was asked is right. */
 export type ItemResults = Record<string, boolean>
 
@@ -63,7 +63,7 @@ export function cleanChanges(sent: unknown, task: AnswerableTask, asked: readonl
 }
 
 /** What the server has after these changes: an older one than it has does not replace anything. */
-export function withChanges({ answeredAt, answers }: KeptAnswers, changes: Changes): KeptAnswers {
+export function withChanges<Value = null | string>({ answeredAt, answers }: KeptAnswers<Value>, changes: Changes<Value>): KeptAnswers<Value> {
   const newer = Object.entries(changes).filter(([item, { at }]) => at >= (answeredAt[item] ?? 0))
   return {
     answeredAt: { ...answeredAt, ...Object.fromEntries(newer.map(([item, { at }]) => [item, at])) },
@@ -76,12 +76,15 @@ export function atHandIn(before: KeptAnswers, deadline: Date | null, changes: Ch
   return { ...(isOver(deadline, now) ? before : withChanges(before, changes)), end: deadline !== null && deadline < now ? deadline : now }
 }
 
-/** The changes that the server still has to get: it has neither exactly them nor newer ones. */
-export function notKept(changes: Changes, { answeredAt, answers }: KeptAnswers): Changes {
+/**
+ * The changes that the server still has to get: it has neither exactly them nor newer ones. `same` says whether two
+ * answers are one, where an answer is more than a letter.
+ */
+export function notKept<Value = null | string>(changes: Changes<Value>, { answeredAt, answers }: KeptAnswers<Value>, same: (one: Value, other: Value) => boolean = Object.is): Changes<Value> {
   return Object.fromEntries(
     Object.entries(changes).filter(([item, { answer, at }]) => {
       const keptAt = answeredAt[item] ?? 0
-      return keptAt < at || (keptAt === at && answers[item] !== answer)
+      return keptAt < at || (keptAt === at && !same(answers[item], answer))
     }),
   )
 }

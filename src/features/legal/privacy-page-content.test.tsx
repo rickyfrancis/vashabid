@@ -234,6 +234,7 @@ describe('the account data in the privacy policy', () => {
     'exam-conversation-turns': /your conversations with the AI partner, turn by turn, with whether you said a turn aloud/,
     'exam-attempts': /speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered/,
     'exam-profiles': /your exam date, your minutes a day for it, whether new words come from the exam word list.*whether you get the weekly email/,
+    'exam-outside-tests': /the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'exam-study-marks': /the study letters you marked as studied/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
@@ -266,6 +267,14 @@ describe('the account data in the privacy policy', () => {
 
     const { container } = renderIn('en', <PrivacyPageContent operator={null} />)
     for (const text of Object.values(said)) expect(container).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', /your answer sheets with your answers and points.*the name, first name, birth date, test centre and town you type for the head of the sheet, and which look you chose/],
+    ['bn', /আপনার উত্তরপত্র.*উত্তরপত্রের মাথায় লেখার জন্য আপনি যে নাম, প্রথম নাম, জন্মতারিখ, পরীক্ষাকেন্দ্র ও শহর লেখেন/],
+  ] as const)('names the answer sheet and the details saved for its head (%s, #256)', (locale, saved) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(saved)
   })
 
   test.each([

@@ -1,0 +1,138 @@
+/*
+  The answer sheet for tests from outside the site (#256). The paper is paper: its colours are its own and it stays
+  light in every theme and mode. What is around it takes the site's tokens. Class names start with as-.
+*/
+.as-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 1500px; margin: 0 auto;
+  padding: 12px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); container: as-screen / inline-size; }
+.as-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 20px; }
+.as-bar-title { margin-right: auto; min-width: 0; }
+.as-back { display: inline-flex; align-items: center; min-height: 44px; }
+.as-seg { border: 0; padding: 0; margin: 0; min-width: 0; }
+.as-seg > div { display: flex; border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.as-seg button { min-height: 44px; min-width: 44px; padding: 0 14px; cursor: pointer; }
+.as-seg button[aria-pressed="true"] { background: var(--foreground); color: var(--surface); font-weight: 700; }
+
+/* The side column (what to do, how far one is) and the sheet: one under the other until both have room. */
+.as-app { display: flex; flex-direction: column; gap: 12px; }
+.as-side { display: contents; }
+.as-info { order: 1; }
+.as-main { order: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 8px; }
+/* Always there while the sheet is open, so that nothing appears over a box and nothing moves. */
+.as-dock { order: 3; position: sticky; bottom: 0; z-index: 4; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border-top: 1px solid var(--border-strong); }
+.as-dock-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+html:has(.as-dock) { scroll-padding-bottom: 180px; }
+/* On a phone the dock has the foot of the screen while a sheet is answered or checked, as the players have. */
+@media (max-width: 639px) {
+  body:has(.as-dock) [data-exam-nav] { display: none; }
+}
+@container as-screen (min-width: 1000px) {
+  .as-app { display: grid; grid-template-columns: minmax(280px, 38fr) minmax(0, 62fr); gap: 22px; align-items: start; }
+  .as-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  /* What is answered or checked stays in view. The score is longer than a screen and scrolls with the page. */
+  .as-side:has(.as-dock) { position: sticky; top: 14px; }
+  .as-dock { position: static; margin: 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; }
+  .as-main { padding-bottom: 40px; }
+}
+
+.as-tabs { display: flex; gap: 6px; }
+.as-tabs button { min-height: 44px; min-width: 44px; padding: 0 16px; cursor: pointer; border: 2px solid var(--border-strong); border-radius: 9px; background: var(--surface); }
+.as-tabs button[aria-pressed="true"] { border-color: var(--focus); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+/* The paper. */
+.as-paper { color-scheme: light; --as-main: #009fb2; --as-zone: #e2f4f3; --as-head: #cbeae8; --as-line: #009fb2; --as-title: #fff; --as-title2: #00707d; --as-titlebox: #007a8a; --as-pen: #2d5fc1;
+  container: as-paper / inline-size; background: #fff; color: #1c1c1c; box-shadow: 0 8px 30px rgb(0 0 0 / .22); padding-bottom: 26px; min-width: 0; touch-action: manipulation; }
+.as-paper[data-look="grey"] { --as-main: #fff; --as-zone: #c9c9c9; --as-head: #c9c9c9; --as-line: #1c1c1c; --as-title: #1c1c1c; --as-title2: #1c1c1c; --as-titlebox: #fff; --as-pen: #1b1f6b; }
+.as-paper button { cursor: pointer; color: inherit; }
+.as-paper button:focus-visible { outline: 3px solid #b86e00; outline-offset: 1px; }
+.as-phead { display: flex; align-items: end; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--as-line); font: 500 25px/1.1 var(--font-newsreader, Georgia), Georgia, serif; }
+.as-phead b { font-weight: 500; background: var(--as-titlebox); color: var(--as-title); padding: 32px 26px 12px; }
+.as-phead i { font-style: normal; padding: 32px 40px 12px 12px; color: var(--as-title2); }
+.as-paper[data-look="grey"] .as-phead { font: 600 19px/1.1 var(--font-geist-sans, Arial), Arial, sans-serif; border-bottom: 0; }
+.as-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 22px 40px 0; }
+
+.as-who { background: var(--as-head); border: 1px solid var(--as-line); margin: 0; padding: 14px 18px; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.as-who dd { margin: 0; min-width: 0; }
+.as-value { background: #fff; border: 1px solid #1c1c1c; padding: 5px 12px; color: var(--as-pen); min-height: 36px; max-width: 440px; overflow-wrap: anywhere; }
+.as-cells { display: flex; flex-wrap: wrap; align-items: center; color: var(--as-pen); }
+.as-cells span { background: #fff; border: 1px solid #1c1c1c; margin-left: -1px; width: 26px; height: 28px; display: grid; place-items: center; }
+.as-cells em { font-style: normal; padding: 0 7px; }
+.as-box { border: 1px solid var(--as-line); padding: 12px 16px; }
+.as-box p { margin: 0 0 10px; }
+.as-sign { display: block; border: 0; border-bottom: 2px solid var(--as-line); background: none; min-height: 46px; width: min(100%, 430px); text-align: left; padding: 0 4px;
+  color: var(--as-pen); font: italic 500 21px var(--font-newsreader, Georgia), Georgia, serif; }
+.as-paper .as-sign { color: var(--as-pen); }
+.as-fold { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; background: var(--as-head); border: 1px solid var(--as-line); padding: 4px 14px; }
+.as-fold b { color: var(--as-pen); }
+.as-link { border: 0; background: none; text-decoration: underline; min-height: 44px; padding: 0; }
+.as-how { text-align: center; font-size: 15px; }
+.as-how > div { display: flex; flex-wrap: wrap; gap: 6px 26px; justify-content: center; align-items: center; border-block: 1px dotted var(--as-line); padding: 7px 0; margin: 7px 0; }
+.as-how svg { display: inline-block; width: 19px; height: 19px; vertical-align: -4px; }
+
+.as-section { font-size: 25px; font-weight: 700; line-height: 1.1; margin: 4px 0 0; }
+.as-grid { border: 1px solid var(--as-line); background: var(--as-zone); overflow: hidden; }
+.as-grid > h3 { margin: 0; padding: 9px 12px; font-size: 18px; font-weight: 700; border-bottom: 1px solid var(--as-line); }
+.as-cols { display: flex; flex-wrap: wrap; }
+.as-teil { min-width: min(100%, 190px); padding: 8px 6px 14px; box-shadow: -1px -1px 0 var(--as-line); }
+/* Nine boxes need their room; six shrink into a quarter, as on the exam's sheet. */
+.as-teil[data-kind="ax"] { min-width: min(100%, 340px); }
+.as-teil h4 { text-align: center; margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.as-rows { background: #fff; margin: 0 auto 5px; max-width: 380px; }
+.as-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; align-items: center; font-weight: 700; text-align: center; }
+.as-row[data-tone="wrong"] { background: #fbdcd9; }
+.as-row[data-tone="good"] { background: #e3f5ea; }
+.as-opts { display: flex; justify-content: center; font-weight: 600; }
+.as-opt { flex: 0 1 31px; min-width: 0; min-height: 42px; padding: 3px 0; border: 0; border-radius: 6px; background: none; font-size: 13px; line-height: 1.05; display: grid; justify-items: center; align-content: center; gap: 1px; touch-action: manipulation; }
+.as-row[data-kind="rf"] .as-opt { flex-basis: 50px; }
+.as-paper .as-opt[aria-disabled="true"] { cursor: default; }
+.as-opt[data-key] { background: #cfeedd; box-shadow: inset 0 0 0 2px #1b6b3a; }
+.as-opt svg { width: 19px; height: 19px; }
+.as-flag { border: 0; background: none; border-radius: 6px; padding: 0; font-weight: 700; min-height: 42px; width: 100%; touch-action: manipulation; }
+.as-flag[aria-pressed="true"] { background: #ffe08a; text-decoration: underline; }
+
+/* A narrow sheet: one Teil after the other, and boxes a thumb hits. */
+@container as-paper (max-width: 620px) {
+  .as-phead, .as-paper[data-look="grey"] .as-phead { font-size: 18px; }
+  .as-phead b, .as-phead i { padding: 18px 12px 8px; }
+  .as-body { padding: 12px 6px 0; }
+  .as-who { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 12px; }
+  .as-who dd { margin-bottom: 6px; }
+  .as-cells span { width: 24px; }
+  .as-cells em { padding: 0 4px; }
+  .as-cols { display: block; }
+  .as-teil { padding: 10px 4px 14px; }
+  .as-rows { max-width: none; }
+  .as-row { grid-template-columns: 26px minmax(0, 1fr) 44px; font-size: 18px; }
+  .as-opts { flex-wrap: wrap; }
+  .as-opt, .as-row[data-kind="rf"] .as-opt { flex: 1 1 44px; max-width: 64px; min-width: 44px; min-height: 52px; font-size: 15px; }
+  /* Nine boxes are two lines, five and four. */
+  .as-row[data-kind="ax"] .as-opt { flex: 0 1 20%; }
+  .as-row[data-kind="rf"] .as-opt { max-width: 120px; }
+  .as-opt svg { width: 26px; height: 26px; }
+  .as-flag { min-height: 52px; }
+}
+/* On a phone the paper goes from edge to edge: six boxes need the width. */
+@container as-screen (max-width: 620px) {
+  .as-paper { margin-inline: -12px; box-shadow: none; }
+}
+@media (pointer: coarse) {
+  .as-opts { flex-wrap: wrap; }
+  .as-opt { flex: 0 0 44px; min-height: 48px; }
+  .as-row { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+  .as-flag { min-height: 48px; }
+  .as-teil[data-kind="af"] { min-width: min(100%, 340px); }
+  .as-teil[data-kind="ax"] { min-width: min(100%, 470px); }
+}
+@media (pointer: coarse) {
+  @container as-paper (max-width: 620px) {
+    .as-opt, .as-row[data-kind="rf"] .as-opt { flex: 1 1 44px; }
+    .as-row[data-kind="ax"] .as-opt { flex: 0 1 20%; }
+  }
+}
+
+/* The score. */
+.as-big { font: 700 56px/1 var(--font-newsreader, Georgia), Georgia, serif; font-variant-numeric: tabular-nums; }
+.as-track-line { display: grid; grid-template-columns: minmax(64px, auto) minmax(0, 1fr) 44px; gap: 10px; align-items: center; margin-top: 7px; }
+.as-track { height: 16px; border-radius: 4px; background: var(--surface-muted); border: 1px solid var(--border); position: relative; }
+.as-track i { display: block; height: 100%; border-radius: 3px; background: var(--foreground-muted); }
+.as-track b { position: absolute; top: -5px; bottom: -5px; left: 73.3%; width: 2px; background: var(--foreground); }

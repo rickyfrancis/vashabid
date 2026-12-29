@@ -8,6 +8,8 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { dayOfStored, siteDay, storedDay, type Day } from './days'
 import { planKinds, type DayBasis, type PlanKind } from './plan'
 import type { ExamProfileInput } from './profile-input'
+import type { SheetLook } from './sheets/looks'
+import type { SheetHeader } from './sheets/types'
 import { weekOf } from './weekly/summary'
 
 /** A plan's day, what it was made from and what became of it. */
@@ -89,6 +91,46 @@ export class PayloadExamProfiles {
             }
           : null,
     }
+  }
+
+  /** What goes on the head of the next answer sheet (#256), with the last town and the look chosen. */
+  async findSheetSettings(): Promise<SheetHeader & { look: SheetLook }> {
+    const { docs } = await (await this.payload()).find({
+      collection: 'exam-profiles',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      select: { sheetBirthDate: true, sheetCentre: true, sheetFirstName: true, sheetLook: true, sheetName: true, sheetTown: true },
+      where: { learner: { equals: this.learner.id } },
+    })
+    const found = docs[0]
+    return {
+      birthDate: found?.sheetBirthDate ? dayOfStored(found.sheetBirthDate) : '',
+      centre: found?.sheetCentre ?? '',
+      firstName: found?.sheetFirstName ?? '',
+      look: found?.sheetLook ?? 'teal',
+      surname: found?.sheetName ?? '',
+      town: found?.sheetTown ?? '',
+    }
+  }
+
+  /** Keeps the head of an answer sheet as typed; an emptied field is emptied, but the last town stays suggested. */
+  async saveSheetDetails({ birthDate, centre, firstName, surname, town }: SheetHeader): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "sheet_name", "sheet_first_name", "sheet_birth_date", "sheet_centre", "sheet_town", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${surname || null}, ${firstName || null}, ${birthDate ? storedDay(birthDate) : null}::timestamptz, ${centre || null}, ${town || null}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "sheet_name" = EXCLUDED."sheet_name", "sheet_first_name" = EXCLUDED."sheet_first_name",
+        "sheet_birth_date" = EXCLUDED."sheet_birth_date", "sheet_centre" = EXCLUDED."sheet_centre",
+        "sheet_town" = COALESCE(EXCLUDED."sheet_town", "exam_profiles"."sheet_town"), "updated_at" = now()
+    `)
+  }
+
+  async saveSheetLook(look: SheetLook): Promise<void> {
+    await this.execute(sql`
+      INSERT INTO "exam_profiles" ("learner_id", "sheet_look", "updated_at", "created_at")
+      VALUES (${Number(this.learner.id)}, ${look}, now(), now())
+      ON CONFLICT ("learner_id") DO UPDATE SET "sheet_look" = EXCLUDED."sheet_look", "updated_at" = now()
+    `)
   }
 
   /** Whether new words come from the exam word list (#145); off without a profile. */

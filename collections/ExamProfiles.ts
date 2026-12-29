@@ -2,6 +2,7 @@ import type { CollectionConfig, Field } from 'payload'
 
 import { federalStateKeys, federalStates } from '../src/features/exam/lid'
 
+import { sheetLooks } from '../src/features/exam-area/sheets/looks'
 import { MAX_MINUTES_PER_DAY, MIN_MINUTES_PER_DAY } from '../src/features/exam-area/minutes'
 import {
   canAccessAdminPanel,
@@ -15,7 +16,8 @@ import { forceLearnerOwner } from './hooks/grammar-path'
 
 /**
  * How one account prepares for the exam (#136): when it is, how long they have a day, whether new words come from the
- * exam word list (#145), the date and federal state of the test "Leben in Deutschland" (#152), and today's plan. Only the plan
+ * exam word list (#145), the date and federal state of the test "Leben in Deutschland" (#152), what goes on the head of
+ * the answer sheet (#256), and today's plan. Only the plan
  * of the last day they looked is here, so a missed day leaves nothing behind. Owned like read marks: a learner reads
  * their own and writes it through the server, never the API.
  */
@@ -135,6 +137,19 @@ export const ExamProfiles: CollectionConfig = {
       type: 'json',
       admin: { description: 'The exam phrases the learner chose to read before the exam (#161), by id; empty until they choose.' },
       label: 'Phrases for the exam day',
+    },
+    {
+      type: 'collapsible',
+      label: 'Answer sheet',
+      admin: { initCollapsed: true },
+      fields: [
+        { name: 'sheetName', type: 'text', label: 'Surname on the answer sheet', maxLength: 60 },
+        { name: 'sheetFirstName', type: 'text', label: 'First name on the answer sheet', maxLength: 60 },
+        { name: 'sheetBirthDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' }, description: 'Stored at midnight UTC.' }, label: 'Birth date' },
+        { name: 'sheetCentre', type: 'text', label: 'Test centre', maxLength: 100 },
+        { name: 'sheetTown', type: 'text', admin: { description: 'The last one used, suggested for the next sheet.' }, label: 'Town', maxLength: 100 },
+        { name: 'sheetLook', type: 'select', label: 'Look of the answer sheet', options: [...sheetLooks] },
+      ],
     },
     { name: 'ticked', type: 'json', admin: { description: 'What was ticked off that day; false where the tick was taken back.' }, label: 'Ticked off' },
   ],
