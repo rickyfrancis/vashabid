@@ -298,4 +298,18 @@ describe('a finished answer sheet (#256)', () => {
     expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, wrong: false }, 3: { right: 'a', wrong: true } })
     expect(refresh).toHaveBeenCalled()
   })
+
+  test('keeps the right letter when a cross is tapped off and on again in a correction', async () => {
+    await show(finished)
+    await tap(button('Correct the check'))
+    await tap(boxOf(2, 'b'))
+    await tap(boxOf(2, 'b'))
+    await tap(button('Save corrections'))
+    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: 'c', wrong: true } })
+  })
+
+  test('rounds the share down, so that it does not seem to reach the B1 line', async () => {
+    await show({ ...finished, score: { ...finished.score, right: 8, total: 11 } })
+    expect(screen.getByText('72 % right. The B1 line is at 73 %.')).toBeInTheDocument()
+  })
 })

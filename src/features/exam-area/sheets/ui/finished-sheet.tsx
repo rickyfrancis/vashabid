@@ -46,7 +46,8 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
         knownWrong={prepared ? entry : undefined}
         mark={mark}
         onRight={changes && !(prepared && entry && 'right' in entry) ? (letter) => change({ right: letter, wrong: true }) : undefined}
-        onToggle={changes && mark.answer !== null && !isDecided ? () => change({ right: null, wrong: !statement.wrong }) : undefined}
+        // A cross tapped off and on again has the right letter it had, or saving would take that from the key.
+        onToggle={changes && mark.answer !== null && !isDecided ? () => change(statement.wrong ? { right: null, wrong: false } : { right: shown(number).right, wrong: true }) : undefined}
         question={question}
         right={statement.right}
         tone={statement.wrong ? 'wrong' : 'good'}
@@ -73,7 +74,7 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
     <>
       <h2 className="text-lg font-semibold">{t('score.title')}</h2>
       <p className="as-big">{t('score.of', { right, total })}</p>
-      <p className="leading-7">{t('score.share', { percent: Math.round((right / total) * 100) })}</p>
+      <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
       {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
       <div>
