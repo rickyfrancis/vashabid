@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
@@ -22,6 +22,7 @@ type Finished = Extract<SheetView, { state: 'finished' }>
 /** A finished sheet with its score; the check can be corrected, and the key of the test follows. */
 export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished }) {
   const t = useTranslations('ExamSheets')
+  const format = useFormatter()
   const router = useRouter()
   /** The statements changed in a correction; null when none is going on. */
   const [changes, setChanges] = useState<null | Said>(null)
@@ -81,7 +82,7 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
           <div className="as-track-line" key={`${each.area}-${each.teil}`}>
             <span lang="de">{german.areas[each.area].slice(2)} {each.teil}</span>
             <span aria-hidden="true" className="as-track"><i style={{ width: `${(each.right / each.total) * 100}%` }} /><b /></span>
-            <span className="font-semibold tabular-nums">{each.right}/{each.total}</span>
+            <span className="font-semibold tabular-nums">{format.number(each.right)}/{format.number(each.total)}</span>
           </div>
         ))}
       </div>
@@ -103,7 +104,7 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
           })}
         </ul>
       </div>
-      {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.join(', ') })}</p> : null}
+      {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
       <div className="grid gap-2">
         <Link className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</Link>
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>

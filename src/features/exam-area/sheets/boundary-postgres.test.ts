@@ -101,7 +101,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     now.user = other
     for (const route of [answerSheetMarks, answerSheetCheck]) {
       for (const end of [false, true]) {
-        expect((await said(await route(request({ answers: { 1: mark('a') }, end }), String(id)))).body).toEqual({ kind: 'gone' })
+        expect(await said(await route(request({ answers: { 1: mark('a') }, end }), String(id)))).toMatchObject({ body: { kind: 'gone' }, status: 404 })
       }
     }
     expect(await signSheet(id)).toBe(false)

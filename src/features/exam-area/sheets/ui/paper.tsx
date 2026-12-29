@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { siteDay, type Day } from '../../days'
 import type { SheetLook } from '../looks'
@@ -47,7 +47,8 @@ function Who({ header, number }: { header: SheetHeader & { day: Day }; number: s
   )
 }
 
-const wrongMarks = ['M1 14l9 8M9 13L2 23', 'M-1-1L25 25M25-1L-1 25', 'M8 8l8 8M16 8l-8 8', 'M6 12l5 6L22 1']
+/** The five ways the exam's sheet shows how not to mark a box; the last is a dot. */
+const wrongMarks = ['M1 14l9 8M9 13L2 23', 'M-1-1L25 25M25-1L-1 25', 'M8 8l8 8M16 8l-8 8', 'M6 12l5 6L22 1', 'M12 10a2 2 0 1 0 .1 0z']
 
 function HowTo() {
   const [before, black, or, blue, after] = german.pens
@@ -89,6 +90,18 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
   const areas = sheetAreas.filter((each) => questions.some((question) => question.area === each))
   const [chosen, setChosen] = useState<null | SheetArea>(null)
   const [unfolded, setUnfolded] = useState(false)
+  const unfold = useRef<HTMLButtonElement>(null)
+  const hasSigned = useRef(false)
+  // The signature line folds away under the finger: the focus goes to the way to see the head again.
+  useEffect(() => {
+    if (!hasSigned.current || signedAt === null) return
+    hasSigned.current = false
+    unfold.current?.focus({ preventScroll: true })
+  }, [signedAt])
+  const sign = () => {
+    hasSigned.current = true
+    onSign?.()
+  }
   const area = chosen ?? areas[0]
   const teile = parts.filter((part) => part.startsWith(`${area}-`))
   const isFirst = area === areas[0]
@@ -116,7 +129,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
                 <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
                 {[`Nr. ${number}`, germanDay(header.day), header.town].filter(Boolean).map((text) => ` · ${text}`)}
               </span>
-              <button className="as-link" onClick={() => setUnfolded(true)} type="button">{german.showHead}</button>
+              <button className="as-link" onClick={() => setUnfolded(true)} ref={unfold} type="button">{german.showHead}</button>
             </div>
           ) : (
             <>
@@ -124,7 +137,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
               <div className="as-box">
                 <p>{german.declaration}</p>
                 {signedAt === null && onSign ? (
-                  <button aria-label={german.sign} className="as-sign" onClick={onSign} type="button">&nbsp;</button>
+                  <button aria-label={german.sign} className="as-sign" onClick={sign} type="button">&nbsp;</button>
                 ) : (
                   <div className="as-sign">{signature}</div>
                 )}
@@ -141,7 +154,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
                 const own = questions.filter((question) => question.part === part)
                 const size = paired.includes(part) ? 2 : 1
                 return (
-                  <section className="as-teil" data-wide={own[0].kind === 'ax' || own[0].kind === 'af' ? true : undefined} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
+                  <section className="as-teil" data-kind={own[0].kind} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
                     <h4>Teil {own[0].teil}</h4>
                     {Array.from({ length: Math.ceil(own.length / size) }, (_, at) => (
                       <div className="as-rows" key={at}>

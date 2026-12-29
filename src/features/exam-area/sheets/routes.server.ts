@@ -15,7 +15,7 @@ import type { SheetResult } from './types'
  * given, and `end` to hand in or to end the check. Routes and not server actions, as for the other attempts: a tap is
  * not to wait for the one before it. Somebody who may not be here learns why, so that the page stays with what is on it.
  */
-async function answerSheet(request: Request, keep: (service: SheetService, answers: unknown, end: boolean, now: Date) => Promise<unknown>): Promise<Response> {
+async function answerSheet(request: Request, keep: (service: SheetService, answers: unknown, end: boolean, now: Date) => Promise<{ kind: string }>): Promise<Response> {
   try {
     const { refused, session } = await examSession('dtz-b1')
     if (!session) return privateJson({ kind: refused } satisfies AttemptReply<never>, 404)
@@ -30,7 +30,9 @@ async function answerSheet(request: Request, keep: (service: SheetService, answe
     } catch {}
     if (typeof sent !== 'object' || sent === null) return privateJson(null, 400)
     const { answers, end } = sent as { answers?: unknown; end?: unknown }
-    return privateJson(await keep(sheetServiceFor(session.user), answers, end === true, new Date()))
+    const reply = await keep(sheetServiceFor(session.user), answers, end === true, new Date())
+    // No sheet of this learner's, whoever else's it may be: not found.
+    return privateJson(reply, reply.kind === 'gone' ? 404 : 200)
   } catch (error) {
     // Next.js would log an error whole, so here only its kind is.
     console.error(`Marks of an answer sheet could not be kept (${kindOf(error)}).`)

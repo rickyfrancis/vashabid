@@ -117,6 +117,8 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
       {undo ? (
         <div className="as-dock-line">
           <span aria-hidden="true" className="font-semibold">{undo.message}</span>
+          {/* That a mark is not kept can't wait for the five seconds to be over. */}
+          {sending === 'failed' ? <SaveState sending={sending} /> : null}
           <Button className="shrink-0" onClick={takeBack} variant="secondary">{t('answering.undo')}</Button>
         </div>
       ) : (

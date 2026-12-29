@@ -81,6 +81,19 @@ describe('an answer sheet that is answered (#256)', () => {
     expect(screen.queryByRole('button', { name: '2 Lesen' })).not.toBeInTheDocument()
   })
 
+  test('says that a mark is not saved also while it can still be taken back', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      throw new TypeError('offline')
+    }))
+    await show(answering)
+
+    await tap(boxOf(1, 'a'))
+    await tap(boxOf(1, 'b'))
+    expect(button('Undo')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Not saved yet. Keep this page open.')
+  })
+
   test('crosses a box, fills the wrong one when the answer changes, and takes that back for five seconds', async () => {
     vi.useFakeTimers()
     await show(answering)
@@ -145,6 +158,7 @@ describe('an answer sheet that is answered (#256)', () => {
     expect(signSheet).toHaveBeenCalledWith(127)
     expect(screen.queryByText('Geburtsdatum:')).not.toBeInTheDocument()
     expect(screen.getByText('Mustermann, Maria')).toBeInTheDocument()
+    expect(button('Ganzen Kopf zeigen')).toHaveFocus()
     await tap(button('Ganzen Kopf zeigen'))
     expect(screen.getByText('Geburtsdatum:')).toBeInTheDocument()
     expect(screen.getByText(/, Maria Mustermann$/)).toBeInTheDocument()
