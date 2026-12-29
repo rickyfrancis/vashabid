@@ -64,7 +64,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
 
   const save = () =>
     startSaving(async () => {
-      const kept = await correctSheet(view.id, changes).catch(() => false)
+      // Only what differs from what this page shows: it may be older than the key, and nothing else was said.
+      const said = Object.entries(changes ?? {}).filter(([number, { right, wrong }]) => right !== shown(Number(number)).right || wrong !== shown(Number(number)).wrong)
+      const kept = await correctSheet(view.id, Object.fromEntries(said)).catch(() => false)
       setHasFailed(!kept)
       if (!kept) return
       setChanges(null)

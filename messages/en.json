@@ -3878,6 +3878,7 @@
       "title": "Now compare with the solutions",
       "how": "Everything counts as right. Tap your cross where it was wrong, then tap the right box. Empty answers are wrong already.",
       "known": "Answers this test’s key knows are scored already and can’t be changed. A red one is wrong.",
+      "keyChanged": "The key of this test has changed. Look again, then show your score.",
       "wrong": "{count, plural, =0 {Nothing wrong so far} one {# wrong so far} other {# wrong so far}}",
       "missing": "{count, plural, one {# wrong answer has} other {# wrong answers have}} no right box yet. Tap it if you know it: a repeat then scores itself.",
       "show": "Show my score",

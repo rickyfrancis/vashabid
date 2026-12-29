@@ -8,7 +8,7 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
-import { regrade, scoreOf, type AnswerKey, type SheetAnswers, type Statement } from './check'
+import { regrade, scoreOf, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
 import type { Start, StartTest } from './input'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
@@ -162,9 +162,15 @@ export class PayloadSheets {
   /** Does something with a sheet while nobody else can write it; null when it is not there. */
   private async whileLocked<T>(id: number, work: (tx: Executor, sheet: StoredSheet) => Promise<T>): Promise<null | T> {
     return this.transaction(async (tx) => {
-      const { rows } = await tx.execute(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} AND a."id" = ${id} FOR UPDATE OF a`)
-      return rows[0] ? work(tx, toSheet(rows[0])) : null
+      const sheet = await this.locked(tx, id)
+      return sheet ? work(tx, sheet) : null
     })
+  }
+
+  /** The sheet, its row locked until the transaction ends. */
+  private async locked(tx: Executor, id: number): Promise<null | StoredSheet> {
+    const { rows } = await tx.execute(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} AND a."id" = ${id} FOR UPDATE OF a`)
+    return rows[0] ? toSheet(rows[0]) : null
   }
 
   /** Writes parts of the sheet's JSON over what is there; what else is there stays. */
@@ -238,9 +244,13 @@ export class PayloadSheets {
 
   /** Keeps statements while the check goes on; `closed` before the hand-in and after the check. */
   say(id: number, changes: Changes<null | Statement>): Promise<'closed' | KeptAnswers<null | Statement> | null> {
-    return this.whileLocked(id, async (tx, sheet) => {
+    return this.transaction(async (tx) => {
+      // The test's row first, as `settle` takes it: a check that is settling is waited for, and then its key holds.
+      await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = (SELECT a."outside_test_id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id}) FOR SHARE`)
+      const sheet = await this.locked(tx, id)
+      if (!sheet) return null
       if (!sheet.sheet.handedInAt || sheet.finishedAt) return 'closed'
-      const kept = withChanges({ answeredAt: sheet.sheet.saidAt, answers: sheet.sheet.said }, changes)
+      const kept = standingSaid(sheet.answers, sheet.test.key, withChanges({ answeredAt: sheet.sheet.saidAt, answers: sheet.sheet.said }, changes))
       if (Object.keys(changes).length > 0) await this.writeSheet(tx, id, { said: kept.answers, saidAt: kept.answeredAt })
       return kept
     })
@@ -249,7 +259,8 @@ export class PayloadSheets {
   /**
    * Ends a check, or corrects a finished one, with the test's key locked: `settle` gets the sheet and the other finished
    * sheets of its test, and says what the key and this sheet become. The results of every finished sheet of the test are
-   * made again with that key, all in one transaction. False when the sheet is not there, or `settle` refuses it.
+   * made again with that key, and every other open check of it loses what the key now contradicts, all in one
+   * transaction. False when the sheet is not there, or `settle` refuses it.
    */
   settle(id: number, settle: (sheet: StoredSheet, others: StoredSheet[]) => null | Settled): Promise<boolean> {
     return this.transaction(async (tx) => {
@@ -260,12 +271,13 @@ export class PayloadSheets {
       await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${test} FOR UPDATE`)
       const { rows } = await tx.execute(sql`
         SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id"
-        WHERE ${this.own()} AND a."outside_test_id" = ${test} AND (a."id" = ${id} OR a."finished_at" IS NOT NULL) ORDER BY a."id" FOR UPDATE OF a
+        WHERE ${this.own()} AND a."outside_test_id" = ${test} AND (a."id" = ${id} OR a."finished_at" IS NOT NULL OR a."sheet"->>'handedInAt' IS NOT NULL) ORDER BY a."id" FOR UPDATE OF a
       `)
       const sheets = rows.map(toSheet)
       const sheet = sheets.find((each) => each.id === id)
       if (!sheet) return false
-      const others = sheets.filter((each) => each.id !== id)
+      const others = sheets.filter((each) => each.id !== id && each.finishedAt)
+      const open = sheets.filter((each) => each.id !== id && !each.finishedAt)
       const settled = settle(sheet, others)
       if (!settled) return false
       const { attemptNumber, finishedAt, key, said } = settled
@@ -278,6 +290,10 @@ export class PayloadSheets {
         await tx.execute(sql`
           UPDATE "exam_attempts" SET "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${points}, "updated_at" = now() WHERE "id" = ${each.id}
         `)
+      }
+      for (const each of open) {
+        const { answeredAt: saidAt, answers: said } = standingSaid(each.answers, key, { answeredAt: each.sheet.saidAt, answers: each.sheet.said })
+        await this.writeSheet(tx, each.id, { said, saidAt })
       }
       return true
     })

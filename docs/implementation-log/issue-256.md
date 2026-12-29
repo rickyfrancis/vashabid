@@ -46,6 +46,8 @@ ADR 0014.
   decided, that the learner confirmed nothing, and a confirmation is withdrawn for good once the key calls the letter
   wrong. Judging by the key alone would turn such answers into points later. A randomised test over checks and
   corrections found the second case (`check.test.ts`).
+- Statements and pages grow older than the key: checks stay open, windows are not reloaded. The rule is at the top of
+  `check.ts`. A statement about one test has to lock that test's row first, or it can be held against the old key.
 - A full-page screenshot shows a sticky bar in the middle of the page; look at a screen-sized one too.
 
 ## Known follow-ups

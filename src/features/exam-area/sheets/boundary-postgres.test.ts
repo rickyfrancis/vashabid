@@ -107,7 +107,9 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     expect((await said(await answerSheetMarks(request({ answers: { 2: mark('b') }, end: true }), String(id)))).body).toEqual({ kind: 'result', result: { state: 'checking' } })
     expect((await said(await answerSheetMarks(request({ answers: { 3: mark('c') } }), String(id)))).body).toEqual({ kind: 'finished' })
     expect((await said(await answerSheetCheck(request({ answers: { 1: { answer: { right: null, wrong: false }, at: Date.now() } } }), String(id)))).body).toMatchObject({ kind: 'open' })
-    expect((await said(await answerSheetCheck(request({ answers: {}, end: true }), String(id)))).body).toEqual({ kind: 'result', result: { state: 'finished' } })
+    // A page that has not asked about what is open now showed something else: the check goes on.
+    expect((await said(await answerSheetCheck(request({ answers: {}, end: true }), String(id)))).body).toEqual({ kind: 'result', result: { state: 'checking' } })
+    expect((await said(await answerSheetCheck(request({ answers: {}, asked: [1, 2], end: true }), String(id)))).body).toEqual({ kind: 'result', result: { state: 'finished' } })
   })
 
   test('the actions sign, choose a look, correct and throw away', async () => {
