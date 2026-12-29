@@ -148,6 +148,8 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
     sheets[at]!.isFinished = true
     for (const sheet of sheets) sheet.said = sheet.isFinished ? { ...sheet.said, answers: regrade(parts, sheet.answers, key, statementsOf(sheet.said.answers)).said } : standingSaid(sheet.answers, key, sheet.said)
   }
+  /** The numbers a page of this check that is opened now asks about. */
+  const asks = (at: number): number[] => asksOf(parts, sheets[at]!.answers, key)
   const api = {
     /** A new sheet, handed in: its check is open. Returns which one it is. */
     begin(answers: SheetAnswers) {
@@ -160,10 +162,9 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
       const { answers, said } = sheets[at]!
       sheets[at]!.said = standingSaid(answers, key, withChanges(said, Object.fromEntries(Object.entries(statements).map(([number, answer]) => [number, { answer, at: time }]))))
     },
-    /** The numbers a page of this check that is opened now asks about. */
-    asks: (at: number) => asksOf(parts, sheets[at]!.answers, key),
+    asks,
     /** Ends the check of a page that asked these. False: the key has changed, and nothing is settled. */
-    finish(at: number, asked = api.asks(at)) {
+    finish(at: number, asked: readonly number[] = asks(at)) {
       const settled = endCheck(parts, sheets[at]!.answers, key, saidOf(at), asked)
       if (settled) settle(at, settled)
       return settled !== null
