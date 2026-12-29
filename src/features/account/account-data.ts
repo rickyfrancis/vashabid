@@ -28,6 +28,8 @@ export const accountData: readonly UserField[] = [
   // Their files go with them (`removeAccountData`).
   { collection: 'voice-samples', download: 'voiceSamples', field: 'learner' },
   { collection: 'exam-attempts', download: 'examAttempts', field: 'learner' },
+  // After the answer sheets done of them: a test with sheets stays. Prepared tests have no learner.
+  { collection: 'exam-outside-tests', download: 'examOutsideTests', field: 'learner' },
   { collection: 'exam-dictations', download: 'examDictations', field: 'learner' },
   // Before the letters they belong to; the photos' files go with them (`removeAccountData`).
   { collection: 'exam-letter-photos', download: 'examLetterPhotos', field: 'learner' },

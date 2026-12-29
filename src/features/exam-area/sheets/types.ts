@@ -1,0 +1,104 @@
+import type { Day } from '../days'
+import type { KeptAnswers } from '../item-tasks/rules'
+import type { AnswerKey, Said, SheetScore } from './check'
+import type { SheetLook } from './looks'
+import type { Mark } from './pen'
+import type { SourceKind } from './source'
+import type { SheetPart } from './table'
+
+/** What is typed once, kept in the exam profile and put on the head of every new sheet; empty strings where not typed. */
+export interface SheetDetails {
+  birthDate: '' | Day
+  centre: string
+  firstName: string
+  surname: string
+}
+
+export interface SheetHeader extends SheetDetails {
+  town: string
+}
+
+/**
+ * The `sheet` JSON of an attempt of kind `sheet`, what belongs to an answer sheet alone. The answers themselves, when
+ * each was given and what was right are the attempt's own fields. Later steps (#255) add what is optional here, and
+ * each write merges into what is stored, so that nothing they keep is lost.
+ */
+export interface SheetData {
+  /** The boxes filled in, by number. */
+  filled: Record<string, string[]>
+  handedInAt: null | string
+  /** The head as it was when the sheet was begun. */
+  header: SheetHeader
+  look: SheetLook
+  parts: SheetPart[]
+  /** What was said in the check, by number, and when. */
+  said: Said
+  saidAt: Record<string, number>
+  signedAt: null | string
+  /** The numbers flagged as unsure. */
+  unsure: number[]
+  /** Later steps: when each answer was given in the video, the reasons of mistakes, the clocks, and a sheet left out of the count. */
+  clocks?: Record<string, { endedAt?: string; startedAt: string }>
+  leftOut?: boolean
+  reasons?: Record<string, string>
+  videoAt?: Record<string, number>
+}
+
+export type SheetState = 'answering' | 'checking' | 'finished'
+
+export interface SheetTest {
+  address: string
+  id: number
+  name: string
+  /** Prepared by an admin: the learner can not change its key. */
+  prepared: boolean
+  source: SourceKind
+  videoId: null | string
+}
+
+interface SheetBase {
+  header: SheetHeader & { day: Day }
+  id: number
+  look: SheetLook
+  /** The crossed and filled boxes and the unsure flags, by number. */
+  marks: KeptAnswers<Mark>
+  /** Seven digits. */
+  number: string
+  parts: SheetPart[]
+  signedAt: null | string
+  test: SheetTest
+}
+
+/** A sheet as its page gets it. Before the hand-in nothing of the key is in it, only whether there is one. */
+export type SheetView =
+  | (SheetBase & { hasKey: boolean; state: 'answering' })
+  | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Said[string]>; state: 'checking' })
+  | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+
+export interface ListedTest {
+  /** The last finished sheet of the test: its points and the parts it had. */
+  last: null | { day: Day; parts: SheetPart[]; right: number; sheet: number; total: number }
+  parts: SheetPart[]
+  test: SheetTest
+}
+
+export interface OpenSheet {
+  handedIn: boolean
+  id: number
+  parts: SheetPart[]
+  test: SheetTest
+}
+
+export interface SheetStartPage {
+  details: SheetHeader
+  open: OpenSheet[]
+  tests: ListedTest[]
+}
+
+export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'name' | 'parts' | 'surname' | 'town'
+
+export type StartResult =
+  | { errors: Partial<Record<StartField, true>>; kind: 'invalid' }
+  | { kind: 'begun' | 'open'; sheet: number }
+  /** The test is not there, or not the learner's. */
+  | { kind: 'gone' }
