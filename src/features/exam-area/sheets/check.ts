@@ -111,7 +111,9 @@ export function regrade(parts: readonly SheetPart[], answers: SheetAnswers, key:
 /** A question of a finished sheet, as it is shown: what the statement would be that says what is there. */
 export function shownOf(answer: null | string | undefined, result: boolean, entry: KeyEntry | undefined, said?: Statement): Statement {
   if (result) return { right: null, wrong: false }
-  const known = entry && 'right' in entry ? entry.right : (said?.right ?? null)
+  // A letter said here may have been marked wrong since, on another sheet.
+  const isMarkedWrong = entry && 'wrong' in entry && said?.right && entry.wrong.includes(said.right)
+  const known = entry && 'right' in entry ? entry.right : isMarkedWrong ? null : (said?.right ?? null)
   return { right: known === answer ? null : known, wrong: true }
 }
 

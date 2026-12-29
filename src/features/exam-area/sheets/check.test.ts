@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, verdictOf, type AnswerKey, type Said, type SheetAnswers } from './check'
+import { attemptNumberFor, cleanStatement, correctCheck, endCheck, judge, regrade, resultsOf, scoreOf, shownOf, verdictOf, type AnswerKey, type Said, type SheetAnswers } from './check'
 import { questionsOf } from './table'
 
 const right = (letter: null | string = null) => ({ right: letter, wrong: false })
@@ -150,6 +150,12 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
     correct: (at: number, sent: Said) => settle(at, correctCheck(parts, sheets[at]!.answers, key, sheets[at]!.said, sent)),
     key: () => key,
     results: (at: number) => resultsOf(parts, sheets[at]!.answers, key, sheets[at]!.said),
+    /** By number, what the page of a sheet shows of each question. */
+    shown(at: number) {
+      const { answers, said } = sheets[at]!
+      const results = resultsOf(parts, answers, key, said)
+      return Object.fromEntries(questionsOf(parts).map(({ number }) => [number, shownOf(answers[number], results[number]!, key[number], said[number])]))
+    },
   }
 }
 
@@ -252,6 +258,16 @@ describe('a point of one sheet, when another is corrected', () => {
         })
       }
     }
+  })
+})
+
+describe('a finished question, as it is shown', () => {
+  test('has no right letter that was said on the sheet and has been marked wrong since', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const first = sheets.check({ 1: 'a' }, { 1: wrong('b') })
+    const second = sheets.check({ 1: 'b' })
+    sheets.correct(second, { 1: wrong() })
+    expect(sheets.shown(first)[1]).toEqual(wrong())
   })
 })
 
