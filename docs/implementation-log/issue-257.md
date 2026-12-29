@@ -35,13 +35,17 @@ the test's name, and the town for the sheet's head can be taken from the device'
 - Components: the player against a stand-in (`sheet-video.test.tsx`), the start page's title and location.
 - Postgres: the moment through a whole sheet; the two new actions and their limits.
 - Browser: `tests/e2e/exam-answer-sheet-video.spec.ts` with stand-ins for YouTube in the browser and in the app: plays,
-  not allowed, removed, no connection, the location, the computer's layout. Headers: `security-headers.spec.ts`.
+  not allowed, removed, no connection, the location, the computer's layout, and in the new design the player clear in
+  four themes, light and dark, on two phones (one also sideways) and a computer. Headers: `security-headers.spec.ts`.
 
 ## What can be learned
 
 - A CSS rule after an `@container` block with the same specificity wins over it. The one-column height of the video,
   written below the queries, made it a box of the wrong shape on a computer. The component tests can't see this; the
   screenshots did, and a browser test now measures the shape.
+- `mouse.wheel` returns before the page has scrolled, so "still in view far down" passed at the top of the page. It hid
+  a gap over the video on phones, where the sheet showed above it. Scroll, wait for the end, then check.
+- The sheet's page is a player route (`playerRoute`): the frame's top bar is hidden there, so nothing keeps room for it.
 - YouTube's loader marks the API as loading on `window.YT`. After a failed load, a second try needs that and the script
   it added taken out, or nothing happens.
 - A tap on play that first has to load the player may not count as a tap any more on a phone. The player is then ready
