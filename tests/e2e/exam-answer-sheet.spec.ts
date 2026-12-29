@@ -54,6 +54,8 @@ const turnTo = (page: Page, area: '1 Hören' | '2 Lesen') => main(page).getByRol
 const saved = (page: Page) => expect(main(page).getByText('Saved', { exact: true })).toBeVisible({ timeout: 15_000 })
 
 async function looksRight(page: Page) {
+  // The address changes while the loading skeleton, which has no heading yet, may still be shown.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations).toEqual([])
