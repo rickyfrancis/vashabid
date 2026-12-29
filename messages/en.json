@@ -3909,6 +3909,15 @@
       "offline": "YouTube could not be reached. Check your connection.",
       "retry": "Try again",
       "open": "Open it on YouTube"
+    },
+    "location": {
+      "title": "Location",
+      "use": "Use my location",
+      "looking": "Looking for your town…",
+      "hint": "Only your town goes into the form; your position is not stored.",
+      "denied": "Your location is not allowed here. Type your town.",
+      "failed": "Your location could not be found. Type your town.",
+      "none": "No town near you was found. Type your town."
     }
   }
 }

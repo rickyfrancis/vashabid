@@ -8,6 +8,7 @@ import { kindOf } from '@/lib/error-kind'
 import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 import { sheetServiceFor, type SheetService } from './service'
 import { isVideoId } from './source'
+import { nearestTown } from './towns/towns'
 import type { StartResult } from './types'
 import { videoTitle } from './video/title'
 
@@ -29,6 +30,9 @@ async function withService<T>(what: string, failed: T, work: (service: SheetServ
     return failed
   }
 }
+
+/** Far more than one learner's taps; it limits what a script can make this server work. */
+const townsAsked = oncePerProcess('sheet-towns-per-hour', () => new SlidingWindowRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 }))
 
 /**
  * Begins a sheet, or goes on with the open one, and shows it. The sheet of a video is loaded as a page of its own, which
@@ -65,4 +69,13 @@ export async function videoTitleOf(videoId: string): Promise<null | string> {
   const { user } = await requireExam('dtz-b1')
   if (!isVideoId(videoId) || !titlesAsked.consume(String(user.id)).allowed) return null
   return videoTitle(videoId)
+}
+
+/**
+ * The town at a position, for the head of the sheet (#257); null where none is near. Matched here against a list of
+ * towns: nothing is asked of anyone else, and the position is neither stored nor logged.
+ */
+export async function townAt(latitude: number, longitude: number): Promise<null | string> {
+  const { user } = await requireExam('dtz-b1')
+  return townsAsked.consume(String(user.id)).allowed ? nearestTown(latitude, longitude) : null
 }

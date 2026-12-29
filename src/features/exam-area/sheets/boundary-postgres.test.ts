@@ -88,6 +88,17 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     }
   })
 
+  test('the town at a position is given to the learner, thirty times an hour at most, and nothing is written down (#257)', async () => {
+    const { townAt } = await actions()
+    const said = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level))
+    expect(await townAt(52.48, 13.44)).toBe('Berlin')
+    expect(await townAt(54.6, 6.2)).toBeNull()
+    expect(await townAt('52.48' as unknown as number, null as unknown as number)).toBeNull()
+    for (let request = 3; request < 30; request++) await townAt(52.48, 13.44)
+    expect(await townAt(52.48, 13.44)).toBeNull()
+    for (const spy of said) expect(spy).not.toHaveBeenCalled()
+  })
+
   test('marks are saved, the sheet is handed in, checked and finished through the routes', async () => {
     const { answerSheetCheck, answerSheetMarks } = await routes()
     const id = await begin()

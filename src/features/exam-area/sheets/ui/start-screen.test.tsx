@@ -1,15 +1,15 @@
 import { redirect } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { Component, type ReactNode } from 'react'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../../messages/en.json'
 import type { SheetStartPage } from '../types'
 import { StartScreen, type Repeat } from './start-screen'
 
-const { discardSheet, refresh, startSheet, videoTitleOf } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn(), videoTitleOf: vi.fn() }))
-vi.mock('../actions', () => ({ discardSheet, startSheet, videoTitleOf }))
+const { discardSheet, refresh, startSheet, townAt, videoTitleOf } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn(), townAt: vi.fn(), videoTitleOf: vi.fn() }))
+vi.mock('../actions', () => ({ discardSheet, startSheet, townAt, videoTitleOf }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -262,5 +262,82 @@ describe('the name of a test on YouTube (#257)', () => {
     await type(link, 'https://youtu.be/abcDEF12_-3')
     expect(name()).toHaveValue('')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('the town from the location (#257)', () => {
+  const use = () => screen.getByRole('button', { name: 'Use my location' })
+  const town = () => screen.getByLabelText('Town')
+  const said = () => screen.getByRole('status', { name: 'Location' })
+  let found: PositionCallback
+  let failed: PositionErrorCallback
+  const getCurrentPosition = vi.fn((success: PositionCallback, error?: PositionErrorCallback | null) => {
+    found = success
+    failed = error!
+  })
+  const at = (latitude: number, longitude: number) => act(async () => found({ coords: { latitude, longitude } } as GeolocationPosition))
+  const refused = (code: number) => act(async () => failed({ code, PERMISSION_DENIED: 1 } as GeolocationPositionError))
+
+  beforeEach(() => {
+    townAt.mockResolvedValue('Berlin')
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('is asked for only at the tap, sent with two places, and put into the field', async () => {
+    await show(empty)
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    await tap(use())
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Looking for your town…' })).toHaveAttribute('aria-disabled', 'true')
+    await tap(screen.getByRole('button', { name: 'Looking for your town…' }))
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+    await at(52.481234, 13.435678)
+    expect(townAt).toHaveBeenCalledExactlyOnceWith(52.48, 13.44)
+    expect(town()).toHaveValue('Berlin')
+    expect(use()).not.toHaveAttribute('aria-disabled')
+    expect(said()).toHaveTextContent('')
+  })
+
+  test.each([
+    ['declined', () => refused(1), 'Your location is not allowed here. Type your town.'],
+    ['not found by the device', () => refused(2), 'Your location could not be found. Type your town.'],
+    ['too slow', () => refused(3), 'Your location could not be found. Type your town.'],
+  ])('leaves the town to type when the location is %s', async (_case, answer, message) => {
+    await show(empty)
+    await type('Town', 'Muster')
+    await tap(use())
+    await answer()
+    expect(said()).toHaveTextContent(message)
+    expect(town()).toHaveValue('Muster')
+    expect(townAt).not.toHaveBeenCalled()
+    expect(use()).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('says so where no town is near, and where the server can’t be reached', async () => {
+    await show(empty)
+    townAt.mockResolvedValue(null)
+    await tap(use())
+    await at(54.6, 6.2)
+    expect(said()).toHaveTextContent('No town near you was found. Type your town.')
+    townAt.mockRejectedValue(new TypeError('Failed to fetch'))
+    await tap(use())
+    await at(52.48, 13.44)
+    expect(said()).toHaveTextContent('Your location could not be found. Type your town.')
+  })
+
+  test('keeps what was typed while the location was looked for', async () => {
+    await show(empty)
+    await tap(use())
+    await type('Town', 'Selbst getippt')
+    await at(52.48, 13.44)
+    expect(town()).toHaveValue('Selbst getippt')
+  })
+
+  test('says that it can’t on a device that has no location', async () => {
+    vi.stubGlobal('navigator', {})
+    await show(empty)
+    await tap(use())
+    expect(said()).toHaveTextContent('Your location could not be found. Type your town.')
   })
 })

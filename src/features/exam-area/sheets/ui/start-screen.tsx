@@ -16,6 +16,7 @@ import { partsSummary } from '../parts-summary'
 import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+import { LocationTown } from './location-town'
 import { SheetLink } from './sheet-link'
 
 /** A test that is to be done again, with the parts it had. */
@@ -282,6 +283,8 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
             </div>
           )}
           {detail('town', { autoComplete: 'address-level2' })}
+          {/* The town found takes no one's typing away: it goes in only where the field is as it was at the tap. */}
+          <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
         <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
