@@ -1,9 +1,9 @@
 import type { Day } from '../days'
 import type { Changes } from '../item-tasks/rules'
-import { cleanStatement, type Said, type Statement } from './check'
+import { cleanStatement, type Statement, type Correction } from './check'
 import { cleanMark, type Mark } from './pen'
 import { sourceOf, type TestSource } from './source'
-import { questionsOf, sheetParts, type SheetPart } from './table'
+import { acceptedLetters, questionsOf, sheetParts, type SheetPart } from './table'
 import type { SheetHeader, StartField } from './types'
 
 export const maxLengths = { centre: 100, firstName: 60, name: 120, surname: 60, town: 100 } as const
@@ -40,13 +40,17 @@ export function cleanSaidChanges(sent: unknown, parts: readonly SheetPart[]): Ch
   }, ({ statement }) => statement)
 }
 
-/** The statements of a correction of a finished check, by number. */
-export function cleanSaid(sent: unknown, parts: readonly SheetPart[]): Said {
+/** The statements of a correction of a finished check, by number, each with the right letter its page showed. */
+export function cleanSaid(sent: unknown, parts: readonly SheetPart[]): Record<string, Correction> {
   if (typeof sent !== 'object' || sent === null || Array.isArray(sent)) return {}
   return Object.fromEntries(
     questionsOf(parts).flatMap(({ number }) => {
-      const statement = cleanStatement(number, (sent as Record<string, unknown>)[number])
-      return statement ? [[String(number), statement]] : []
+      const value = (sent as Record<string, unknown>)[number]
+      const statement = cleanStatement(number, value)
+      if (!statement) return []
+      const { showed } = value as { showed?: unknown }
+      const isShown = showed === null || (typeof showed === 'string' && acceptedLetters(number).includes(showed))
+      return [[String(number), isShown ? { ...statement, showed } : statement]]
     }),
   )
 }

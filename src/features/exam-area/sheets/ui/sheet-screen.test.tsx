@@ -356,7 +356,8 @@ describe('a finished answer sheet (#256)', () => {
     await tap(boxOf(3, 'c'))
     await tap(boxOf(3, 'a'))
     await tap(button('Save corrections'))
-    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, wrong: false }, 3: { right: 'a', wrong: true } })
+    // With each, the right letter this page showed: the server takes back no other (#256).
+    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, showed: 'c', wrong: false }, 3: { right: 'a', showed: null, wrong: true } })
     expect(refresh).toHaveBeenCalled()
   })
 

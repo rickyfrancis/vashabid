@@ -391,6 +391,16 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(await counts(first, second, third)).toEqual([false, false, false])
     })
 
+    test('keeps a right letter that the key learned after the correcting page was loaded', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const second = await done(learner, ['hoeren-1'], { 1: 'b' })
+      await correct(second, right)
+      const third = await done(learner, ['hoeren-1'], { 1: 'b' })
+      // The first sheet's page still shows it right, with no right letter.
+      expect(await serviceOf(learner).correct(first, { 1: { ...wrong(), showed: null } })).toBe(true)
+      expect(await counts(first, second, third)).toEqual([false, true, true])
+    })
+
     test('leaves a sheet of the same test that is still open as it is', async () => {
       const first = await done(learner, ['hoeren-1'], { 1: 'a' })
       const open = await begin(learner, ['hoeren-1'])

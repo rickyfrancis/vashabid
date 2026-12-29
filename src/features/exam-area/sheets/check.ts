@@ -20,7 +20,8 @@ import { acceptedLetters, questionOf, questionsOf, sheetAreas, sheetQuestions, t
  * - A check ends only if its page asked about every question that is open now. What the page asked and the key has
  *   settled since counts as said only where both say the same.
  * - A correction is made on a result that is seen, and may overturn the key. Its page sends only what differs from what
- *   it shows, so that nothing older than the key is said again by the way.
+ *   it shows, so that nothing older than the key is said again by the way. With each statement it sends the right letter
+ *   it showed: taking a right letter off takes back that one, never one that the key has learned since.
  *
  * The key keeps no times: a statement is measured against what the key says when the statement meets it.
  */
@@ -164,17 +165,30 @@ export function shownOf(answer: null | string | undefined, result: boolean, entr
   return { right: known === answer ? null : known, wrong: true }
 }
 
+/** A statement of a correction. `showed`: the right letter its page showed, null where it showed none. */
+export interface Correction extends Statement {
+  showed?: null | string
+}
+
 /** A finished check with other statements: only those that say something else than what is shown teach the key anew. */
-export function correctCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said, sent: Said): { key: AnswerKey; said: Said } {
+export function correctCheck(parts: readonly SheetPart[], answers: SheetAnswers, key: AnswerKey, said: Said, sent: Record<string, Correction>): { key: AnswerKey; said: Said } {
   const results = resultsOf(parts, answers, key, said)
   const changed: Said = {}
+  /** What of the changes the key learns from. */
+  const taught: Said = {}
   for (const { number } of questionsOf(parts)) {
     const statement = sent[number]
     if (!statement) continue
     const shown = shownOf(answers[number], results[number], key[number], said[number])
-    if (statement.wrong !== shown.wrong || (statement.wrong && statement.right !== shown.right)) changed[number] = statement
+    if (statement.wrong === shown.wrong && (!statement.wrong || statement.right === shown.right)) continue
+    const { showed, ...now } = statement
+    changed[number] = now
+    // "Wrong, and no right letter" from a page that did not show the letter the key has: that one was not taken back.
+    const entry = key[number]
+    const isOlder = now.wrong && !now.right && showed !== undefined && entry !== undefined && 'right' in entry && entry.right !== answers[number] && entry.right !== showed
+    if (!isOlder) taught[number] = now
   }
-  return { key: teach(key, answers, changed), said: { ...said, ...changed } }
+  return { key: teach(key, answers, taught), said: { ...said, ...changed } }
 }
 
 /** A statement as the browser sends it, or null where it is none of that question. */

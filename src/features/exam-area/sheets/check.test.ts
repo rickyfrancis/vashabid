@@ -179,7 +179,11 @@ function sheetsOfOneTest(parts: Parameters<typeof resultsOf>[0]) {
       api.finish(at)
       return at
     },
-    correct: (at: number, sent: Said) => settle(at, correctCheck(parts, sheets[at]!.answers, key, saidOf(at), sent)),
+    /** A correction, from a page that showed this where one is given, as the page says with each statement. */
+    correct(at: number, sent: Said, page?: Said) {
+      const statements = page ? Object.fromEntries(Object.entries(sent).map(([number, statement]) => [number, { ...statement, showed: page[number]!.right }])) : sent
+      settle(at, correctCheck(parts, sheets[at]!.answers, key, saidOf(at), statements))
+    },
     key: () => key,
     results: (at: number) => resultsOf(parts, sheets[at]!.answers, key, saidOf(at)),
     said: saidOf,
@@ -491,6 +495,44 @@ describe('over random sheets, checks and corrections of one test', () => {
     }
     // The cases this is here for did happen.
     for (const [what, count] of Object.entries(seen)) expect(count, what).toBeGreaterThan(40)
+  })
+})
+
+describe('a correction from a result page that is older than the key (#256)', () => {
+  /** 1a left as right on a page that stays open, and the test's right letter corrected to b on another sheet since. */
+  function changedSince(first: Said = {}) {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const older = sheets.check({ 1: 'a' }, first)
+    const page = sheets.shown(older)
+    const second = sheets.check({ 1: 'b' })
+    sheets.correct(second, { 1: right() })
+    const third = sheets.check({ 1: 'b' })
+    return { older, page, second, sheets, third }
+  }
+
+  test('does not take from the key a right letter that the page never showed', () => {
+    const { older, page, second, sheets, third } = changedSince()
+    sheets.correct(older, { 1: wrong() }, page)
+    expect(sheets.key()[1]).toEqual({ right: 'b' })
+    expect([sheets.results(older)[1], sheets.results(second)[1], sheets.results(third)[1]]).toEqual([false, true, true])
+    // Nobody said b on this sheet, and it keeps none.
+    expect(sheets.said(older)[1]).toEqual(wrong())
+  })
+
+  test('takes back the letter the page showed, and no other', () => {
+    const { older, page, sheets, third } = changedSince({ 1: wrong('c') })
+    expect(page[1]).toEqual(wrong('c'))
+    sheets.correct(older, { 1: wrong() }, page)
+    expect([sheets.key()[1], sheets.results(third)[1]]).toEqual([{ right: 'b' }, true])
+  })
+
+  test('still takes back the letter the page showed where the key has it', () => {
+    const { older, sheets, third } = changedSince()
+    // A page opened now shows b, and b is taken off on it.
+    const page = sheets.shown(older)
+    expect(page[1]).toEqual(wrong('b'))
+    sheets.correct(older, { 1: wrong() }, page)
+    expect([sheets.key()[1], sheets.results(third)[1]]).toEqual([{ wrong: ['a'] }, false])
   })
 })
 
