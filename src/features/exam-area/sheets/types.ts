@@ -85,10 +85,10 @@ export type SavedSaid =
   | (KeptAnswers<null | Statement> & { kind: 'open'; msLeft: null; now: number })
   | { kind: 'finished' | 'gone' }
 
+/** A test done before. */
 export interface ListedTest {
-  /** The last finished sheet of the test: its points and the parts it had. */
-  last: null | { day: Day; parts: SheetPart[]; right: number; sheet: number; total: number }
-  parts: SheetPart[]
+  /** The finished sheet of the test that was finished last: its points and the parts it had. */
+  last: { day: Day; parts: SheetPart[]; right: number; sheet: number; total: number }
   test: SheetTest
 }
 

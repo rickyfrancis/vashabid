@@ -215,6 +215,27 @@ export class PayloadSheets {
     })) === true
   }
 
+  /**
+   * Throws away a sheet that is not finished. A test of the learner's that no sheet is left of goes with it, since only
+   * the thrown sheet had begun it. False when there is no such sheet.
+   */
+  discard(id: number): Promise<boolean> {
+    return this.transaction(async (tx) => {
+      const { rows: found } = await tx.execute(sql`SELECT a."outside_test_id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id}`)
+      if (!found[0]) return false
+      const test = Number(found[0].outside_test_id)
+      // As where a sheet is begun: the test first, so that no sheet of it begins while it is removed.
+      await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${test} FOR UPDATE`)
+      const { rows } = await tx.execute(sql`DELETE FROM "exam_attempts" AS a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL RETURNING a."id"`)
+      if (!rows[0]) return false
+      await tx.execute(sql`
+        DELETE FROM "exam_outside_tests" WHERE "id" = ${test} AND "learner_id" = ${this.learnerId}
+          AND NOT EXISTS (SELECT 1 FROM "exam_attempts" WHERE "outside_test_id" = ${test})
+      `)
+      return true
+    })
+  }
+
   /** Keeps statements while the check goes on; `closed` before the hand-in and after the check. */
   say(id: number, changes: Changes<null | Statement>): Promise<'closed' | KeptAnswers<null | Statement> | null> {
     return this.whileLocked(id, async (tx, sheet) => {

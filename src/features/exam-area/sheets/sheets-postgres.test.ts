@@ -363,4 +363,84 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       expect(await serviceOf(other).view(id, morning)).toBeNull()
     })
   })
+
+  describe('the start page', () => {
+    test('lists the open sheets, and the tests done before with their last points', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' }, {}, {}, at('01T10:00:00'))
+      await done(learner, ['hoeren-1'], { 1: 'b' }, { 1: wrong('a') }, {}, at('02T10:00:00'))
+      const second = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b' }, {}, { name: 'other words' }, at('03T10:00:00'))
+      const open = await begin(learner, ['lesen-1'], { entry: 'Musterbuch', name: 'Test 4' })
+      const handedIn = await begin(learner, ['lesen-2'], { entry: 'Musterbuch', name: 'Test 5' })
+      await serviceOf(learner).handIn(handedIn, {}, morning)
+
+      const page = await serviceOf(learner).startPage()
+      expect(page.open).toEqual([
+        { handedIn: true, id: handedIn, parts: ['lesen-2'], test: expect.objectContaining({ address: 'Musterbuch', name: 'Test 5', source: 'book' }) },
+        { handedIn: false, id: open, parts: ['lesen-1'], test: expect.objectContaining({ name: 'Test 4' }) },
+      ])
+      expect(page.tests).toEqual([
+        { last: { day: '2026-06-03', parts: ['hoeren-1'], right: 2, sheet: second, total: 4 }, test: expect.objectContaining({ name: 'Hören 3', source: 'youtube' }) },
+      ])
+      expect(second).not.toBe(first)
+      expect(JSON.stringify(page)).not.toMatch(/"(key|answerKey)"/)
+      expect(await serviceOf(other).startPage()).toEqual({ details: nobody, open: [], tests: [] })
+    })
+  })
+
+  describe('throwing an open sheet away', () => {
+    test('takes with it a test that only this sheet began, and no other', async () => {
+      const service = serviceOf(learner)
+      const only = await begin(learner, ['hoeren-1'], { entry: 'Musterbuch', name: 'Test 1' })
+      expect(await service.discard(only)).toBe(true)
+      expect(await service.view(only, morning)).toBeNull()
+      expect(await count('exam-outside-tests', learner)).toBe(0)
+
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const again = await begin(learner, ['hoeren-1'])
+      await service.handIn(again, {}, morning)
+      expect(await service.discard(again)).toBe(true)
+      expect(await count('exam-outside-tests', learner)).toBe(1)
+      expect((await viewOf(learner, first)).key).toEqual({ 1: { right: 'a' } })
+    })
+
+    test('is not for a finished sheet, or for another learner’s', async () => {
+      const finished = await done(learner, ['hoeren-1'], { 1: 'a' })
+      expect(await serviceOf(learner).discard(finished)).toBe(false)
+      const open = await begin(learner, ['lesen-1'])
+      expect(await serviceOf(other).discard(open)).toBe(false)
+      expect(await serviceOf(learner).view(open, morning)).not.toBeNull()
+    })
+  })
+
+  describe('beside the rest of the exam area', () => {
+    test('an outside test with sheets can not be deleted by itself', async () => {
+      const id = await begin(learner, ['hoeren-1'])
+      const test = (await serviceOf(learner).view(id, morning))!.test.id
+      await expect(payload.delete({ collection: 'exam-outside-tests', id: test, overrideAccess: true })).rejects.toThrow()
+      await serviceOf(learner).discard(id)
+      const free = await payload.create({ collection: 'exam-outside-tests', data: { address: 'Musterbuch', name: 'Prepared 2' } as never, overrideAccess: true })
+      await expect(payload.delete({ collection: 'exam-outside-tests', id: free.id, overrideAccess: true })).resolves.toBeTruthy()
+    })
+
+    test('a learner reads no outside test through the API, nor finds its key through their own attempts', async () => {
+      const id = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const test = (await serviceOf(learner).view(id, morning))!.test.id
+      for (const route of ['exam-outside-tests', `exam-outside-tests/${test}`]) {
+        expect((await api.call('GET', route, learner)).status).toBe(403)
+      }
+      const own = await api.call('GET', `exam-attempts/${id}?depth=2`, learner)
+      expect(own.body.outsideTest).toBe(test)
+      expect((await api.call('GET', `exam-attempts?where[outsideTest.answerKey][exists]=true`, learner)).status).not.toBe(200)
+      for (const [method, route, data] of [['POST', 'exam-attempts', { day: morning.toISOString(), kind: 'sheet', outsideTest: test }], ['PATCH', `exam-attempts/${id}`, { results: {} }], ['POST', 'exam-outside-tests', { address: 'x', name: 'x' }]] as const) {
+        expect((await api.call(method, route, learner, data)).status).toBe(403)
+      }
+    })
+
+    test('readiness reads nothing from a sheet', async () => {
+      const { PayloadReadinessEvidence } = await import('../readiness/evidence-repository')
+      await done(learner, ['hoeren-1'], { 1: 'a' })
+      await begin(learner, ['lesen-1'])
+      expect(await new PayloadReadinessEvidence({ id: learner.id }, async () => payload).evidence()).toEqual([])
+    })
+  })
 })

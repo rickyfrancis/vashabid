@@ -12,7 +12,7 @@ import { isSheetLook } from './looks'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
+import type { ListedTest, SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -46,8 +46,25 @@ export class SheetService {
 
   /** What the start page shows. */
   async startPage(): Promise<SheetStartPage> {
-    const { birthDate, centre, firstName, surname, town } = await this.profiles.findSheetSettings()
-    return { details: { birthDate, centre, firstName, surname, town }, open: [], tests: [] }
+    const [{ birthDate, centre, firstName, surname, town }, sheets] = await Promise.all([this.profiles.findSheetSettings(), this.sheets.findAll()])
+    const open = sheets
+      .filter(({ finishedAt }) => !finishedAt)
+      .reverse()
+      .map(({ id, sheet, test }) => ({ handedIn: sheet.handedInAt !== null, id, parts: sheet.parts, test: testOf(test) }))
+    // By test, the one finished last first.
+    const tests = new Map<number, ListedTest>()
+    const finished = sheets.filter((sheet) => sheet.finishedAt).sort((one, other) => other.finishedAt!.getTime() - one.finishedAt!.getTime() || other.id - one.id)
+    for (const { day, id, results, sheet, test } of finished) {
+      if (tests.has(test.id)) continue
+      const { right, total } = scoreOf(sheet.parts, results ?? {})
+      tests.set(test.id, { last: { day, parts: sheet.parts, right, sheet: id, total }, test: testOf(test) })
+    }
+    return { details: { birthDate, centre, firstName, surname, town }, open, tests: [...tests.values()] }
+  }
+
+  /** Throws away a sheet that is not finished. */
+  async discard(id: unknown): Promise<boolean> {
+    return isId(id) && this.sheets.discard(id)
   }
 
   /** A sheet of the learner; null when there is none. */
