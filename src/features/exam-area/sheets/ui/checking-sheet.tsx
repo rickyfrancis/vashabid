@@ -67,6 +67,7 @@ export function CheckingSheet({ look, view }: { look: SheetLook; view: Checking 
     <>
       <h2 className="text-lg font-semibold">{t('checking.title')}</h2>
       <p className="leading-7 text-muted">{t('checking.how')}</p>
+      {Object.keys(view.key).length > 0 ? <p className="leading-7 text-muted">{t('checking.known')}</p> : null}
     </>
   )
   const dock = (

@@ -1,3 +1,4 @@
+import { cleanup } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -213,6 +214,11 @@ describe('an answer sheet that is answered (#256)', () => {
     expect(boxOf(1, 'a')).toHaveAccessibleName('a, ausgefüllt')
   })
 
+  test('says that part of the key is known, without saying that the learner has done the test: it may be a prepared one', async () => {
+    await show({ ...answering, hasKey: true })
+    expect(screen.getByText('Part of this test’s key is known already and scores itself.')).toBeInTheDocument()
+  })
+
   test('leads to the test’s source in a new tab', async () => {
     await show(answering)
     const link = screen.getByRole('link', { name: /Open the test/ })
@@ -263,6 +269,15 @@ describe('the check of an answer sheet (#256)', () => {
     await tap(boxOf(13, 'b'))
     expect(boxOf(13, 'b')).toHaveAccessibleName('b, richtige Antwort')
     expect(boxOf(13, 'a')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  test('says why some are marked already, where the key of the test knows of the sheet’s questions', async () => {
+    const note = 'Answers this test’s key knows are scored already and can’t be changed. A red one is wrong.'
+    await show(checking)
+    expect(screen.queryByText(note)).not.toBeInTheDocument()
+    cleanup()
+    await show({ ...checking, key: { 11: { wrong: ['b'] } } })
+    expect(screen.getByText(note)).toBeInTheDocument()
   })
 
   test('ends with the score when asked for it', async () => {

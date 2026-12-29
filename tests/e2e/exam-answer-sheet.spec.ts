@@ -174,7 +174,7 @@ test('a test from outside is done on the sheet, checked, scored and done again',
   await expect(main(page).getByRole('heading', { name: `Do “${testName}” again` })).toBeVisible()
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
-  await expect(main(page).getByText('You have done questions of this test before: those score themselves.')).toBeVisible()
+  await expect(main(page).getByText('Part of this test’s key is known already and scores itself.')).toBeVisible()
   await box(page, 1, 'c').tap()
   await box(page, 2, 'b').tap()
   await box(page, 3, 'c').tap()
