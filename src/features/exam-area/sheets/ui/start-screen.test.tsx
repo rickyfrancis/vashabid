@@ -59,6 +59,27 @@ describe('beginning an answer sheet (#256)', () => {
     )
   })
 
+  test('goes to the sheet of a video by loading its page, so that the player may be loaded there (#257)', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
+    startSheet.mockResolvedValue({ href: '/en/exams/dtz-b1/practise/sheets/12', kind: 'video' })
+    await show(empty)
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(assign).toHaveBeenCalledWith('/en/exams/dtz-b1/practise/sheets/12')
+    expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  test('loads itself again when it was reached from a page that may not ask for the location (#257)', async () => {
+    const reload = vi.fn()
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name: 'http://localhost/en/exams/dtz-b1/practise' } as PerformanceEntry])
+    vi.stubGlobal('location', { origin: 'http://localhost', reload })
+    await show(empty)
+    expect(reload).toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
   test('says what is wrong, field by field', async () => {
     startSheet.mockResolvedValue({ errors: { entry: true, name: true, parts: true }, kind: 'invalid' })
     await show(empty)
@@ -153,13 +174,14 @@ describe('beginning an answer sheet (#256)', () => {
   test('lists the last result of each test, and leads to it', async () => {
     await show(full)
     expect(screen.getByText('Last time: 7 of 9 right, on June 3, 2026')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See the result: Modelltest 3' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/10')
+    expect(screen.getByRole('link', { name: 'See the result: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/10')
   })
 
   test('offers the open sheets to go on with, and throws one away only after a question', async () => {
     await show(full)
-    expect(screen.getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
-    expect(screen.getByRole('link', { name: 'Check it: Modelltest 3' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/11')
+    // Plain links, which load the sheet with its own policy, so that a video can play there (#257).
+    expect(screen.getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/12')
+    expect(screen.getByRole('link', { name: 'Check it: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/11')
     await tap(screen.getByRole('button', { name: 'Throw away: Test 4' }))
     expect(discardSheet).not.toHaveBeenCalled()
     expect(screen.getByText('Throw this sheet away? Its answers are lost.')).toHaveFocus()

@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronLeft } from 'lucide-react'
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { examPath } from '@/features/exams/paths'
@@ -14,6 +14,7 @@ import { useVideoPlayer } from '../video/use-video-player'
 import { AnsweringSheet } from './answering-sheet'
 import { CheckingSheet } from './checking-sheet'
 import { FinishedSheet } from './finished-sheet'
+import { SheetLink } from './sheet-link'
 import { SheetVideo } from './sheet-video'
 
 /**
@@ -22,12 +23,10 @@ import { SheetVideo } from './sheet-video'
  */
 export function SheetScreen({ view }: { view: SheetView }) {
   const t = useTranslations('ExamSheets.bar')
-  const locale = useLocale()
   const [look, setLook] = useState<SheetLook>(view.look)
   const videoId = view.test.source === 'youtube' ? view.test.videoId : null
   const player = useVideoPlayer(videoId)
   useOwnPolicy(videoId ? showsVideoOn : null)
-  const startPage = examPath('dtz-b1', 'practise', 'sheets')
 
   function choose(next: SheetLook) {
     setLook(next)
@@ -38,11 +37,10 @@ export function SheetScreen({ view }: { view: SheetView }) {
     <div className="as-screen">
       <div className="as-bar">
         <div className="as-bar-title">
-          {/* Loaded anew: the start page asks for the location, and this page was not loaded with that leave (#257). */}
-          <a className="as-back gap-1 font-semibold text-foreground underline underline-offset-4" href={`/${locale}${startPage}`}>
+          <SheetLink className="as-back gap-1 font-semibold text-foreground underline underline-offset-4" href={examPath('dtz-b1', 'practise', 'sheets')}>
             <ChevronLeft aria-hidden="true" size={18} />
             {t('back')}
-          </a>
+          </SheetLink>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.test.name}</h1>
         </div>
         <fieldset className="as-seg">

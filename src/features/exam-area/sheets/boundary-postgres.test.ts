@@ -15,7 +15,10 @@ vi.mock('@/features/account-features/require-feature.server', () => ({
   examSession: async () => (now.refused ? { refused: now.refused, session: null } : { refused: null, session: { user: now.user } }),
   requireExam: async () => ({ user: now.user }),
 }))
-vi.mock('@/features/i18n/navigation', () => ({ redirect: ({ href, locale }: { href: string; locale: string }) => ({ to: `/${locale}${href}` }) }))
+vi.mock('@/features/i18n/navigation', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`,
+  redirect: ({ href, locale }: { href: string; locale: string }) => ({ to: `/${locale}${href}` }),
+}))
 
 /** The routes and actions of the answer sheet (#256): what the browser can ask, and what another learner gets. */
 describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (real Postgres)', () => {
@@ -58,6 +61,12 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
   test('the start action refuses what is wrong, field by field', async () => {
     const { startSheet } = await actions()
     expect(await startSheet({ ...input, parts: [] }, 'en')).toEqual({ errors: { parts: true }, kind: 'invalid' })
+  })
+
+  test('the start action gives the address of a video’s sheet, for the page to load it (#257)', async () => {
+    const { startSheet } = await actions()
+    const started = await startSheet({ entry: 'https://youtu.be/abcDEF12_-3', name: 'Hören 1', parts: ['hoeren-1'] }, 'en')
+    expect(started).toEqual({ href: expect.stringMatching(/^\/en\/exams\/dtz-b1\/practise\/sheets\/\d+$/), kind: 'video' })
   })
 
   test('marks are saved, the sheet is handed in, checked and finished through the routes', async () => {

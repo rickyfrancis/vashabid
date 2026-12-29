@@ -1,7 +1,7 @@
 'use client'
 
 import { Play } from 'lucide-react'
-import { useFormatter, useLocale, useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
@@ -18,6 +18,7 @@ import { german } from './german'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
 import { SheetLayout } from './sheet-layout'
+import { SheetLink } from './sheet-link'
 
 type Finished = Extract<SheetView, { state: 'finished' }>
 
@@ -27,7 +28,6 @@ type Finished = Extract<SheetView, { state: 'finished' }>
  */
 export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onReplay?: (seconds: number) => void; view: Finished }) {
   const t = useTranslations('ExamSheets')
-  const locale = useLocale()
   const format = useFormatter()
   const router = useRouter()
   /** The statements changed in a correction; null when none is going on. */
@@ -123,9 +123,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       </div>
       {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
       <div className="grid gap-2">
-        <a className={buttonStyles({ size: 'lg' })} href={`/${locale}${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</a>
+        <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
-        <a className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={`/${locale}${examPath('dtz-b1', 'practise', 'sheets')}`}>{t('score.all')}</a>
+        <SheetLink className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</SheetLink>
       </div>
     </>
   )

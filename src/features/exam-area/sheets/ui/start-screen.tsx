@@ -5,14 +5,17 @@ import { unstable_rethrow } from 'next/navigation'
 import { useActionState, useEffect, useId, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
-import { Link, useRouter } from '@/features/i18n/navigation'
+import { useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
+import { asksLocationOn } from '@/lib/security-headers'
 import { useFirstMistake } from '../../form-field'
-import { discardSheet, startSheet, type StartFailure } from '../actions'
+import { useOwnPolicy } from '../../use-own-policy'
+import { discardSheet, startSheet, type StartReply } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+import { SheetLink } from './sheet-link'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -28,6 +31,7 @@ export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartP
   const [repeat, setRepeat] = useState<null | Repeat>(again ?? null)
   const form = useRef<HTMLDivElement>(null)
   const chosen = useRef(false)
+  useOwnPolicy(asksLocationOn)
 
   useEffect(() => {
     if (!chosen.current) return
@@ -114,9 +118,9 @@ function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet })
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Link aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={sheetHref(id)}>
+            <SheetLink aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={sheetHref(id)}>
               {t(handedIn ? 'check' : 'goOn')}
-            </Link>
+            </SheetLink>
             <Button aria-label={t('discardName', { name: test.name })} onClick={() => ask(true)} ref={button} size="lg" variant="ghost">{t('discard')}</Button>
           </div>
         )}
@@ -145,7 +149,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>
-                <Link aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</Link>
+                <SheetLink aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</SheetLink>
               </div>
             </Card>
           </li>
@@ -178,15 +182,25 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
-  const [result, send, isPending] = useActionState(
-    (_: unknown, input: object) =>
-      startSheet(input, locale).catch((error: unknown): StartFailure => {
-        // The way to the new sheet arrives as a rejection too.
-        unstable_rethrow(error)
-        return { kind: 'failed' }
-      }),
-    null,
-  )
+  const [result, send, isPending] = useActionState(async (_: unknown, input: object) => {
+    const reply = await startSheet(input, locale).catch((error: unknown): StartReply => {
+      // The way to the new sheet arrives as a rejection too.
+      unstable_rethrow(error)
+      return { kind: 'failed' }
+    })
+    // A video's sheet is loaded as a page of its own, which may load the player (#257).
+    if (reply.kind === 'video') window.location.assign(reply.href)
+    return reply
+  }, null)
+  const isLeaving = result?.kind === 'video'
+
+  // Shown again out of the browser's memory, the page would stand there starting, with its old lists.
+  useEffect(() => {
+    if (!isLeaving) return
+    const shown = (event: PageTransitionEvent) => event.persisted && window.location.reload()
+    window.addEventListener('pageshow', shown)
+    return () => window.removeEventListener('pageshow', shown)
+  }, [isLeaving])
   const form = useFirstMistake(result?.kind === 'invalid' ? result : null)
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
@@ -251,8 +265,8 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           {detail('town', { autoComplete: 'address-level2' })}
         </fieldset>
 
-        <Button className="w-full" disabled={isPending} size="lg" type="submit">{t(isPending ? 'starting' : 'start')}</Button>
-        {result && result.kind !== 'invalid' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
+        <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
+        {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>
   )

@@ -161,8 +161,8 @@ describe('the answer sheet on Practise in the new design (#256)', () => {
   test('is one entry below the areas, with the open sheets, and gone where another kind of area is chosen', () => {
     show({ sheets: [openSheet] })
     const entry = () => screen.queryByRole('region', { name: 'Answer sheet' })
-    expect(within(entry()!).getByRole('link', { name: /Open the answer sheet/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets')
-    expect(within(entry()!).getByRole('link', { name: /Go on: Test 4/ })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
+    expect(within(entry()!).getByRole('link', { name: /Open the answer sheet/ })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets')
+    expect(within(entry()!).getByRole('link', { name: /Go on: Test 4/ })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/12')
     const group = screen.getByRole('radiogroup', { name: 'Show' })
     fireEvent.click(within(group).getByRole('radio', { name: 'Sprechen' }))
     expect(entry()).toBeNull()
