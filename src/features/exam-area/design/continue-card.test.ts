@@ -61,6 +61,14 @@ describe('Continue with an open answer sheet (#259): the latest begun comes firs
     expect(continueOf({ listening: none, mock: null, reading: read(10), sheet })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/10')
   })
 
+  test('is compared with the latest begun of all open tasks, not with the one the card would show', () => {
+    const open = (...attempts: number[]) => ({ open: attempts.map((attempt) => ({ answered: 0, attempt, part: 'lesen-2' as const, total: 5 })) })
+    // Without the sheet the card offers reading task 5; one begun after the sheet keeps it that way.
+    expect(continueOf({ listening: none, mock: null, reading: open(5, 40), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/5')
+    expect(continueOf({ listening: open(30), mock: null, reading: open(5), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/5')
+    expect(continueOf({ listening: open(12), mock: null, reading: open(5), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/sheets/20')
+  })
+
   test('is still the open mock exam first', () => {
     expect(continueOf({ listening: none, mock: 2, reading: none, sheet })!.href).toBe('/exams/dtz-b1/mock/2')
   })

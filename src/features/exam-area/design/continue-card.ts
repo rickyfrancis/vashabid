@@ -34,15 +34,15 @@ const areaOf = (parts: readonly SheetPart[]): ContinueArea | null => {
 
 /**
  * The unfinished task Today offers first (#174): a mock exam that is open, else an open reading attempt, else a listening
- * one. An open answer sheet (#259) comes before such a task where it was begun later: both are rows of one table, so the
- * higher id is the later. Writing and speaking keep their drafts on their own pages and are in the plan.
+ * one. An open answer sheet (#259) comes before them where it was begun later than every one of those: all are rows of
+ * one table, so the higher id is the later. Writing and speaking keep their drafts on their own pages and are in the plan.
  */
 export function continueOf({ listening, mock, reading, sheet }: { listening: Open; mock: null | number; reading: Open; sheet?: OpenSheet }): Continue | null {
   if (mock !== null) return { answered: 0, area: null, href: examPath('dtz-b1', 'mock', mock), part: null, total: 0 }
   const [read] = reading.open
   const [heard] = listening.open
   const task = read ?? heard
-  if (sheet && (!task || sheet.id > task.attempt)) {
+  if (sheet && [...reading.open, ...listening.open].every(({ attempt }) => sheet.id > attempt)) {
     const { handedIn, id, parts, test } = sheet
     return { answered: 0, area: areaOf(parts), href: examPath('dtz-b1', 'practise', 'sheets', id), part: null, sheet: { handedIn, name: test.name, parts }, total: 0 }
   }
