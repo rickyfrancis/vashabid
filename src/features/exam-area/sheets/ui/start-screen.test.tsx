@@ -413,7 +413,7 @@ describe('a test an admin prepared (#261)', () => {
     await show(page)
     const list = screen.getByRole('region', { name: 'Prepared tests' })
     expect(within(list).getByText('Hören 1 · Lesen 1')).toBeInTheDocument()
-    await tap(within(list).getByRole('button', { name: 'Start: Prepared 1' }))
+    await tap(within(list).getByRole('button', { name: 'Begin: Prepared 1' }))
     expect(startSheet).toHaveBeenCalledWith({ ...full.details, parts: ['hoeren-1', 'lesen-1'], test: 20 }, 'en')
     expect(within(list).getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
   })
@@ -423,7 +423,7 @@ describe('a test an admin prepared (#261)', () => {
     vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
     startSheet.mockResolvedValue({ href: '/en/exams/dtz-b1/practise/sheets/12', kind: 'video' })
     await show(page)
-    await tap(screen.getByRole('button', { name: 'Start: Prepared 1' }))
+    await tap(screen.getByRole('button', { name: 'Begin: Prepared 1' }))
     expect(assign).toHaveBeenCalledWith('/en/exams/dtz-b1/practise/sheets/12')
     vi.unstubAllGlobals()
   })
@@ -445,6 +445,31 @@ describe('a test an admin prepared (#261)', () => {
     expect(screen.queryByRole('button', { name: 'Do it again: Prepared 1' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'See the result: Prepared 1' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'New sheet' })).toBeInTheDocument()
+  })
+})
+
+describe('an empty sheet to print (#261)', () => {
+  const printed = () => document.querySelector<HTMLElement>('body > .as-print-only')
+
+  test('has all 45 questions, or the parts that are ticked, with the head as it is filled in and no number or day', async () => {
+    const asked = vi.fn()
+    vi.stubGlobal('print', asked)
+    await show({ ...full, open: [], tests: [] })
+    expect(printed()).toBeNull()
+
+    await tap(screen.getByRole('button', { name: 'Print an empty sheet' }))
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(printed()!.querySelectorAll('[role="radiogroup"]')).toHaveLength(45)
+    expect(printed()!.querySelectorAll('.as-page')).toHaveLength(2)
+    expect(printed()!.querySelector('[aria-checked="true"]')).toBeNull()
+    expect(printed()).toHaveTextContent('Mustermann')
+    expect(printed()).toHaveTextContent('Musterstadt')
+
+    await tap(tickBox('Hören', /^Teil 1/))
+    await tap(screen.getByRole('button', { name: 'Print an empty sheet' }))
+    expect(printed()!.querySelectorAll('[role="radiogroup"]')).toHaveLength(4)
+    expect(printed()!.querySelectorAll('.as-page')).toHaveLength(1)
+    vi.unstubAllGlobals()
   })
 })
 

@@ -1,9 +1,10 @@
 'use client'
 
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { Button } from '@/components/ui'
 import { examPath } from '@/features/exams/paths'
 import { showsVideoOn } from '@/lib/security-headers'
 import { useOwnPolicy } from '../../use-own-policy'
@@ -24,6 +25,7 @@ import { SheetVideo } from './sheet-video'
  */
 export function SheetScreen({ view }: { view: SheetView }) {
   const t = useTranslations('ExamSheets.bar')
+  const print = useTranslations('ExamSheets.print')
   const [look, setLook] = useState<SheetLook>(view.look)
   /** How often the check was not ended because the key had changed under it. */
   const [sentBack, setSentBack] = useState(0)
@@ -54,6 +56,10 @@ export function SheetScreen({ view }: { view: SheetView }) {
           </SheetLink>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.test.name}</h1>
         </div>
+        <Button className="as-print" onClick={() => window.print()} variant="secondary">
+          <Printer aria-hidden="true" size={18} />
+          {print('button')}
+        </Button>
         <fieldset className="as-seg">
           <legend className="pb-1 text-sm text-muted">{t('look')}</legend>
           <div className="text-foreground">

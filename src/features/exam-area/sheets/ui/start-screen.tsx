@@ -15,6 +15,7 @@ import { partsSummary } from '../parts-summary'
 import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, PreparedOffer, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+import { EmptySheet } from './empty-sheet'
 import { LocationTown } from './location-town'
 import { longDay } from './long-day'
 import { PreparedList } from './prepared-list'
@@ -317,6 +318,7 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
         </fieldset>
 
         <Button className="w-full" disabled={isStarting} size="lg" type="submit">{t(isStarting ? 'starting' : 'start')}</Button>
+        <EmptySheet head={head} parts={parts} />
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>

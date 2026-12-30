@@ -194,3 +194,46 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 .as-track { height: 16px; border-radius: 4px; background: var(--surface-muted); border: 1px solid var(--border); position: relative; }
 .as-track i { display: block; height: 100%; border-radius: 3px; background: var(--foreground-muted); }
 .as-track b { position: absolute; top: -5px; bottom: -5px; left: 73.3%; width: 2px; background: var(--foreground); }
+
+/*
+  Paper (#261). The sheet is printed from a copy of its own, which holds nothing of the site around it: a page of A4 for
+  each page of the sheet, in black on white, so that no colour is needed to read it.
+*/
+.as-print-only { display: none; }
+@media print {
+  html:has(.as-print-only), body:has(> .as-print-only) { height: auto !important; min-height: 0 !important; background: #fff !important; }
+  body:has(> .as-print-only) > :not(.as-print-only) { display: none !important; }
+  .as-print-only { display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .as-print-only .as-paper.as-paper { --as-main: #fff; --as-zone: #fff; --as-head: #fff; --as-line: #000; --as-title: #000; --as-title2: #000; --as-titlebox: #fff; --as-pen: #000;
+    margin: 0; padding: 0; box-shadow: none; color: #000; font-size: 13px; }
+  .as-print-only .as-paper .as-phead { font-size: 18px; border-bottom: 2px solid #000; }
+  .as-print-only .as-phead :is(b, i) { padding: 0 0 5px; }
+  .as-print-only .as-page { padding: 8px 0 0; gap: 8px; }
+  .as-print-only .as-page + .as-page { break-before: page; }
+  .as-print-only .as-who { grid-template-columns: 130px minmax(0, 1fr); gap: 3px 10px; padding: 8px 12px; }
+  .as-print-only .as-value { min-height: 24px; padding: 2px 10px; }
+  .as-print-only .as-cells span { width: 22px; height: 22px; }
+  .as-print-only .as-box { padding: 6px 12px; }
+  .as-print-only .as-box p { margin-bottom: 4px; }
+  .as-print-only .as-sign { min-height: 30px; }
+  .as-print-only .as-how { font-size: 12px; }
+  .as-print-only .as-how > div { padding: 3px 0; margin: 3px 0; }
+  .as-print-only .as-section { font-size: 18px; margin: 0; }
+  .as-print-only .as-grid { break-inside: avoid; }
+  .as-print-only .as-grid > h3 { padding: 4px 10px; font-size: 15px; }
+  .as-print-only .as-cols { display: flex; }
+  .as-print-only .as-teil.as-teil { min-width: 0; padding: 5px 4px 8px; }
+  .as-print-only .as-teil h4 { font-size: 14px; margin-bottom: 4px; }
+  /* Six and nine boxes need their room: the two Teile that have them take a wider share of the line. */
+  .as-print-only .as-teil[data-kind="af"] { flex-basis: 34% !important; }
+  .as-print-only .as-teil[data-kind="ax"] { flex-basis: 62% !important; }
+  .as-print-only .as-rows { max-width: none; margin-bottom: 3px; }
+  .as-print-only .as-row.as-row { grid-template-columns: 20px minmax(0, 1fr) 20px; font-size: 13px; background: none; }
+  .as-print-only .as-opts { flex-wrap: nowrap; }
+  .as-print-only .as-opt.as-opt { flex: 0 1 26px; min-width: 0; min-height: 32px; max-width: none; padding: 0; font-size: 11px; }
+  .as-print-only .as-row.as-row[data-kind="rf"] .as-opt { flex-basis: 46px; }
+  .as-print-only .as-opt svg { width: 17px; height: 17px; }
+  .as-print-only .as-opt[data-key] { background: none; box-shadow: none; outline: 1.5px solid #000; }
+  .as-print-only .as-flag { min-height: 32px; }
+  .as-print-only .as-flag[aria-pressed="true"] { background: none; }
+}

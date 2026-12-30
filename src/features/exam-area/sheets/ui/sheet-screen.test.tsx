@@ -447,3 +447,44 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
     beginsAt('Your score')
   })
 })
+
+describe('printing an answer sheet (#261)', () => {
+  const view: Answering = {
+    ...answering,
+    parts: ['hoeren-1', 'lesen-4'],
+    signedAt: '2026-06-01T10:00:00.000Z',
+  }
+  const printed = () => document.querySelector<HTMLElement>('body > .as-print-only')
+  const print = () => act(async () => void window.dispatchEvent(new Event('beforeprint')))
+
+  test('has only the paper, a page for each area, with the whole head and the marks as they are', async () => {
+    await show(view)
+    expect(printed()).toBeNull()
+    expect(screen.queryByText('Geburtsdatum:')).not.toBeInTheDocument()
+
+    // What is crossed now, not what the page was loaded with.
+    await tap(boxOf(1, 'a'))
+    await tap(boxOf(1, 'b'))
+    await tap(boxOf(1, 'c'))
+    await print()
+    const pages = printed()!.querySelectorAll('.as-page')
+    expect(pages).toHaveLength(2)
+    expect(pages[0]).toHaveTextContent('Geburtsdatum:')
+    expect(pages[0]).toHaveTextContent('1 Hören')
+    expect(pages[1]).toHaveTextContent('2 Lesen')
+    expect(printed()!.querySelector('[data-box="1-a"]')).toHaveAccessibleName('a, ausgefüllt')
+    expect(printed()!.querySelector('[data-box="1-b"]')).toHaveAccessibleName('b, ausgefüllt')
+    expect(printed()!.querySelector('[data-box="1-c"]')).toHaveAttribute('aria-checked', 'true')
+    expect(printed()!.querySelector('[data-box="37-richtig"]')).not.toBeNull()
+    expect(printed()!.querySelector('[aria-label="Unterschreiben"], .as-tabs, .as-link')).toBeNull()
+  })
+
+  test('is asked for from the sheet', async () => {
+    const asked = vi.fn()
+    vi.stubGlobal('print', asked)
+    await show(view)
+    await tap(button('Print'))
+    expect(asked).toHaveBeenCalled()
+  })
+})
+
