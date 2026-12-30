@@ -318,7 +318,12 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
               <input checked={hasLetter} className={box} id={`${id}-letter`} onChange={(event) => setHasLetter(event.target.checked)} type="checkbox" />
               {t('letter.pick')}
             </label>
-            {hasLetter ? <LetterFields error={errors.letter ? t('invalid.letter') : undefined} id={`${id}-task`} onChange={setTasks} tasks={tasks} /> : null}
+            {/* A repeat's tasks stand here already: what was typed into them before the page is ready would be lost. */}
+            {hasLetter ? (
+              <fieldset className="min-w-0" disabled={!isReady} role="presentation">
+                <LetterFields error={errors.letter ? t('invalid.letter') : undefined} id={`${id}-task`} onChange={setTasks} tasks={tasks} />
+              </fieldset>
+            ) : null}
           </fieldset>
           {canClock ? (
             <div>

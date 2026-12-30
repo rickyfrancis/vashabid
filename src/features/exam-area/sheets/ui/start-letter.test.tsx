@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -102,6 +103,22 @@ describe('starting an answer sheet with Schreiben and the exam clock (#260)', ()
     expect(screen.getByLabelText('Point 4, task A')).toHaveValue('Wann Sie Zeit haben')
     await start()
     expect(sent()).toMatchObject({ letter: [task], test: 7 })
+  })
+
+  test('takes no typing in the task fields of a repeat before the page is ready, as it would be lost (#257)', async () => {
+    const page = () => (
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+        <StartScreen again={{ letter: true, letterTasks: [task], parts: [], test: book }} page={empty} />
+      </NextIntlClientProvider>
+    )
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(page())
+    expect(screen.getByLabelText('Situation, task A')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add task B' })).toBeDisabled()
+    render(page(), { container, hydrate: true })
+    await act(async () => {})
+    expect(screen.getByLabelText('Situation, task A')).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add task B' })).toBeEnabled()
   })
 
   test('has Schreiben among the open sheets on Practise', () => {
