@@ -1,56 +1,80 @@
 'use client'
 
 import { useFormatter, useTranslations } from 'next-intl'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
+import { useRouter } from '@/features/i18n/navigation'
+import { useOnline } from '@/features/installable-app/app-runtime'
 import { setSheetLeftOut, setSheetReason } from '../actions'
 import { countReasons, reasonKeys, reasonsFor, reasonsOfWrong, recounted, type Reason, type ReasonCount, type Reasons } from '../reasons'
 import type { SheetView } from '../types'
 
 type Finished = Extract<SheetView, { state: 'finished' }>
 
+/** How a tap that did not end well ended: the server said no, or its answer never came. */
+type Unsaved = 'refused' | 'unknown'
+
+const without = <T,>(all: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([each]) => each !== key))
+
 /**
- * What was tapped and is saved on the way. Every tap is shown at once; once the last tap of its kind is answered, what is
- * shown is what the server holds, so a save it did not take never stays on screen.
+ * What was tapped and is saved on the way, to lay over the page as it came. Every tap is shown at once; once the last tap
+ * of its kind is answered, what is shown is what the server said it holds. A page that comes anew holds that itself, so
+ * only the taps still on their way stay over it. `onLost`: a save's answer never came.
  */
-function useTapped<T>() {
-  /** What differs from the page as it came: tapped, or confirmed since. */
-  const [shown, setShown] = useState<Record<string, T>>({})
-  const [notKept, setNotKept] = useState<ReadonlySet<string>>(new Set())
-  const held = useRef<Record<string, T>>({})
+function useTapped<T>(view: Finished, onLost: () => void) {
+  const [taps, setTaps] = useState<{ confirmed: Record<string, T>; pending: Record<string, T>; view: Finished }>({ confirmed: {}, pending: {}, view })
+  const [unsaved, setUnsaved] = useState<Record<string, Unsaved>>({})
   const turns = useRef<Record<string, number>>({})
-  const mark = (key: string, failed: boolean) => setNotKept((current) => new Set(failed ? [...current, key] : [...current].filter((each) => each !== key)))
+  if (taps.view !== view) setTaps({ ...taps, confirmed: {}, view })
 
   return {
-    /** `before`: what the page came with. */
-    async tap(key: string, value: T, before: T, save: Promise<boolean>) {
+    async tap(key: string, value: T, save: Promise<boolean>) {
       const turn = (turns.current[key] ?? 0) + 1
       turns.current[key] = turn
-      if (!(key in held.current)) held.current[key] = before
-      setShown((current) => ({ ...current, [key]: value }))
-      mark(key, false)
-      const saved = await save.catch(() => false)
-      if (saved) held.current[key] = value
+      setTaps((current) => ({ ...current, pending: { ...current.pending, [key]: value } }))
+      setUnsaved((current) => without(current, key))
+      const end = await save.then((kept) => (kept ? 'kept' : 'refused'), () => 'unknown' as const)
+      if (end === 'unknown') onLost()
       // A later tap of the same is still on its way: it says how this ends.
-      if (turns.current[key] !== turn) return
-      setShown((current) => ({ ...current, [key]: held.current[key]! }))
-      if (!saved) mark(key, true)
+      const isLast = turns.current[key] === turn
+      setTaps((current) => ({
+        ...current,
+        confirmed: end === 'kept' ? { ...current.confirmed, [key]: value } : current.confirmed,
+        pending: isLast ? without(current.pending, key) : current.pending,
+      }))
+      if (isLast && end !== 'kept') setUnsaved((current) => ({ ...current, [key]: end as Unsaved }))
     },
-    forget() {
-      held.current = {}
-      setShown({})
-      setNotKept(new Set())
-    },
-    notKept,
-    shown,
+    /** What differs from the page. */
+    shown: { ...taps.confirmed, ...taps.pending },
+    unsaved,
+    /** Takes back what was said about saves that did not end well. */
+    unsay: () => setUnsaved({}),
   }
+}
+
+/**
+ * Loads the page anew each time `again` is called, so that it shows what the server holds. Only with a connection: without
+ * one Next would leave the page for the browser's own, so this waits until there is one.
+ */
+function useLoadAnew() {
+  const router = useRouter()
+  const online = useOnline()
+  const [asked, setAsked] = useState(0)
+  const done = useRef(0)
+  useEffect(() => {
+    if (!online || done.current === asked) return
+    done.current = asked
+    router.refresh()
+  }, [asked, online, router])
+  return () => setAsked((count) => count + 1)
 }
 
 /** What the learner says about a finished sheet (#259): why each wrong answer was wrong, and whether it counts. */
 export function useSaidAbout(view: Finished) {
-  const picked = useTapped<null | Reason>()
-  const left = useTapped<boolean>()
+  const loadAnew = useLoadAnew()
+  const picked = useTapped<null | Reason>(view, loadAnew)
+  const left = useTapped<boolean>(view, loadAnew)
   const leftOut = left.shown.sheet ?? view.leftOut
 
   const all: Record<string, null | Reason> = { ...view.reasons, ...picked.shown }
@@ -58,26 +82,26 @@ export function useSaidAbout(view: Finished) {
 
   return {
     choose(number: number, reason: null | Reason) {
-      void picked.tap(String(number), reason, view.reasons[number] ?? null, setSheetReason(view.id, number, reason))
+      void picked.tap(String(number), reason, setSheetReason(view.id, number, reason))
     },
     /** Over all finished sheets that are not left out, this one as the page shows it. */
     counted: recounted(view.allReasons, view.leftOut ? {} : view.reasons, leftOut ? {} : reasons),
-    /** After a correction the server's reasons are the ones: it may have dropped some. */
-    forget: picked.forget,
+    /** After a correction, what was said about earlier saves is over. */
+    forget: picked.unsay,
     leave(next: boolean) {
-      void left.tap('sheet', next, view.leftOut, setSheetLeftOut(view.id, next))
+      void left.tap('sheet', next, setSheetLeftOut(view.id, next))
     },
     leftOut,
-    leftOutNotKept: left.notKept.has('sheet'),
-    notKept: (number: number) => picked.notKept.has(String(number)),
+    leftOutUnsaved: left.unsaved.sheet,
     reasons,
+    unsaved: (number: number) => picked.unsaved[String(number)],
   }
 }
 
-/** Said where the tap was that the server did not take. */
-export function NotKept() {
+/** Said where the tap was that was not saved, or may not have been. */
+export function NotKept({ how }: { how: Unsaved }) {
   const t = useTranslations('ExamSheets.score')
-  return <p className="pt-1 text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('notKept')}</p>
+  return <p className="pt-1 text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(how === 'refused' ? 'notKept' : 'notSure')}</p>
 }
 
 /** The reasons of one wrong answer, one at most: a second tap takes it back. */
@@ -95,7 +119,7 @@ export function ReasonChips({ chosen, number, onChoose }: { chosen: null | Reaso
 }
 
 /** How often each reason came up, on this sheet and over all. Nothing before the first. */
-export function ReasonTable({ all, sheet }: { all: ReasonCount[]; sheet: Reasons }) {
+export function ReasonTable({ all, leftOut, sheet }: { all: ReasonCount[]; leftOut: boolean; sheet: Reasons }) {
   const t = useTranslations('ExamSheets.score')
   const format = useFormatter()
   const titleId = useId()
@@ -125,6 +149,7 @@ export function ReasonTable({ all, sheet }: { all: ReasonCount[]; sheet: Reasons
           ))}
         </tbody>
       </table>
+      {leftOut ? <p className="pt-1 text-sm text-muted">{t('leftOutColumn')}</p> : null}
     </div>
   )
 }

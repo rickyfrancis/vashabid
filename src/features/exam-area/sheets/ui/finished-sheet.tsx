@@ -133,7 +133,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
                   </div>
                 )}
                 <ReasonChips chosen={about.reasons[number] ?? null} number={number} onChoose={(reason) => about.choose(number, reason)} />
-                {about.notKept(number) ? <NotKept /> : null}
+                {about.unsaved(number) ? <NotKept how={about.unsaved(number)!} /> : null}
               </li>
             )
           })}
@@ -141,9 +141,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       </div>
       {lucky.length > 0 ? <p>{t('score.unsure', { numbers: listOf(lucky) })}</p> : null}
       {sureWrong.length > 0 ? <p>{t('score.sureWrong', { numbers: listOf(sureWrong) })}</p> : null}
-      <ReasonTable all={about.counted} sheet={about.reasons} />
+      <ReasonTable all={about.counted} leftOut={about.leftOut} sheet={about.reasons} />
       <LeaveOut leftOut={about.leftOut} onLeave={about.leave} />
-      {about.leftOutNotKept ? <NotKept /> : null}
+      {about.leftOutUnsaved ? <NotKept how={about.leftOutUnsaved} /> : null}
       <div className="grid gap-2">
         <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>

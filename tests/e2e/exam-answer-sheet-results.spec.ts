@@ -152,6 +152,40 @@ test('a wrong answer gets its reason, the sheets count on Results, and a bad tes
   expect(first).not.toBe(second)
 })
 
+test('a save whose answer is lost is not called refused, and without a connection the page stays', async ({ browser, context, page }) => {
+  test.setTimeout(120_000)
+  await account(browser, page)
+  await begin(page, `Modelltest ${Date.now()}`)
+  await finish(page, { 1: 'b' })
+  const sheet = page.url()
+  const unsure = main(page).getByRole('alert')
+  const leftOut = main(page).getByText('Left out: this sheet counts nowhere.')
+  await tapAndKeep(page, why(page, 1).getByRole('button', { name: 'Guessed' }))
+
+  // The server takes it; its answer never arrives.
+  await page.route(sheet, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    await route.fetch()
+    await route.abort()
+  })
+  await main(page).getByRole('button', { name: 'Leave this sheet out' }).tap()
+  await expect(unsure).toHaveText('We could not tell if that was saved.')
+  await expect(leftOut).toBeVisible()
+  await expect(main(page).getByText('Sheets left out are not in this column.')).toBeVisible()
+  await looksRight(page)
+  await page.unroute(sheet)
+
+  await context.setOffline(true)
+  await main(page).getByRole('button', { name: 'Count it again' }).tap()
+  await expect(unsure).toHaveText('We could not tell if that was saved.')
+  await expect(main(page).getByRole('heading', { name: 'Your score' })).toBeVisible()
+  // With one again the page is loaded anew. The server never had the tap: still left out.
+  const anew = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().startsWith(sheet) && response.request().headers().rsc === '1')
+  await context.setOffline(false)
+  await anew
+  await expect(leftOut).toBeVisible()
+})
+
 /** The new design for everyone, or for admins alone again (the four themes and the app frame belong to it). */
 async function switchNewDesign(browser: Browser, on: boolean) {
   const context = await browser.newContext()

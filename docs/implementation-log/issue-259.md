@@ -36,7 +36,9 @@ Terms: `GLOSSARY.md` (Answer sheet); how results count: ADR 0014.
   page. Its CSS selects direct children, so no wrapper was added. `role="presentation"` keeps them from being read as
   groups.
 - **A tap that was not saved** (`ui/score-mistakes.tsx`): once the last tap of its kind is answered, the screen shows what
-  the server holds, and says so under the question concerned.
+  the server said it holds, and says so under the question concerned. A page that comes anew replaces every answered tap.
+  An answer that never came is not a refusal: the screen says it cannot tell and loads the page anew, once there is a
+  connection (without one, a refresh makes Next leave the page).
 
 ## Tests
 

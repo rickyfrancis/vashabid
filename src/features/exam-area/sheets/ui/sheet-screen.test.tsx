@@ -429,21 +429,21 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
 
   test('saves a tap on a reason at once, takes it back on a second, and counts this sheet and all', async () => {
     await show(finished)
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap12', 'Guessed01'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
 
     await tap(chip(37, 'Guessed'))
     expect(setSheetReason).toHaveBeenLastCalledWith(127, 37, 'guessed')
     expect(chip(37, 'Guessed')).toHaveAttribute('aria-pressed', 'true')
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap12', 'Guessed12'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed12'])
 
     await tap(chip(2, 'Fell for a trap'))
     expect(setSheetReason).toHaveBeenLastCalledWith(127, 2, null)
     expect(chip(2, 'Fell for a trap')).toHaveAttribute('aria-pressed', 'false')
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap01', 'Guessed12'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap01', 'Guessed12'])
   })
 
   test('shows what is kept where a reason could not be saved, and says so', async () => {
-    setSheetReason.mockRejectedValue(new Error('offline'))
+    setSheetReason.mockResolvedValue(false)
     await show(finished)
     await tap(chip(2, 'Misread'))
     expect(chip(2, 'Misread')).toHaveAttribute('aria-pressed', 'false')
@@ -500,6 +500,74 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  const notInColumn = () => screen.queryByText('Sheets left out are not in this column.')
+  const leftOutLine = () => screen.queryByText('Left out: this sheet counts nowhere.')
+
+  test('says under the reasons, of a sheet that is left out alone, that it is not in the column of all', async () => {
+    await show(finished)
+    expect(notInColumn()).not.toBeInTheDocument()
+    await tap(button('Leave this sheet out'))
+    expect(notInColumn()).toBeInTheDocument()
+    await tap(button('Count it again'))
+    expect(notInColumn()).not.toBeInTheDocument()
+  })
+
+  test('shows what a page that came anew holds, not an older tap of its own', async () => {
+    const reload = await show(finished)
+    await tap(chip(2, 'Misread'))
+    await tap(button('Leave this sheet out'))
+    // Since then another device picked another reason and counted the sheet again.
+    await reload({ ...finished, leftOut: false, reasons: { 2: 'guessed' } })
+    expect(pressed(2)).toEqual(['Guessed'])
+    expect(button('Leave this sheet out')).toBeInTheDocument()
+    expect(leftOutLine()).not.toBeInTheDocument()
+  })
+
+  test('keeps a tap that is still on its way over a page that came anew, and fails back to what that page holds', async () => {
+    const end = heldSaves(setSheetReason)
+    const reload = await show(finished)
+    await tap(chip(2, 'Misread'))
+    await reload({ ...finished, reasons: { 2: 'guessed' } })
+    expect(pressed(2)).toEqual(['Misread'])
+    await end(0, false)
+    expect(pressed(2)).toEqual(['Guessed'])
+  })
+
+  test('says that it cannot tell where the answer to a save was lost, and loads the page anew', async () => {
+    setSheetLeftOut.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const reload = await show(finished)
+    await tap(button('Leave this sheet out'))
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    expect(refresh).toHaveBeenCalledTimes(1)
+    // The server had taken it: the page that comes says so, and the message stays until the next tap.
+    await reload({ ...finished, leftOut: true })
+    expect(button('Count it again')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    await tap(button('Count it again'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('does not load anew where a save was refused', async () => {
+    setSheetReason.mockResolvedValueOnce(false)
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    expect(screen.getByRole('alert')).toHaveTextContent('That was not saved. Please try again.')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  test('waits for the connection before it loads anew: without one the page would be lost', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    setSheetReason.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    expect(refresh).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    await act(async () => void window.dispatchEvent(new Event('online')))
+    expect(refresh).toHaveBeenCalledTimes(1)
+    online.mockRestore()
+  })
+
   test('shows what the server holds after two quick taps on leaving out that both failed', async () => {
     const end = heldSaves(setSheetLeftOut)
     await show(finished)
@@ -531,12 +599,12 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
     expect(setSheetLeftOut).toHaveBeenLastCalledWith(127, true)
     expect(screen.getByText('Left out: this sheet counts nowhere.')).toHaveAttribute('role', 'status')
     // Nor among the reasons of all sheets.
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap11', 'Guessed01'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap11', 'Guessed01'])
 
     await tap(button('Count it again'))
     expect(setSheetLeftOut).toHaveBeenLastCalledWith(127, false)
     expect(screen.queryByText('Left out: this sheet counts nowhere.')).not.toBeInTheDocument()
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap12', 'Guessed01'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
   })
 
   test('takes over what a saved correction left of the reasons', async () => {
@@ -547,7 +615,7 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
     // The correction made 37 right, and the server dropped its reason.
     await reload({ ...finished, results: { ...finished.results, 37: true } })
     expect(screen.queryByRole('group', { name: 'Why was question 37 wrong?' })).not.toBeInTheDocument()
-    expect(counts()).toEqual(['ReasonThis sheetAll counted sheets', 'Fell for a trap12', 'Guessed01'])
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
   })
 })
 
