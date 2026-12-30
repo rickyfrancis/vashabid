@@ -175,8 +175,8 @@ describe('the video of a YouTube test on its sheet (#257)', () => {
 
   test.each([
     [100, 'This video is not on YouTube any more.'],
-    [101, 'Its owner does not let this video play here.'],
-    [150, 'Its owner does not let this video play here.'],
+    [101, 'YouTube does not let this video play here.'],
+    [150, 'YouTube does not let this video play here.'],
     [2, 'This video can’t play here.'],
     [5, 'This video can’t play here.'],
     [153, 'This video can’t play here.'],

@@ -443,8 +443,8 @@ describe('the privacy policy', () => {
 
 describe('the video and the location of an answer sheet in the privacy policy (#257)', () => {
   test.each([
-    ['en', [/only when you tap play on the video of an answer sheet/, /may store data in your browser/, /our server asks YouTube for the video’s title.*the video’s address and nothing about you/]],
-    ['bn', [/উত্তরপত্রের ভিডিওতে চালানোর বোতামে চাপ দিলেই/, /আমাদের সার্ভার ইউটিউবের কাছে ভিডিওটির শিরোনাম চায়/]],
+    ['en', [/only when you tap play on the video of an answer sheet, or replay on its score/, /for embedded videos: the same tap on play or replay/, /may store data in your browser/, /our server asks YouTube for the video’s title.*the video’s address and nothing about you/]],
+    ['bn', [/উত্তরপত্রের ভিডিওতে চালানোর বোতামে, বা স্কোরে আবার শোনার বোতামে চাপ দিলেই/, /চালানো বা আবার শোনার সেই একই চাপে/, /আমাদের সার্ভার ইউটিউবের কাছে ভিডিওটির শিরোনাম চায়/]],
   ] as const)('names YouTube, with when it is contacted and by whom (%s)', (locale, said) => {
     const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
     for (const text of said) expect(container).toHaveTextContent(text)
