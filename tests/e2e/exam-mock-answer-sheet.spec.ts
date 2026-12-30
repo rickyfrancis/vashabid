@@ -69,11 +69,11 @@ test.afterAll(async ({ browser }) => {
   await app?.stop()
 })
 
-async function signIn(browser: Browser): Promise<Page> {
+async function signIn(browser: Browser, role: 'admin' | 'learner' = 'learner'): Promise<Page> {
   const email = `mock-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`
   await asAdmin(browser, async (request) => {
     const user = await request.post('/api/users', {
-      data: { accountStatus: 'active', displayName: 'Mock learner', email, exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1', password, role: 'learner', supportMode: 'en', uiLocale: 'en' },
+      data: { accountStatus: 'active', displayName: 'Mock learner', email, exams: ['dtz-b1', 'lid'], features: [], startPage: 'dtz-b1', password, role, supportMode: 'en', uiLocale: 'en' },
     })
     expect(user.status()).toBe(201)
   })
@@ -201,5 +201,35 @@ test('a mock on the screen is answered on the sheet, on a phone and beside the t
   await handIn(page)
   const all = hoeren.items.length + lesen.items.length
   await expect(page.getByText(new RegExp(`^Hören and Lesen: ${all} of ${all} points$`))).toBeVisible({ timeout: 30_000 })
+  await page.context().close()
+})
+
+test('in the player of the new design, a text and its questions stand under each other while the sheet is beside them', async ({ browser }) => {
+  test.slow()
+  // Admins see the new design.
+  const page = await signIn(browser, 'admin')
+  await page.setViewportSize({ height: 900, width: 1280 })
+  await page.goto('/en/exams/dtz-b1/mock')
+  const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
+  await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+  await card.getByRole('button', { name: 'Yes, begin' }).click()
+  // The new design asks once, with the same word.
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await page.getByRole('button', { name: 'Hand in' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Lesen' })).toBeVisible()
+
+  const text = page.getByRole('group', { name: 'Text' })
+  // The task's own box comes before the sheet's.
+  const question = page.getByRole('radio', { name: 'richtig' }).first()
+  const [left, right] = [await text.boundingBox(), await question.boundingBox()]
+  expect(right!.x).toBeGreaterThan(left!.x + left!.width)
+
+  await page.getByRole('switch', { name: 'Answer sheet' }).click()
+  const [above, below, sheet] = [await text.boundingBox(), await question.boundingBox(), await paper(page).boundingBox()]
+  expect(below!.y).toBeGreaterThan(above!.y + above!.height)
+  expect(sheet!.x).toBeGreaterThan(above!.x + above!.width)
+  expect(above!.width).toBeGreaterThan(500)
+  await fitsTheScreen(page)
+  await hasNoAxeViolations(page)
   await page.context().close()
 })
