@@ -152,6 +152,8 @@ test('what is typed and ticked on the start page before it is ready is taken ove
   await teil.check()
   // A tap on Start now would load the page anew and lose all of it, so it takes none.
   await expect(main(page).getByRole('button', { name: 'Start' })).toBeDisabled()
+  // And it does not fade in when it starts to: that would be seen on every load.
+  await expect(main(page).getByRole('button', { name: 'Start' })).not.toHaveCSS('transition-property', /opacity|all/)
   expect(await link.evaluate((field) => Object.keys(field).some((key) => key.startsWith('__react')))).toBe(false)
   release()
 
@@ -173,6 +175,7 @@ test('what is typed and ticked on the start page before it is ready is taken ove
     main(page).getByRole('button', { name: 'Hand in and check' }),
   ]
   for (const control of controls) await expect(control).toBeDisabled()
+  await expect(controls[2]!).not.toHaveCSS('transition-property', /opacity|all/)
   releaseSheet()
   for (const control of controls) await expect(control).toBeEnabled()
 })

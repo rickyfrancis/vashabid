@@ -57,7 +57,11 @@ async function finish(page: Page, right: Record<number, 'b' | 'c'>) {
   await main(page).getByRole('button', { name: 'Hand in and check' }).click()
   await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
   await expect(main(page).getByRole('heading', { name: 'Now compare with the solutions' })).toBeVisible()
-  for (const [number, letter] of Object.entries(right)) await box(page, Number(number), letter).tap()
+  // The first tap says that the answer was wrong, the second which box was right.
+  for (const [number, letter] of Object.entries(right)) {
+    await box(page, Number(number), 'a').tap()
+    await box(page, Number(number), letter).tap()
+  }
   await saved(page)
   await main(page).getByRole('button', { name: 'Show my score' }).click()
   await expect(main(page).getByRole('heading', { name: 'Your score' })).toBeVisible()

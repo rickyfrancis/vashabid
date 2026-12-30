@@ -201,3 +201,5 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 @media (pointer: coarse) {
   .as-chip { min-height: 44px; }
 }
+/* Disabled until the page can answer a tap (#257): no fade back in, which would be seen on every load. */
+.as-screen .ui-btn { transition-property: color, background-color, border-color; }
