@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { Component, type ReactNode } from 'react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -31,14 +32,28 @@ beforeEach(() => {
   videoTitleOf.mockResolvedValue(null)
 })
 
+const screenOf = (page: SheetStartPage, again?: Repeat) => (
+  <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+    <StartScreen again={again} page={page} />
+  </NextIntlClientProvider>
+)
+
 async function show(page: SheetStartPage, again?: Repeat) {
-  render(
-    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
-      <StartScreen again={again} page={page} />
-    </NextIntlClientProvider>,
-  )
+  render(screenOf(page, again))
   await act(async () => {})
 }
+
+/** The server's page, on which `beforeReady` types and ticks while no script runs yet; then the page comes to life. */
+async function showLate(beforeReady: () => void, page: SheetStartPage = empty, again?: Repeat) {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = renderToString(screenOf(page, again))
+  beforeReady()
+  render(screenOf(page, again), { container, hydrate: true })
+  await act(async () => {})
+}
+
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label)
+const tickBox = (area: string, name: RegExp | string) => within(screen.getByRole('group', { name: area })).getByRole<HTMLInputElement>('checkbox', { name })
 
 const tap = (element: HTMLElement) => act(async () => void fireEvent.click(element))
 const type = (label: string, value: string) => act(async () => void fireEvent.change(screen.getByLabelText(label), { target: { value } }))
@@ -339,5 +354,53 @@ describe('the town from the location (#257)', () => {
     await show(empty)
     await tap(use())
     expect(said()).toHaveTextContent('Your location could not be found. Type your town.')
+  })
+})
+
+describe('what is typed or ticked before the page is ready (#257)', () => {
+  test('is taken over: the link, the name, the head and the ticks', async () => {
+    await showLate(() => {
+      field('Link or name of the book').value = 'Musterbuch'
+      field('Name of the test').value = 'Test 4'
+      field('Name').value = 'Mustermann'
+      field('First name').value = 'Maria'
+      field('Date of birth').value = '1992-06-28'
+      field('Town').value = 'Musterstadt'
+      tickBox('Hören', /^Teil 1/).checked = true
+      tickBox('Lesen', 'All of Lesen').checked = true
+    })
+    expect(field('Link or name of the book')).toHaveValue('Musterbuch')
+    expect(tickBox('Lesen', /^Teil 3/)).toBeChecked()
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(
+      { birthDate: '1992-06-28', centre: '', entry: 'Musterbuch', firstName: 'Maria', name: 'Test 4', parts: ['hoeren-1', 'lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5'], surname: 'Mustermann', town: 'Musterstadt' },
+      'en',
+    )
+  })
+
+  test('has a video’s title asked for, and put where no name stands', async () => {
+    videoTitleOf.mockResolvedValue('Hörübung 3')
+    await showLate(() => {
+      field('Link or name of the book').value = 'https://youtu.be/abcDEF12_-3'
+    })
+    expect(videoTitleOf).toHaveBeenCalledWith('abcDEF12_-3')
+    expect(field('Name of the test')).toHaveValue('Hörübung 3')
+  })
+
+  test('keeps a name typed by then, over the video’s title', async () => {
+    videoTitleOf.mockResolvedValue('Hörübung 3')
+    await showLate(() => {
+      field('Link or name of the book').value = 'https://youtu.be/abcDEF12_-3'
+      field('Name of the test').value = 'Mein Test'
+    })
+    expect(field('Name of the test')).toHaveValue('Mein Test')
+  })
+
+  test('takes a tick away again from a test that is done again', async () => {
+    await showLate(() => {
+      tickBox('Hören', /^Teil 2/).checked = false
+    }, full, { parts: ['hoeren-1', 'hoeren-2'], test: youtube })
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1'], test: 5 }), 'en')
   })
 })

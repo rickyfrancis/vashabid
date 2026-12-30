@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { unstable_rethrow } from 'next/navigation'
-import { useActionState, useEffect, useId, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { useRouter } from '@/features/i18n/navigation'
@@ -236,6 +236,35 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const set = (field: keyof SheetDetails | 'town', value: string) => setHead((current) => ({ ...current, [field]: value }))
   const choose = (chosen: readonly SheetPart[], on: boolean) =>
     setParts((current) => sheetParts.filter((part) => (chosen.includes(part) ? on : current.includes(part))))
+
+  // What was typed or ticked before the page was ready stands in the fields, and nothing has told React of it: it is
+  // taken over here, before a render can put the old values back (#257).
+  /* eslint-disable react-hooks/set-state-in-effect -- what the fields hold is known only once the page runs there */
+  useLayoutEffect(() => {
+    const written = (field: string) => (document.getElementById(`${id}-${field}`) as HTMLInputElement | null)?.value
+    const link = written('entry')
+    if (link) changeEntry(link)
+    const typed = written('name')
+    if (typed) setName({ isSuggested: false, text: typed })
+    for (const field of [...detailFields, 'town'] as const) {
+      const value = written(field)
+      if (value !== undefined && value !== head[field]) set(field, value)
+    }
+    const boxes = (selector: string) => Array.from(form.current?.querySelectorAll<HTMLInputElement>(selector) ?? [])
+    const changed = (box?: HTMLInputElement) => box !== undefined && box.checked !== box.defaultChecked
+    const areaBoxes = boxes('input[data-area]')
+    const partBoxes = boxes('input[data-part]')
+    if (![...areaBoxes, ...partBoxes].some(changed)) return
+    setParts(sheetParts.filter((part) => {
+      const own = partBoxes.find((box) => box.dataset.part === part)
+      const whole = areaBoxes.find((box) => part.startsWith(`${box.dataset.area}-`))
+      // A Teil ticked by itself says more than "all of" its area.
+      return (changed(own) || !changed(whole) ? own : whole)?.checked
+    }))
+    // Once, for what the server's page holds: from here on every change is heard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
   const detail = (field: keyof SheetDetails | 'town', props: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <TextField error={errorOf(field)} id={`${id}-${field}`} label={t(field)} onChange={(event) => set(field, event.target.value)} value={head[field]} {...props} />
   )
@@ -313,12 +342,12 @@ function Area({ area, chosen, errorId, onChoose }: { area: (typeof sheetAreas)[n
     <fieldset className="rounded-xl border border-border px-3 py-1">
       <legend className="px-1 font-semibold text-foreground" lang="de">{german[area]}</legend>
       <label className={`${boxLabel} font-semibold`}>
-        <input aria-describedby={errorId} aria-invalid={errorId ? true : undefined} checked={picked === own.length} className={box} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
+        <input aria-describedby={errorId} aria-invalid={errorId ? true : undefined} checked={picked === own.length} className={box} data-area={area} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
         {t('all', { area: german[area] })}
       </label>
       {own.map((part, index) => (
         <label className={boxLabel} key={part}>
-          <input checked={chosen.includes(part)} className={box} onChange={(event) => onChoose([part], event.target.checked)} type="checkbox" />
+          <input checked={chosen.includes(part)} className={box} data-part={part} onChange={(event) => onChoose([part], event.target.checked)} type="checkbox" />
           <span>
             <span lang="de">Teil {index + 1}</span> · {names(part)}
           </span>
