@@ -150,7 +150,9 @@ export class WeeklyEmails {
         (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'items' AND ${within('finished_at')})::int AS "practice",
         (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'dtz-b1' AND "kind" = 'mock' AND ${within('finished_at')})::int AS "mocks",
         (SELECT count(*) FROM "exam_attempts" WHERE ${own} AND "exam" = 'lid' AND "kind" = 'lid' AND ${within('finished_at')})::int AS "lid_tests",
-        (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${ofDtz('exam_submissions')} AND ${within('handed_in_at')})::int AS "letters",
+        -- A sheet hands its letter in with it, also one that was never written (#260).
+        (SELECT count(*) FROM "exam_submissions" WHERE ${own} AND ${ofDtz('exam_submissions')} AND ${within('handed_in_at')}
+          AND ("sheet_id" IS NULL OR btrim("text", E' \n\r\t') <> ''))::int AS "letters",
         (SELECT count(*) FROM "exam_speaking_answers" WHERE ${own} AND ${ofDtz('exam_speaking_answers')} AND ${within('handed_in_at')})::int AS "spoken",
         (SELECT count(*) FROM "review_logs" WHERE ${own} AND ${within('reviewed_at')})::int AS "reviews"`),
       areasOf(user, now, this.payload),

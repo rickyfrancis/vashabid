@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -284,6 +285,38 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       expect(await begin({ letter: [taskB] })).not.toBe(first)
       expect(await begin({ letter: undefined, parts: ['hoeren-1'] })).not.toBe(first)
       expect(await letters()).toHaveLength(2)
+    })
+  })
+
+  describe('elsewhere on the site, a letter of a sheet', () => {
+    test('is not counted by readiness, which knows only letters of exam tasks so far', async () => {
+      const { PayloadReadinessEvidence } = await import('../readiness/evidence-repository')
+      const id = await begin()
+      await write(id)
+      await graded(id, verdict('A2', [correction]))
+      const evidence = new PayloadReadinessEvidence(learner, async () => payload)
+      expect(await evidence.evidence()).toEqual([])
+      expect(await evidence.mistakes(new Date('2026-01-01T00:00:00Z'))).toMatchObject({ criteria: [], topics: [] })
+    })
+
+    test('counts as a letter of the week only where something was written', async () => {
+      const [{ WeeklyEmails }, { PayloadExamProfiles }] = await Promise.all([import('../weekly/weekly-emails'), import('../profile-repository')])
+      const writer = await createAccount(payload, `Weekly writer ${number}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })
+      await new PayloadExamProfiles(writer, async () => payload).setWeeklyEmail(true, new Date('2026-05-27T09:00:00Z'))
+      for (const written of [text, '']) {
+        const id = await begin({ name: written ? 'Written' : 'Empty' }, morning, writer)
+        const { letter } = (await view(id, morning, writer)).writing!
+        await sheetsOf(writer).saveLetter(id, { base: letter.revision, id: letter.id, letter: { plan, text: written }, revision: 'w' }, morning)
+        await sheetsOf(writer).handIn(id, {}, morning)
+      }
+      // The hand-in is kept by the database's clock, so the email is of the week that ends now.
+      await (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }).drizzle.execute(
+        sql`UPDATE "exam_submissions" SET "handed_in_at" = ${morning.toISOString()}::timestamptz WHERE "learner_id" = ${writer.id}`,
+      )
+      const sent: { text: string; to: { address: string } }[] = []
+      const settings = { from: { address: 'noreply@example.com', name: 'Vashabid' }, siteUrl: 'https://www.example.com', smtp: { host: 'localhost', password: '', port: 1025, security: 'none' as const, user: '' } }
+      await new WeeklyEmails({ payload: async () => payload, secret: 'a-test-secret', send: async (email) => void sent.push(email), settings: () => settings }).sendDue(new Date('2026-06-08T09:00:00Z'))
+      expect(sent.filter(({ to }) => to.address === writer.email).map((email) => email.text)).toEqual([expect.stringContaining('1 letter')])
     })
   })
 

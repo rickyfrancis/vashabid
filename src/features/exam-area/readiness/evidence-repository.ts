@@ -80,6 +80,9 @@ export class PayloadReadinessEvidence {
     return end ? { ...row, answers: end.answers, finished_at: end.finishedAt.toISOString(), results: end.results } : row
   }
 
+  /** Letters written on an answer sheet (#260) have no exam task, and readiness does not know them yet. */
+  private readonly notOfSheet = sql`"sheet_id" IS NULL`
+
   /** Answers name their exam by their task; one whose task is gone stays. */
   private ofExamTask(task: SQL): SQL {
     return sql`NOT EXISTS (SELECT 1 FROM "exam_tasks" x WHERE x."id" = ${task} AND x."exam"::text <> ${this.exam})`
@@ -92,7 +95,7 @@ export class PayloadReadinessEvidence {
       this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
         FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
-        WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
+        WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.notOfSheet} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),
     ])
@@ -195,8 +198,8 @@ export class PayloadReadinessEvidence {
     const [letterTopics, letters, answers, attempts, cards] = await Promise.all([
       this.rows(sql`SELECT g."name", g."slug" FROM "exam_submissions" s CROSS JOIN LATERAL jsonb_array_elements(COALESCE(s."correction_topics", '[]'::jsonb)) AS t(topic)
         JOIN "grammar_topics" g ON jsonb_typeof(t.topic) = 'number' AND g."id" = (t.topic)::int
-        WHERE s.${own} AND ${this.ofExamTask(sql`s."task_id"`)} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
-      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
+        WHERE s.${own} AND s.${this.notOfSheet} AND ${this.ofExamTask(sql`s."task_id"`)} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
+      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.notOfSheet} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."verdict", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
       this.rows(sql`SELECT "id", "kind", "task_id", "form_tasks", "results", "finished_at" FROM "exam_attempts"
