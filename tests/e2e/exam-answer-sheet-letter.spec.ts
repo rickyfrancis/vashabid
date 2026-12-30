@@ -290,7 +290,8 @@ test('words that did not reach the sheet before the clock ran out are still ther
   await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
   await said(page, 'Not everything you typed reached the sheet. Copy it from above, then hand in again.')
   await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
-  await said(page, 'Schreiben: no grade yet. See under the sheet.')
+  // What reached the sheet was the first line alone: too short to be worth a point.
+  await said(page, 'Schreiben: 0 of 20 points')
   await expect(unsent).toContainText('Mit freundlichen Grüßen')
   await looksRight(page)
   await page.context().close()
