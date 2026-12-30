@@ -73,6 +73,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       'examProfile',
       'examRecordings',
       'examSpeakingAnswers',
+      'examStudyAttempts',
       'examStudyMarks',
       'examSubmissions',
       'exerciseResults',
@@ -139,6 +140,9 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ sentence: { germanSentence: 'Wir gehen an den Strand.', id: content.sentence } }),
     ])
     expect(data.examStudyMarks).toEqual([expect.objectContaining({ letterKey: 'heizung' })])
+    // A letter of the learner's own that was sent to be checked (#264).
+    expect(data.examStudyAttempts).toEqual([expect.objectContaining({ letterKey: 'heizung', state: 'failed', text: 'Brief von own-learner@example.com' })])
+    for (const internal of ['claimedAt', 'lease', 'leaseUntil', 'take']) expect(data.examStudyAttempts[0]).not.toHaveProperty(internal)
     expect(data.shadowedSentences).toEqual([
       expect.objectContaining({ day: '2026-12-01T00:00:00.000Z', rating: 'ok', sentence: 'Der Strand ist lang.' }),
     ])
@@ -210,6 +214,7 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
     expect([...keys].filter((key) => /password|hash|salt|token|session|role|status|lock|attempts$|learner$|user/i.test(key))).toEqual([
       // An exercise result's attempts and what was done for the exam, not the login's.
       'attempts',
+      'examStudyAttempts',
       'examAttempts',
       // Which sentence a dictation was of, not a login's.
       'sentenceHash',

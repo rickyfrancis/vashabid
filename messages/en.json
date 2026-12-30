@@ -2054,7 +2054,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; your answer sheets with your answers and points, and, for a video, the moment in it at which you gave each answer, and, if you use the exam clock, when you began it; the letter task you paste into an answer sheet for your own letter; the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked; the name, first name, birth date, test centre and town you type for the head of the sheet, and which look you chose; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the study letters you marked as studied; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades; the minutes of what you ticked off on each of the last 14 days, the day you last skipped a suggested mock exam, whether you get the weekly email and the last week it was sent for, and the phrases you chose for the exam day page",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; your answer sheets with your answers and points, and, for a video, the moment in it at which you gave each answer, and, if you use the exam clock, when you began it; the letter task you paste into an answer sheet for your own letter; the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked; the name, first name, birth date, test centre and town you type for the head of the sheet, and which look you chose; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the study letters you marked as studied; the letters you wrote after a study letter and had checked by AI, with their corrections and points; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades; the minutes of what you ticked off on each of the last 14 days, the day you last skipped a suggested mock exam, whether you get the weekly email and the last week it was sent for, and the phrases you chose for the exam day page",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -2097,7 +2097,7 @@
       "adminTheme": "Only in the admin area: remembers a light or dark display. Set when somebody chooses one there.",
       "adminLanguage": "Only in the admin area: remembers its language. Set when somebody chooses one there.",
       "lifetime": "Lasts {days, plural, =7 {7 days} =365 {1 year} one {# day} other {# days}}.",
-      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and of the pages you opened, a recording that could not be sent yet, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once, and which recording of a mock exam was playing when you left its page, until you open that mock exam again, and whether you read a study letter point by point or as the full letter and in which language you read the page on how the writing part works, and what you write in the Write mode of a study letter, until you delete it in your browser. What you write in the Write mode of a study letter, with the points you tick, is kept for your account only and on this device only, and is never sent or graded; it stays, also when you sign out, until you press \"Clear my text\" or delete it in your browser. The letter you write in letter practice is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also when your session ends or you delete your account, until you open this site more than 30 days after you last changed it. Signing out yourself deletes what has not been saved; you are asked first. The cache of pages is for your account only, and is emptied when you sign out or another account signs in. A recording or a letter that could not be sent waits on this device, for your account only, until the site has it, until you sign out (you are asked first) or until you open this site more than 30 days after it was made; it is sent when you are online again. The admin area also keeps some working data there."
+      "remain": "All but the first stay after you sign out or delete your account. You can delete them in your browser at any time. The site's pages use no other storage in your browser except its cache of files and of the pages you opened, a recording that could not be sent yet, a letter you are writing, as long as it is not saved on the site, and that the recording of a listening task under exam conditions has begun to play, until the site has stored that too, so that it plays only once, and which recording of a mock exam was playing when you left its page, until you open that mock exam again, and whether you read a study letter point by point or as the full letter and in which language you read the page on how the writing part works, and what you write in the Write mode of a study letter, until you delete it in your browser. What you write in the Write mode of a study letter, with the points you tick, is kept for your account only and on this device only; it is sent only when you press \"Check my letter\", and what was checked is then kept in your account. What is on this device stays, also when you sign out, until you press \"Clear my text\" or delete it in your browser. The letter you write in letter practice is kept for your account only. It goes as soon as it is saved or you delete it; otherwise it stays, also when your session ends or you delete your account, until you open this site more than 30 days after you last changed it. Signing out yourself deletes what has not been saved; you are asked first. The cache of pages is for your account only, and is emptied when you sign out or another account signs in. A recording or a letter that could not be sent waits on this device, for your account only, until the site has it, until you sign out (you are asked first) or until you open this site more than 30 days after it was made; it is sent when you are online again. The admin area also keeps some working data there."
     },
     "emails": {
       "title": "Emails",
@@ -2145,7 +2145,7 @@
     },
     "ai": {
       "title": "When an AI reads your texts",
-      "sent": "An AI can grade the letters you write for the exam and your spoken answers to speaking tasks, and talk with you as your partner in speaking tasks of Teil 3, then grade that conversation. That happens only if you agreed to it. We then send your letter and the exam task, or the text of your spoken answers as you confirmed it, never their sound, or each turn of the conversation as text, the turns you typed and those you said as you corrected them, never their sound, to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. After that, the corrections (what you wrote and the better version) are sent once more, so that it names the grammar topic of each. If you write a letter by hand, the photos of its pages go to Anthropic too, only to be read into text. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
+      "sent": "An AI can grade the letters you write for the exam, check a letter you wrote after a study letter when you ask for it, grade your spoken answers to speaking tasks, and talk with you as your partner in speaking tasks of Teil 3, then grade that conversation. That happens only if you agreed to it. We then send your letter and the exam task, or the text of your spoken answers as you confirmed it, never their sound, or each turn of the conversation as text, the turns you typed and those you said as you corrected them, never their sound, to Anthropic, a company in the USA, whose AI Claude judges the letter and suggests corrections. After that, the corrections (what you wrote and the better version) are sent once more, so that it names the grammar topic of each. If you write a letter by hand, the photos of its pages go to Anthropic too, only to be read into text. We send not your name, your email address or your account; but whatever you write in the letter yourself is sent with it.",
       "kept": "Anthropic says about this: the texts are stored in the USA and can be processed in countries in America, Europe, Asia and Australia. They are deleted within 30 days. If they break its rules of use, it can keep them for up to 2 years, and its safety scores for them for up to 7 years. It keeps them longer where the law requires that. They are not used to train its AI.",
       "withdraw": "You can withdraw your agreement in the settings at any time. Nothing is sent after that. Letters and grades you already have stay in your account."
     }
@@ -3719,11 +3719,11 @@
     "assembleWrongPlace": "It belongs in: {place}",
     "assembleWrongOrder": "Right place, wrong order. It is sentence {n} of {m} in {place}.",
     "assembleScore": "{right} of {placed, plural, one {# placed sentence is} other {# placed sentences are}} right.",
-    "writeIntro": "Write your own letter for this task from memory. Tick each point as you cover it.",
+    "writeIntro": "Write your own letter for this task from memory. Tick each point as you cover it. Then have it checked.",
     "writeChecklist": "Points to cover",
     "writeLabel": "Your letter",
     "writeWords": "{count, plural, one {# word} other {# words}}",
-    "writeKept": "Your text stays on this device only. It is not sent and not graded.",
+    "writeKept": "Your text stays on this device. It is only sent when you have it checked.",
     "writeClear": "Clear my text",
     "writeCleared": "Your text is cleared.",
     "writeCompare": "Compare",
@@ -3731,7 +3731,7 @@
     "writeCompareEmpty": "Write something first, then compare.",
     "writeYours": "Your text",
     "writeModel": "The study letter",
-    "writeGrade": "For a grade, practise a letter task.",
+    "writeGrade": "To write letters for other tasks, also against the clock, use the letter practice.",
     "writeGradeLink": "Letter practice",
     "variantHint": "option {n} of {m}. Tap for another way to say it.",
     "variantsWasReset": "Every sentence is back as it was.",
@@ -3740,7 +3740,82 @@
     "writeNotKept": "This device would not keep your text. It stays here only until you leave this page.",
     "writeUndo": "Undo",
     "writeClearedUndo": "Your text is cleared. You can undo this.",
-    "writeRestored": "Your text is back."
+    "writeRestored": "Your text is back.",
+    "check": {
+      "loading": "Loading your checked letters…",
+      "tryAgain": "Try again",
+      "intro": "When your letter is finished, an AI can check it like a teacher: it marks your mistakes, puts them right and says whether the letter reaches B1. It need not be like the study letter.",
+      "button": "Check my letter",
+      "sending": "Sending…",
+      "tooShort": "Write at least {words, number} words, then you can have your letter checked.",
+      "unavailable": "AI is not available for your account at the moment, so your letter can't be checked here. Compare it with the study letter.",
+      "said": {
+        "too-short": "This letter is too short to check. Write at least {words, number} words.",
+        "unchanged": "This text has been checked already. Change something first.",
+        "busy": "Another letter is still being checked. Wait for it, then send this one.",
+        "not-taken": "This text could not be sent as it is. Copy it, and tell an admin if it happens again."
+      },
+      "waitingShort": "Your letter is being checked.",
+      "waitingTitle": "Your letter is being checked",
+      "waiting": "This usually takes less than a minute. You can leave this page: the result will be here in Write when you come back.",
+      "failedTitle": "Your letter was not checked",
+      "again": "Try the check again",
+      "failure": {
+        "not-available": "There is no AI here at the moment. Try again later.",
+        "not-allowed": "AI is not switched on for your account. An admin can switch it on.",
+        "no-consent": "You have not agreed that an AI reads your letter, so nothing was sent.",
+        "account-limit": "You have used all of today's AI requests. Try again tomorrow.",
+        "site-limit": "This site has used up its AI budget for now. Try again later, or tell an admin.",
+        "refused": "The AI did not want to check this letter. Take out what does not belong to the task, then send it again.",
+        "busy": "The AI has too much to do right now. Try again in a few minutes.",
+        "failed": "Something went wrong with the check. Try it again. If it fails again, tell an admin."
+      },
+      "result": {
+        "reached": "Your letter reaches B1",
+        "notYet": "Your letter does not reach B1 yet",
+        "otherTopic": "This letter is not about the task",
+        "points": "{points, number} of {max, number} points",
+        "levels": {
+          "B1": "B1",
+          "A2": "A2",
+          "below-A2": "below A2"
+        },
+        "from": "B1 starts at {points, number} points.",
+        "better": "{points, plural, one {# point} other {# points}} more than the time before.",
+        "same": "The same number of points as the time before.",
+        "worse": "{points, plural, one {# point} other {# points}} fewer than the time before.",
+        "estimate": "Practice estimate by an AI. The exam can turn out differently."
+      },
+      "good": "What is good already",
+      "next": "What to work on next",
+      "text": {
+        "title": "Your letter, corrected",
+        "label": "Show your letter",
+        "marked": "My mistakes",
+        "corrected": "Corrected",
+        "none": "No mistakes to mark.",
+        "toMistake": "Go to mistake {n, number}"
+      },
+      "mistakes": {
+        "title": "{count, plural, one {# mistake} other {# mistakes}}, explained",
+        "yours": "You wrote:",
+        "better": "Better:",
+        "important": "Important"
+      },
+      "criteria": "How the points come about",
+      "write": {
+        "title": "Now write it again",
+        "text": "Read through your mistakes, then write the letter once more. That is how they stick.",
+        "anew": "Write it again from the start",
+        "edit": "Improve this text",
+        "earlier": "Get my earlier text back"
+      },
+      "earlier": {
+        "title": "Checked before",
+        "one": "{date}: {points, number} of {max, number} points"
+      },
+      "ready": "The check is finished. You find the result below."
+    }
   },
   "StartPage": {
     "legend": "Start page",
@@ -3900,7 +3975,7 @@
       "choiceNotSaved": "Your choice was not saved. Tap the box again.",
       "letterNotSaved": "Your letter is not saved yet, so nothing was handed in. Please try again.",
       "choiceChanged": "Another device crossed the other box, A or B. Check it, then hand in again.",
-      "wordsNotSent": "Not everything you typed reached the sheet. Copy it from above, then hand in again."
+      "wordsNotSent": "Not everything you typed is on the sheet. Copy it from above, then hand in again."
     },
     "checking": {
       "title": "Now compare with the solutions",
@@ -4012,8 +4087,8 @@
       "why": "What for: to grade the letter and to suggest corrections."
     },
     "notSent": {
-      "here": "You typed this here, but it did not reach the sheet in time. This browser can't keep it: copy what you want to keep before you leave.",
-      "intro": "You typed this here, but it did not reach the sheet in time. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it."
+      "here": "You typed this here, but it is not the text on the sheet. This browser can't keep it: copy what you want to keep before you leave.",
+      "intro": "You typed this here, but it is not the text on the sheet. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it."
     },
     "results": {
       "title": "Answer sheets",

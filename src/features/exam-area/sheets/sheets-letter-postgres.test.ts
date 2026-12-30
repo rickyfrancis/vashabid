@@ -255,7 +255,9 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     test('goes with a thrown sheet, with a deleted attempt and with the account', async () => {
       const thrown = await begin()
       await write(thrown)
-      expect(await sheetsOf(learner).discard(thrown)).toBe(true)
+      const { id } = (await writingOfSheet(thrown)).letter
+      // Which letter it was, so that the browser can drop what it kept of it (#260 review 3).
+      expect(await sheetsOf(learner).discard(thrown)).toEqual({ account: learner.id, letter: id })
       expect(await letters()).toEqual([])
       expect(await tests()).toEqual([])
 
@@ -274,7 +276,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const first = await begin({ parts: ['hoeren-1'] })
       // A sheet of the same test without a letter.
       await begin({ letter: null, parts: ['hoeren-2'] })
-      expect(await sheetsOf(learner).discard(first)).toBe(true)
+      expect(await sheetsOf(learner).discard(first)).toEqual({ account: learner.id, letter: expect.any(Number) })
       expect(await tasksKept()).toEqual([null])
 
       const kept = await begin({ letter: [taskA], parts: ['hoeren-1'] })
@@ -282,7 +284,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       await payload.delete({ collection: 'exam-attempts', id: later, overrideAccess: true })
       // The task of the sheet that is left.
       expect(await tasksKept()).toEqual([[taskA]])
-      expect(await sheetsOf(learner).discard(kept)).toBe(true)
+      expect(await sheetsOf(learner).discard(kept)).toEqual({ account: learner.id, letter: expect.any(Number) })
       expect(await tasksKept()).toEqual([null])
     })
 
@@ -366,6 +368,31 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       expect((await rows())[id].schreiben).toEqual({ first: true, points: 16 })
     })
 
+    test('with a person’s points is a written one, also with its lines empty: counted, shown, and no later one is a first try (#260 review 2)', async () => {
+      const id = await begin({ parts: ['hoeren-1'] })
+      await sheetsOf(learner).handIn(id, {}, morning)
+      await sheetsOf(learner).finish(id, {}, [1, 2, 3, 4], morning)
+      await writingOf(learner).enterPoints((await writingOfSheet(id)).letter.id, points)
+      expect((await evidence()).filter(({ area }) => area === 'schreiben')).toEqual([of20(12)])
+      expect((await rows())[id].schreiben).toEqual({ first: true, points: 12 })
+      expect(await view(id)).toMatchObject({ schreibenFirst: true })
+      const later = await done({}, at('11:00:00'))
+      expect((await rows())[later].schreiben).toMatchObject({ first: false })
+    })
+
+    test('is asked whether something is written, and its text is not read (#260 review 2)', async () => {
+      await done()
+      const { drizzle } = payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }
+      const queries = vi.spyOn(drizzle, 'execute')
+      await evidence()
+      await rows()
+      const read = JSON.stringify(await Promise.all(queries.mock.results.map(async ({ value }) => (await value).rows)))
+      queries.mockRestore()
+      expect(read).toContain('person_points')
+      // A word of the letter that is in no task.
+      expect(read).not.toContain('Handwerker')
+    })
+
     test('gives nothing without a grade, or when it is too short to be read', async () => {
       await ai.giveConsent(learner, 'fake')
       const short = await begin()
@@ -429,11 +456,13 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const [{ WeeklyEmails }, { PayloadExamProfiles }] = await Promise.all([import('../weekly/weekly-emails'), import('../profile-repository')])
       const writer = await createAccount(payload, `Weekly writer ${number}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })
       await new PayloadExamProfiles(writer, async () => payload).setWeeklyEmail(true, new Date('2026-05-27T09:00:00Z'))
-      for (const written of [text, '']) {
-        const id = await begin({ name: written ? 'Written' : 'Empty' }, morning, writer)
+      // Written on the lines, written on paper and given points by a person, and not written.
+      for (const [name, written] of [['Written', text], ['Paper', ''], ['Empty', '']]) {
+        const id = await begin({ name }, morning, writer)
         const { letter } = (await view(id, morning, writer)).writing!
         await sheetsOf(writer).saveLetter(id, { base: letter.revision, id: letter.id, letter: { plan, text: written }, revision: 'w' }, morning)
         await sheetsOf(writer).handIn(id, {}, morning)
+        if (name === 'Paper') await writingOf(writer).enterPoints(letter.id, points)
       }
       // The hand-in is kept by the database's clock, so the email is of the week that ends now.
       await (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }).drizzle.execute(
@@ -442,7 +471,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const sent: { text: string; to: { address: string } }[] = []
       const settings = { from: { address: 'noreply@example.com', name: 'Vashabid' }, siteUrl: 'https://www.example.com', smtp: { host: 'localhost', password: '', port: 1025, security: 'none' as const, user: '' } }
       await new WeeklyEmails({ payload: async () => payload, secret: 'a-test-secret', send: async (email) => void sent.push(email), settings: () => settings }).sendDue(new Date('2026-06-08T09:00:00Z'))
-      expect(sent.filter(({ to }) => to.address === writer.email).map((email) => email.text)).toEqual([expect.stringContaining('1 letter')])
+      expect(sent.filter(({ to }) => to.address === writer.email).map((email) => email.text)).toEqual([expect.stringContaining('2 letters')])
     })
   })
 
@@ -468,6 +497,23 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const service = squeezed(() => write(id, `${text} Noch ein Satz.`, morning, 'w-2'), 1)
       expect(await service.handIn(id, {}, morning)).toBe('finished')
       expect(await letters()).toMatchObject([{ state: 'waiting', text: `${text} Noch ein Satz.` }])
+    })
+
+    test('on which no box is crossed for one of two tasks is asked for again where it has grown long (#260 review 2)', async () => {
+      const id = await begin({ letter: [taskA, taskB] })
+      await write(id, 'Guten Tag, ich komme.')
+      const { WritingService: Writing } = await import('../writing/service')
+      const read = Writing.prototype.openOfSheet
+      // Another device writes on just after the hand-in has read the short letter.
+      const squeeze = vi.spyOn(Writing.prototype, 'openOfSheet').mockImplementationOnce(async function (this: WritingService, sheet: number) {
+        const before = await read.call(this, sheet)
+        squeeze.mockRestore()
+        await write(id, text, morning, 'w-2')
+        return before
+      })
+      expect(await sheetsOf(learner).handIn(id, {}, morning)).toBe('choose')
+      expect(await letters()).toMatchObject([{ state: 'draft', text }])
+      expect(await view(id)).toMatchObject({ state: 'answering' })
     })
 
     test('again and again: the sheet stays open, and the hand-in says that it did not work', async () => {

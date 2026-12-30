@@ -3,7 +3,6 @@ import 'server-only'
 import { after } from 'next/server'
 import type { Payload } from 'payload'
 
-import { hasFeature } from '@/features/account-features/features'
 import { practicePool } from '@/features/exam/parts'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
@@ -19,6 +18,7 @@ import { HandwritingRepository, type StoredHandwriting } from './handwriting/rep
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
 import type { TopicChoice } from './correction-topics'
+import { gradingObstacle, gradingOffer } from './offer'
 import { parsePersonPoints, personPointsView } from './person/points'
 import type { Rehearsal } from '../rehearsal'
 import { findLetterTasks, findTopicChoices, RehearsedSubmissions, SubmissionRepository, type HandedIn, type Submission } from './repository'
@@ -374,13 +374,15 @@ export class WritingService {
   /**
    * Hands in a draft as it is stored, when the time of a mock exam's Schreiben (#151) is over or it ended, or when an
    * answer sheet is handed in (#260): what was not saved by then does not count. It waits for its grade, or is kept with the reason why there is none.
-   * False when it is a draft all the same, as saves kept landing in between.
+   * False when it is a draft all the same, as saves kept landing in between. `mayHandIn` is asked about the very text that
+   * is about to be handed in: where it says no, the letter stays a draft and the answer is `refused`.
    */
-  async handInStored(id: number): Promise<boolean> {
+  async handInStored(id: number, mayHandIn: (text: string) => boolean = () => true): Promise<boolean | 'refused'> {
     // A sheet's saves have no lock: one may land between reading the letter and handing it in (#260).
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const stored = await this.submissions.findOne(id)
       if (stored?.state !== 'draft') return true
+      if (!mayHandIn(stored.text)) return 'refused'
       const handedIn = await this.next(stored.text)
       const sent = { base: stored.revision, id, letter: { plan: stored.plan, text: stored.text }, revision: stored.revision }
       if (await this.submissions.save(sent, handedIn, stored.mock, stored.sheet)) {
@@ -402,11 +404,8 @@ export class WritingService {
     return true
   }
 
-  async offer(): Promise<GradingOffer> {
-    if (!hasFeature(this.writer, 'ai')) return { kind: 'unavailable' }
-    const consent = await this.ai().consent(this.writer)
-    if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
-    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+  offer(): Promise<GradingOffer> {
+    return gradingOffer(this.writer, this.ai)
   }
 
   private async next(text: string): Promise<HandedIn> {
@@ -416,10 +415,8 @@ export class WritingService {
   }
 
   /** Why a letter would not be graded now, as far as that is known without asking the provider. */
-  private async obstacle(): Promise<GradingFailure | null> {
-    if (!hasFeature(this.writer, 'ai')) return 'not-allowed'
-    const { kind } = await this.ai().consent(this.writer)
-    return kind === 'agreed' ? null : kind === 'not-agreed' ? 'no-consent' : kind
+  private obstacle(): Promise<GradingFailure | null> {
+    return gradingObstacle(this.writer, this.ai)
   }
 
   private async isUnchanged({ round, task }: Submission, text: string): Promise<boolean> {
@@ -448,7 +445,8 @@ export function toLetterView(
     failure: state === 'failed' ? failure : null,
     grade,
     handwriting: handwriting ? toHandwritingView(handwriting) : null,
-    personPoints: submission.personPoints && personPointsView(submission.personPoints, grade),
+    // Beside them no estimate of an AI for a letter too short to be read: none was asked for one (#260).
+    personPoints: submission.personPoints && personPointsView(submission.personPoints, grade?.zero === 'too-short' ? null : grade),
     id,
     plan,
     practice: practiceOf(submission),

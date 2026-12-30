@@ -1,3 +1,5 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
+
 import { gradeOf, type StoredVerdict } from './grade'
 import type { StoredPersonPoints } from './person/points'
 
@@ -13,13 +15,19 @@ export function letterPoints(row: Row): null | number {
   return gradeOf(verdict).points
 }
 
-/** The letter of a handed-in answer sheet, as far as counting goes (#260): an empty one is no try and has no points. */
+/** Whether a row of `exam_submissions` has anything but space in its text, as the column `written`: for what need not read it. */
+export const writtenColumn = sql`"text" ~ '[^[:space:]]' AS "written"`
+
+/**
+ * The letter of a handed-in answer sheet, as far as counting goes (#260). It is written where something stands on the
+ * lines, or a person gave it points, as for one written on paper. Any other is no try and has no points.
+ */
 export interface SheetLetter {
   points: null | number
   written: boolean
 }
 
 export function sheetLetterOf(row: Row): SheetLetter {
-  const written = String(row.text ?? '').trim() !== ''
+  const written = Boolean(row.written) || Boolean(row.person_points)
   return { points: written ? letterPoints(row) : null, written }
 }

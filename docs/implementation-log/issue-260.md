@@ -70,3 +70,21 @@
   column, Chromium left the paper (a container of queries) with nothing laid out whenever something was put above it in
   the same update as it changed: turning to Schreiben, or a letter that closes, on a narrow screen. Only the browser
   specs can see it, so they ask that the sheet is drawn wherever they check a page.
+
+## Second review
+
+- **A text taken over stays when the letter closes.** The keeper keeps such a text where the earlier page left it and
+  lists it among those it goes on from, which closing dropped. Closing now spares the one the page goes on with, unless
+  the server has that very text. This holds for the site's own letters too.
+- **Written** means something on the lines, or a person's points. The queries ask the database for that as a flag, so
+  readiness and Results read no letter for it.
+- **The box A or B is asked for on the text that is handed in**: `handInStored` puts the question to each text it reads.
+
+## Third review
+
+- **The page's own taken-over text** also stays when the page comes back out of the browser's history, and when it was
+  taken while a save was on its way. Every place that goes by `builtOn` asks whether this is what the page goes on with.
+- **No estimate of an AI** beside a person's points for a letter too short to be read, on a sheet and on the site.
+- **A thrown sheet's kept texts** go from the browser that throws it away. In another browser they stay up to 30 days, as
+  any kept text does: finding them would take the server's list of every sheet's letter on the start page.
+

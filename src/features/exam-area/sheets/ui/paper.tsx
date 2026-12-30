@@ -217,6 +217,7 @@ export function Paper({ onPage, onSign, ...sheet }: Sheet & {
   const isFirst = page === pages[0]
   // The page of Schreiben has the head's fields again, as the exam's sheet has on each of its pages.
   const hasHead = header !== undefined && number !== undefined && (isFirst || page === 'schreiben')
+  const surnameFirst = [header?.surname, header?.firstName].filter(Boolean).join(', ')
 
   return (
     <>
@@ -233,8 +234,8 @@ export function Paper({ onPage, onSign, ...sheet }: Sheet & {
           {!hasHead ? null : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
-                <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
-                {[`Nr. ${number}`, germanDay(header.day), header.town].filter(Boolean).map((text) => ` · ${text}`)}
+                {surnameFirst ? <><b>{surnameFirst}</b> · </> : null}
+                {[`Nr. ${number}`, germanDay(header.day), header.town].filter(Boolean).join(' · ')}
               </span>
               <button className="as-link" onClick={() => setUnfolded(true)} ref={unfold} type="button">{german.showHead}</button>
             </div>

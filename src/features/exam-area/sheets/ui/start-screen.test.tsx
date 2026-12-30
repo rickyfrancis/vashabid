@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../../messages/en.json'
+import { letterBackup } from '../../writing/letter-backup'
 import type { SheetStartPage } from '../types'
 import { StartScreen, type Repeat } from './start-screen'
 
@@ -206,6 +207,17 @@ describe('beginning an answer sheet (#256)', () => {
     await tap(screen.getByRole('button', { name: 'Throw away: Test 4' }))
     await tap(screen.getByRole('button', { name: 'Yes, throw it away' }))
     expect(discardSheet).toHaveBeenCalledWith(12)
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  test('takes what this browser kept of a thrown sheet’s letter with it (#260 review 3)', async () => {
+    const text = { base: 'r0', builtOn: {}, letter: { plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text: 'Sehr geehrte Damen und Herren' }, task: 0 }
+    for (const [account, id] of [[7, 41], [7, 42], [8, 41]]) letterBackup.keep({ account, id, window: 'a'.repeat(16) }, { ...text, revision: `${'a'.repeat(16)}-1` })
+    discardSheet.mockResolvedValue({ account: 7, letter: 41 })
+    await show(full)
+    await tap(screen.getByRole('button', { name: 'Throw away: Test 4' }))
+    await tap(screen.getByRole('button', { name: 'Yes, throw it away' }))
+    expect([letterBackup.find(7, { id: 41 }), letterBackup.find(7, { id: 42 }), letterBackup.find(8, { id: 41 })].map(({ length }) => length)).toEqual([0, 1, 1])
     expect(refresh).toHaveBeenCalled()
   })
 })

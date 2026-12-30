@@ -275,6 +275,17 @@ describeBothDesigns('a text that did not arrive', () => {
     expect(letterBackup.find(5, { id: 99 })).toHaveLength(1)
   })
 
+  test('stays in view also where this page had taken it over from the one before, and typed nothing itself (#260 review 2)', async () => {
+    letterBackup.keep({ account: 5, id: 3, window: 'b'.repeat(16) }, { base: 'r0', builtOn: {}, letter: { plan: letter().plan, text }, revision: `${'b'.repeat(16)}-1`, task: 9 })
+    actions.saveLetter.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show({ first: letter({ text: 'before' }), mode: 'practice' })
+    expect(screen.getByRole('textbox', { name: 'Your letter' })).toHaveValue(text)
+    actions.saveLetter.mockResolvedValue({ kind: 'closed' })
+    actions.readWriting.mockResolvedValue({ ...empty, first: letter({ grade: grade(), state: 'done', text: 'elsewhere' }), mode: 'practice' })
+    await pass(6_000)
+    expect(within(screen.getByRole('region', { name: 'A text that was not handed in' })).getByText(text)).toBeVisible()
+  })
+
   test('stays in view when the letter was handed in elsewhere, to be copied, until the learner is done with it', async () => {
     const other = { ...empty, first: letter({ grade: grade(), state: 'done', text: 'elsewhere' }), mode: 'practice' as const }
     await show({ first: letter({ text: 'before' }), mode: 'practice' })

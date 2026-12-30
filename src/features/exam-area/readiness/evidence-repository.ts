@@ -16,7 +16,7 @@ import { parseSheet } from '../sheets/stored'
 import { gradeOf as spokenGradeOf, languageCriteria, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { gradedParts, type GradedPart } from '../speaking/practice/steps'
 import { criteria as letterCriteria, gradeOf as letterGradeOf, pointsOf, type StoredVerdict } from '../writing/grade'
-import { letterPoints, sheetLetterOf, type SheetLetter } from '../writing/letter-points'
+import { letterPoints, sheetLetterOf, writtenColumn, type SheetLetter } from '../writing/letter-points'
 import type { StoredPersonPoints } from '../writing/person/points'
 import type { EndedAttempt } from '../rehearsal'
 import type { JudgedCriterion, MistakeSource, GrammarTopicLink } from './mistakes'
@@ -92,7 +92,7 @@ export class PayloadReadinessEvidence {
       this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "outside_test_id", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen", "sheet",
           (SELECT t."same_as" FROM "exam_outside_tests" t WHERE t."id" = "exam_attempts"."outside_test_id") AS "source_of_test"
         FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid', 'sheet') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
-      this.rows(sql`SELECT "sheet_id", "text", "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
+      this.rows(sql`SELECT "sheet_id", ${writtenColumn}, "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),

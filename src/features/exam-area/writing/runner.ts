@@ -26,7 +26,7 @@ export interface Claimed {
   id: number
   learner: number
   lease: string
-  /** Null for the letter of an answer sheet (#260), which has no exam task. */
+  /** Null for the letter of an answer sheet (#260), which has no exam task, and for work of a table without one (`withoutTask`). */
   task: null | number
 }
 
@@ -46,6 +46,8 @@ export interface GradingDesk {
   purpose?: Extract<Purpose, 'grading' | 'handwriting'>
   table: string
   version: string
+  /** The table has no `task_id`: its work is not about an exam task (#264). */
+  withoutTask?: boolean
   verdict(claimed: Claimed, work: { ai: AiService; objection: AiRequest['objection']; payload: () => Promise<Payload> }): Promise<AiResult<unknown>>
 }
 
@@ -171,7 +173,7 @@ export class GradingRunner {
     const [row] = await this.run(sql`
       UPDATE ${this.table} SET "state" = 'running', "lease" = ${lease}, "claimed_at" = ${claimedAt}, "lease_until" = ${this.leaseEnd}, "updated_at" = now()
       WHERE "id" = (SELECT "id" FROM ${this.table} WHERE "state" = 'waiting' ORDER BY "updated_at", "id" LIMIT 1 FOR UPDATE SKIP LOCKED)
-      RETURNING "id", "learner_id", "task_id"
+      RETURNING "id", "learner_id", ${this.desk.withoutTask ? sql`NULL::int` : sql`"task_id"`} AS "task_id"
     `)
     return row ? { id: Number(row.id), learner: Number(row.learner_id), lease, task: row.task_id === null ? null : Number(row.task_id) } : null
   }

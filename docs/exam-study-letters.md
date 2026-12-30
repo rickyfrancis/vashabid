@@ -5,6 +5,9 @@ Study letters (#192) are model letters that learners read before they write thei
 and check them. The format of the files is in [`exam-bundle.md`](exam-bundle.md); the terms are in
 [`GLOSSARY.md`](../GLOSSARY.md).
 
+In the Write mode a learner can have their own letter checked by AI against the level B1, not against the study letter (#264):
+`docs/implementation-log/issue-264.md`.
+
 ```bash
 pnpm exam:study:generate <bundle folder>             # says the highest cost of each step; sends nothing
 pnpm exam:study:generate <bundle folder> --yes       # situations, then a letter for each: writes study/<key>.json

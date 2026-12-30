@@ -8,5 +8,9 @@ export type SubmissionMode = (typeof submissionModes)[number]
 export const submissionStates = ['draft', 'waiting', 'running', 'done', 'failed'] as const
 export type SubmissionState = (typeof submissionStates)[number]
 
+/** Those of a letter written after a study letter (#264): it is a draft only on the learner's device. */
+export const studyAttemptStates = ['waiting', 'running', 'done', 'failed'] as const satisfies readonly SubmissionState[]
+export type StudyAttemptState = (typeof studyAttemptStates)[number]
+
 /** `interrupted`: the server stopped while the letter was being graded, and the grade may have been paid for. */
 export type GradingFailure = 'interrupted' | AiFailure

@@ -652,6 +652,107 @@ describe('a letter that is no draft any more', () => {
   })
 })
 
+describe('a letter that closes while a text taken over is not saved yet (#260 review 2)', () => {
+  /** A page that typed without a connection, and ended. */
+  async function typedOffline(text = 'typed offline') {
+    const keeper = await open()
+    server.isOffline = true
+    write(keeper, text)
+    await pass(2_000)
+    crash(keeper)
+    server.isOffline = false
+    return keeper
+  }
+  /** The page after it takes the text over, and its save does not arrive. */
+  async function takesOver() {
+    server.fate = ['lost']
+    const keeper = await open()
+    expect(keeper.state).toMatchObject({ letter: { text: expect.stringContaining('typed offline') }, origin: 'kept', status: 'offline' })
+    return keeper
+  }
+  async function closes(keeper: LetterKeeper, text = '') {
+    server.letter = { ...server.letter, revision: 'r9', state: 'waiting', text }
+    keeper.tryNow()
+    await pass()
+    expect(keeper.state.status).toBe('closed')
+  }
+
+  test('keeps the text here, to be copied', async () => {
+    await typedOffline()
+    await closes(await takesOver())
+    expect(kept()).toEqual(['typed offline'])
+  })
+
+  test('also after two reloads', async () => {
+    await typedOffline()
+    crash(await takesOver())
+    await closes(await takesOver())
+    expect(kept()).toEqual(['typed offline'])
+  })
+
+  test('keeps the newest of the texts that each go on from the one before', async () => {
+    await typedOffline()
+    const second = await takesOver()
+    server.isOffline = true
+    write(second, 'typed offline and more')
+    await pass(2_000)
+    crash(second)
+    server.isOffline = false
+    await closes(await takesOver())
+    expect(kept()).toEqual(['typed offline and more'])
+  })
+
+  test('also while the first page is still open in another tab', async () => {
+    const first = await open()
+    server.isOffline = true
+    write(first, 'typed offline')
+    await pass(2_000)
+    const second = await open()
+    server.isOffline = false
+    await closes(second)
+    first.tryNow()
+    await pass()
+    expect(kept()).toEqual(['typed offline'])
+  })
+
+  test('stays on the page that took it over when that comes back out of the history, and is sent (#260 review 3)', async () => {
+    await typedOffline()
+    const keeper = await takesOver()
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await pass()
+    expect(keeper.state).toMatchObject({ letter: { text: 'typed offline' }, status: 'saved' })
+    expect(server.letter.text).toBe('typed offline')
+  })
+
+  test('a text taken from beside the editor while a save is on its way is not dropped when that save arrives (#260 review 3)', async () => {
+    await typedOffline()
+    // Another device has written on: the text left here waits beside the editor.
+    server.letter = { ...first, revision: 'r9', text: 'from another device' }
+    const keeper = await open()
+    expect(keeper.state.offered?.letter.text).toBe('typed offline')
+    const save = server.save.getMockImplementation()!
+    let arrive = () => {}
+    server.save.mockImplementationOnce(async (sent) => {
+      await new Promise<void>((done) => (arrive = done))
+      return save(sent)
+    })
+    write(keeper, 'from another device, and more')
+    await pass(2_000)
+    server.fate = [undefined as never, 'lost']
+    keeper.takeOffered()
+    arrive()
+    await pass(2_000)
+    expect(keeper.state).toMatchObject({ letter: { text: 'typed offline' }, isUnsaved: true })
+    expect(kept()).toContain('typed offline')
+  })
+
+  test('keeps nothing where the server’s text is that one', async () => {
+    await typedOffline()
+    await closes(await takesOver(), 'typed offline')
+    expect(kept()).toEqual([])
+  })
+})
+
 describe('handing in', () => {
   const send = (keeper: LetterKeeper) => keeper.send(server.handIn)
 

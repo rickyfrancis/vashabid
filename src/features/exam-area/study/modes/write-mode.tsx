@@ -7,8 +7,9 @@ import { Button, Checkbox, Field, Notice } from '@/components/ds'
 import type { StudyLetter } from '@/features/exam/study-types'
 import { Link } from '@/features/i18n/navigation'
 import { countWords, MAX_TEXT_LENGTH } from '../../writing/letter'
+import { LetterCheck } from '../check/letter-check'
 import { closingSection, openingSection, pointSection } from '../sections'
-import type { Draft } from './draft'
+import { emptyDraft, withAside, withEarlier, type Draft } from './draft'
 import type { DraftStore } from './use-draft'
 import { examPath } from '@/features/exams/paths'
 
@@ -37,8 +38,10 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   )
 }
 
-/** Write the letter from memory: a checklist, a word count and a text box; the draft stays on the device. Never sent, never graded. */
-export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: StudyLetter }) {
+const plain = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** Write the letter from memory: a checklist, a word count and a text box; the draft stays on the device. Only a letter that the learner has checked by AI (#264) is sent. */
+export function WriteMode({ account, drafts, letter }: { account: number | string; drafts: DraftStore; letter: StudyLetter }) {
   const t = useTranslations('ExamStudy')
   const { change: setDraft, clear, draft, kept } = drafts
   const [comparing, setComparing] = useState(false)
@@ -58,6 +61,24 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
   const empty = draft.text.trim() === ''
   // Emptying the box ends the comparison: there is nothing of hers to compare.
   const showing = comparing && !empty
+  const box = () => root.current?.querySelector('textarea')
+  /** Empties the box, and offers what was in it back. */
+  const empties = () => {
+    // Texts that were set aside go too.
+    const isNothing = empty && !draft.earlier
+    if (!isNothing) setUndo(draft)
+    clear()
+    setComparing(false)
+    setSaid(isNothing ? t('writeCleared') : t('writeClearedUndo'))
+  }
+  /** An empty box for the next version. A text that was not checked is set aside: only this device has it. */
+  const beginsAnew = (checked: string) => {
+    const isUnchecked = plain(draft.text) !== plain(checked)
+    if (!empty) setUndo(isUnchecked ? null : draft)
+    setDraft(isUnchecked ? withAside(draft, emptyDraft()) : { ...emptyDraft(), ...(draft.earlier && { earlier: draft.earlier }) })
+    setComparing(false)
+    setSaid(empty || isUnchecked ? t('writeCleared') : t('writeClearedUndo'))
+  }
 
   return (
     <section aria-label={t('modes.write')} className="study-mode" ref={root}>
@@ -97,12 +118,7 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
           {showing ? t('writeCompareHide') : t('writeCompare')}
         </Button>
         <Button
-          onClick={() => {
-            if (!empty) setUndo(draft)
-            clear()
-            setComparing(false)
-            setSaid(empty ? t('writeCleared') : t('writeClearedUndo'))
-          }}
+          onClick={empties}
           variant="quiet"
         >
           {t('writeClear')}
@@ -117,10 +133,22 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
               setUndo(null)
               setSaid(t('writeRestored'))
               // The Undo button goes away: the focus goes to the text that came back.
-              root.current?.querySelector('textarea')?.focus()
+              box()?.focus()
             }}
             variant="secondary"
           >{t('writeUndo')}</Button>
+        </Notice>
+      ) : null}
+      {draft.earlier ? (
+        <Notice live={false} tone="info">
+          <Button
+            onClick={() => {
+              change(withEarlier(draft))
+              setSaid(t('writeRestored'))
+              box()?.focus()
+            }}
+            variant="secondary"
+          >{t('check.write.earlier')}</Button>
         </Notice>
       ) : null}
       {empty ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}
@@ -133,6 +161,21 @@ export function WriteMode({ drafts, letter }: { drafts: DraftStore; letter: Stud
           <ModelLetter letter={letter} />
         </div>
       ) : null}
+      <LetterCheck
+        account={Number(account)}
+        letterKey={letter.key}
+        onAnew={(checked) => {
+          beginsAnew(checked)
+          box()?.focus()
+        }}
+        onEdit={(checked) => {
+          // On another device, or after a clearing, the box has nothing to improve.
+          // What was cleared before can still be undone.
+          if (empty) setDraft({ ...draft, text: checked })
+          box()?.focus()
+        }}
+        text={draft.text}
+      />
       <p className="ds-t-meta">
         {t('writeGrade')} <Link href={examPath('dtz-b1', 'practise')}>{t('writeGradeLink')}</Link>
       </p>

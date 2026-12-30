@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useId, useState } from 'react'
 
 import { areaLevel, levelAreaPoints } from '@/features/exam/scoring'
+import { useRouter } from '@/features/i18n/navigation'
 import { Corrections, LetterGrade, TooShort } from '../../writing/letter-grade'
 import { LetterWithoutGrade } from '../../writing/letter-without-grade'
 import { ForAPerson } from '../../writing/person/for-a-person'
@@ -67,7 +68,7 @@ export function LetterScore({ letter }: { letter: NonNullable<Result['letter']> 
       <p className="font-display text-2xl font-semibold tabular-nums">{t('writing', { max, points })}</p>
       <p className="font-semibold">{t('writingLevel', { level: level === 'below-A2' ? 'below' : level })}</p>
       {personPoints ? <p className="text-muted">{t('byPerson', { role: roles(personPoints.role) })}</p> : null}
-      {personPoints && grade ? <p className="text-muted">{t('aiBeside', { max, points: grade.points })}</p> : null}
+      {personPoints && grade && grade.zero !== 'too-short' ? <p className="text-muted">{t('aiBeside', { max, points: grade.points })}</p> : null}
       {/* A letter too short to judge was sent to nobody. */}
       {!personPoints && grade?.zero !== 'too-short' ? <p className="text-muted">{t('byAi')}</p> : null}
     </div>
@@ -78,6 +79,7 @@ export function LetterScore({ letter }: { letter: NonNullable<Result['letter']> 
 export function LetterDetails({ result: { letter, onView, topics }, writing }: { result: Result; writing: SheetWriting }) {
   const t = useTranslations('ExamSheets.grade.reasons')
   const consent = useTranslations('ExamSheets.consent')
+  const router = useRouter()
   const titleId = useId()
   if (!letter || (letter.state !== 'done' && letter.state !== 'failed')) return null
   const { account, chosen, offer, tasks } = writing
@@ -97,7 +99,8 @@ export function LetterDetails({ result: { letter, onView, topics }, writing }: {
       {letter.state === 'failed' && letter.failure ? (
         <LetterWithoutGrade account={account} arrives={false} consentWords={{ what: consent('what'), why: consent('why') }} failure={letter.failure} letter={letter.id} offer={offer} onAgreed={() => {}} onView={onView} reason={own ? t(own) : undefined} task={0} />
       ) : null}
-      <ForAPerson account={account} canGive={tasks.length === 1 || chosen !== null} letter={letter} onView={onView} task={{ id: 0, points: task.points, situation: task.situation, topic: 'wohnen' }} />
+      {/* Points can make a letter one that counts, which the server says in the score above: asked again once they are saved. */}
+      <ForAPerson account={account} canGive={tasks.length === 1 || chosen !== null} letter={letter} onView={(view) => { onView(view); router.refresh() }} task={{ id: 0, points: task.points, situation: task.situation, topic: 'wohnen' }} />
     </section>
   )
 }
