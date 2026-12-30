@@ -128,6 +128,20 @@ test('an admin prepares a test, a learner does it, and a corrected key is noted 
   await main(learner).getByLabel('Name of the test').fill('my own words')
   await expect(main(learner).getByText(`This test is prepared already: “${name}”.`)).toBeVisible()
   await expect(main(learner).getByRole('button', { name: 'Take the prepared test' })).toBeVisible()
+  // Taken from the form, it has the letter and the exam clock that are ticked there.
+  await main(learner).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
+  await main(learner).getByLabel('Situation, task A').fill('Die Heizung in Ihrer Probewohnung ist kaputt.')
+  for (const [index, point] of ['Warum Sie schreiben', 'Seit wann es kalt ist', 'Was Sie vorschlagen', 'Wann Sie Zeit haben'].entries()) {
+    await main(learner).getByLabel(`Point ${index + 1}, task A`).fill(point)
+  }
+  await main(learner).getByRole('checkbox', { name: 'Exam clock' }).check()
+  await looksRight(learner)
+  await main(learner).getByRole('button', { name: 'Take the prepared test' }).click()
+  await expect(learner).toHaveURL(/\/practise\/sheets\/\d+$/)
+  await main(learner).getByRole('button', { exact: true, name: '3 Schreiben' }).click()
+  await expect(main(learner).getByRole('region', { name: 'Aufgabe' })).toContainText('Probewohnung')
+  await expect(main(learner).getByRole('textbox', { name: 'Brief' })).toBeVisible()
+  await expect(main(learner).getByRole('button', { name: /^Start the clock: Schreiben/ })).toBeVisible()
 
   // Taken from the list it is gone from the start page, and the finished sheet stays.
   await main(admin).getByRole('button', { name: `Take from the list: ${name}` }).click()

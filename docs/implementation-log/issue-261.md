@@ -41,6 +41,12 @@ on the screen can be answered on the sheet, beside the tasks on a computer and i
 - A background of a box that breaks across pages is painted on the first page only, unless the box has
   `box-decoration-break: clone`.
 
+## Small things from review
+
+- A save of a test takes its row after the shared lock, before Payload reads it, so that an admin's edit of a learner's
+  own test does not write back the key from before a check of that moment.
+- A key that knows one of richtig and falsch as wrong is read as the other being right.
+
 ## Tests
 
 - Postgres: `sheets/prepared-postgres.test.ts` (no key before hand-in, rescoring from both places, who may prepare).

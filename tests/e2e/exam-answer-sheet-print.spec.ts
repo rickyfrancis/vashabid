@@ -43,7 +43,9 @@ async function onPaperBesideTheSheet(page: Page) {
   return seen
 }
 
-for (const [size, viewport] of [['phone', { height: 740, width: 360 }], ['computer', { height: 1080, width: 1920 }]] as const) {
+const sizes = [['phone', { height: 740, width: 360 }], ['computer', { height: 1080, width: 1920 }]] as const
+
+for (const [size, viewport] of sizes) {
   test.describe(`on a ${size}`, () => {
     test.use({ hasTouch: size === 'phone', viewport })
 
@@ -192,41 +194,47 @@ const holdsBack = (page: Page) =>
     return found
   })
 
-test('Schreiben is printed on a page of lines: empty, written and long', async ({ browser, page }) => {
-  test.setTimeout(150_000)
-  await signedIn(browser, page)
-  await page.addInitScript(() => {
-    window.print = () => {}
+for (const [size, viewport] of sizes) {
+  test.describe(`Schreiben on a ${size}`, () => {
+    test.use({ hasTouch: size === 'phone', viewport })
+
+    test('Schreiben is printed on a page of lines: empty, written and long', async ({ browser, page }) => {
+      test.setTimeout(150_000)
+      await signedIn(browser, page)
+      await page.addInitScript(() => {
+        window.print = () => {}
+      })
+      await page.goto('/en/exams/dtz-b1/practise/sheets')
+      await main(page).getByLabel('Name', { exact: true }).fill('Mustermann')
+      await main(page).getByLabel('First name').fill('Maria')
+      await main(page).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
+      await main(page).getByRole('button', { name: 'Print an empty sheet' }).click()
+      await expect(printed(page).locator('.as-written')).toHaveCount(1)
+      expect(await printOut(page, `test-results/print-letter-empty-${size}.pdf`)).toEqual({ a4: true, pages: 1 })
+
+      await main(page).getByLabel('Link or name of the book').fill('Musterbuch')
+      await main(page).getByLabel('Name of the test').fill(`Print ${Date.now()}`)
+      for (const area of ['Hören', 'Lesen']) await main(page).getByRole('checkbox', { name: `All of ${area}` }).check()
+      await main(page).getByLabel('Situation, task A').fill(task.situation)
+      for (const [index, point] of task.points.entries()) await main(page).getByLabel(`Point ${index + 1}, task A`).fill(point)
+      await main(page).getByRole('button', { exact: true, name: 'Start' }).click()
+      await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+      await main(page).getByRole('button', { exact: true, name: '3 Schreiben' }).click()
+      const lines = main(page).getByRole('textbox', { name: 'Brief' })
+      await lines.fill(shortLetter)
+      expect(await printOut(page, `test-results/print-letter-filled-${size}.pdf`)).toEqual({ a4: true, pages: 3 })
+      await expect(printed(page).locator('.as-written')).toHaveText(shortLetter, { useInnerText: false })
+      expect(await onPaperBesideTheSheet(page)).toEqual([])
+
+      await lines.fill(longLetter)
+      await expect(lines).toHaveValue(longLetter)
+      const long = await printOut(page, `test-results/print-letter-long-${size}.pdf`)
+      expect(long.a4).toBe(true)
+      expect(long.pages).toBeGreaterThan(3)
+      // All of it is there, to the last line, and nothing holds it back.
+      await expect(printed(page).locator('.as-written')).toHaveText(longLetter, { useInnerText: false })
+      await page.emulateMedia({ media: 'print' })
+      expect(await holdsBack(page)).toEqual([])
+    })
   })
-  await page.goto('/en/exams/dtz-b1/practise/sheets')
-  await main(page).getByLabel('Name', { exact: true }).fill('Mustermann')
-  await main(page).getByLabel('First name').fill('Maria')
-  await main(page).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
-  await main(page).getByRole('button', { name: 'Print an empty sheet' }).click()
-  await expect(printed(page).locator('.as-written')).toHaveCount(1)
-  expect(await printOut(page, 'test-results/print-letter-empty.pdf')).toEqual({ a4: true, pages: 1 })
-
-  await main(page).getByLabel('Link or name of the book').fill('Musterbuch')
-  await main(page).getByLabel('Name of the test').fill(`Print ${Date.now()}`)
-  for (const area of ['Hören', 'Lesen']) await main(page).getByRole('checkbox', { name: `All of ${area}` }).check()
-  await main(page).getByLabel('Situation, task A').fill(task.situation)
-  for (const [index, point] of task.points.entries()) await main(page).getByLabel(`Point ${index + 1}, task A`).fill(point)
-  await main(page).getByRole('button', { exact: true, name: 'Start' }).click()
-  await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
-  await main(page).getByRole('button', { exact: true, name: '3 Schreiben' }).click()
-  const lines = main(page).getByRole('textbox', { name: 'Brief' })
-  await lines.fill(shortLetter)
-  expect(await printOut(page, 'test-results/print-letter-filled.pdf')).toEqual({ a4: true, pages: 3 })
-  await expect(printed(page).locator('.as-written')).toHaveText(shortLetter, { useInnerText: false })
-  expect(await onPaperBesideTheSheet(page)).toEqual([])
-
-  await lines.fill(longLetter)
-  await expect(lines).toHaveValue(longLetter)
-  const long = await printOut(page, 'test-results/print-letter-long.pdf')
-  expect(long.a4).toBe(true)
-  expect(long.pages).toBeGreaterThan(3)
-  // All of it is there, to the last line, and nothing holds it back.
-  await expect(printed(page).locator('.as-written')).toHaveText(longLetter, { useInnerText: false })
-  await page.emulateMedia({ media: 'print' })
-  expect(await holdsBack(page)).toEqual([])
-})
+}

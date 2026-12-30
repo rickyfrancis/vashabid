@@ -20,9 +20,18 @@ export const deriveTestSource: CollectionBeforeValidateHook = ({ data, originalD
   return { ...update, ...source }
 }
 
-/** An update waits for any other before Payload reads the test: see `testSaves`. */
+/**
+ * An update waits for any other before Payload reads the test: see `testSaves`. It then takes the row of the test it
+ * names, which a learner's check holds while it writes the key of their own test: Payload saves every field it has read,
+ * so it must read that key and not the one before. The test comes before its sheets here as it does in a check.
+ */
 export const takeTestInTurn: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
-  if (operation === 'update') await lockDocumentInRequest(req.payload, req, testSaves)
+  if (operation !== 'update') return args
+  await lockDocumentInRequest(req.payload, req, testSaves)
+  // An id that is none, as a request may send, is left to Payload, which finds nothing by it.
+  const id = Number((args as { id?: number | string }).id)
+  const database = Number.isSafeInteger(id) ? await transactionOf(req.payload, req) : null
+  if (database) await database.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${id} FOR UPDATE`)
   return args
 }
 

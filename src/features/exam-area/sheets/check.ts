@@ -76,7 +76,7 @@ export function standingSaid(answers: SheetAnswers, key: AnswerKey, { answeredAt
 }
 
 /** Of richtig and falsch, the one that is not this letter. */
-const otherOf = (number: number, letter: string) => acceptedLetters(number).find((each) => each !== letter)!
+export const otherOf = (number: number, letter: string) => acceptedLetters(number).find((each) => each !== letter)!
 
 /**
  * A learner's statement as their sheet keeps it. To say that a richtig or falsch answer was wrong is to say that the

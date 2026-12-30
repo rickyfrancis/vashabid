@@ -1,12 +1,12 @@
 import type { AnsweredAt, KeptAnswers } from '../item-tasks/rules'
-import type { AnswerKey, KeyEntry, Said, SheetAnswers } from './check'
+import { otherOf, type AnswerKey, type KeyEntry, type Said, type SheetAnswers } from './check'
 import { clockedParts, type Clocks } from './clock'
 import { letterChoices, parseLetterTasks } from './letter-task'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
 import type { Mark } from './pen'
 import { parseReasons } from './reasons'
-import { acceptedLetters, sheetParts, type SheetPart } from './table'
+import { acceptedLetters, questionOf, sheetParts, type SheetPart } from './table'
 import type { SheetData, SheetHeader } from './types'
 
 /** The crossed and filled boxes, the flags and the moments in the video, number by number, from what an attempt stores of them. */
@@ -99,7 +99,10 @@ export const storedTestParts = (parts: readonly SheetPart[], unlisted: boolean) 
 /** A test's parts as stored: the ones of the sheet among them. */
 export const parseParts = (json: unknown): SheetPart[] => parseTestParts(json).parts
 
-/** A key, as the site has learned it or an admin has written it: entries of another shape count as unknown. */
+/**
+ * A key, as the site has learned it or an admin has written it: entries of another shape count as unknown. Of richtig and
+ * falsch, to know one as wrong is to know the other as right.
+ */
 export function parseKey(json: unknown): AnswerKey {
   return Object.fromEntries(
     Object.entries(record(json)).flatMap(([number, entry]): [string, KeyEntry][] => {
@@ -107,6 +110,7 @@ export function parseKey(json: unknown): AnswerKey {
       const { right, wrong } = record(entry)
       if (typeof right === 'string' && letters.includes(right)) return [[number, { right }]]
       const known = Array.isArray(wrong) ? letters.filter((letter) => wrong.includes(letter)) : []
+      if (known.length === 1 && questionOf(Number(number))?.kind === 'rf') return [[number, { right: otherOf(Number(number), known[0]) }]]
       return known.length > 0 ? [[number, { wrong: known }]] : []
     }),
   )

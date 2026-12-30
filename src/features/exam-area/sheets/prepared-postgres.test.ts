@@ -207,6 +207,15 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
     expect((await viewOf(learner, crossedRight)).said[12]).toEqual({ right: 'falsch', wrong: true })
   })
 
+  test('a key the admin area writes with one of richtig and falsch as wrong names the other as right', async () => {
+    const id = await prepare({ parts: ['hoeren-3'] })
+    await payload.update({ collection: 'exam-outside-tests', data: { answerKey: { 10: { wrong: ['richtig'] } } } as never, id, overrideAccess: true })
+    const sheet = await done(learner, id, ['hoeren-3'], { 10: 'richtig' })
+    const view = await viewOf(learner, sheet)
+    expect(view.key[10]).toEqual({ right: 'falsch' })
+    expect(view.results[10]).toBe(false)
+  })
+
   /** Holds the row of a sheet, or of a test, on a connection of its own, until let go. */
   async function holding(row: number, table: 'exam_attempts' | 'exam_outside_tests' = 'exam_attempts'): Promise<() => Promise<void>> {
     const client = await (payload.db as unknown as { pool: { connect(): Promise<{ query(text: string, values?: unknown[]): Promise<unknown>; release(): void }> } }).pool.connect()
@@ -308,6 +317,23 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
       expect(await prepared.find(id)).toMatchObject({ key: { 1: { right: 'a' } }, unlisted: true })
       expect((await viewOf(learner, sheet)).results[1]).toBe(true)
     })
+  })
+
+  test('a learner’s corrected check keeps what it taught their own test while an admin renames that test', async () => {
+    const started = await serviceOf(learner).start({ ...maria, entry: `Musterbuch ${made}`, name: 'Own test', parts: ['hoeren-1'] }, morning)
+    if (started.kind !== 'begun') throw new Error(started.kind)
+    expect(await serviceOf(learner).handIn(started.sheet, crosses({ 1: 'a' }), morning)).toBe('checking')
+    expect(await finish(learner, started.sheet, says({ 1: { right: 'b', wrong: true } }))).toBe('finished')
+    const own = (await serviceOf(learner).view(started.sheet))!.test.id
+    // The correction is first at the test, and the rename comes while it waits to write.
+    const release = await holding(own, 'exam_outside_tests')
+    const correcting = serviceOf(learner).correct(started.sheet, { 1: { right: 'c', wrong: true } })
+    await waiting(1)
+    const renaming = payload.update({ collection: 'exam-outside-tests', data: { name: 'Renamed' } as never, id: own, overrideAccess: true })
+    await waiting(2)
+    await release()
+    await Promise.all([correcting, renaming])
+    expect(await payload.findByID({ collection: 'exam-outside-tests', id: own, overrideAccess: true })).toMatchObject({ answerKey: { 1: { right: 'c' } }, name: 'Renamed' })
   })
 
   describe('through the actions of the page', () => {
