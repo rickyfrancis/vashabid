@@ -256,3 +256,30 @@ describe('mock exams among the results (#151)', () => {
     expect(within(area).getAllByRole('row')).toHaveLength(5)
   })
 })
+
+describe('the answer sheets on the page Results (#259)', () => {
+  const sheets = {
+    results: {
+      sheets: [{ attemptNumber: 1, day: '2026-06-01', id: 7, leftOut: false, parts: ['hoeren-1' as const], right: 3, test: { address: 'Musterbuch', id: 1, name: 'Modelltest 3', prepared: false, source: 'book' as const, videoId: null }, total: 4 }],
+      teile: [{ ofLate: null, part: 'hoeren-1' as const, points: [{ day: '2026-06-01', right: 3, sheet: 7, total: 4 }] }],
+    },
+    tasks: [],
+  }
+
+  test('stand there once one is finished; without one the page is as it was', () => {
+    const page = (given?: typeof sheets) => (
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <ResultsPageContent listening={{}} papers={[]} reading={{}} sheets={given} speaking={nothingSpoken} today="2026-06-10" />
+      </NextIntlClientProvider>
+    )
+    const { container, rerender } = render(page({ results: { sheets: [], teile: [] }, tasks: [] }))
+    const without = container.innerHTML
+    rerender(page(undefined))
+    expect(container.innerHTML).toBe(without)
+    expect(screen.queryByRole('heading', { name: 'Answer sheets' })).not.toBeInTheDocument()
+
+    rerender(page(sheets))
+    expect(screen.getByRole('link', { name: /Modelltest 3/ })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/7')
+  })
+})
+

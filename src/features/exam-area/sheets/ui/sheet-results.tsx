@@ -2,7 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { buttonStyles, Card } from '@/components/ui'
-import { examParts } from '@/features/exam/parts'
+import { examParts, type ExamPart } from '@/features/exam/parts'
 import { levelAreaPoints } from '@/features/exam/scoring'
 import { examPath } from '@/features/exams/paths'
 import { Link } from '@/features/i18n/navigation'
@@ -21,14 +21,20 @@ function useDay() {
 /** Rounded down, as the score is: a share never says more than there is. */
 const percentOf = (right: number, total: number) => Math.floor((right * 100) / total)
 
-/** Where the practice of a Teil begins, where the site has any. */
-export type Practice = Partial<Record<SheetPart, string>>
+/** The practice tasks of Hören and Lesen, in the order Practise offers them. */
+export type PracticeTasks = readonly { id: number; part: ExamPart }[]
+
+/** Where the practice of a Teil begins: its next task, or Practise where the site has none. */
+const practiceOf = (part: SheetPart, tasks: PracticeTasks) => {
+  const next = tasks.find((task) => task.part === part)
+  return next ? examPath('dtz-b1', 'practise', part.startsWith('hoeren') ? 'listening' : 'reading', next.id) : examPath('dtz-b1', 'practise')
+}
 
 /**
  * The answer sheets on the Results page (#259), in both designs: the finished ones, and how each Teil went over time.
  * Nothing at all before the first sheet is finished.
  */
-export function SheetResultsSection({ practice, results: { sheets, teile } }: { practice: Practice; results: SheetResults }) {
+export function SheetResultsSection({ results: { sheets, teile }, tasks }: { results: SheetResults; tasks: PracticeTasks }) {
   const t = useTranslations('ExamSheets.results')
   const listId = useId()
   const overId = useId()
@@ -52,7 +58,7 @@ export function SheetResultsSection({ practice, results: { sheets, teile } }: { 
           <h2 className="font-display text-2xl font-semibold text-foreground" id={overId}>{t('overTimeTitle')}</h2>
           <p className="mt-1 leading-7 text-muted">{t('overTimeIntro')}</p>
         </div>
-        <Weakest practice={practice} teile={teile} />
+        <Weakest tasks={tasks} teile={teile} />
         <div className="grid gap-3 sm:grid-cols-2">
           {teile.map((teil) => <TeilCard key={teil.part} names={names} teil={teil} />)}
         </div>
@@ -83,7 +89,7 @@ function SheetRow({ sheet: { attemptNumber, day, id, leftOut, parts, right, test
 }
 
 /** The weakest Teil of late, with what that rests on and the way to practise it; else why none is named. */
-function Weakest({ practice, teile }: { practice: Practice; teile: TeilOverTime[] }) {
+function Weakest({ tasks, teile }: { tasks: PracticeTasks; teile: TeilOverTime[] }) {
   const t = useTranslations('ExamSheets.results')
   const titleId = useId()
   const weakest = weakestOf(teile)
@@ -99,7 +105,7 @@ function Weakest({ practice, teile }: { practice: Practice; teile: TeilOverTime[
         {t.rich('weakest', { de: (chunks) => <span lang="de">{chunks}</span>, part: name })}
       </h3>
       <p>{t('basedOn', { percent: percentOf(right, total), right, total })}</p>
-      <Link className={buttonStyles({ size: 'lg' })} href={practice[part] ?? examPath('dtz-b1', 'practise')}>
+      <Link className={buttonStyles({ size: 'lg' })} href={practiceOf(part, tasks)}>
         {t('practise', { part: name })}
       </Link>
     </Card>

@@ -86,7 +86,7 @@ export async function newProgress(session: Session) {
   const now = new Date()
   const day = siteDay(now)
   const rehearsal = await overdueAsShown(user)
-  const [papers, mocks, reading, listening, speaking, letters, { areas, mistakes }, practised, settings] = await Promise.all([
+  const [papers, mocks, reading, listening, speaking, letters, { areas, mistakes }, practised, settings, sheets] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
     mockServiceFor(user, { rehearsal }).results(now),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(now),
@@ -96,6 +96,7 @@ export async function newProgress(session: Session) {
     readinessOf(user, now, rehearsal),
     new PayloadExamProfiles(user).practised(),
     settingsFor(session),
+    sheetServiceFor(user).results(),
   ])
-  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mistakes={mistakes} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} speaking={speaking} today={day} week={weekMinutes(practised, day)} />
+  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mistakes={mistakes} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} sheets={{ results: sheets, tasks: [...listening.tasks, ...reading.tasks] }} speaking={speaking} today={day} week={weekMinutes(practised, day)} />
 }

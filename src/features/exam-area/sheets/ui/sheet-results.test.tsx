@@ -23,10 +23,13 @@ const results: SheetResults = {
   ],
 }
 
+/** The practice tasks in the order Practise offers them. */
+const tasks = [{ id: 3, part: 'hoeren-1' as const }, { id: 4, part: 'hoeren-1' as const }, { id: 5, part: 'lesen-4' as const }]
+
 const show = (shown: SheetResults = results) =>
   render(
     <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
-      <SheetResultsSection practice={{ 'hoeren-1': '/exams/dtz-b1/practise/listening/3' }} results={shown} />
+      <SheetResultsSection results={shown} tasks={tasks} />
     </NextIntlClientProvider>,
   )
 

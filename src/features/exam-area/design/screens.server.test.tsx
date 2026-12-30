@@ -37,7 +37,7 @@ vi.mock('../listening/service', () => ({ listeningServiceFor: () => ({ items: { 
 vi.mock('../mock/service', () => ({ mockServiceFor: () => mock }))
 vi.mock('../speaking/practice/service', () => ({ speakingPracticeFor: () => ({ progress: async () => 'speaking' }) }))
 vi.mock('../speaking/service', () => ({ speakingServiceFor: () => ({ tasks: async () => ['speaking task'] }) }))
-vi.mock('../sheets/service', () => ({ sheetServiceFor: () => ({ openSheets: async () => [] }) }))
+vi.mock('../sheets/service', () => ({ sheetServiceFor: () => ({ openSheets: async () => [], results: async () => ({ sheets: ['a sheet'], teile: [] }) }) }))
 vi.mock('../writing/service', () => ({ writingServiceFor: () => ({ tasks: async () => ['letter'] }) }))
 vi.mock('../study/study.server', () => ({ learningMaterial: async () => ({ schreiben: { letters: { studied: 1, total: 3 }, strategy: true } }) }))
 vi.mock('../learning/learning-screens', () => ({ LearningScreen: () => null }))
@@ -85,7 +85,7 @@ describe('the pages of the new design', () => {
 
   test('Progress gets what the Results page shows', async () => {
     expect(await propsOf(newProgress(session))).toMatchObject({
-      areas: ['areas'], letters: ['letter'], listening: listening.firstTry, mistakes: 'mistakes', mocks: ['a mock'], papers: ['a paper'], reading: reading.firstTry, speaking: 'speaking',
+      areas: ['areas'], letters: ['letter'], listening: listening.firstTry, mistakes: 'mistakes', mocks: ['a mock'], papers: ['a paper'], reading: reading.firstTry, sheets: { results: { sheets: ['a sheet'] } }, speaking: 'speaking',
     })
   })
 })
