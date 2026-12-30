@@ -2,6 +2,7 @@ import type { Day } from '../days'
 import type { KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { SheetLook } from './looks'
+import type { TeilOverTime } from './over-time'
 import type { ReasonCount, Reasons } from './reasons'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
@@ -123,6 +124,26 @@ export interface SheetStartPage {
   details: SheetHeader
   open: OpenSheet[]
   tests: ListedTest[]
+}
+
+/** A finished sheet on the Results page (#259). */
+export interface ListedSheet {
+  attemptNumber: number
+  day: Day
+  id: number
+  /** The learner has left it out of everything that counts. */
+  leftOut: boolean
+  parts: SheetPart[]
+  right: number
+  test: SheetTest
+  total: number
+}
+
+export interface SheetResults {
+  /** The finished sheets, the newest day first. */
+  sheets: ListedSheet[]
+  /** How the Teile went over time, from first tries that are not left out. */
+  teile: TeilOverTime[]
 }
 
 export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'name' | 'parts' | 'surname' | 'town'

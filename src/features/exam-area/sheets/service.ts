@@ -8,11 +8,12 @@ import { PayloadExamProfiles } from '../profile-repository'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { isSheetLook } from './looks'
+import { teileOverTime } from './over-time'
 import { countReasons, isReasonFor } from './reasons'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
+import type { ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetResults, SheetStartPage, SheetTest, SheetView, StartResult } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -53,6 +54,19 @@ export class SheetService {
   /** The sheets that are not finished, the newest first. */
   async openSheets(): Promise<OpenSheet[]> {
     return openOf(await this.sheets.findAll())
+  }
+
+  /** The finished sheets for the Results page (#259), and how the Teile went over time. */
+  async results(): Promise<SheetResults> {
+    const finished = (await this.sheets.findAll()).filter((sheet) => sheet.finishedAt)
+    const counted = finished.map(({ attemptNumber, day, id, results, sheet }) => ({ attemptNumber, day, id, leftOut: sheet.leftOut === true, parts: sheet.parts, results: results ?? {} }))
+    const sheets = finished
+      .map(({ attemptNumber, day, id, results, sheet, test }) => {
+        const { right, total } = scoreOf(sheet.parts, results ?? {})
+        return { attemptNumber, day, id, leftOut: sheet.leftOut === true, parts: sheet.parts, right, test: testOf(test), total }
+      })
+      .sort((one, other) => other.day.localeCompare(one.day) || other.id - one.id)
+    return { sheets, teile: teileOverTime(counted) }
   }
 
   /** What the start page shows. */

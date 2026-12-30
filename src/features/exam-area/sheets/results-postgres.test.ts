@@ -176,4 +176,30 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
 
     expect((await reasonsOf(learner, first)).all).toEqual([{ count: 2, reason: 'trap' }, { count: 1, reason: 'guessed' }])
   })
+
+  test('the Results page lists the finished sheets, the newest day first, and tells each Teil over time', async () => {
+    const first = await done(learner, ['hoeren-1', 'lesen-4'], { 1: 'a', 2: 'b', 37: 'richtig' }, { 2: 'a' }, { name: 'Test 1', now: at('01') })
+    const repeat = await done(learner, ['hoeren-1'], { 1: 'a' }, {}, { now: at('03') })
+    const bad = await done(learner, ['hoeren-3'], {}, {}, { name: 'Test 2', now: at('02') })
+    await serviceOf(learner).setLeftOut(bad, true)
+    await begin(learner, ['lesen-1'], 'Test 3')
+    await done(other, ['hoeren-2'], {})
+
+    const results = await serviceOf(learner).results()
+    expect(results.sheets).toMatchObject([
+      { attemptNumber: 2, day: '2026-06-03', id: repeat, leftOut: false, parts: ['hoeren-1'], test: { name: 'Test 1' } },
+      { attemptNumber: 1, day: '2026-06-02', id: bad, leftOut: true, parts: ['hoeren-3'], right: 0, test: { name: 'Test 2' }, total: 8 },
+      { attemptNumber: 1, day: '2026-06-01', id: first, leftOut: false, parts: ['hoeren-1', 'lesen-4'], right: 2, total: 7 },
+    ])
+    expect(results.teile).toEqual([
+      { ofLate: null, part: 'hoeren-1', points: [{ day: '2026-06-01', right: 1, sheet: first, total: 4 }] },
+      { ofLate: null, part: 'lesen-4', points: [{ day: '2026-06-01', right: 1, sheet: first, total: 3 }] },
+    ])
+
+    // A correction changes the list and the picture at once.
+    await serviceOf(learner).correct(first, { 1: { right: 'c', showed: null, wrong: true } })
+    const corrected = await serviceOf(learner).results()
+    expect(corrected.sheets.at(-1)).toMatchObject({ right: 1, total: 7 })
+    expect(corrected.teile[0].points).toEqual([{ day: '2026-06-01', right: 0, sheet: first, total: 4 }])
+  })
 })
