@@ -3903,7 +3903,25 @@
       "correct": "Correct the check",
       "all": "All sheets",
       "replay": "Replay from {time}",
-      "replayName": "Replay from {time}, question {number, number}"
+      "replayName": "Replay from {time}, question {number, number}",
+      "why": "Why was question {number, number} wrong?",
+      "reasons": {
+        "unknown-word": "Unknown word",
+        "too-fast": "Too fast",
+        "trap": "Fell for a trap",
+        "misread": "Misread",
+        "guessed": "Guessed"
+      },
+      "reasonsTitle": "How often each reason came up",
+      "reason": "Reason",
+      "thisSheet": "This sheet",
+      "allSheets": "All sheets",
+      "sureWrong": "Sure, but wrong: {numbers}.",
+      "notKept": "That was not saved. Please try again.",
+      "leaveOut": "Leave this sheet out",
+      "leaveOutHint": "If this test was bad, with unclear sound or wrong solutions for example, leave it out: it then counts nowhere.",
+      "countAgain": "Count it again",
+      "leftOut": "Left out: this sheet counts nowhere."
     },
     "correcting": {
       "title": "Correct the check",

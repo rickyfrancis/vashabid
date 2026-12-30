@@ -30,11 +30,14 @@ export function parseReasons(json: unknown): Reasons {
 export const reasonsOfWrong = (reasons: Reasons, results: Record<string, boolean>): Reasons =>
   Object.fromEntries(Object.entries(reasons).filter(([number]) => results[number] === false))
 
-/** How often each reason came up, the most frequent first. */
-export function countReasons(of: readonly Reasons[]): ReasonCount[] {
-  const all = of.flatMap((reasons) => Object.values(reasons))
-  return reasonKeys
-    .map((reason) => ({ count: all.filter((each) => each === reason).length, reason }))
-    .filter(({ count }) => count > 0)
-    .sort((a, b) => b.count - a.count)
-}
+/** The reasons that came up, each with its count, always in the same order: a row does not move under a tap. */
+const counted = (countOf: (reason: Reason) => number): ReasonCount[] => reasonKeys.map((reason) => ({ count: countOf(reason), reason })).filter(({ count }) => count > 0)
+
+const timesIn = (reasons: Reasons, reason: Reason) => Object.values(reasons).filter((each) => each === reason).length
+
+/** How often each reason came up. */
+export const countReasons = (of: readonly Reasons[]): ReasonCount[] => counted((reason) => of.reduce((sum, reasons) => sum + timesIn(reasons, reason), 0))
+
+/** A count of many sheets in which one sheet's reasons were `was` and are `now`. */
+export const recounted = (all: readonly ReasonCount[], was: Reasons, now: Reasons): ReasonCount[] =>
+  counted((reason) => (all.find((each) => each.reason === reason)?.count ?? 0) - timesIn(was, reason) + timesIn(now, reason))
