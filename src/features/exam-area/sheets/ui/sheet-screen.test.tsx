@@ -377,3 +377,64 @@ describe('a finished answer sheet (#256)', () => {
     expect(screen.getByText('72 % right. The B1 line is at 73 %.')).toBeInTheDocument()
   })
 })
+
+describe('a new step of a sheet begins at its own heading (#256)', () => {
+  const marks = { answeredAt: { 1: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: false } } }
+  const checking: Checking = { ...base, key: {}, marks, said: { answeredAt: {}, answers: {} }, state: 'checking' }
+  const finished: Finished = {
+    ...base,
+    attemptNumber: 1,
+    key: { 1: { right: 'a' } },
+    marks,
+    results: { 1: true, 2: false, 3: false, 4: false },
+    said: {},
+    score: { areas: [{ area: 'hoeren', right: 1, total: 4 }], level: null, right: 1, teile: [{ area: 'hoeren', right: 1, teil: 1, total: 4 }], total: 4 },
+    state: 'finished',
+  }
+  const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
+  const toTheTop = vi.fn()
+  const intoView = vi.fn()
+
+  beforeEach(() => {
+    document.documentElement.scrollTo = toTheTop
+    Element.prototype.scrollIntoView = intoView
+  })
+  afterEach(() => {
+    delete (document.documentElement as { scrollTo?: unknown }).scrollTo
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  /** The page is at this step's heading, at once: no gliding that the next render would cut short. */
+  function beginsAt(name: string) {
+    expect(heading(name)).toHaveFocus()
+    expect(toTheTop).toHaveBeenLastCalledWith({ behavior: 'instant', top: 0 })
+    expect(intoView).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'nearest' })
+  }
+
+  test.each([['answered', answering], ['checked', checking], ['finished', finished]] as const)('but takes neither the focus nor the page when a sheet that is %s is opened', async (_, view) => {
+    await show(view)
+    expect(document.body).toHaveFocus()
+    expect(toTheTop).not.toHaveBeenCalled()
+  })
+
+  test('at the check, the score, a correction, and back from it, saved or not', async () => {
+    const reload = await show(answering)
+    await reload(checking)
+    beginsAt('Now compare with the solutions')
+    await reload(finished)
+    beginsAt('Your score')
+    await tap(button('Correct the check'))
+    beginsAt('Correct the check')
+    await tap(button('Cancel'))
+    beginsAt('Your score')
+    await tap(button('Correct the check'))
+    await tap(button('Save corrections'))
+    beginsAt('Your score')
+  })
+
+  test('at the score, where a repeat scores itself at the hand-in', async () => {
+    const reload = await show(answering)
+    await reload(finished)
+    beginsAt('Your score')
+  })
+})

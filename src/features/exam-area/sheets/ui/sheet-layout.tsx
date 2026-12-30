@@ -1,10 +1,32 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { createContext, use, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { Sending } from '../../item-tasks/use-attempt'
+
+/** Whether the sheet has shown a step already: a step that begins after that takes the learner to its heading. */
+export const SheetIsOpen = createContext<RefObject<boolean>>({ current: false })
+
+/**
+ * The heading of a step of a sheet: answering, the check, the score, a correction. A step that begins on the open sheet
+ * begins here, or the learner is left where the last one had them, on a phone far below what is new (#256). At once, and
+ * after the step is there: a glide begun before it would be cut short. Give each step's heading a `key` of its own where
+ * two can follow in one component.
+ */
+export function StepHeading({ children }: { children: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const isOpen = use(SheetIsOpen)
+  useLayoutEffect(() => {
+    if (!isOpen.current) return
+    // The top, where the video lies above the heading; further only where that leaves the heading out of view.
+    document.documentElement.scrollTo?.({ behavior: 'instant', top: 0 })
+    heading.current?.scrollIntoView?.({ behavior: 'instant', block: 'nearest' })
+    heading.current?.focus({ preventScroll: true })
+  }, [isOpen])
+  return <h2 className="text-lg font-semibold" ref={heading} tabIndex={-1}>{children}</h2>
+}
 
 /**
  * What to do and how far one is, beside the sheet or, on a narrow screen, above it and along the foot of the page. Both

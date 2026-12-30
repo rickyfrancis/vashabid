@@ -13,8 +13,8 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetResult, SheetView } from '../types'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
-import { sendTo, toTheTop } from './save'
-import { Refusal, SaveState, SheetLayout } from './sheet-layout'
+import { sendTo } from './save'
+import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
 
 type Checking = Extract<SheetView, { state: 'checking' }>
 
@@ -41,7 +41,6 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
     msLeft: null,
     onResult: ({ state }) => {
       if (state === 'checking') onKeyChanged()
-      toTheTop()
       router.refresh()
     },
     onTimed: () => {},
@@ -73,7 +72,7 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
 
   const info = (
     <>
-      <h2 className="text-lg font-semibold">{t('checking.title')}</h2>
+      <StepHeading>{t('checking.title')}</StepHeading>
       <p className="leading-7 text-muted">{t('checking.how')}</p>
       {Object.keys(view.key).length > 0 ? <p className="leading-7 text-muted">{t('checking.known')}</p> : null}
     </>

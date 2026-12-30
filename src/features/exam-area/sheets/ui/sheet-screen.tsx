@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { examPath } from '@/features/exams/paths'
 import { showsVideoOn } from '@/lib/security-headers'
@@ -14,6 +14,7 @@ import { useVideoPlayer } from '../video/use-video-player'
 import { AnsweringSheet } from './answering-sheet'
 import { CheckingSheet } from './checking-sheet'
 import { FinishedSheet } from './finished-sheet'
+import { SheetIsOpen } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 import { SheetVideo } from './sheet-video'
 
@@ -29,6 +30,14 @@ export function SheetScreen({ view }: { view: SheetView }) {
   const videoId = view.test.source === 'youtube' ? view.test.videoId : null
   const player = useVideoPlayer(videoId)
   useOwnPolicy(videoId ? showsVideoOn : null)
+  // Set after the first step's heading has looked: that one belongs to opening the page.
+  const isOpen = useRef(false)
+  useLayoutEffect(() => {
+    isOpen.current = true
+    return () => {
+      isOpen.current = false
+    }
+  }, [])
 
   function choose(next: SheetLook) {
     setLook(next)
@@ -54,15 +63,17 @@ export function SheetScreen({ view }: { view: SheetView }) {
           </div>
         </fieldset>
       </div>
-      <div className="as-app" data-video={videoId ? '' : undefined}>
-        {videoId ? <SheetVideo address={view.test.address} player={player} /> : null}
-        {view.state === 'answering' ? <AnsweringSheet look={look} moment={player.moment} view={view} /> : null}
-        {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
-        {view.state === 'checking' ? (
-          <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />
-        ) : null}
-        {view.state === 'finished' ? <FinishedSheet look={look} onReplay={videoId && player.stage !== 'failed' ? player.playFrom : undefined} view={view} /> : null}
-      </div>
+      <SheetIsOpen value={isOpen}>
+        <div className="as-app" data-video={videoId ? '' : undefined}>
+          {videoId ? <SheetVideo address={view.test.address} player={player} /> : null}
+          {view.state === 'answering' ? <AnsweringSheet look={look} moment={player.moment} view={view} /> : null}
+          {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
+          {view.state === 'checking' ? (
+            <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />
+          ) : null}
+          {view.state === 'finished' ? <FinishedSheet look={look} onReplay={videoId && player.stage !== 'failed' ? player.playFrom : undefined} view={view} /> : null}
+        </div>
+      </SheetIsOpen>
     </div>
   )
 }

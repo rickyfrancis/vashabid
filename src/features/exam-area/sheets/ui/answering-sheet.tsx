@@ -15,8 +15,8 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetResult, SheetView } from '../types'
 import { Paper } from './paper'
 import { QuestionRow } from './question-row'
-import { sendTo, toTheTop } from './save'
-import { Refusal, SaveState, SheetLayout } from './sheet-layout'
+import { sendTo } from './save'
+import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
 
 type Answering = Extract<SheetView, { state: 'answering' }>
 
@@ -38,10 +38,7 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
     ask: sendTo<Mark>(locale, view.id, 'answers'),
     kept: view.marks,
     msLeft: null,
-    onResult: () => {
-      toTheTop()
-      router.refresh()
-    },
+    onResult: () => router.refresh(),
     onTimed: () => {},
     same: sameMark,
   })
@@ -112,7 +109,7 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
   const { address, name, source } = view.test
   const info = (
     <>
-      <h2 className="text-lg font-semibold">{t('answering.title')}</h2>
+      <StepHeading>{t('answering.title')}</StepHeading>
       <p className="leading-7 text-muted">{t('answering.how')}</p>
       {signedAt === null ? <p className="leading-7 text-muted">{t('answering.sign')}</p> : null}
       {view.hasKey ? <p className="leading-7 text-muted">{t('answering.knownKey')}</p> : null}

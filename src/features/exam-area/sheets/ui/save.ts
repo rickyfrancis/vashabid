@@ -13,8 +13,3 @@ export const sendTo =
       { body: JSON.stringify({ answers: changes, end, ...(end ? atEnd : {}) }), headers: { 'Content-Type': 'application/json' }, method: 'POST' },
       signal,
     )
-
-/** A new state of the sheet begins at its top. */
-export const toTheTop = () => {
-  document.documentElement.scrollTop = 0
-}

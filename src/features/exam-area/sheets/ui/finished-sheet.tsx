@@ -17,7 +17,7 @@ import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
-import { SheetLayout } from './sheet-layout'
+import { SheetLayout, StepHeading } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 
 type Finished = Extract<SheetView, { state: 'finished' }>
@@ -83,7 +83,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
 
   const score = (
     <>
-      <h2 className="text-lg font-semibold">{t('score.title')}</h2>
+      <StepHeading key="score">{t('score.title')}</StepHeading>
       <p className="as-big">{t('score.of', { right, total })}</p>
       <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
@@ -136,7 +136,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
 
   const info = changes ? (
     <>
-      <h2 className="text-lg font-semibold">{t('correcting.title')}</h2>
+      <StepHeading key="correcting">{t('correcting.title')}</StepHeading>
       <p className="leading-7 text-muted">{t('correcting.how')}</p>
     </>
   ) : score
