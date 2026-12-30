@@ -11,6 +11,7 @@ const now = vi.hoisted(() => {
   return { payload: null as unknown, refused: null as null | 'signed-out' | 'switched-off', user: null as null | { id: number } }
 })
 vi.mock('@/lib/payload/getPayload', () => ({ getPayloadClient: async () => now.payload }))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/features/account-features/require-feature.server', () => ({
   examSession: async () => (now.refused ? { refused: now.refused, session: null } : { refused: null, session: { user: now.user } }),
   requireExam: async () => ({ user: now.user }),
@@ -120,6 +121,31 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     expect(await correctSheet(id, {})).toBe(false)
     expect(await discardSheet(id)).toBe(true)
     expect(await discardSheet(id)).toBe(false)
+  })
+
+  test('the actions keep a reason and leave a sheet out, for its learner alone, and Results and Today are shown anew (#259)', async () => {
+    const { setSheetLeftOut, setSheetReason } = await actions()
+    const { answerSheetCheck, answerSheetMarks } = await routes()
+    const { revalidatePath } = await import('next/cache')
+    const id = await begin()
+    await answerSheetMarks(request({ answers: { 1: mark('a') }, end: true }), String(id))
+    await answerSheetCheck(request({ answers: {}, asked: [1], end: true }), String(id))
+    vi.mocked(revalidatePath).mockClear()
+
+    now.user = other
+    expect(await setSheetReason(id, 2, 'trap')).toBe(false)
+    expect(await setSheetLeftOut(id, true)).toBe(false)
+    expect(revalidatePath).not.toHaveBeenCalled()
+
+    now.user = learner
+    expect(await setSheetReason(id, 2, 'trap')).toBe(true)
+    expect(await setSheetLeftOut(id, true)).toBe(true)
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
+      ['/(frontend)/[locale]/exams/dtz-b1/results', 'page'],
+      ['/(frontend)/[locale]/exams/dtz-b1/(overview)', 'page'],
+    ])
+    const { sheetServiceFor } = await import('./service')
+    expect(await sheetServiceFor(learner).view(id)).toMatchObject({ leftOut: true, reasons: { 2: 'trap' } })
   })
 
   test('nothing but JSON of this site is taken', async () => {

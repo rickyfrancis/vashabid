@@ -17,6 +17,7 @@ import { FinishedSheet } from './finished-sheet'
 import { SheetIsOpen } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 import { SheetVideo } from './sheet-video'
+import { useIsReady } from './use-is-ready'
 
 /**
  * One answer sheet: answered, checked, or finished with its score (#256). The video of a YouTube test is here, above
@@ -24,6 +25,7 @@ import { SheetVideo } from './sheet-video'
  */
 export function SheetScreen({ view }: { view: SheetView }) {
   const t = useTranslations('ExamSheets.bar')
+  const isReady = useIsReady()
   const [look, setLook] = useState<SheetLook>(view.look)
   /** How often the check was not ended because the key had changed under it. */
   const [sentBack, setSentBack] = useState(0)
@@ -54,9 +56,9 @@ export function SheetScreen({ view }: { view: SheetView }) {
             <ChevronLeft aria-hidden="true" size={18} />
             {t('back')}
           </SheetLink>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.test.name}</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{view.test.name}</h1>
         </div>
-        <fieldset className="as-seg">
+        <fieldset className="as-seg" disabled={!isReady}>
           <legend className="pb-1 text-sm text-muted">{t('look')}</legend>
           <div className="text-foreground">
             {sheetLooks.map((each) => (

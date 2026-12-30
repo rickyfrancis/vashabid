@@ -1,9 +1,11 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
+
 import { requireExam } from '@/features/account-features/require-feature.server'
 import { getPathname, redirect } from '@/features/i18n/navigation'
 import { defaultLocale, isLocale } from '@/features/i18n/types'
-import { examPath } from '@/features/exams/paths'
+import { examAppPath, examPath } from '@/features/exams/paths'
 import { kindOf } from '@/lib/error-kind'
 import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 import { sheetServiceFor, type SheetService } from './service'
@@ -66,8 +68,27 @@ export async function chooseSheetTask(id: number, choice: string): Promise<boole
   return withService('A letter task of an answer sheet could not be chosen', false, (service) => service.chooseTask(id, choice, new Date()))
 }
 
+/** What a finished sheet counts for has changed: Results and Today show it at once (#259). */
+function countsAnew(changed: boolean): boolean {
+  if (changed) {
+    revalidatePath(examAppPath('dtz-b1', 'results'), 'page')
+    revalidatePath(examAppPath('dtz-b1', '(overview)'), 'page')
+  }
+  return changed
+}
+
 export async function correctSheet(id: number, said: unknown): Promise<boolean> {
-  return withService('A check could not be corrected', false, (service) => service.correct(id, said))
+  return countsAnew(await withService('A check could not be corrected', false, (service) => service.correct(id, said)))
+}
+
+/** Why a wrong answer of a finished sheet was wrong (#259); null takes it back. */
+export async function setSheetReason(id: number, number: number, reason: null | string): Promise<boolean> {
+  return withService('A reason could not be kept', false, (service) => service.setReason(id, number, reason))
+}
+
+/** Leaves a finished sheet out of what counts (#259), or takes it back. */
+export async function setSheetLeftOut(id: number, leftOut: boolean): Promise<boolean> {
+  return countsAnew(await withService('A sheet could not be left out', false, (service) => service.setLeftOut(id, leftOut)))
 }
 
 export async function discardSheet(id: number): Promise<boolean> {

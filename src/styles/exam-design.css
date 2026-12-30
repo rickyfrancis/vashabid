@@ -35,7 +35,9 @@
 .ed-continue { position: relative; display: grid; gap: 12px; overflow: hidden; border-top: 4px solid var(--area); }
 .ed-continue-head { display: flex; align-items: center; gap: 14px; }
 .ed-area-tile { display: var(--area-icon-display); place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-ds-md); background: var(--area-soft); color: var(--area); }
-.ed-continue-title { font: 700 22px / 1.2 var(--font-title1); }
+/* A test's name can be long and without a space (#259): it breaks rather than being cut off. */
+.ed-continue-head > div { min-width: 0; }
+.ed-continue-title { font: 700 22px / 1.2 var(--font-title1); overflow-wrap: anywhere; }
 
 /* Readiness meters */
 .ed-ready { display: grid; gap: 0; }

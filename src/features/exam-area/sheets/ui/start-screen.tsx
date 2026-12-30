@@ -20,6 +20,7 @@ import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, St
 import { LocationTown } from './location-town'
 import { LetterFields } from './letter-fields'
 import { SheetLink } from './sheet-link'
+import { useIsReady } from './use-is-ready'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -112,7 +113,7 @@ function OpenRow({ sheet: { handedIn, id, letter, parts, test } }: { sheet: Open
     <li>
       <Card className="space-y-3 p-4">
         <p className="min-w-0">
-          <span className="block text-lg font-semibold text-foreground">{test.name}</span>
+          <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{test.name}</span>
           <span className="block text-sm text-muted" lang="de">{partsSummary(parts, letter)}</span>
         </p>
         {isAsking ? (
@@ -150,7 +151,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
           <li key={each.test.id}>
             <Card className="space-y-3 p-4">
               <p>
-                <span className="block text-lg font-semibold text-foreground">{each.test.name}</span>
+                <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{each.test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts, each.last.letter)}</span>
                 <span className="block text-sm text-muted">
                   {each.last.total > 0 ? t('last', { date: dateOf(each.last.day), right: each.last.right, total: each.last.total }) : t('lastLetter', { date: dateOf(each.last.day) })}
@@ -211,6 +212,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     return reply
   }, null)
   const isLeaving = result?.kind === 'video'
+  const isReady = useIsReady()
 
   // Shown again out of the browser's memory, the page would stand there starting, with its old lists.
   useEffect(() => {
@@ -275,8 +277,10 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     setParts(sheetParts.filter((part) => {
       const own = partBoxes.find((box) => box.dataset.part === part)
       const whole = areaBoxes.find((box) => part.startsWith(`${box.dataset.area}-`))
-      // A Teil ticked by itself says more than "all of" its area.
-      return (changed(own) || !changed(whole) ? own : whole)?.checked
+      // A Teil ticked by itself says more than "all of" its area. An unticked "all of" says nothing about the Teile that
+      // stay ticked once one of them was unticked too.
+      const isWhole = changed(whole) && (whole!.checked || !partBoxes.some((box) => box.dataset.part!.startsWith(`${whole!.dataset.area}-`) && changed(box)))
+      return (changed(own) || !isWhole ? own : whole)?.checked
     }))
     // Once, for what the server's page holds: from here on every change is heard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +294,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     <Card aria-labelledby={`${id}-title`} className="p-4" role="region">
       <form className="space-y-5" noValidate onSubmit={submit} ref={form}>
         <div className="space-y-2">
-          <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" id={`${id}-title`} tabIndex={-1}>
+          <h2 className="font-display text-2xl font-semibold text-foreground [overflow-wrap:anywhere] focus:outline-none" id={`${id}-title`} tabIndex={-1}>
             {repeat ? t('again', { name: repeat.test.name }) : t('title')}
           </h2>
           {repeat ? <Button onClick={onOther} variant="secondary">{t('other')}</Button> : null}
@@ -350,7 +354,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
-        <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
+        <Button className="w-full transition-colors" disabled={!isReady || isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>

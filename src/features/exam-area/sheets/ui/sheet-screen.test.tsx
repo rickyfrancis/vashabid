@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -7,8 +8,8 @@ import enMessages from '../../../../../messages/en.json'
 import type { SheetView } from '../types'
 import { SheetScreen } from './sheet-screen'
 
-const { correctSheet, refresh, setSheetLook, signSheet } = vi.hoisted(() => ({ correctSheet: vi.fn(), refresh: vi.fn(), setSheetLook: vi.fn(), signSheet: vi.fn() }))
-vi.mock('../actions', () => ({ correctSheet, setSheetLook, signSheet }))
+const { correctSheet, refresh, setSheetLeftOut, setSheetLook, setSheetReason, signSheet } = vi.hoisted(() => ({ correctSheet: vi.fn(), refresh: vi.fn(), setSheetLeftOut: vi.fn(), setSheetLook: vi.fn(), setSheetReason: vi.fn(), signSheet: vi.fn() }))
+vi.mock('../actions', () => ({ correctSheet, setSheetLeftOut, setSheetLook, setSheetReason, signSheet }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -39,6 +40,8 @@ beforeEach(() => {
   signSheet.mockResolvedValue(true)
   setSheetLook.mockResolvedValue(true)
   correctSheet.mockResolvedValue(true)
+  setSheetLeftOut.mockResolvedValue(true)
+  setSheetReason.mockResolvedValue(true)
   const kept: Record<string, { answer: unknown; at: number }> = {}
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
@@ -321,7 +324,11 @@ describe('the check of an answer sheet (#256)', () => {
 describe('a finished answer sheet (#256)', () => {
   const finished: Finished = {
     ...base,
+    allReasons: [],
     attemptNumber: 2,
+    firstParts: [],
+    leftOut: false,
+    reasons: {},
     key: { 1: { right: 'a' }, 2: { right: 'c' } },
     marks: { answeredAt: { 1: 1, 2: 1, 3: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: true }, 2: { answer: 'b', filled: [], unsure: false }, 3: { answer: 'c', filled: [], unsure: false } } },
     results: { 1: true, 2: false, 3: true, 4: false },
@@ -378,12 +385,250 @@ describe('a finished answer sheet (#256)', () => {
   })
 })
 
+describe('what a finished sheet’s score says about mistakes (#259)', () => {
+  const finished: Finished = {
+    ...base,
+    parts: ['hoeren-1', 'lesen-4'],
+    // Another sheet of the learner's has one trap and one guess.
+    allReasons: [{ count: 2, reason: 'trap' }, { count: 1, reason: 'guessed' }],
+    attemptNumber: 1,
+    firstParts: ['hoeren-1', 'lesen-4'],
+    key: { 2: { right: 'c' } },
+    leftOut: false,
+    marks: {
+      answeredAt: { 1: 1, 2: 1, 3: 1, 37: 1 },
+      answers: { 1: { answer: 'a', filled: [], unsure: true }, 2: { answer: 'b', filled: [], unsure: false }, 3: { answer: 'c', filled: [], unsure: true }, 37: { answer: 'richtig', filled: [], unsure: false } },
+    },
+    reasons: { 2: 'trap' },
+    results: { 1: true, 2: false, 3: false, 4: false, 37: false, 38: false, 39: false },
+    said: {},
+    score: { areas: [{ area: 'hoeren', right: 1, total: 4 }, { area: 'lesen', right: 0, total: 3 }], level: null, right: 1, teile: [{ area: 'hoeren', right: 1, teil: 1, total: 4 }, { area: 'lesen', right: 0, teil: 4, total: 3 }], total: 7 },
+    state: 'finished',
+  }
+  const why = (number: number) => screen.getByRole('group', { name: `Why was question ${number} wrong?` })
+  const chip = (number: number, name: string) => within(why(number)).getByRole('button', { name })
+  const counts = () => within(screen.getByRole('table', { name: 'How often each reason came up' })).getAllByRole('row').map((row) => row.textContent)
+
+  test('says which Teile count where only some were done before, and nothing of it once left out', async () => {
+    await show({ ...finished, attemptNumber: 2, firstParts: ['lesen-4'] })
+    const counted = () => screen.queryByText((_, element) => element?.tagName === 'P' && element.textContent!.startsWith('Counted:'))
+    expect(counted()).toHaveTextContent('Counted: Lesen 4. The rest was done before.')
+    expect(counted()!.querySelector('[lang="de"]')).toHaveTextContent('Lesen 4')
+    expect(screen.queryByText('Attempt 2 of this test')).not.toBeInTheDocument()
+    await tap(button('Leave this sheet out'))
+    expect(counted()).not.toBeInTheDocument()
+  })
+
+  test('has one reason for each wrong answer to choose, and only a recording can be too fast', async () => {
+    await show(finished)
+    expect(within(why(2)).getAllByRole('button').map((each) => each.textContent)).toEqual(['Unknown word', 'Too fast', 'Fell for a trap', 'Misread', 'Guessed'])
+    expect(within(why(37)).getAllByRole('button').map((each) => each.textContent)).toEqual(['Unknown word', 'Fell for a trap', 'Misread', 'Guessed'])
+    expect(chip(2, 'Fell for a trap')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('group', { name: 'Why was question 1 wrong?' })).not.toBeInTheDocument()
+  })
+
+  test('saves a tap on a reason at once, takes it back on a second, and counts this sheet and all', async () => {
+    await show(finished)
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
+
+    await tap(chip(37, 'Guessed'))
+    expect(setSheetReason).toHaveBeenLastCalledWith(127, 37, 'guessed')
+    expect(chip(37, 'Guessed')).toHaveAttribute('aria-pressed', 'true')
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed12'])
+
+    await tap(chip(2, 'Fell for a trap'))
+    expect(setSheetReason).toHaveBeenLastCalledWith(127, 2, null)
+    expect(chip(2, 'Fell for a trap')).toHaveAttribute('aria-pressed', 'false')
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap01', 'Guessed12'])
+  })
+
+  test('shows what is kept where a reason could not be saved, and says so', async () => {
+    setSheetReason.mockResolvedValue(false)
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    expect(chip(2, 'Misread')).toHaveAttribute('aria-pressed', 'false')
+    expect(chip(2, 'Fell for a trap')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('That was not saved. Please try again.')
+  })
+
+  /** Saves that wait until the test says how each went. */
+  function heldSaves(action: typeof setSheetReason) {
+    const held: ((saved: boolean) => void)[] = []
+    action.mockImplementation(() => new Promise<boolean>((resolve) => held.push(resolve)))
+    return (at: number, saved: boolean) => act(async () => held[at]!(saved))
+  }
+  const pressed = (number: number) => within(why(number)).queryAllByRole('button', { pressed: true }).map((each) => each.textContent)
+
+  test('shows what the server holds where one of two quick taps was not saved', async () => {
+    const end = heldSaves(setSheetReason)
+    await show(finished)
+    // The first fails, the second is kept.
+    await tap(chip(2, 'Misread'))
+    await tap(chip(2, 'Guessed'))
+    await end(0, false)
+    expect(pressed(2)).toEqual(['Guessed'])
+    await end(1, true)
+    expect(pressed(2)).toEqual(['Guessed'])
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('goes back to what was kept where both of two quick taps failed, or the second alone', async () => {
+    const end = heldSaves(setSheetReason)
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    await tap(chip(2, 'Guessed'))
+    await end(0, false)
+    await end(1, false)
+    expect(pressed(2)).toEqual(['Fell for a trap'])
+
+    await tap(chip(2, 'Misread'))
+    await tap(chip(2, 'Guessed'))
+    await end(2, true)
+    await end(3, false)
+    expect(pressed(2)).toEqual(['Misread'])
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+
+  test('says that a reason was not saved under its own question, until it is tapped again', async () => {
+    setSheetReason.mockResolvedValueOnce(false)
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    const item = (number: number) => why(number).closest('li')!
+    expect(within(item(2)).getByRole('alert')).toHaveTextContent('That was not saved. Please try again.')
+    expect(within(item(37)).queryByRole('alert')).not.toBeInTheDocument()
+    await tap(chip(2, 'Misread'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  const notInColumn = () => screen.queryByText('Sheets left out are not in this column.')
+  const leftOutLine = () => screen.queryByText('Left out: this sheet counts nowhere.')
+
+  test('says under the reasons, of a sheet that is left out alone, that it is not in the column of all', async () => {
+    await show(finished)
+    expect(notInColumn()).not.toBeInTheDocument()
+    await tap(button('Leave this sheet out'))
+    expect(notInColumn()).toBeInTheDocument()
+    await tap(button('Count it again'))
+    expect(notInColumn()).not.toBeInTheDocument()
+  })
+
+  test('shows what a page that came anew holds, not an older tap of its own', async () => {
+    const reload = await show(finished)
+    await tap(chip(2, 'Misread'))
+    await tap(button('Leave this sheet out'))
+    // Since then another device picked another reason and counted the sheet again.
+    await reload({ ...finished, leftOut: false, reasons: { 2: 'guessed' } })
+    expect(pressed(2)).toEqual(['Guessed'])
+    expect(button('Leave this sheet out')).toBeInTheDocument()
+    expect(leftOutLine()).not.toBeInTheDocument()
+  })
+
+  test('keeps a tap that is still on its way over a page that came anew, and fails back to what that page holds', async () => {
+    const end = heldSaves(setSheetReason)
+    const reload = await show(finished)
+    await tap(chip(2, 'Misread'))
+    await reload({ ...finished, reasons: { 2: 'guessed' } })
+    expect(pressed(2)).toEqual(['Misread'])
+    await end(0, false)
+    expect(pressed(2)).toEqual(['Guessed'])
+  })
+
+  test('says that it cannot tell where the answer to a save was lost, and loads the page anew', async () => {
+    setSheetLeftOut.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const reload = await show(finished)
+    await tap(button('Leave this sheet out'))
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    expect(refresh).toHaveBeenCalledTimes(1)
+    // The server had taken it: the page that comes says so, and the message stays until the next tap.
+    await reload({ ...finished, leftOut: true })
+    expect(button('Count it again')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    await tap(button('Count it again'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('does not load anew where a save was refused', async () => {
+    setSheetReason.mockResolvedValueOnce(false)
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    expect(screen.getByRole('alert')).toHaveTextContent('That was not saved. Please try again.')
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  test('waits for the connection before it loads anew: without one the page would be lost', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    setSheetReason.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await show(finished)
+    await tap(chip(2, 'Misread'))
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not tell if that was saved.')
+    expect(refresh).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    await act(async () => void window.dispatchEvent(new Event('online')))
+    expect(refresh).toHaveBeenCalledTimes(1)
+    online.mockRestore()
+  })
+
+  test('shows what the server holds after two quick taps on leaving out that both failed', async () => {
+    const end = heldSaves(setSheetLeftOut)
+    await show(finished)
+    await tap(button('Leave this sheet out'))
+    await tap(button('Count it again'))
+    await end(0, false)
+    await end(1, false)
+    expect(button('Leave this sheet out')).toBeInTheDocument()
+    expect(screen.queryByText('Left out: this sheet counts nowhere.')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('That was not saved. Please try again.')
+  })
+
+  test('lists what was right although unsure, and wrong although sure', async () => {
+    const reload = await show(finished)
+    expect(screen.getByText('Unsure, but right: 1.')).toBeInTheDocument()
+    // 3 was flagged; 4, 38 and 39 are empty, which is not being sure.
+    expect(screen.getByText('Sure, but wrong: 2, 37.')).toBeInTheDocument()
+
+    // Where nothing was flagged, the list of wrong answers says it already.
+    await reload({ ...finished, marks: { answeredAt: { 2: 1 }, answers: { 2: { answer: 'b', filled: [], unsure: false } } } })
+    expect(screen.queryByText(/Sure, but wrong/)).not.toBeInTheDocument()
+  })
+
+  test('can be left out of the count, saying why one might, and taken back', async () => {
+    await show(finished)
+    expect(screen.getByText(/If this test was bad/)).toBeInTheDocument()
+
+    await tap(button('Leave this sheet out'))
+    expect(setSheetLeftOut).toHaveBeenLastCalledWith(127, true)
+    expect(screen.getByText('Left out: this sheet counts nowhere.')).toHaveAttribute('role', 'status')
+    // Nor among the reasons of all sheets.
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap11', 'Guessed01'])
+
+    await tap(button('Count it again'))
+    expect(setSheetLeftOut).toHaveBeenLastCalledWith(127, false)
+    expect(screen.queryByText('Left out: this sheet counts nowhere.')).not.toBeInTheDocument()
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
+  })
+
+  test('takes over what a saved correction left of the reasons', async () => {
+    const reload = await show(finished)
+    await tap(chip(37, 'Guessed'))
+    await tap(button('Correct the check'))
+    await tap(button('Save corrections'))
+    // The correction made 37 right, and the server dropped its reason.
+    await reload({ ...finished, results: { ...finished.results, 37: true } })
+    expect(screen.queryByRole('group', { name: 'Why was question 37 wrong?' })).not.toBeInTheDocument()
+    expect(counts()).toEqual(['ReasonThis sheetAll sheets', 'Fell for a trap12', 'Guessed01'])
+  })
+})
+
 describe('a new step of a sheet begins at its own heading (#256)', () => {
   const marks = { answeredAt: { 1: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: false } } }
   const checking: Checking = { ...base, key: {}, marks, said: { answeredAt: {}, answers: {} }, state: 'checking' }
   const finished: Finished = {
     ...base,
+    allReasons: [],
     attemptNumber: 1,
+    firstParts: ['hoeren-1'],
+    leftOut: false,
+    reasons: {},
     key: { 1: { right: 'a' } },
     marks,
     results: { 1: true, 2: false, 3: false, 4: false },
@@ -438,3 +683,30 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
     beginsAt('Your score')
   })
 })
+
+describe('the groups of a sheet’s page', () => {
+  test('all have a name: the fieldsets that only disable are none', async () => {
+    await show(answering)
+    for (const group of screen.getAllByRole('group')) expect(group).toHaveAccessibleName()
+  })
+})
+
+describe('before the page is ready (#257)', () => {
+  /** The server's page, on which no script runs yet. */
+  function served(view: SheetView) {
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf(view))
+    return container
+  }
+
+  test('takes no tap on the video, the boxes, the head or “Hand in”, and takes them all once it is', async () => {
+    const container = served(answering)
+    const controls = () => [button(/Play the video/), boxOf(1, 'a'), button('Frage 1 unsicher'), button('Unterschreiben'), button('Hand in and check'), button('Grey')]
+    for (const control of controls()) expect(control).toBeDisabled()
+
+    render(screenOf(answering), { container, hydrate: true })
+    await act(async () => {})
+    for (const control of controls()) expect(control).toBeEnabled()
+  })
+})
+

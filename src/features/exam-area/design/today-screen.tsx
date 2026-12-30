@@ -7,6 +7,8 @@ import type { DesignPreferences } from '@/features/design/preferences'
 import { examParts } from '@/features/exam/parts'
 import { Link } from '@/features/i18n/navigation'
 import type { AreaReadiness } from '../readiness/readiness'
+import { partsSummary } from '../sheets/parts-summary'
+import { SheetLink } from '../sheets/ui/sheet-link'
 import type { TodayView } from '../today-service'
 import { areaClass, AreaTile } from './areas'
 import type { Continue } from './continue-card'
@@ -66,26 +68,31 @@ export function TodayScreen({ continueTo, preferences, readiness, startPage, tod
   )
 }
 
-function ContinueCard({ to: { answered, area, href, part, total } }: { to: Continue }) {
+function ContinueCard({ to: { answered, area, href, part, sheet, total } }: { to: Continue }) {
   const t = useTranslations('ExamHome.today')
   const p = useTranslations('ExamArea.practise')
+  const s = useTranslations('ExamSheets.open')
   return (
     <Card aria-label={t('unfinished')} className={`ed-continue ${areaClass(area ?? 'neutral')}`} role="region">
       <div className="ed-continue-head">
         <AreaTile area={area ?? 'neutral'} />
         <div>
           <p className="ds-t-meta">{t('unfinished')}</p>
-          <p className="ed-continue-title" lang={part ? 'de' : undefined}>{part ? examParts[part].label : t('mockExam')}</p>
+          <p className="ed-continue-title" lang={part ? 'de' : undefined}>{sheet ? sheet.name : part ? examParts[part].label : t('mockExam')}</p>
         </div>
       </div>
-      <p>{part ? t('continuePart', { part: p(`parts.${part}`) }) : t('continueMock')}</p>
+      {sheet ? <p lang="de">{partsSummary(sheet.parts)}</p> : <p>{part ? t('continuePart', { part: p(`parts.${part}`) }) : t('continueMock')}</p>}
       {total > 0 ? (
         <>
           <SegmentedProgress done={answered} label={t('answered', { answered, total })} total={total} />
           <p className="ds-t-meta">{t('answered', { answered, total })}</p>
         </>
       ) : null}
-      <Link className={buttonClass({ block: true, size: 'lg' })} href={href}>{t('continue')}</Link>
+      {sheet ? (
+        <SheetLink className={buttonClass({ block: true, size: 'lg' })} href={href}>{s(sheet.handedIn ? 'check' : 'goOn')}</SheetLink>
+      ) : (
+        <Link className={buttonClass({ block: true, size: 'lg' })} href={href}>{t('continue')}</Link>
+      )}
     </Card>
   )
 }

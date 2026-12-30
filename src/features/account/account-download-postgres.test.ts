@@ -162,8 +162,8 @@ describe.skipIf(!url)('downloading your own data (real Postgres)', () => {
       expect.objectContaining({ answeredAt: { 0: 1, 1: 2 }, answers: { 0: 'a', 1: 'x' }, kind: 'items', mode: 'exam', part: 'lesen-2', results: { 0: true, 1: false }, task: content.examTask }),
       // A mock exam (#151).
       expect.objectContaining({ answers: { 21: 'b' }, form: content.examForm, hoerenLesen: 1, kind: 'mock', played: [content.examTask], schreiben: 12, sprechen: 80 }),
-      // An answer sheet (#256) and the test it is of.
-      expect.objectContaining({ answers: { 1: 'a' }, kind: 'sheet', outsideTest: data.examOutsideTests[0].id, sheet: expect.objectContaining({ header: { surname: 'Mustermann' } }) }),
+      // An answer sheet (#256) and the test it is of, with why an answer was wrong and that it is left out (#259).
+      expect.objectContaining({ answers: { 1: 'a' }, kind: 'sheet', outsideTest: data.examOutsideTests[0].id, sheet: expect.objectContaining({ header: { surname: 'Mustermann' }, leftOut: true, reasons: { 2: 'trap' } }) }),
     ])
     expect(data.examOutsideTests).toEqual([expect.objectContaining({ address: 'Buch von own-learner@example.com', answerKey: { 1: { right: 'a' } }, name: 'Test 1', source: 'book' })])
     expect(data.examDictations).toEqual([expect.objectContaining({ given: 'Diktat von own-learner@example.com', isRight: false, sentence: 1, task: content.examTask })])

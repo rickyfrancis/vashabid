@@ -5,6 +5,8 @@ import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { ClockedPart, Clocks } from './clock'
 import type { LetterChoice, LetterTaskText } from './letter-task'
 import type { SheetLook } from './looks'
+import type { TeilOverTime } from './over-time'
+import type { ReasonCount, Reasons } from './reasons'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
 import type { SheetPart } from './table'
@@ -46,9 +48,10 @@ export interface SheetData {
   clocks?: Clocks
   /** Schreiben (#260): the letter tasks as they were pasted, and the box A or B. The letter itself is a submission. */
   letter?: { chosen: LetterChoice | null; tasks: LetterTaskText[] }
-  /** Later steps: the reasons of mistakes, and a sheet left out of the count. */
+  /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
-  reasons?: Record<string, string>
+  /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
+  reasons?: Reasons
 }
 
 export type SheetState = 'answering' | 'checking' | 'finished'
@@ -103,7 +106,20 @@ export interface SheetWriting {
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
-  | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+  | (SheetBase & {
+      /** The reasons of all finished sheets that are not left out, counted. */
+      allReasons: ReasonCount[]
+      attemptNumber: number
+      /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+      firstParts: SheetPart[]
+      key: AnswerKey
+      leftOut: boolean
+      reasons: Reasons
+      results: Record<string, boolean>
+      said: Said
+      score: SheetScore
+      state: 'finished'
+    })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =
@@ -142,6 +158,27 @@ export interface SheetStartPage {
   details: SheetHeader
   open: OpenSheet[]
   tests: ListedTest[]
+}
+
+/** A finished sheet on the Results page (#259). */
+export interface ListedSheet {
+  day: Day
+  /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+  firstParts: SheetPart[]
+  id: number
+  /** The learner has left it out of everything that counts. */
+  leftOut: boolean
+  parts: SheetPart[]
+  right: number
+  test: SheetTest
+  total: number
+}
+
+export interface SheetResults {
+  /** The finished sheets, the newest day first. */
+  sheets: ListedSheet[]
+  /** How the Teile went over time, from first tries that are not left out. */
+  teile: TeilOverTime[]
 }
 
 export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'letter' | 'name' | 'parts' | 'surname' | 'town'

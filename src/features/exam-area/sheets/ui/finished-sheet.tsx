@@ -16,9 +16,11 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
+import { partsSummary } from '../parts-summary'
 import { LetterDetails, LetterScore, useLetterResult } from './letter-result'
 import { Paper } from './paper'
 import { LetterTasks, SchreibenPage } from './schreiben-page'
+import { LeaveOut, NotKept, ReasonChips, ReasonTable, useSaidAbout } from './score-mistakes'
 import { SheetLayout, StepHeading } from './sheet-layout'
 import { UnsentWords } from './unsent-words'
 import { SheetLink } from './sheet-link'
@@ -38,6 +40,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const [hasFailed, setHasFailed] = useState(false)
   const [isSaving, startSaving] = useTransition()
   const result = useLetterResult(view.id, view.writing)
+  const about = useSaidAbout(view)
 
   const markOf = (number: number) => view.marks.answers[number] ?? unmarked
   const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
@@ -76,6 +79,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       setHasFailed(!kept)
       if (!kept) return
       setChanges(null)
+      about.forget()
       router.refresh()
     })
 
@@ -83,18 +87,30 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const questions = questionsOf(view.parts)
   const missed = questions.filter(({ number }) => !view.results[number])
   const lucky = questions.filter(({ number }) => view.results[number] && markOf(number).unsure).map(({ number }) => number)
+  // Sure and yet wrong: only said where the flag was used at all, or it would be every wrong answer once more.
+  const sureWrong = questions.some(({ number }) => markOf(number).unsure) ? missed.filter(({ number }) => markOf(number).answer && !markOf(number).unsure).map(({ number }) => number) : []
+  const listOf = (numbers: number[]) => numbers.map((number) => format.number(number)).join(', ')
   const moments = Object.fromEntries(questions.flatMap(({ number }) => (markOf(number).videoAt === undefined ? [] : [[number, markOf(number).videoAt!]])))
 
   const score = (
     <>
       <StepHeading key="score">{t('score.title')}</StepHeading>
+      {/* Always there, so that it is heard when it comes. */}
+      <p className={about.leftOut ? 'font-semibold' : 'sr-only'} role="status">{about.leftOut ? t('score.leftOut') : ''}</p>
       {/* Of Hören and Lesen; a sheet with Schreiben alone has none. */}
       {total > 0 ? (
         <>
           <p className="as-big">{t('score.of', { right, total })}</p>
           <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
           {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
-          {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+        </>
+      ) : null}
+      {view.firstParts.length === 0 && view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {view.firstParts.length > 0 && view.firstParts.length < view.parts.length && !about.leftOut ? (
+        <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts) })}</p>
+      ) : null}
+      {total > 0 ? (
+        <>
           <div>
             <h3 className="font-semibold">{t('score.teile')}</h3>
             {teile.map((each) => (
@@ -127,15 +143,21 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
                         </Button>
                       </div>
                     )}
+                    <ReasonChips chosen={about.reasons[number] ?? null} number={number} onChoose={(reason) => about.choose(number, reason)} />
+                    {about.unsaved(number) ? <NotKept how={about.unsaved(number)!} /> : null}
                   </li>
                 )
               })}
             </ul>
           </div>
-          {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
+          {lucky.length > 0 ? <p>{t('score.unsure', { numbers: listOf(lucky) })}</p> : null}
+          {sureWrong.length > 0 ? <p>{t('score.sureWrong', { numbers: listOf(sureWrong) })}</p> : null}
+          <ReasonTable all={about.counted} leftOut={about.leftOut} sheet={about.reasons} />
         </>
-      ) : view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      ) : null}
       {result.letter ? <LetterScore letter={result.letter} /> : null}
+      <LeaveOut leftOut={about.leftOut} onLeave={about.leave} />
+      {about.leftOutUnsaved ? <NotKept how={about.leftOutUnsaved} /> : null}
       <div className="grid gap-2">
         <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
         {total > 0 ? <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button> : null}

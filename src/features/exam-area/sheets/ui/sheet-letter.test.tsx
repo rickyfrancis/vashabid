@@ -15,7 +15,7 @@ const { beginSheetClock, chooseSheetTask, refresh, setSheetLook, signSheet } = v
   setSheetLook: vi.fn(),
   signSheet: vi.fn(),
 }))
-vi.mock('../actions', () => ({ beginSheetClock, chooseSheetTask, correctSheet: vi.fn(), setSheetLook, signSheet }))
+vi.mock('../actions', () => ({ beginSheetClock, chooseSheetTask, correctSheet: vi.fn(), setSheetLeftOut: vi.fn(async () => true), setSheetLook, setSheetReason: vi.fn(async () => true), signSheet }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -55,8 +55,12 @@ type Finished = Extract<SheetView, { state: 'finished' }>
 const answering: Answering = { ...base, hasKey: false, state: 'answering' }
 const finished = (changed: Partial<LetterView>, more: Partial<SheetWriting> = {}): Finished => ({
   ...base,
+  allReasons: [],
   attemptNumber: 1,
+  firstParts: [],
   key: {},
+  leftOut: false,
+  reasons: {},
   results: {},
   said: {},
   score: { areas: [], level: null, right: 0, teile: [], total: 0 },
