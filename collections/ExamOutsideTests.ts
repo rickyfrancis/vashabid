@@ -4,7 +4,7 @@ import { sourceKinds } from '../src/features/exam-area/sheets/source'
 import { isAdmin } from '../src/lib/payload/access'
 import { examField } from './exam-field'
 import { learnerField } from './grammar-path-fields'
-import { deriveTestSource, keepTestWithSheets } from './hooks/exam-outside-tests'
+import { deriveTestSource, keepTestWithSheets, regradeSheetsOfPreparedTest, takeTestInTurn } from './hooks/exam-outside-tests'
 
 /**
  * A test from outside the site that answer sheets are done of (#256): a link or a book, with the answer key the site has
@@ -21,6 +21,8 @@ export const ExamOutsideTests: CollectionConfig = {
     group: 'Learners',
     useAsTitle: 'name',
   },
+  // One test at a time: its row is held while a learner's check may be writing its key (`takeTestInTurn`).
+  disableBulkEdit: true,
   fields: [
     {
       ...learnerField,
@@ -38,7 +40,9 @@ export const ExamOutsideTests: CollectionConfig = {
     { name: 'letterTasks', type: 'json', admin: { description: 'Schreiben: the letter tasks A and B.' }, label: 'Letter tasks' },
   ],
   hooks: {
+    afterChange: [regradeSheetsOfPreparedTest],
     beforeDelete: [keepTestWithSheets],
+    beforeOperation: [takeTestInTurn],
     beforeValidate: [deriveTestSource],
   },
   // The same test once for each learner; prepared ones have no learner, and Postgres takes no two empty values for the same.

@@ -4,12 +4,14 @@ import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import { AppFrame } from '@/components/frame/app-frame'
+import { buttonStyles } from '@/components/ui'
 import type { Session } from '@/features/auth/types'
 import { newDesign } from '@/features/design/rollout.server'
 import { Link } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
 import { ExamPageFrame } from '../exam-page-frame'
 import { sheetServiceFor } from './service'
+import { SheetLink } from './ui/sheet-link'
 import { StartScreen, type Repeat } from './ui/start-screen'
 
 function BackToPractise() {
@@ -18,6 +20,16 @@ function BackToPractise() {
     <Link className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4" href={examPath('dtz-b1', 'practise')}>
       {t('back')}
     </Link>
+  )
+}
+
+/** The way to prepare tests, for those who may (#261). */
+function ToPrepare() {
+  const t = useTranslations('ExamSheets.prepare')
+  return (
+    <p>
+      <SheetLink className={buttonStyles({ variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'sheets', 'prepare')}>{t('link')}</SheetLink>
+    </p>
   )
 }
 
@@ -50,6 +62,7 @@ export async function sheetsPage({ user }: Session, again: string | string[] | u
   return (
     <Frame isNew={isNew}>
       <StartScreen again={repeat} page={page} />
+      {user.role === 'admin' ? <ToPrepare /> : null}
     </Frame>
   )
 }

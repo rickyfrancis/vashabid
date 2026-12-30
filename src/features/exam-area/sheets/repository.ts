@@ -11,7 +11,7 @@ import { emptyPlan } from '../writing/letter'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
 import { forgetTaskOf } from './forget-task'
 import { beginClock, clockedPartsOf, isLocked, type ClockedPart, type Clocks } from './clock'
-import { regrade, scoreOf, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
+import { pointsOf, regrade, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
 import { sheetLetterOf, writtenColumn, type SheetLetter } from '../writing/letter-points'
 import type { Start, StartTest } from './input'
 import { letterChoices, parseLetterTasks, type LetterChoice, type LetterTaskText } from './letter-task'
@@ -19,8 +19,8 @@ import type { SheetLook } from './looks'
 import type { Mark } from './pen'
 import { reasonsOfWrong, type Reason } from './reasons'
 import type { SourceKind } from './source'
-import { marksOf, parseKey, parseParts, parseSheet, statementsOf, storedMarks } from './stored'
-import { sheetQuestions, type SheetPart } from './table'
+import { marksOf, parseKey, parseParts, parseSheet, parseTestParts, statementsOf, storedMarks } from './stored'
+import type { SheetPart } from './table'
 import type { SheetData, SheetTest, ThrownLetter } from './types'
 
 /** A test as the server has it, with its key: never for a page as it is. */
@@ -41,6 +41,8 @@ export interface StoredSheet {
   id: number
   results: Record<string, boolean> | null
   sheet: SheetData
+  /** The video or address its test is of, which tests of the same source share (#261). */
+  source: string
   test: StoredTest
 }
 
@@ -58,7 +60,7 @@ async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-const sheetColumns = sql`a."id", a."day", a."finished_at", a."attempt_number", a."answers", a."answered_at", a."results", a."sheet",
+const sheetColumns = sql`a."id", a."day", a."finished_at", a."attempt_number", a."answers", a."answered_at", a."results", a."sheet", t."same_as",
   t."id" AS "test_id", t."learner_id" AS "test_learner", t."name", t."source", t."address", t."video_id", t."parts", t."answer_key", t."letter_tasks"`
 
 const testOf = (row: Record<string, unknown>): StoredTest => ({
@@ -70,6 +72,7 @@ const testOf = (row: Record<string, unknown>): StoredTest => ({
   parts: parseParts(row.parts),
   prepared: row.test_learner === null,
   source: row.source as SourceKind,
+  ...(row.test_learner === null && parseTestParts(row.parts).unlisted ? { unlisted: true as const } : {}),
   videoId: (row.video_id ?? null) as null | string,
 })
 
@@ -82,6 +85,7 @@ const toSheet = (row: Record<string, unknown>): StoredSheet => ({
   id: Number(row.id),
   results: (row.results ?? null) as Record<string, boolean> | null,
   sheet: parseSheet(row.sheet),
+  source: String(row.same_as),
   test: testOf(row),
 })
 
@@ -128,6 +132,15 @@ export class PayloadSheets {
     return rows.map(toSheet)
   }
 
+  /** The tests an admin prepared for this exam that are on the list and cover something (#261). */
+  async findPrepared(): Promise<StoredTest[]> {
+    const rows = await this.rows(sql`
+      SELECT t."id" AS "test_id", t."learner_id" AS "test_learner", t."name", t."source", t."address", t."video_id", t."parts", t."answer_key"
+      FROM "exam_outside_tests" t WHERE t."learner_id" IS NULL AND t."exam" = ${this.exam} ORDER BY t."id"
+    `)
+    return rows.map(testOf).filter((test) => !test.unlisted && test.parts.length > 0)
+  }
+
   async find(id: number): Promise<null | StoredSheet> {
     const [row] = await this.rows(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} AND a."id" = ${id}`)
     return row ? toSheet(row) : null
@@ -143,8 +156,11 @@ export class PayloadSheets {
       `)
     }
     const which = 'id' in test ? sql`"id" = ${test.id} AND ("learner_id" = ${this.learnerId} OR "learner_id" IS NULL)` : sql`"learner_id" = ${this.learnerId} AND "same_as" = ${test.sameAs}`
-    const { rows } = await tx.execute(sql`SELECT "id", "parts" FROM "exam_outside_tests" WHERE ${which} AND "exam" = ${this.exam} FOR UPDATE`)
-    return rows[0] ? { id: Number(rows[0].id), parts: parseParts(rows[0].parts) } : null
+    const { rows } = await tx.execute(sql`SELECT "id", "parts", "learner_id" FROM "exam_outside_tests" WHERE ${which} AND "exam" = ${this.exam} FOR UPDATE`)
+    if (!rows[0]) return null
+    const { parts, unlisted } = parseTestParts(rows[0].parts)
+    // A prepared test taken from the list takes no new sheet (#261).
+    return unlisted && rows[0].learner_id === null ? null : { id: Number(rows[0].id), parts }
   }
 
   /**
@@ -402,6 +418,5 @@ export interface Settled {
 /** A sheet regraded with a key, and its points of Hören and Lesen: those only where all 45 were done. */
 function gradeOf({ answers, sheet }: StoredSheet, key: AnswerKey) {
   const { results, said } = regrade(sheet.parts, answers, key, statementsOf(sheet.said))
-  const { right, total } = scoreOf(sheet.parts, results)
-  return { points: total === sheetQuestions.length ? right : null, results, said }
+  return { points: pointsOf(sheet.parts, results), results, said }
 }

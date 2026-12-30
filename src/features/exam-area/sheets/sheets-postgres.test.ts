@@ -556,7 +556,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       ])
       expect(second).not.toBe(first)
       expect(JSON.stringify(page)).not.toMatch(/"(key|answerKey)"/)
-      expect(await serviceOf(other).startPage()).toEqual({ details: nobody, open: [], tests: [] })
+      expect(await serviceOf(other).startPage()).toEqual({ details: nobody, open: [], prepared: expect.any(Array), tests: [] })
     })
   })
 

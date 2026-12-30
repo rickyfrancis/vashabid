@@ -2755,7 +2755,8 @@
       "saving": "Scoring…",
       "failed": "That did not work. Please try again.",
       "link": "Enter the marks of a printed answer sheet",
-      "whileOpen": "Your mock exam is still going on. You can enter the marks of a printed answer sheet once it has closed."
+      "whileOpen": "Your mock exam is still going on. You can enter the marks of a printed answer sheet once it has closed.",
+      "onSheet": "On the answer sheet"
     },
     "rate": {
       "title": "For a person to rate",
@@ -2808,7 +2809,12 @@
       "open": "Do Sprechen",
       "openIntro": "With a partner: about 16 minutes for two people at one device, parts 1, 2 and 3 in order without time to prepare, then the partner gives the points. Alone: you record parts 1 and 2, and an AI grades them."
     },
-    "whileOpen": "While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes."
+    "whileOpen": "While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.",
+    "sheet": {
+      "switch": "Answer sheet",
+      "tasks": "Tasks",
+      "view": "View"
+    }
   },
   "ExamDictation": {
     "metadataTitle": "Dictation",
@@ -4027,7 +4033,8 @@
       "leaveOutHint": "If this test was bad, with unclear sound or wrong solutions for example, leave it out: it then counts nowhere.",
       "countAgain": "Count it again",
       "leftOut": "Left out: this sheet counts nowhere.",
-      "counted": "Counted: <de>{parts}</de>. The rest was done before."
+      "counted": "Counted: <de>{parts}</de>. The rest was done before.",
+      "keyCorrected": "The key was corrected on {date}."
     },
     "correcting": {
       "title": "Correct the check",
@@ -4106,6 +4113,48 @@
       "result": "Result",
       "resultOf": "{right, number} of {total, number} ({percent, number} %)",
       "counted": "Counted: <de>{parts}</de>"
+    },
+    "prepared": {
+      "title": "Prepared tests",
+      "offer": "This test is prepared already: “{name}”.",
+      "take": "Take the prepared test",
+      "begin": "Begin",
+      "beginName": "Begin: {name}",
+      "all": "Show all ({count, number})"
+    },
+    "prepare": {
+      "title": "Prepare tests",
+      "link": "Prepare tests",
+      "intro": "Learners with this exam find these tests on their answer sheet page.",
+      "tests": "Prepared tests",
+      "none": "No test is prepared yet.",
+      "new": "New test",
+      "parts": "What does the test cover?",
+      "change": "Change “{name}”",
+      "changeButton": "Change",
+      "changeName": "Change: {name}",
+      "cancel": "Cancel",
+      "unlisted": "Not on the list",
+      "take": "Take from the list",
+      "takeName": "Take from the list: {name}",
+      "put": "Put back on the list",
+      "putName": "Put back on the list: {name}",
+      "next": "Mark the right answers",
+      "how": "Tap the right box of each question, and again to take it off. A question you leave empty is asked in the learner’s check.",
+      "rescore": "Finished sheets are scored again with what you change.",
+      "marked": "{marked, number} of {total, number} marked",
+      "save": "Save",
+      "saving": "Saving…",
+      "back": "Back",
+      "saved": "“{name}” is saved.",
+      "exists": "This test is prepared already: “{name}”.",
+      "takenAlready": "This test is prepared already. Change that one.",
+      "gone": "This test is not there any more.",
+      "failed": "That did not work. Please try again."
+    },
+    "print": {
+      "button": "Print",
+      "empty": "Print an empty sheet"
     }
   }
 }

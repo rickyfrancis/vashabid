@@ -1,12 +1,13 @@
 'use client'
 
 import { Play } from 'lucide-react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
 import { useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
+import { siteDay } from '../../days'
 import { correctSheet } from '../actions'
 import { judge, shownOf, type Said } from '../check'
 import type { SheetLook } from '../looks'
@@ -15,6 +16,7 @@ import { clockOf, replayFrom } from '../replay'
 import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
+import { longDay } from './long-day'
 import { JudgedRow } from './judged-row'
 import { toldOfTries } from '../first-tries'
 import { partsSummary } from '../parts-summary'
@@ -35,6 +37,7 @@ type Finished = Extract<SheetView, { state: 'finished' }>
 export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onReplay?: (seconds: number) => void; view: Finished }) {
   const t = useTranslations('ExamSheets')
   const format = useFormatter()
+  const locale = useLocale()
   const router = useRouter()
   /** The statements changed in a correction; null when none is going on. */
   const [changes, setChanges] = useState<null | Said>(null)
@@ -50,6 +53,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const markOf = (number: number) => view.marks.answers[number] ?? unmarked
   const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
 
+  /** Says something else than the page shows. */
+  const isChange = (number: number, { right, wrong }: Said[string]) => right !== shown(number).right || wrong !== shown(number).wrong
+
   const row = (question: SheetQuestion) => {
     const { number } = question
     const mark = markOf(number)
@@ -61,6 +67,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
     const change = (next: { right: null | string; wrong: boolean }) => setChanges((current) => ({ ...current, [number]: next }))
     return (
       <JudgedRow
+        follows={changes?.[number] !== undefined && isChange(number, changes[number])}
         knownWrong={prepared ? entry : undefined}
         mark={mark}
         onRight={changes && !(prepared && entry && 'right' in entry) ? (letter) => change({ right: letter, wrong: true }) : undefined}
@@ -77,7 +84,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const save = () =>
     startSaving(async () => {
       // Only what differs from what this page shows: it may be older than the key, and nothing else was said.
-      const said = Object.entries(changes ?? {}).filter(([number, { right, wrong }]) => right !== shown(Number(number)).right || wrong !== shown(Number(number)).wrong)
+      const said = Object.entries(changes ?? {}).filter(([number, statement]) => isChange(Number(number), statement))
       // With the right letter shown: what the key has learned since is not taken back by this page.
       const withShown = said.map(([number, statement]) => [number, { ...statement, showed: shown(Number(number)).right }])
       const kept = await correctSheet(view.id, Object.fromEntries(withShown)).catch(() => false)
@@ -107,10 +114,12 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
         <>
           <p className="as-big">{t('score.of', { right, total })}</p>
           <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
+          {view.keyCorrectedAt ? <p className="font-semibold">{t('score.keyCorrected', { date: longDay(siteDay(new Date(view.keyCorrectedAt)), locale) })}</p> : null}
           {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
         </>
       ) : null}
-      {told === 'repeat' ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {/* The first sheet of a test can count nowhere too: its Teile were done under another test of the same video (#261). */}
+      {told === 'repeat' ? <p className="text-muted">{view.attemptNumber > 1 ? t('score.attempt', { number: view.attemptNumber }) : t('results.repeat')}</p> : null}
       {told === 'partly' && !about.leftOut ? (
         <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts, isLetterCounted) })}</p>
       ) : null}
@@ -164,7 +173,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       <LeaveOut leftOut={about.leftOut} onLeave={about.leave} />
       {about.leftOutUnsaved ? <NotKept how={about.leftOutUnsaved} /> : null}
       <div className="grid gap-2">
-        <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
+        {view.test.unlisted ? null : <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>}
         {total > 0 ? <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button> : null}
         <SheetLink className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</SheetLink>
       </div>
@@ -188,6 +197,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
     </>
   ) : null
 
+  const page = view.writing && result.letter ? { chosen: view.writing.chosen, tasks: view.writing.tasks.length, text: result.letter.text } : null
+  const writing = view.writing && page ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage {...page} />, printed: <SchreibenPage {...page} isPrinted /> } : undefined
+
   return (
     <SheetLayout dock={dock} info={info}>
       {view.writing && result.letter ? <UnsentWords account={view.writing.account} letter={result.letter} /> : null}
@@ -198,7 +210,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
         parts={view.parts}
         row={row}
         signedAt={view.signedAt}
-        writing={view.writing && result.letter ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage chosen={view.writing.chosen} tasks={view.writing.tasks.length} text={result.letter.text} /> } : undefined}
+        writing={writing}
       />
       {view.writing ? <LetterDetails result={result} writing={view.writing} /> : null}
     </SheetLayout>

@@ -8,6 +8,7 @@ import { ExamPageFrame } from '@/features/exam-area/exam-page-frame'
 import { MarksForm } from '@/features/exam-area/mock/marks-form'
 import { mockPageMetadata } from '@/features/exam-area/mock/page.server'
 import { mockServiceFor } from '@/features/exam-area/mock/service'
+import { PayloadExamProfiles } from '@/features/exam-area/profile-repository'
 import { Link } from '@/features/i18n/navigation'
 import { mockSheet } from '@/features/exam-area/page-lookups.server'
 import type { Locale } from '@/features/i18n/types'
@@ -31,12 +32,12 @@ export default async function MarksPage({ params }: MarksPageProps) {
   const sheet = await mockSheet(session, form)
   if (!sheet) notFound()
   const t = await getTranslations({ locale, namespace: 'ExamMock' })
-  const { open } = await service.forms(new Date())
+  const [{ open }, { look }] = await Promise.all([service.forms(new Date()), new PayloadExamProfiles(session.user).findSheetSettings()])
   return (
     <ExamPageFrame intro={t('marks.intro')} title={t('marks.title')}>
       <p className="font-semibold text-foreground" lang="de">{sheet.form.title}</p>
       {open === null ? (
-        <MarksForm sheet={sheet} />
+        <MarksForm look={look} sheet={sheet} />
       ) : (
         <div className="space-y-3">
           <p className="leading-7">{t('marks.whileOpen')}</p>

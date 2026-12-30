@@ -109,6 +109,36 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
   /** Which Teile of each finished sheet were first tries, by sheet. */
   const firstOf = async (account: ApiAccount) => Object.fromEntries((await serviceOf(account).results()).sheets.map(({ firstParts, id }) => [id, firstParts]))
 
+  test('a video is one test, whether the learner entered it or an admin prepared it (#261)', async () => {
+    const { preparedTests } = await import('./prepared')
+    const link = 'https://youtu.be/sameVideo01'
+    const own = await serviceOf(learner).start({ entry: link, name: 'My test', parts: ['hoeren-1'] }, at('01'))
+    if (own.kind !== 'begun') throw new Error(JSON.stringify(own))
+    await finish(learner, own.sheet, { 1: 'a' })
+    // The same video, its link written another way.
+    const saved = await preparedTests(async () => payload).save(null, { entry: 'https://www.youtube.com/watch?v=sameVideo01', key: {}, name: 'Prepared 1', parts: ['hoeren-1', 'hoeren-2'] })
+    if (saved.kind !== 'saved') throw new Error(JSON.stringify(saved))
+    const offered = await serviceOf(learner).start({ parts: ['hoeren-1', 'hoeren-2'], test: saved.id }, at('02'))
+    if (offered.kind !== 'begun') throw new Error(JSON.stringify(offered))
+    await finish(learner, offered.sheet, { 1: 'a', 5: 'a' }, {}, at('02'))
+
+    // Hören 1 counted the first time only; Hören 2 is new.
+    expect(await pieces(learner)).toEqual(['01 hoeren 4 counts', '02 hoeren 5 counts'])
+    expect(await firstOf(learner)).toEqual({ [own.sheet]: ['hoeren-1'], [offered.sheet]: ['hoeren-2'] })
+    expect(await serviceOf(learner).view(offered.sheet)).toMatchObject({ firstParts: ['hoeren-2'] })
+  })
+
+  test('two tests of one book are two tests, though their address is the same (#261)', async () => {
+    const sheets: number[] = []
+    for (const name of ['Test 1', 'Test 2']) {
+      const started = await serviceOf(learner).start({ entry: 'Musterbuch', name, parts: ['hoeren-1'] }, at('01'))
+      if (started.kind !== 'begun') throw new Error(JSON.stringify(started))
+      await finish(learner, started.sheet, { 1: 'a' })
+      sheets.push(started.sheet)
+    }
+    expect(await firstOf(learner)).toEqual({ [sheets[0]!]: ['hoeren-1'], [sheets[1]!]: ['hoeren-1'] })
+  })
+
   test('a Teil alone and then the whole test: every Teil not yet tried counts', async () => {
     const first = await done(learner, ['hoeren-1'], { 1: 'a' })
     const whole = await done(learner, ['hoeren-1', 'hoeren-2', 'lesen-4'], { 1: 'a', 5: 'a' }, {}, { now: at('02') })

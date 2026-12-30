@@ -32,6 +32,7 @@ const FOR_OTHERS = [
   'exams/dtz-b1/practise/reading/attempt/1',
   'exams/dtz-b1/practise/sheets',
   'exams/dtz-b1/practise/sheets/1',
+  'exams/dtz-b1/practise/sheets/prepare',
   'exams/dtz-b1/practise/speaking/1',
   'exams/dtz-b1/practise/speaking/1/record',
   'exams/dtz-b1/practise/writing/1',

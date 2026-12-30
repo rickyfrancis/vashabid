@@ -48,6 +48,8 @@ export interface SheetData {
   clocks?: Clocks
   /** Schreiben (#260): the letter tasks as they were pasted, and the box A or B. The letter itself is a submission. */
   letter?: { chosen: LetterChoice | null; tasks: LetterTaskText[] }
+  /** When a change of a prepared key made this finished sheet show something else (#261). */
+  keyCorrectedAt?: string
   /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
   /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
@@ -63,7 +65,15 @@ export interface SheetTest {
   /** Prepared by an admin: the learner can not change its key. */
   prepared: boolean
   source: SourceKind
+  /** A prepared test an admin took from the list: no new sheet of it is begun (#261). */
+  unlisted?: true
   videoId: null | string
+}
+
+/** A test an admin prepared, as the start page offers it (#261): nothing of its key. */
+export interface PreparedOffer {
+  parts: SheetPart[]
+  test: SheetTest
 }
 
 interface SheetBase {
@@ -113,6 +123,7 @@ export type SheetView =
       /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
       firstParts: SheetPart[]
       key: AnswerKey
+      keyCorrectedAt?: string
       leftOut: boolean
       reasons: Reasons
       results: Record<string, boolean>
@@ -165,6 +176,8 @@ export interface OpenSheet {
 export interface SheetStartPage {
   details: SheetHeader
   open: OpenSheet[]
+  /** The prepared tests that are on the list. */
+  prepared?: PreparedOffer[]
   tests: ListedTest[]
 }
 

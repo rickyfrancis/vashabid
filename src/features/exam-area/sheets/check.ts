@@ -75,6 +75,17 @@ export function standingSaid(answers: SheetAnswers, key: AnswerKey, { answeredAt
   return kept
 }
 
+/** Of richtig and falsch, the one that is not this letter. */
+export const otherOf = (number: number, letter: string) => acceptedLetters(number).find((each) => each !== letter)!
+
+/**
+ * A learner's statement as their sheet keeps it. To say that a richtig or falsch answer was wrong is to say that the
+ * other was right: with that letter on it, it is known also where no key holds it, and a statement without one is only
+ * that nothing was confirmed (#261).
+ */
+const withOther = (number: number, answer: null | string | undefined, said: Statement): Statement =>
+  said.wrong && !said.right && answer && questionOf(number)?.kind === 'rf' ? { right: otherOf(number, answer), wrong: true } : said
+
 /** What a check shows of a question. `asked`: the learner says whether it is wrong. */
 export interface Verdict extends Statement {
   asked: boolean
@@ -103,7 +114,7 @@ function teach(key: AnswerKey, answers: SheetAnswers, said: Said): AnswerKey {
       const before = key[number] && 'wrong' in key[number] ? key[number].wrong : []
       const known = acceptedLetters(Number(number)).filter((letter) => letter === answer || before.includes(letter))
       // Of richtig and falsch, the other one follows.
-      if (questionOf(Number(number))?.kind === 'rf' && known.length === 1) learned[number] = { right: acceptedLetters(Number(number)).find((letter) => letter !== known[0])! }
+      if (questionOf(Number(number))?.kind === 'rf' && known.length === 1) learned[number] = { right: otherOf(Number(number), known[0]) }
       else if (known.length > 0) learned[number] = { wrong: known }
       else delete learned[number]
     }
@@ -133,7 +144,7 @@ export function endCheck(parts: readonly SheetPart[], answers: SheetAnswers, key
     const entry = key[number]
     const given = said[number]
     const { asked: isOpen, right, wrong } = verdictOf(answers[number], entry, given)
-    if (isOpen) kept[number] = { right, wrong }
+    if (isOpen) kept[number] = withOther(number, answers[number], { right, wrong })
     else if (wrong && right && !(entry && 'right' in entry)) kept[number] = { right, wrong }
     // Asked on the page and left right, and the key has come to say the same meanwhile: the learner said so too.
     else if (!wrong && !given?.wrong && asked.includes(number)) kept[number] = { right: null, wrong: false }
@@ -182,7 +193,7 @@ export function correctCheck(parts: readonly SheetPart[], answers: SheetAnswers,
     const shown = shownOf(answers[number], results[number], key[number], said[number])
     if (statement.wrong === shown.wrong && (!statement.wrong || statement.right === shown.right)) continue
     const { showed, ...now } = statement
-    changed[number] = now
+    changed[number] = withOther(number, answers[number], now)
     // "Wrong, and no right letter" from a page that did not show the letter the key has: that one was not taken back. Where
     // the key's letter is the answer itself, the page is older if it showed a letter; if it showed none, it showed the
     // answer as right, and the cross is new.
@@ -222,6 +233,12 @@ export function scoreOf(parts: readonly SheetPart[], results: Record<string, boo
   const areas = sheetAreas.map((area) => ({ area, ...count(questions.filter((each) => each.area === area)) })).filter(({ total }) => total > 0)
   const all = count(questions)
   return { areas, level: all.total === sheetQuestions.length ? areaLevel('hoeren-lesen', all.right) : null, teile, ...all }
+}
+
+/** The points of Hören and Lesen a sheet is kept with: only where all 45 were done. */
+export function pointsOf(parts: readonly SheetPart[], results: Record<string, boolean>): null | number {
+  const { right, total } = scoreOf(parts, results)
+  return total === sheetQuestions.length ? right : null
 }
 
 /**

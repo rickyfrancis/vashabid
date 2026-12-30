@@ -89,7 +89,8 @@ export class PayloadReadinessEvidence {
     const own = sql`"learner_id" = ${this.learnerId}`
     const [stored, letters, answers] = await Promise.all([
       // By day and the time of entry: a paper entered later for an earlier day is the first of its name.
-      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "outside_test_id", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen", "sheet"
+      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "outside_test_id", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen", "sheet",
+          (SELECT t."same_as" FROM "exam_outside_tests" t WHERE t."id" = "exam_attempts"."outside_test_id") AS "source_of_test"
         FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid', 'sheet') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "sheet_id", ${writtenColumn}, "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
@@ -138,7 +139,7 @@ export class PayloadReadinessEvidence {
     const triedFirst = firstTries(
       attempts
         .filter((row) => sheets.has(Number(row.id)))
-        .map((row) => ({ finishedAt: new Date(row.finished_at as string), id: Number(row.id), parts: triedOn(sheets.get(Number(row.id))!.parts, sheetLetters.get(Number(row.id))?.written === true), test: Number(row.outside_test_id) })),
+        .map((row) => ({ finishedAt: new Date(row.finished_at as string), id: Number(row.id), parts: triedOn(sheets.get(Number(row.id))!.parts, sheetLetters.get(Number(row.id))?.written === true), source: String(row.source_of_test) })),
     )
 
     const papersSeen = new Set<string>()

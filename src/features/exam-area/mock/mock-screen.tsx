@@ -12,6 +12,7 @@ import { GapField, ItemField, type MatchTargets } from '../item-tasks/item-field
 import { GRACE_MS, letterOf } from '../item-tasks/rules'
 import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
+import type { SheetLook } from '../sheets/looks'
 import { ExamPlayer, type Phase } from '../listening/player'
 import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import { ReadingTexts } from '../reading/reading-text'
@@ -24,6 +25,7 @@ import { MockClock, useCountdown } from './mock-clock'
 import { sectionNames } from './names'
 import { mockSections, type HoerenStep } from './rules'
 import type { MockSectionView, MockTask } from './types'
+import { WithAnswerSheet } from './with-answer-sheet'
 import { examPath } from '@/features/exams/paths'
 
 export type ItemSection = Extract<MockSectionView, { section: 'hoeren' | 'lesen' }>
@@ -34,12 +36,12 @@ export type Schreiben = Extract<MockSectionView, { section: 'schreiben' }>
  * The open section of a mock exam (#151). The server holds the clock; when a section ends, by the learner or by the time,
  * the page reads what follows. There is no way back.
  */
-export function MockScreen({ offer, view }: { offer: GradingOffer; view: MockSectionView }) {
+export function MockScreen({ look, offer, view }: { look: SheetLook; offer: GradingOffer; view: MockSectionView }) {
   const t = useTranslations('ExamMock')
   useOwnAudioPolicy()
   const heading = useArrival<HTMLHeadingElement>()
   return (
-    <div className="space-y-4">
+    <div className="as-mock space-y-4">
       <div className="space-y-2">
         <p className="text-sm font-semibold text-muted" lang="de">{view.form.title}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground focus:outline-none" lang="de" ref={heading} tabIndex={-1}>
@@ -55,13 +57,13 @@ export function MockScreen({ offer, view }: { offer: GradingOffer; view: MockSec
         <p className="leading-7 text-muted">{t(`sectionIntro.${view.section}`)}</p>
       </div>
       {view.section === 'hoeren' ? null : <ForgetHoeren mock={view.id} />}
-      {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} view={view} />}
+      {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} look={look} view={view} />}
     </div>
   )
 }
 
 /** Hören or Lesen: every item of the section, answered in any order until it ends. */
-function ItemsSection({ view }: { view: ItemSection }) {
+function ItemsSection({ look, view }: { look: SheetLook; view: ItemSection }) {
   const locale = useLocale()
   const router = useRouter()
   const { answer, answers, end, ending, isTimeUp, left, mayBeLate, sending } = useAttempt<null>({
@@ -93,9 +95,11 @@ function ItemsSection({ view }: { view: ItemSection }) {
         <MockClock left={left ?? view.msLeft} section={view.section} />
       </div>
       {view.section === 'hoeren' ? <Recordings view={view} /> : null}
-      {view.tasks.map((task) => (
-        <TaskCard field={field} key={task.id} task={task} />
-      ))}
+      <WithAnswerSheet answers={answers} disabled={isLocked} look={look} onAnswer={answer} tasks={view.tasks}>
+        {view.tasks.map((task) => (
+          <TaskCard field={field} key={task.id} task={task} />
+        ))}
+      </WithAnswerSheet>
       <EndAttempt
         answered={items.filter(({ number }) => answers[number]).length}
         ending={ending}

@@ -646,3 +646,28 @@ describe('Schreiben before the page is ready (#257, #260)', () => {
     expect(button(/^Start the clock: Schreiben/)).toBeEnabled()
   })
 })
+
+describe('Schreiben on paper (#260, #261)', () => {
+  /** As the browser says it before it takes its picture of the page. */
+  const print = () => act(async () => void window.dispatchEvent(new Event('beforeprint')))
+  const printedPage = () => document.querySelector<HTMLElement>('.as-print-only [data-page="schreiben"]')!
+
+  test('has the crossed box and the text on lines of its own, and no task, clock or grade', async () => {
+    const stands = { ...letter, text: written }
+    letterReply = () => ({ first: stands, second: null })
+    await show({ ...answering, clocks: { schreiben: null }, writing: { ...writing, chosen: 'b', letter: stands } })
+    await print()
+    expect(printedPage().querySelector('.as-written')).toHaveTextContent(written)
+    expect(printedPage().querySelector('textarea')).toBeNull()
+    expect([...printedPage().querySelectorAll('[role="radio"]')].map((box) => box.getAttribute('aria-checked'))).toEqual(['false', 'true'])
+    expect(printedPage().closest('.as-print-only')).not.toHaveTextContent(taskA.situation)
+    expect(printedPage().closest('.as-print-only')!.querySelector('button.ui-btn')).toBeNull()
+  })
+
+  test('of a finished sheet has what was written', async () => {
+    await show(finished({}))
+    await print()
+    expect(printedPage().querySelector('.as-written')).toHaveTextContent('Sehr geehrte Damen und Herren')
+    expect(printedPage().closest('.as-print-only')).not.toHaveTextContent('points')
+  })
+})

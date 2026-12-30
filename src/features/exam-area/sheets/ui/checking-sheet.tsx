@@ -60,6 +60,7 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
     const isKnown = entry !== undefined && 'right' in entry
     return (
       <JudgedRow
+        follows={verdict.asked}
         knownWrong={entry}
         mark={markOf(number)}
         onRight={isKnown || isEnding ? undefined : (letter) => answer(number, letter === null && !verdict.asked ? null : { right: letter, wrong: true })}
@@ -94,10 +95,13 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
     </>
   )
 
+  const page = view.writing ? { chosen: view.writing.chosen, tasks: view.writing.tasks.length, text: view.writing.letter.text } : null
+  const writing = view.writing && page ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage {...page} />, printed: <SchreibenPage {...page} isPrinted /> } : undefined
+
   return (
     <SheetLayout dock={dock} info={info}>
       {view.writing ? <UnsentWords account={view.writing.account} letter={view.writing.letter} /> : null}
-      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} writing={view.writing ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage chosen={view.writing.chosen} tasks={view.writing.tasks.length} text={view.writing.letter.text} /> } : undefined} />
+      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} writing={writing} />
     </SheetLayout>
   )
 }

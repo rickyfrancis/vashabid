@@ -436,7 +436,103 @@ describe('what is typed or ticked before the page is ready (#257)', () => {
   })
 })
 
+describe('a test an admin prepared (#261)', () => {
+  const prepared = { ...youtube, id: 20, name: 'Prepared 1', prepared: true }
+  const page: SheetStartPage = { ...full, open: [], prepared: [{ parts: ['hoeren-1', 'lesen-1'], test: prepared }], tests: [] }
+
+  test('is on the start page with its parts, and one tap begins it', async () => {
+    await show(page)
+    const list = screen.getByRole('region', { name: 'Prepared tests' })
+    expect(within(list).getByText('Hören 1 · Lesen 1')).toBeInTheDocument()
+    await tap(within(list).getByRole('button', { name: 'Begin: Prepared 1' }))
+    expect(startSheet).toHaveBeenCalledWith({ ...full.details, parts: ['hoeren-1', 'lesen-1'], test: 20 }, 'en')
+    expect(within(list).getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+  })
+
+  const many = (count: number): SheetStartPage => ({ ...page, prepared: Array.from({ length: count }, (_, at) => ({ parts: ['hoeren-1' as const], test: { ...prepared, id: 20 + at, name: `Prepared ${at + 1}` } })) })
+  const begins = () => screen.queryAllByRole('button', { name: /^Begin: / })
+
+  test('shows three, and the others at one button, so that “New sheet” is not far down', async () => {
+    await show(many(5))
+    expect(begins().map((each) => each.getAttribute('aria-label'))).toEqual(['Begin: Prepared 1', 'Begin: Prepared 2', 'Begin: Prepared 3'])
+    await tap(screen.getByRole('button', { name: 'Show all (5)' }))
+    expect(begins()).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
+  test('has no such button where there are three', async () => {
+    await show(many(3))
+    expect(begins()).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
+  test('loads the sheet of a video as a page of its own, as the form does', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
+    startSheet.mockResolvedValue({ href: '/en/exams/dtz-b1/practise/sheets/12', kind: 'video' })
+    await show(page)
+    await tap(screen.getByRole('button', { name: 'Begin: Prepared 1' }))
+    expect(assign).toHaveBeenCalledWith('/en/exams/dtz-b1/practise/sheets/12')
+    vi.unstubAllGlobals()
+  })
+
+  test('is offered to whoever enters its link, however that is written, with the parts that are ticked', async () => {
+    await show(page)
+    const form = screen.getByRole('region', { name: 'New sheet' })
+    expect(within(form).queryByRole('button', { name: 'Take the prepared test' })).not.toBeInTheDocument()
+    await type('Link or name of the book', 'youtu.be/abcDEF12_-3')
+    expect(within(form).getByText('This test is prepared already: “Prepared 1”.')).toBeInTheDocument()
+    await tap(within(within(form).getByRole('group', { name: 'Hören' })).getByRole('checkbox', { name: /^Teil 2/ }))
+    await tap(within(form).getByRole('button', { name: 'Take the prepared test' }))
+    expect(startSheet).toHaveBeenCalledWith({ ...full.details, parts: ['hoeren-2'], test: 20 }, 'en')
+  })
+
+  test('taken from the list is not offered to be done again', async () => {
+    const tests = [{ last: { day: '2026-06-03', parts: ['hoeren-1' as const], right: 3, sheet: 10, total: 4 }, test: { ...prepared, unlisted: true as const } }]
+    await show({ ...full, open: [], tests }, { parts: ['hoeren-1'], test: { ...prepared, unlisted: true } })
+    expect(screen.queryByRole('button', { name: 'Do it again: Prepared 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See the result: Prepared 1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'New sheet' })).toBeInTheDocument()
+  })
+})
+
+describe('an empty sheet to print (#261)', () => {
+  const printed = () => document.querySelector<HTMLElement>('body > .as-print-only')
+
+  test('has all 45 questions, or the parts that are ticked, with the head as it is filled in and no number or day', async () => {
+    const asked = vi.fn()
+    vi.stubGlobal('print', asked)
+    await show({ ...full, open: [], tests: [] })
+    expect(printed()).toBeNull()
+
+    await tap(screen.getByRole('button', { name: 'Print an empty sheet' }))
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(printed()!.querySelectorAll('[role="radiogroup"]')).toHaveLength(45)
+    expect(printed()!.querySelectorAll('.as-page')).toHaveLength(2)
+    expect(printed()!.querySelector('[aria-checked="true"]')).toBeNull()
+    expect(printed()).toHaveTextContent('Mustermann')
+    expect(printed()).toHaveTextContent('Musterstadt')
+
+    await tap(tickBox('Hören', /^Teil 1/))
+    await tap(screen.getByRole('button', { name: 'Print an empty sheet' }))
+    expect(printed()!.querySelectorAll('[role="radiogroup"]')).toHaveLength(4)
+    expect(printed()!.querySelectorAll('.as-page')).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+})
+
 describe('“Start” before the page is ready (#257)', () => {
+  test('nor do the one tap of a prepared test, the way to the others and the empty sheet to print (#261)', async () => {
+    const page: SheetStartPage = { ...empty, prepared: [1, 2, 3, 4].map((at) => ({ parts: ['hoeren-1' as const], test: { ...youtube, id: 20 + at, name: `Prepared ${at}`, prepared: true } })) }
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf(page))
+    const controls = () => [screen.getByRole('button', { name: 'Begin: Prepared 1' }), screen.getByRole('button', { name: 'Show all (4)' }), screen.getByRole('button', { name: 'Print an empty sheet' })]
+    for (const control of controls()) expect(control).toBeDisabled()
+    render(screenOf(page), { container, hydrate: true })
+    await act(async () => {})
+    for (const control of controls()) expect(control).toBeEnabled()
+  })
+
   test('does nothing, so that nothing typed is lost with a page loaded anew, and works once it is', async () => {
     const container = document.body.appendChild(document.createElement('div'))
     container.innerHTML = renderToString(screenOf(empty))

@@ -351,6 +351,15 @@ describe('a finished answer sheet (#256)', () => {
     expect(boxOf(1, 'b')).toHaveAttribute('aria-disabled', 'true')
   })
 
+  test('says when a corrected key changed it, and offers no repeat of a test taken from the list (#261)', async () => {
+    const reload = await show(finished)
+    expect(screen.queryByText(/The key was corrected/)).not.toBeInTheDocument()
+    // 23:30 UTC is already the next day in Germany.
+    await reload({ ...finished, keyCorrectedAt: '2026-06-11T23:30:00.000Z', test: { ...finished.test, prepared: true, unlisted: true } })
+    expect(screen.getByText('The key was corrected on June 12, 2026.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Do it again' })).not.toBeInTheDocument()
+  })
+
   test('has the level when all 45 were done', async () => {
     await show({ ...finished, score: { ...finished.score, level: 'below-A2', right: 2, total: 45 } })
     expect(screen.getByText('Hören and Lesen: below A2')).toBeInTheDocument()
@@ -385,6 +394,58 @@ describe('a finished answer sheet (#256)', () => {
   })
 })
 
+describe('a richtig or falsch question of a finished sheet (#261)', () => {
+  const finished: Finished = {
+    ...base,
+    allReasons: [],
+    attemptNumber: 1,
+    firstParts: ['hoeren-3'],
+    leftOut: false,
+    reasons: {},
+    key: {},
+    marks: { answeredAt: { 10: 1, 12: 1 }, answers: { 10: { answer: 'richtig', filled: [], unsure: false }, 12: { answer: 'falsch', filled: [], unsure: false } } },
+    parts: ['hoeren-3'],
+    results: { 10: false, 12: false },
+    // As `endCheck` keeps what the key decided: nothing confirmed, whatever was crossed.
+    said: { 10: { right: null, wrong: true }, 12: { right: null, wrong: true } },
+    score: { areas: [{ area: 'hoeren', right: 0, total: 8 }], level: null, right: 0, teile: [{ area: 'hoeren', right: 0, teil: 3, total: 8 }], total: 8 },
+    state: 'finished',
+    test: { ...base.test, prepared: true },
+  }
+  const line = (number: number) => screen.getByText(`Question ${number}`).closest('li')
+
+  test('outlines no box, and names none, where the key has lost its entry', async () => {
+    await show(finished)
+    expect(within(screen.getByRole('region', { name: 'Antwortbogen' })).queryAllByRole('radio', { name: /richtige Antwort/ })).toEqual([])
+    for (const number of [10, 12]) expect(line(number)).not.toHaveTextContent('right:')
+  })
+
+  test('outlines the other box where the key or the learner’s own word says so', async () => {
+    await show({ ...finished, key: { 10: { right: 'falsch' } }, said: { 10: { right: null, wrong: true }, 12: { right: 'richtig', wrong: true } } })
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch, richtige Antwort')
+    expect(boxOf(12, 'richtig')).toHaveAccessibleName('richtig, richtige Antwort')
+    expect(line(10)).toHaveTextContent('right: falsch')
+    expect(line(12)).toHaveTextContent('right: richtig')
+  })
+
+  test('lets the other box follow a change in the open correction, and not a cross tapped off and on again', async () => {
+    await show({ ...finished, results: { 10: false, 12: true }, said: { 10: { right: null, wrong: true } } })
+    await tap(button('Correct the check'))
+    await tap(boxOf(10, 'richtig'))
+    await tap(boxOf(10, 'richtig'))
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch')
+
+    await tap(boxOf(12, 'falsch'))
+    expect(boxOf(12, 'richtig')).toHaveAccessibleName('richtig, richtige Antwort')
+
+    // Or the learner says it of the one the key has lost.
+    await tap(boxOf(10, 'falsch'))
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch, richtige Antwort')
+    await tap(button('Save corrections'))
+    expect(correctSheet).toHaveBeenCalledWith(127, { 10: { right: 'falsch', showed: null, wrong: true }, 12: { right: null, showed: null, wrong: true } })
+  })
+})
+
 describe('what a finished sheet’s score says about mistakes (#259)', () => {
   const finished: Finished = {
     ...base,
@@ -408,6 +469,12 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
   const why = (number: number) => screen.getByRole('group', { name: `Why was question ${number} wrong?` })
   const chip = (number: number, name: string) => within(why(number)).getByRole('button', { name })
   const counts = () => within(screen.getByRole('table', { name: 'How often each reason came up' })).getAllByRole('row').map((row) => row.textContent)
+
+  test('says so where the first sheet of a test counts nowhere, its Teile having been done under another (#261)', async () => {
+    await show({ ...finished, attemptNumber: 1, firstParts: [] })
+    expect(screen.getByText('Repeat, not counted')).toBeInTheDocument()
+    expect(screen.queryByText('Attempt 1 of this test')).not.toBeInTheDocument()
+  })
 
   test('says which Teile count where only some were done before, and nothing of it once left out', async () => {
     await show({ ...finished, attemptNumber: 2, firstParts: ['lesen-4'] })
@@ -684,6 +751,46 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
   })
 })
 
+describe('printing an answer sheet (#261)', () => {
+  const view: Answering = {
+    ...answering,
+    parts: ['hoeren-1', 'lesen-4'],
+    signedAt: '2026-06-01T10:00:00.000Z',
+  }
+  const printed = () => document.querySelector<HTMLElement>('body > .as-print-only')
+  const print = () => act(async () => void window.dispatchEvent(new Event('beforeprint')))
+
+  test('has only the paper, a page for each area, with the whole head and the marks as they are', async () => {
+    await show(view)
+    expect(printed()).toBeNull()
+    expect(screen.queryByText('Geburtsdatum:')).not.toBeInTheDocument()
+
+    // What is crossed now, not what the page was loaded with.
+    await tap(boxOf(1, 'a'))
+    await tap(boxOf(1, 'b'))
+    await tap(boxOf(1, 'c'))
+    await print()
+    const pages = printed()!.querySelectorAll('.as-page')
+    expect(pages).toHaveLength(2)
+    expect(pages[0]).toHaveTextContent('Geburtsdatum:')
+    expect(pages[0]).toHaveTextContent('1 Hören')
+    expect(pages[1]).toHaveTextContent('2 Lesen')
+    expect(printed()!.querySelector('[data-box="1-a"]')).toHaveAccessibleName('a, ausgefüllt')
+    expect(printed()!.querySelector('[data-box="1-b"]')).toHaveAccessibleName('b, ausgefüllt')
+    expect(printed()!.querySelector('[data-box="1-c"]')).toHaveAttribute('aria-checked', 'true')
+    expect(printed()!.querySelector('[data-box="37-richtig"]')).not.toBeNull()
+    expect(printed()!.querySelector('[aria-label="Unterschreiben"], .as-tabs, .as-link')).toBeNull()
+  })
+
+  test('is asked for from the sheet', async () => {
+    const asked = vi.fn()
+    vi.stubGlobal('print', asked)
+    await show(view)
+    await tap(button('Print'))
+    expect(asked).toHaveBeenCalled()
+  })
+})
+
 describe('the groups of a sheet’s page', () => {
   test('all have a name: the fieldsets that only disable are none', async () => {
     await show(answering)
@@ -701,7 +808,7 @@ describe('before the page is ready (#257)', () => {
 
   test('takes no tap on the video, the boxes, the head or “Hand in”, and takes them all once it is', async () => {
     const container = served(answering)
-    const controls = () => [button(/Play the video/), boxOf(1, 'a'), button('Frage 1 unsicher'), button('Unterschreiben'), button('Hand in and check'), button('Grey')]
+    const controls = () => [button(/Play the video/), boxOf(1, 'a'), button('Frage 1 unsicher'), button('Unterschreiben'), button('Hand in and check'), button('Grey'), button('Print')]
     for (const control of controls()) expect(control).toBeDisabled()
 
     render(screenOf(answering), { container, hydrate: true })

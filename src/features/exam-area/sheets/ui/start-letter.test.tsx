@@ -130,3 +130,44 @@ describe('starting an answer sheet with Schreiben and the exam clock (#260)', ()
     expect(screen.getByText('Schreiben')).toBeInTheDocument()
   })
 })
+
+describe('a prepared test and the printed empty sheet, with Schreiben (#260, #261)', () => {
+  const link = 'https://www.youtube.com/watch?v=abcDEF12_-3'
+  const prepared = { address: link, id: 20, name: 'Prepared 1', prepared: true, source: 'youtube' as const, videoId: 'abcDEF12_-3' }
+  const page: SheetStartPage = { ...empty, prepared: [{ parts: ['lesen-1'], test: prepared }] }
+
+  test('the one tap of a prepared test takes neither a letter nor the clock', async () => {
+    await show(page)
+    await tap(screen.getByRole('button', { name: 'Begin: Prepared 1' }))
+    expect(sent()).not.toHaveProperty('letter')
+    expect(sent()).not.toHaveProperty('clock')
+  })
+
+  test('taken from the form, it has the letter and the clock that were ticked there', async () => {
+    await show(page)
+    await type('Link or name of the book', link)
+    await tap(within(screen.getByRole('group', { name: 'Lesen' })).getByRole('checkbox', { name: /Teil 2/ }))
+    await tap(checkbox('Write the letter on the sheet'))
+    await fillTask('A')
+    await tap(checkbox('Exam clock'))
+    await tap(screen.getByRole('button', { name: 'Take the prepared test' }))
+    expect(sent()).toMatchObject({ clock: true, letter: [task], parts: ['lesen-2'], test: 20 })
+  })
+
+  const printed = () => document.querySelector('.as-print-only')
+  const printEmpty = () => tap(screen.getByRole('button', { name: 'Print an empty sheet' }))
+
+  test('the empty sheet has a page of empty lines where Schreiben is ticked, and none where it is not', async () => {
+    vi.stubGlobal('print', vi.fn())
+    await show()
+    await printEmpty()
+    expect(printed()!.querySelector('.as-written')).toBeNull()
+    await tap(checkbox('Write the letter on the sheet'))
+    const pages = [...printed()!.querySelectorAll('[data-page]')].map((each) => each.getAttribute('data-page'))
+    // Schreiben alone where no Teil is ticked.
+    expect(pages).toEqual(['schreiben'])
+    expect(printed()!.querySelector('.as-written')).toHaveTextContent(/^$/)
+    expect(printed()!.querySelectorAll('[data-page="schreiben"] [role="radio"][aria-checked="true"]')).toHaveLength(0)
+    vi.unstubAllGlobals()
+  })
+})

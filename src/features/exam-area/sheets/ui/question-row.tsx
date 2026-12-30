@@ -3,7 +3,7 @@
 import type { KeyboardEvent } from 'react'
 
 import type { BoxState } from '../pen'
-import { acceptedLetters, type SheetQuestion } from '../table'
+import type { SheetQuestion } from '../table'
 import { Box } from './box'
 import { german } from './german'
 
@@ -38,7 +38,7 @@ export function QuestionRow({ box, flag, onTap, question, tone }: {
   tone?: 'good' | 'wrong'
 }) {
   const { kind, number } = question
-  const boxes = acceptedLetters(number).map((letter) => ({ letter, ...box(letter) }))
+  const boxes = question.letters.map((letter) => ({ letter, ...box(letter) }))
   // One tab stop a question: the cross, else the first box that can be used.
   const stop = (boxes.find(({ state }) => state === 'crossed') ?? boxes.find(({ disabled }) => !disabled) ?? boxes[0]).letter
   const label = `${german.question} ${number}${tone ? `, ${tone === 'wrong' ? german.wrong : german.right}` : ''}`
@@ -71,7 +71,11 @@ export function QuestionRow({ box, flag, onTap, question, tone }: {
           {number}
         </button>
       ) : (
-        <span aria-hidden="true">{number}</span>
+        <span aria-hidden="true">
+          {number}
+          {/* On paper only, where no colour says it (#261): a stroke through the number's place. */}
+          {tone === 'wrong' ? <svg className="as-miss" data-sign="wrong" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" /></svg> : null}
+        </span>
       )}
     </div>
   )
