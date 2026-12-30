@@ -25,6 +25,14 @@
   and end are in the sheet's own JSON, by the server's clock. The page counts down from what the server said last.
 - **The hand-in order matters.** The page first has the letter and the crossed box saved; the server hands in the letter
   before the sheet, so that a failure leaves the sheet open.
+- **Nothing typed vanishes unseen.** Where the letter takes no more (the clock ran out, another device handed in) and
+  this browser has a newer text, the sheet shows it with a way to copy it, then and after a reload, and the first tap on
+  *Yes, hand in* says so instead of handing in. It is the card of the site's own letters, with its own reason.
+- **The sheet's saves have no lock**, so the hand-in reads and tries again when one lands in between, and hands the
+  sheet in only once the letter is no draft.
+- **The box A or B is the server's.** The page takes it over when it reads the letter, and reads it once more before the
+  hand-in.
+- **The dock offers one start**, that of the clock whose page is in view; a clock that runs stays on every page.
 - **The pasted task** goes to the AI as data, marked off like the learner's text.
 
 ## Tests added
@@ -40,6 +48,8 @@
 
 - A server action that the page shows optimistically is not done when the box is crossed. A browser test that reloaded
   at once lost it, and so could a quick hand-in: the hand-in now waits for it.
+- "Saved" must mean that the server has it. A letter that is closed also has nothing left to save, and treating the two
+  alike let the sheet be handed in over words that had never arrived.
 - A collection that gets a second kind of row needs each of its queries read again, also those that never join the
   column that is now empty.
 
