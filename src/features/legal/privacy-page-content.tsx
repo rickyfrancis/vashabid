@@ -101,6 +101,12 @@ export function PrivacyPageContent({ operator }: { operator: Operator | null }) 
         <p>{t('hosts.intro')}</p>
         <NamedPoints points={outsideHosts.map(({ key, name }) => ({ name, text: t(`hosts.${key}`) }))} testId="outside-hosts" />
         <p>{t('hosts.learns')}</p>
+        <p>{t('hosts.server')}</p>
+      </Section>
+
+      <Section title={t('location.title')}>
+        <p>{t('location.asked')}</p>
+        <p>{t('location.used')}</p>
       </Section>
 
       <Section title={t('providers.title')}>

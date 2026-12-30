@@ -1,15 +1,16 @@
 import { redirect } from 'next/navigation'
 import { NextIntlClientProvider } from 'next-intl'
 import { Component, type ReactNode } from 'react'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../../messages/en.json'
 import type { SheetStartPage } from '../types'
 import { StartScreen, type Repeat } from './start-screen'
 
-const { discardSheet, refresh, startSheet } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn() }))
-vi.mock('../actions', () => ({ discardSheet, startSheet }))
+const { discardSheet, refresh, startSheet, townAt, videoTitleOf } = vi.hoisted(() => ({ discardSheet: vi.fn(), refresh: vi.fn(), startSheet: vi.fn(), townAt: vi.fn(), videoTitleOf: vi.fn() }))
+vi.mock('../actions', () => ({ discardSheet, startSheet, townAt, videoTitleOf }))
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
   useRouter: () => ({ refresh }),
@@ -28,16 +29,31 @@ beforeEach(() => {
   vi.clearAllMocks()
   startSheet.mockResolvedValue({ kind: 'failed' })
   discardSheet.mockResolvedValue(true)
+  videoTitleOf.mockResolvedValue(null)
 })
 
+const screenOf = (page: SheetStartPage, again?: Repeat) => (
+  <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+    <StartScreen again={again} page={page} />
+  </NextIntlClientProvider>
+)
+
 async function show(page: SheetStartPage, again?: Repeat) {
-  render(
-    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
-      <StartScreen again={again} page={page} />
-    </NextIntlClientProvider>,
-  )
+  render(screenOf(page, again))
   await act(async () => {})
 }
+
+/** The server's page, on which `beforeReady` types and ticks while no script runs yet; then the page comes to life. */
+async function showLate(beforeReady: () => void, page: SheetStartPage = empty, again?: Repeat) {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = renderToString(screenOf(page, again))
+  beforeReady()
+  render(screenOf(page, again), { container, hydrate: true })
+  await act(async () => {})
+}
+
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label)
+const tickBox = (area: string, name: RegExp | string) => within(screen.getByRole('group', { name: area })).getByRole<HTMLInputElement>('checkbox', { name })
 
 const tap = (element: HTMLElement) => act(async () => void fireEvent.click(element))
 const type = (label: string, value: string) => act(async () => void fireEvent.change(screen.getByLabelText(label), { target: { value } }))
@@ -57,6 +73,27 @@ describe('beginning an answer sheet (#256)', () => {
       { birthDate: '', centre: '', entry: 'https://youtu.be/abcDEF12_-3', firstName: '', name: 'Modelltest 3', parts: ['hoeren-1', 'hoeren-2', 'hoeren-3', 'hoeren-4', 'lesen-2'], surname: 'Mustermann', town: 'Musterstadt' },
       'en',
     )
+  })
+
+  test('goes to the sheet of a video by loading its page, so that the player may be loaded there (#257)', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
+    startSheet.mockResolvedValue({ href: '/en/exams/dtz-b1/practise/sheets/12', kind: 'video' })
+    await show(empty)
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(assign).toHaveBeenCalledWith('/en/exams/dtz-b1/practise/sheets/12')
+    expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  test('loads itself again when it was reached from a page that may not ask for the location (#257)', async () => {
+    const reload = vi.fn()
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ name: 'http://localhost/en/exams/dtz-b1/practise' } as PerformanceEntry])
+    vi.stubGlobal('location', { origin: 'http://localhost', reload })
+    await show(empty)
+    expect(reload).toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 
   test('says what is wrong, field by field', async () => {
@@ -153,13 +190,14 @@ describe('beginning an answer sheet (#256)', () => {
   test('lists the last result of each test, and leads to it', async () => {
     await show(full)
     expect(screen.getByText('Last time: 7 of 9 right, on June 3, 2026')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'See the result: Modelltest 3' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/10')
+    expect(screen.getByRole('link', { name: 'See the result: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/10')
   })
 
   test('offers the open sheets to go on with, and throws one away only after a question', async () => {
     await show(full)
-    expect(screen.getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
-    expect(screen.getByRole('link', { name: 'Check it: Modelltest 3' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/11')
+    // Plain links, which load the sheet with its own policy, so that a video can play there (#257).
+    expect(screen.getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/12')
+    expect(screen.getByRole('link', { name: 'Check it: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/11')
     await tap(screen.getByRole('button', { name: 'Throw away: Test 4' }))
     expect(discardSheet).not.toHaveBeenCalled()
     expect(screen.getByText('Throw this sheet away? Its answers are lost.')).toHaveFocus()
@@ -169,5 +207,200 @@ describe('beginning an answer sheet (#256)', () => {
     await tap(screen.getByRole('button', { name: 'Yes, throw it away' }))
     expect(discardSheet).toHaveBeenCalledWith(12)
     expect(refresh).toHaveBeenCalled()
+  })
+})
+
+describe('the name of a test on YouTube (#257)', () => {
+  const link = 'Link or name of the book'
+  const name = () => screen.getByLabelText('Name of the test')
+  const hint = 'Taken from the video’s title. You can change it.'
+
+  test('is suggested from the video’s title, once for a video', async () => {
+    videoTitleOf.mockResolvedValue('<b>Hören</b> 3')
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    expect(videoTitleOf).toHaveBeenCalledExactlyOnceWith('abcDEF12_-3')
+    // Plain text, whatever stands in it.
+    expect(name()).toHaveValue('<b>Hören</b> 3')
+    expect(name()).toHaveAccessibleDescription(new RegExp(hint))
+    await type(link, 'https://youtu.be/abcDEF12_-3?t=4')
+    expect(videoTitleOf).toHaveBeenCalledTimes(1)
+  })
+
+  test('is not asked for a link to another site or a book', async () => {
+    await show(empty)
+    await type(link, 'https://example.com/test')
+    await type(link, 'Musterbuch')
+    await type(link, 'https://youtu.be/abc')
+    expect(videoTitleOf).not.toHaveBeenCalled()
+  })
+
+  test('never takes the place of a name that was typed, before the answer or while it was on its way', async () => {
+    let answer: (title: string) => void = () => {}
+    videoTitleOf.mockReturnValue(new Promise<string>((resolve) => (answer = resolve)))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type('Name of the test', 'My own')
+    await act(async () => answer('Hören 3'))
+    expect(name()).toHaveValue('My own')
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+
+    videoTitleOf.mockClear()
+    await type(link, 'https://youtu.be/XYZ_xyz-123')
+    expect(name()).toHaveValue('My own')
+  })
+
+  test('follows the link: another video has another name, and what is no video has none of it', async () => {
+    videoTitleOf.mockImplementation(async (id: string) => (id === 'abcDEF12_-3' ? 'Hören 3' : 'Hören 4'))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type(link, 'https://youtu.be/XYZ_xyz-123')
+    expect(name()).toHaveValue('Hören 4')
+    await type(link, 'Musterbuch')
+    expect(name()).toHaveValue('')
+    expect(screen.queryByText(hint)).not.toBeInTheDocument()
+  })
+
+  test('drops the answer about a link that is not there any more', async () => {
+    let answer: (title: string) => void = () => {}
+    videoTitleOf.mockReturnValueOnce(new Promise<string>((resolve) => (answer = resolve)))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    await type(link, 'Musterbuch')
+    await act(async () => answer('Hören 3'))
+    expect(name()).toHaveValue('')
+  })
+
+  test('is left to type where there is no answer', async () => {
+    videoTitleOf.mockRejectedValue(new TypeError('Failed to fetch'))
+    await show(empty)
+    await type(link, 'https://youtu.be/abcDEF12_-3')
+    expect(name()).toHaveValue('')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('the town from the location (#257)', () => {
+  const use = () => screen.getByRole('button', { name: 'Use my location' })
+  const town = () => screen.getByLabelText('Town')
+  const said = () => screen.getByRole('status', { name: 'Location' })
+  let found: PositionCallback
+  let failed: PositionErrorCallback
+  const getCurrentPosition = vi.fn((success: PositionCallback, error?: PositionErrorCallback | null) => {
+    found = success
+    failed = error!
+  })
+  const at = (latitude: number, longitude: number) => act(async () => found({ coords: { latitude, longitude } } as GeolocationPosition))
+  const refused = (code: number) => act(async () => failed({ code, PERMISSION_DENIED: 1 } as GeolocationPositionError))
+
+  beforeEach(() => {
+    townAt.mockResolvedValue('Berlin')
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('is asked for only at the tap, sent with two places, and put into the field', async () => {
+    await show(empty)
+    expect(getCurrentPosition).not.toHaveBeenCalled()
+    await tap(use())
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Looking for your town…' })).toHaveAttribute('aria-disabled', 'true')
+    await tap(screen.getByRole('button', { name: 'Looking for your town…' }))
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+    await at(52.481234, 13.435678)
+    expect(townAt).toHaveBeenCalledExactlyOnceWith(52.48, 13.44)
+    expect(town()).toHaveValue('Berlin')
+    expect(use()).not.toHaveAttribute('aria-disabled')
+    expect(said()).toHaveTextContent('')
+  })
+
+  test.each([
+    ['declined', () => refused(1), 'Your location is not allowed here. Type your town.'],
+    ['not found by the device', () => refused(2), 'Your location could not be found. Type your town.'],
+    ['too slow', () => refused(3), 'Your location could not be found. Type your town.'],
+  ])('leaves the town to type when the location is %s', async (_case, answer, message) => {
+    await show(empty)
+    await type('Town', 'Muster')
+    await tap(use())
+    await answer()
+    expect(said()).toHaveTextContent(message)
+    expect(town()).toHaveValue('Muster')
+    expect(townAt).not.toHaveBeenCalled()
+    expect(use()).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('says so where no town is near, and where the server can’t be reached', async () => {
+    await show(empty)
+    townAt.mockResolvedValue(null)
+    await tap(use())
+    await at(54.6, 6.2)
+    expect(said()).toHaveTextContent('No town near you was found. Type your town.')
+    townAt.mockRejectedValue(new TypeError('Failed to fetch'))
+    await tap(use())
+    await at(52.48, 13.44)
+    expect(said()).toHaveTextContent('Your location could not be found. Type your town.')
+  })
+
+  test('keeps what was typed while the location was looked for', async () => {
+    await show(empty)
+    await tap(use())
+    await type('Town', 'Selbst getippt')
+    await at(52.48, 13.44)
+    expect(town()).toHaveValue('Selbst getippt')
+  })
+
+  test('says that it can’t on a device that has no location', async () => {
+    vi.stubGlobal('navigator', {})
+    await show(empty)
+    await tap(use())
+    expect(said()).toHaveTextContent('Your location could not be found. Type your town.')
+  })
+})
+
+describe('what is typed or ticked before the page is ready (#257)', () => {
+  test('is taken over: the link, the name, the head and the ticks', async () => {
+    await showLate(() => {
+      field('Link or name of the book').value = 'Musterbuch'
+      field('Name of the test').value = 'Test 4'
+      field('Name').value = 'Mustermann'
+      field('First name').value = 'Maria'
+      field('Date of birth').value = '1992-06-28'
+      field('Town').value = 'Musterstadt'
+      tickBox('Hören', /^Teil 1/).checked = true
+      tickBox('Lesen', 'All of Lesen').checked = true
+    })
+    expect(field('Link or name of the book')).toHaveValue('Musterbuch')
+    expect(tickBox('Lesen', /^Teil 3/)).toBeChecked()
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(
+      { birthDate: '1992-06-28', centre: '', entry: 'Musterbuch', firstName: 'Maria', name: 'Test 4', parts: ['hoeren-1', 'lesen-1', 'lesen-2', 'lesen-3', 'lesen-4', 'lesen-5'], surname: 'Mustermann', town: 'Musterstadt' },
+      'en',
+    )
+  })
+
+  test('has a video’s title asked for, and put where no name stands', async () => {
+    videoTitleOf.mockResolvedValue('Hörübung 3')
+    await showLate(() => {
+      field('Link or name of the book').value = 'https://youtu.be/abcDEF12_-3'
+    })
+    expect(videoTitleOf).toHaveBeenCalledWith('abcDEF12_-3')
+    expect(field('Name of the test')).toHaveValue('Hörübung 3')
+  })
+
+  test('keeps a name typed by then, over the video’s title', async () => {
+    videoTitleOf.mockResolvedValue('Hörübung 3')
+    await showLate(() => {
+      field('Link or name of the book').value = 'https://youtu.be/abcDEF12_-3'
+      field('Name of the test').value = 'Mein Test'
+    })
+    expect(field('Name of the test')).toHaveValue('Mein Test')
+  })
+
+  test('takes a tick away again from a test that is done again', async () => {
+    await showLate(() => {
+      tickBox('Hören', /^Teil 2/).checked = false
+    }, full, { parts: ['hoeren-1', 'hoeren-2'], test: youtube })
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1'], test: 5 }), 'en')
   })
 })

@@ -339,7 +339,8 @@ describe('a finished answer sheet (#256)', () => {
     expect(screen.getByText('Question 2').closest('li')).toHaveTextContent('you: b · right: c')
     expect(screen.getByText('Question 4').closest('li')).toHaveTextContent('you: empty')
     expect(screen.getByText('Unsure, but right: 1.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Do it again' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets?again=127')
+    // Plain links, which load the start page with its own policy (#257).
+    expect(screen.getByRole('link', { name: 'Do it again' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets?again=127')
     expect(boxOf(1, 'b')).toHaveAttribute('aria-disabled', 'true')
   })
 
@@ -355,7 +356,8 @@ describe('a finished answer sheet (#256)', () => {
     await tap(boxOf(3, 'c'))
     await tap(boxOf(3, 'a'))
     await tap(button('Save corrections'))
-    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, wrong: false }, 3: { right: 'a', wrong: true } })
+    // With each, the right letter this page showed: the server takes back no other (#256).
+    expect(correctSheet).toHaveBeenCalledWith(127, { 2: { right: null, showed: 'c', wrong: false }, 3: { right: 'a', showed: null, wrong: true } })
     expect(refresh).toHaveBeenCalled()
   })
 
@@ -373,5 +375,66 @@ describe('a finished answer sheet (#256)', () => {
   test('rounds the share down, so that it does not seem to reach the B1 line', async () => {
     await show({ ...finished, score: { ...finished.score, right: 8, total: 11 } })
     expect(screen.getByText('72 % right. The B1 line is at 73 %.')).toBeInTheDocument()
+  })
+})
+
+describe('a new step of a sheet begins at its own heading (#256)', () => {
+  const marks = { answeredAt: { 1: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: false } } }
+  const checking: Checking = { ...base, key: {}, marks, said: { answeredAt: {}, answers: {} }, state: 'checking' }
+  const finished: Finished = {
+    ...base,
+    attemptNumber: 1,
+    key: { 1: { right: 'a' } },
+    marks,
+    results: { 1: true, 2: false, 3: false, 4: false },
+    said: {},
+    score: { areas: [{ area: 'hoeren', right: 1, total: 4 }], level: null, right: 1, teile: [{ area: 'hoeren', right: 1, teil: 1, total: 4 }], total: 4 },
+    state: 'finished',
+  }
+  const heading = (name: string) => screen.getByRole('heading', { level: 2, name })
+  const toTheTop = vi.fn()
+  const intoView = vi.fn()
+
+  beforeEach(() => {
+    document.documentElement.scrollTo = toTheTop
+    Element.prototype.scrollIntoView = intoView
+  })
+  afterEach(() => {
+    delete (document.documentElement as { scrollTo?: unknown }).scrollTo
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  /** The page is at this step's heading, at once: no gliding that the next render would cut short. */
+  function beginsAt(name: string) {
+    expect(heading(name)).toHaveFocus()
+    expect(toTheTop).toHaveBeenLastCalledWith({ behavior: 'instant', top: 0 })
+    expect(intoView).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'nearest' })
+  }
+
+  test.each([['answered', answering], ['checked', checking], ['finished', finished]] as const)('but takes neither the focus nor the page when a sheet that is %s is opened', async (_, view) => {
+    await show(view)
+    expect(document.body).toHaveFocus()
+    expect(toTheTop).not.toHaveBeenCalled()
+  })
+
+  test('at the check, the score, a correction, and back from it, saved or not', async () => {
+    const reload = await show(answering)
+    await reload(checking)
+    beginsAt('Now compare with the solutions')
+    await reload(finished)
+    beginsAt('Your score')
+    await tap(button('Correct the check'))
+    beginsAt('Correct the check')
+    await tap(button('Cancel'))
+    beginsAt('Your score')
+    await tap(button('Correct the check'))
+    await tap(button('Save corrections'))
+    beginsAt('Your score')
+  })
+
+  test('at the score, where a repeat scores itself at the hand-in', async () => {
+    const reload = await show(answering)
+    await reload(finished)
+    beginsAt('Your score')
   })
 })

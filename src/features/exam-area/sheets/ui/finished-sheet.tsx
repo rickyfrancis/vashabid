@@ -1,26 +1,32 @@
 'use client'
 
+import { Play } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
-import { Link, useRouter } from '@/features/i18n/navigation'
+import { useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
 import { correctSheet } from '../actions'
 import { judge, shownOf, type Said } from '../check'
 import type { SheetLook } from '../looks'
 import { unmarked } from '../pen'
+import { clockOf, replayFrom } from '../replay'
 import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
-import { SheetLayout } from './sheet-layout'
+import { SheetLayout, StepHeading } from './sheet-layout'
+import { SheetLink } from './sheet-link'
 
 type Finished = Extract<SheetView, { state: 'finished' }>
 
-/** A finished sheet with its score; the check can be corrected, and the key of the test follows. */
-export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished }) {
+/**
+ * A finished sheet with its score; the check can be corrected, and the key of the test follows. `onReplay`: plays the
+ * test's video from a moment, where it can be played here (#257).
+ */
+export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onReplay?: (seconds: number) => void; view: Finished }) {
   const t = useTranslations('ExamSheets')
   const format = useFormatter()
   const router = useRouter()
@@ -60,7 +66,9 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
     startSaving(async () => {
       // Only what differs from what this page shows: it may be older than the key, and nothing else was said.
       const said = Object.entries(changes ?? {}).filter(([number, { right, wrong }]) => right !== shown(Number(number)).right || wrong !== shown(Number(number)).wrong)
-      const kept = await correctSheet(view.id, Object.fromEntries(said)).catch(() => false)
+      // With the right letter shown: what the key has learned since is not taken back by this page.
+      const withShown = said.map(([number, statement]) => [number, { ...statement, showed: shown(Number(number)).right }])
+      const kept = await correctSheet(view.id, Object.fromEntries(withShown)).catch(() => false)
       setHasFailed(!kept)
       if (!kept) return
       setChanges(null)
@@ -71,10 +79,11 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
   const questions = questionsOf(view.parts)
   const missed = questions.filter(({ number }) => !view.results[number])
   const lucky = questions.filter(({ number }) => view.results[number] && markOf(number).unsure).map(({ number }) => number)
+  const moments = Object.fromEntries(questions.flatMap(({ number }) => (markOf(number).videoAt === undefined ? [] : [[number, markOf(number).videoAt!]])))
 
   const score = (
     <>
-      <h2 className="text-lg font-semibold">{t('score.title')}</h2>
+      <StepHeading key="score">{t('score.title')}</StepHeading>
       <p className="as-big">{t('score.of', { right, total })}</p>
       <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
@@ -96,12 +105,21 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
           {missed.map(({ number }) => {
             const given = markOf(number).answer
             const known = shown(number).right
+            const from = onReplay ? replayFrom(number, moments) : null
             return (
               <li className="py-2" key={number}>
                 <b>{t('score.question', { number })}</b>
                 {' · '}
                 {t('score.you', { letter: given ?? t('score.empty') })}
                 {known ? ` · ${t('score.right', { letter: known })}` : ''}
+                {from === null ? null : (
+                  <div className="pt-1">
+                    <Button aria-label={t('score.replayName', { number, time: clockOf(from) })} onClick={() => onReplay!(from)} variant="secondary">
+                      <Play aria-hidden="true" size={16} />
+                      {t('score.replay', { time: clockOf(from) })}
+                    </Button>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -109,16 +127,16 @@ export function FinishedSheet({ look, view }: { look: SheetLook; view: Finished 
       </div>
       {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
       <div className="grid gap-2">
-        <Link className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</Link>
+        <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
-        <Link className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</Link>
+        <SheetLink className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</SheetLink>
       </div>
     </>
   )
 
   const info = changes ? (
     <>
-      <h2 className="text-lg font-semibold">{t('correcting.title')}</h2>
+      <StepHeading key="correcting">{t('correcting.title')}</StepHeading>
       <p className="leading-7 text-muted">{t('correcting.how')}</p>
     </>
   ) : score

@@ -37,11 +37,12 @@ export interface SheetData {
   signedAt: null | string
   /** The numbers flagged as unsure. */
   unsure: number[]
-  /** Later steps: when each answer was given in the video, the reasons of mistakes, the clocks, and a sheet left out of the count. */
+  /** Seconds into the video when each number was answered (#257); none for one answered with the player not running. */
+  videoAt?: Record<string, number>
+  /** Later steps: the reasons of mistakes, the clocks, and a sheet left out of the count. */
   clocks?: Record<string, { endedAt?: string; startedAt: string }>
   leftOut?: boolean
   reasons?: Record<string, string>
-  videoAt?: Record<string, number>
 }
 
 export type SheetState = 'answering' | 'checking' | 'finished'

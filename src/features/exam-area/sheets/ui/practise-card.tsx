@@ -2,10 +2,10 @@ import { useTranslations } from 'next-intl'
 import { useId } from 'react'
 
 import { buttonStyles, Card } from '@/components/ui'
-import { Link } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
 import { partsSummary } from '../parts-summary'
 import type { OpenSheet } from '../types'
+import { SheetLink } from './sheet-link'
 
 /** The way from Practise to the answer sheet (#256), with the open sheets to go on with. */
 export function AnswerSheetCard({ open }: { open: OpenSheet[] }) {
@@ -25,16 +25,16 @@ export function AnswerSheetCard({ open }: { open: OpenSheet[] }) {
                 <span className="block break-words font-semibold text-foreground">{test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
               </span>
-              <Link aria-label={t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name })} className={buttonStyles({ className: 'shrink-0', size: 'lg' })} href={examPath('dtz-b1', 'practise', 'sheets', id)}>
+              <SheetLink aria-label={t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name })} className={buttonStyles({ className: 'shrink-0', size: 'lg' })} href={examPath('dtz-b1', 'practise', 'sheets', id)}>
                 {t(handedIn ? 'open.check' : 'open.goOn')}
-              </Link>
+              </SheetLink>
             </li>
           ))}
         </ul>
       ) : null}
-      <Link className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'sheets')}>
+      <SheetLink className={buttonStyles({ className: 'w-full', size: 'lg', variant: 'secondary' })} href={examPath('dtz-b1', 'practise', 'sheets')}>
         {t('cardLink')}
-      </Link>
+      </SheetLink>
     </Card>
   )
 }

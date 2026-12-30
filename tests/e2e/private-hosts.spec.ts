@@ -442,7 +442,8 @@ test.describe('on a public host', () => {
   }
 
   test('a visitor can open every page and report a problem', async ({ browser }) => {
-    test.slow()
+    // Every page takes most of `test.slow()`’s 90 s on a quiet machine, and more than that under load.
+    test.setTimeout(180_000)
     const page = await publicPage(browser)
     expect(SITE_PAGES.length).toBeGreaterThan(20)
     expect(await openEveryPage(page)).toEqual(FOR_OTHERS)
@@ -456,7 +457,8 @@ test.describe('on a public host', () => {
   })
 
   test('a learner signs up, changes settings, reviews, reports a problem, signs out and in again, takes their data and leaves', async ({ browser }) => {
-    test.slow()
+    // Every page takes most of `test.slow()`’s 90 s on a quiet machine, and more than that under load.
+    test.setTimeout(180_000)
     const page = await publicPage(browser)
     const learner = { email: `public-host-${Date.now()}@example.com`, password: 'a-long-enough-password' }
 

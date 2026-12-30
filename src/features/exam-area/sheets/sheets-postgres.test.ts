@@ -87,6 +87,22 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
     return started.sheet
   }
 
+  test('keeps the moment in the video with each answer, also past the hand-in, and leaves it where the player was not running (#257)', async () => {
+    const id = await begin(learner, ['hoeren-1'])
+    const service = serviceOf(learner)
+    const at = (answer: string, videoAt: number | undefined, when: number) => ({ answer: { answer, filled: [], unsure: false, videoAt }, at: when })
+    await service.save(id, { '1': at('a', 75, 1000), '2': at('b', undefined, 1000) }, morning)
+    expect(await service.save(id, {}, morning)).toMatchObject({ answers: { '1': { answer: 'a', videoAt: 75 }, '2': { answer: 'b' } } })
+    expect((await stored(id)).sheet).toMatchObject({ videoAt: { '1': 75 } })
+
+    // Crossed anew: the newer moment counts.
+    await service.save(id, { '1': at('c', 140, 2000), '3': at('a', 205, 2000) }, morning)
+    await service.handIn(id, { '3': at('a', 205, 3000) }, morning)
+    const view = await service.view(id)
+    expect(view!.marks.answers).toMatchObject({ '1': { answer: 'c', videoAt: 140 }, '3': { answer: 'a', videoAt: 205 } })
+    expect(view!.marks.answers['2']).not.toHaveProperty('videoAt')
+  })
+
   describe('starting one', () => {
     test('fills the head in from what was typed, with the day in Germany and a number of seven digits', async () => {
       // 23:30 UTC on the last of May is already June in Germany.
@@ -373,6 +389,16 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
       const third = await done(learner, ['hoeren-1'], { 1: 'b' })
       await correct(third, wrong())
       expect(await counts(first, second, third)).toEqual([false, false, false])
+    })
+
+    test('keeps a right letter that the key learned after the correcting page was loaded', async () => {
+      const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+      const second = await done(learner, ['hoeren-1'], { 1: 'b' })
+      await correct(second, right)
+      const third = await done(learner, ['hoeren-1'], { 1: 'b' })
+      // The first sheet's page still shows it right, with no right letter.
+      expect(await serviceOf(learner).correct(first, { 1: { ...wrong(), showed: null } })).toBe(true)
+      expect(await counts(first, second, third)).toEqual([false, true, true])
     })
 
     test('leaves a sheet of the same test that is still open as it is', async () => {

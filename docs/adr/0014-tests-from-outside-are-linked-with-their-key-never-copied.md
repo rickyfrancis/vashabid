@@ -12,6 +12,10 @@ The learner brings the key: they compare their sheet with the solutions that cam
 So nothing is fetched from the other site, and no solution is typed by us. A **prepared test** is one an admin has entered
 with its key; learners can't change that key, and its right answers reach no page before the hand-in.
 
+A test on YouTube plays inside its sheet in YouTube's own player (#257), from YouTube, once the learner taps play or replay. The one
+thing the server itself asks YouTube for is a video's title, to suggest the name of the test. Nothing of the test is
+copied or kept.
+
 ## Consequences
 
 - An outside test is its learner's own. Its key is learned from their checks, so a mistake in a check is theirs to

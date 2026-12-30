@@ -1,6 +1,7 @@
 /**
  * Where a test from outside the site comes from (#256), pure: a link or a book's name, as the learner enters it. A test
- * is only ever linked: nothing is fetched from the address and nothing of it copied (ADR 0014).
+ * is only ever linked: nothing of it is copied (ADR 0014). The address as entered is never fetched; for a video, its id
+ * alone is used to ask YouTube for the title and to play it (#257).
  */
 export const sourceKinds = ['youtube', 'link', 'book'] as const
 export type SourceKind = (typeof sourceKinds)[number]
@@ -20,6 +21,7 @@ export const MAX_ADDRESS_LENGTH = 1000
 
 const youtubeHosts = new Set(['youtube.com', 'm.youtube.com', 'music.youtube.com', 'www.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'])
 const videoIdPattern = /^[A-Za-z0-9_-]{11}$/
+export const isVideoId = (value: unknown): value is string => typeof value === 'string' && videoIdPattern.test(value)
 /** What is written without `https://` but is meant as a link. */
 const bareLink = /^(?:www\.|(?:m\.|music\.)?youtube\.com\/|youtube-nocookie\.com\/|youtu\.be\/)\S+$/i
 const otherScheme = /^(?:[a-z][a-z0-9+.-]*:\/\/|(?:javascript|data|vbscript|file|blob|mailto):)/i
@@ -32,7 +34,7 @@ function videoOf({ hostname, pathname, searchParams }: URL): null | string {
     const [, first, second] = pathname.split('/')
     id = first === 'watch' ? searchParams.get('v') : ['shorts', 'live', 'embed', 'v'].includes(first) ? second : null
   }
-  return id && videoIdPattern.test(id) ? id : null
+  return isVideoId(id) ? id : null
 }
 
 /** Parameters that only say where a visitor came from. */

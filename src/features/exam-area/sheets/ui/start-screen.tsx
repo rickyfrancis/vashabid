@@ -2,17 +2,22 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { unstable_rethrow } from 'next/navigation'
-import { useActionState, useEffect, useId, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
-import { Link, useRouter } from '@/features/i18n/navigation'
+import { useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
+import { asksLocationOn } from '@/lib/security-headers'
 import { useFirstMistake } from '../../form-field'
-import { discardSheet, startSheet, type StartFailure } from '../actions'
+import { useOwnPolicy } from '../../use-own-policy'
+import { discardSheet, startSheet, videoTitleOf, type StartReply } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
+import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+import { LocationTown } from './location-town'
+import { SheetLink } from './sheet-link'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -28,6 +33,7 @@ export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartP
   const [repeat, setRepeat] = useState<null | Repeat>(again ?? null)
   const form = useRef<HTMLDivElement>(null)
   const chosen = useRef(false)
+  useOwnPolicy(asksLocationOn)
 
   useEffect(() => {
     if (!chosen.current) return
@@ -114,9 +120,9 @@ function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet })
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Link aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={sheetHref(id)}>
+            <SheetLink aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={sheetHref(id)}>
               {t(handedIn ? 'check' : 'goOn')}
-            </Link>
+            </SheetLink>
             <Button aria-label={t('discardName', { name: test.name })} onClick={() => ask(true)} ref={button} size="lg" variant="ghost">{t('discard')}</Button>
           </div>
         )}
@@ -145,7 +151,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>
-                <Link aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</Link>
+                <SheetLink aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</SheetLink>
               </div>
             </Card>
           </li>
@@ -174,19 +180,32 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const locale = useLocale()
   const id = useId()
   const [entry, setEntry] = useState('')
-  const [name, setName] = useState('')
+  /** `isSuggested`: the name is the video's title, which goes again with the video. */
+  const [name, setName] = useState({ isSuggested: false, text: '' })
+  /** The video of the link that is entered now; an answer about another is dropped. */
+  const video = useRef<null | string>(null)
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
-  const [result, send, isPending] = useActionState(
-    (_: unknown, input: object) =>
-      startSheet(input, locale).catch((error: unknown): StartFailure => {
-        // The way to the new sheet arrives as a rejection too.
-        unstable_rethrow(error)
-        return { kind: 'failed' }
-      }),
-    null,
-  )
+  const [result, send, isPending] = useActionState(async (_: unknown, input: object) => {
+    const reply = await startSheet(input, locale).catch((error: unknown): StartReply => {
+      // The way to the new sheet arrives as a rejection too.
+      unstable_rethrow(error)
+      return { kind: 'failed' }
+    })
+    // A video's sheet is loaded as a page of its own, which may load the player (#257).
+    if (reply.kind === 'video') window.location.assign(reply.href)
+    return reply
+  }, null)
+  const isLeaving = result?.kind === 'video'
+
+  // Shown again out of the browser's memory, the page would stand there starting, with its old lists.
+  useEffect(() => {
+    if (!isLeaving) return
+    const shown = (event: PageTransitionEvent) => event.persisted && window.location.reload()
+    window.addEventListener('pageshow', shown)
+    return () => window.removeEventListener('pageshow', shown)
+  }, [isLeaving])
   const form = useFirstMistake(result?.kind === 'invalid' ? result : null)
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
@@ -195,13 +214,57 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name, parts }
+    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name: name.text, parts }
     startTransition(() => send(input))
+  }
+
+  /** For a link to a video, its title is asked for and put where no name has been typed (#257). */
+  function changeEntry(value: string) {
+    setEntry(value)
+    const videoId = sourceOf(value)?.videoId ?? null
+    if (videoId === video.current) return
+    video.current = videoId
+    setName((current) => (current.isSuggested ? { isSuggested: false, text: '' } : current))
+    if (!videoId) return
+    void videoTitleOf(videoId)
+      .catch(() => null)
+      .then((title) => {
+        if (title && video.current === videoId) setName((current) => (current.text === '' ? { isSuggested: true, text: title } : current))
+      })
   }
 
   const set = (field: keyof SheetDetails | 'town', value: string) => setHead((current) => ({ ...current, [field]: value }))
   const choose = (chosen: readonly SheetPart[], on: boolean) =>
     setParts((current) => sheetParts.filter((part) => (chosen.includes(part) ? on : current.includes(part))))
+
+  // What was typed or ticked before the page was ready stands in the fields, and nothing has told React of it: it is
+  // taken over here, before a render can put the old values back (#257).
+  /* eslint-disable react-hooks/set-state-in-effect -- what the fields hold is known only once the page runs there */
+  useLayoutEffect(() => {
+    const written = (field: string) => (document.getElementById(`${id}-${field}`) as HTMLInputElement | null)?.value
+    const link = written('entry')
+    if (link) changeEntry(link)
+    const typed = written('name')
+    if (typed) setName({ isSuggested: false, text: typed })
+    for (const field of [...detailFields, 'town'] as const) {
+      const value = written(field)
+      if (value !== undefined && value !== head[field]) set(field, value)
+    }
+    const boxes = (selector: string) => Array.from(form.current?.querySelectorAll<HTMLInputElement>(selector) ?? [])
+    const changed = (box?: HTMLInputElement) => box !== undefined && box.checked !== box.defaultChecked
+    const areaBoxes = boxes('input[data-area]')
+    const partBoxes = boxes('input[data-part]')
+    if (![...areaBoxes, ...partBoxes].some(changed)) return
+    setParts(sheetParts.filter((part) => {
+      const own = partBoxes.find((box) => box.dataset.part === part)
+      const whole = areaBoxes.find((box) => part.startsWith(`${box.dataset.area}-`))
+      // A Teil ticked by itself says more than "all of" its area.
+      return (changed(own) || !changed(whole) ? own : whole)?.checked
+    }))
+    // Once, for what the server's page holds: from here on every change is heard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  /* eslint-enable react-hooks/set-state-in-effect */
   const detail = (field: keyof SheetDetails | 'town', props: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <TextField error={errorOf(field)} id={`${id}-${field}`} label={t(field)} onChange={(event) => set(field, event.target.value)} value={head[field]} {...props} />
   )
@@ -217,8 +280,8 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
         </div>
         {repeat ? null : (
           <>
-            <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => setEntry(event.target.value)} value={entry} />
-            <TextField autoComplete="off" error={errorOf('name')} hint={t('nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName(event.target.value)} value={name} />
+            <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => changeEntry(event.target.value)} value={entry} />
+            <TextField autoComplete="off" error={errorOf('name')} hint={t(name.isSuggested ? 'nameFromVideo' : 'nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName({ isSuggested: false, text: event.target.value })} value={name.text} />
           </>
         )}
 
@@ -249,10 +312,12 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
             </div>
           )}
           {detail('town', { autoComplete: 'address-level2' })}
+          {/* The town found takes no one's typing away: it goes in only where the field is as it was at the tap. */}
+          <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
-        <Button className="w-full" disabled={isPending} size="lg" type="submit">{t(isPending ? 'starting' : 'start')}</Button>
-        {result && result.kind !== 'invalid' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
+        <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
+        {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>
   )
@@ -277,12 +342,12 @@ function Area({ area, chosen, errorId, onChoose }: { area: (typeof sheetAreas)[n
     <fieldset className="rounded-xl border border-border px-3 py-1">
       <legend className="px-1 font-semibold text-foreground" lang="de">{german[area]}</legend>
       <label className={`${boxLabel} font-semibold`}>
-        <input aria-describedby={errorId} aria-invalid={errorId ? true : undefined} checked={picked === own.length} className={box} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
+        <input aria-describedby={errorId} aria-invalid={errorId ? true : undefined} checked={picked === own.length} className={box} data-area={area} onChange={(event) => onChoose(own, event.target.checked)} ref={all} type="checkbox" />
         {t('all', { area: german[area] })}
       </label>
       {own.map((part, index) => (
         <label className={boxLabel} key={part}>
-          <input checked={chosen.includes(part)} className={box} onChange={(event) => onChoose([part], event.target.checked)} type="checkbox" />
+          <input checked={chosen.includes(part)} className={box} data-part={part} onChange={(event) => onChoose([part], event.target.checked)} type="checkbox" />
           <span>
             <span lang="de">Teil {index + 1}</span> · {names(part)}
           </span>

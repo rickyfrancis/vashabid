@@ -15,7 +15,10 @@ vi.mock('@/features/account-features/require-feature.server', () => ({
   examSession: async () => (now.refused ? { refused: now.refused, session: null } : { refused: null, session: { user: now.user } }),
   requireExam: async () => ({ user: now.user }),
 }))
-vi.mock('@/features/i18n/navigation', () => ({ redirect: ({ href, locale }: { href: string; locale: string }) => ({ to: `/${locale}${href}` }) }))
+vi.mock('@/features/i18n/navigation', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`,
+  redirect: ({ href, locale }: { href: string; locale: string }) => ({ to: `/${locale}${href}` }),
+}))
 
 /** The routes and actions of the answer sheet (#256): what the browser can ask, and what another learner gets. */
 describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (real Postgres)', () => {
@@ -58,6 +61,42 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
   test('the start action refuses what is wrong, field by field', async () => {
     const { startSheet } = await actions()
     expect(await startSheet({ ...input, parts: [] }, 'en')).toEqual({ errors: { parts: true }, kind: 'invalid' })
+  })
+
+  test('the start action gives the address of a video’s sheet, for the page to load it (#257)', async () => {
+    const { startSheet } = await actions()
+    const started = await startSheet({ entry: 'https://youtu.be/abcDEF12_-3', name: 'Hören 1', parts: ['hoeren-1'] }, 'en')
+    expect(started).toEqual({ href: expect.stringMatching(/^\/en\/exams\/dtz-b1\/practise\/sheets\/\d+$/), kind: 'video' })
+  })
+
+  test('the title of a video is asked for the learner, sixty times an hour at most (#257)', async () => {
+    const { videoTitleOf } = await actions()
+    const ask = vi.fn(async () => Response.json({ title: 'Hören 3' }))
+    vi.stubGlobal('fetch', ask)
+    try {
+      expect(await videoTitleOf('abcDEF12_-3')).toBe('Hören 3')
+      expect(await videoTitleOf('no id')).toBeNull()
+      for (let request = 1; request < 60; request++) await videoTitleOf('abcDEF12_-3')
+      expect(ask).toHaveBeenCalledTimes(60)
+      expect(await videoTitleOf('abcDEF12_-3')).toBeNull()
+      expect(ask).toHaveBeenCalledTimes(60)
+      // Each learner has an hour of their own.
+      now.user = other
+      expect(await videoTitleOf('abcDEF12_-3')).toBe('Hören 3')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  test('the town at a position is given to the learner, thirty times an hour at most, and nothing is written down (#257)', async () => {
+    const { townAt } = await actions()
+    const said = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level))
+    expect(await townAt(52.48, 13.44)).toBe('Berlin')
+    expect(await townAt(54.6, 6.2)).toBeNull()
+    expect(await townAt('52.48' as unknown as number, null as unknown as number)).toBeNull()
+    for (let request = 3; request < 30; request++) await townAt(52.48, 13.44)
+    expect(await townAt(52.48, 13.44)).toBeNull()
+    for (const spy of said) expect(spy).not.toHaveBeenCalled()
   })
 
   test('marks are saved, the sheet is handed in, checked and finished through the routes', async () => {

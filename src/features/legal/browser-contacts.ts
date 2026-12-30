@@ -28,4 +28,6 @@ export const outsideHosts = [
   { key: 'wikimedia', name: 'upload.wikimedia.org' },
   { key: 'tatoeba', name: 'tatoeba.org' },
   { key: 'jsdelivr', name: 'cdn.jsdelivr.net' },
+  { key: 'youtube', name: 'www.youtube.com' },
+  { key: 'youtubePlayer', name: 'www.youtube-nocookie.com' },
 ] as const

@@ -212,8 +212,11 @@ describe('the service providers in the privacy policy', () => {
 
 describe('the other sites in the privacy policy', () => {
   /** Every outside host the browser may contact: the content security policy names them, and blocks the rest. */
-  const contacted = (['site', 'admin'] as const)
-    .flatMap((area) => contentSecurityPolicy(area, { development: false, nonce: 'n' }).split('; '))
+  // A page with a policy of its own, the answer sheet with its video (#257), is asked for by its address.
+  const contacted = (
+    [['site', ''], ['admin', ''], ['site', '/en/exams/dtz-b1/practise/sheets/1']] as const
+  )
+    .flatMap(([area, pathname]) => contentSecurityPolicy(area, { development: false, nonce: 'n', pathname }).split('; '))
     .flatMap((directive) => directive.split(' ').slice(1))
     .filter((source) => !source.startsWith("'") && !['blob:', 'data:'].includes(source))
     .map((source) => (URL.canParse(source) ? new URL(source).host || source : source))
@@ -435,5 +438,32 @@ describe('the privacy policy', () => {
       expect(listed.filter((text) => text.startsWith(right)), right).toHaveLength(1)
     }
     expect(rights.getByRole('link', { name: 'settings' })).toHaveAttribute('href', '/settings')
+  })
+})
+
+describe('the video and the location of an answer sheet in the privacy policy (#257)', () => {
+  test.each([
+    ['en', [/only when you tap play on the video of an answer sheet, or replay on its score/, /for embedded videos: the same tap on play or replay/, /may store data in your browser/, /our server asks YouTube for the video’s title.*the video’s address and nothing about you/]],
+    ['bn', [/উত্তরপত্রের ভিডিওতে চালানোর বোতামে, বা স্কোরে আবার শোনার বোতামে চাপ দিলেই/, /চালানো বা আবার শোনার সেই একই চাপে/, /আমাদের সার্ভার ইউটিউবের কাছে ভিডিওটির শিরোনাম চায়/]],
+  ] as const)('names YouTube, with when it is contacted and by whom (%s)', (locale, said) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    for (const text of said) expect(container).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', 'When you use your location', [/only when you tap “Use my location”/, /rounds your position to about 1 km/, /neither stored nor logged/, /given to nobody else/]],
+    ['bn', 'যখন আপনার অবস্থান ব্যবহার করেন', [/“আমার অবস্থান ব্যবহার করুন” বোতামে চাপ দিলেই/, /১ কিলোমিটার/, /জমা রাখা হয় না, কোনো লগেও লেখা হয় না/]],
+  ] as const)('says what becomes of the position (%s)', (locale, name, said) => {
+    renderIn(locale, <PrivacyPageContent operator={null} />)
+    const part = screen.getByRole('region', { name })
+    for (const text of said) expect(part).toHaveTextContent(text)
+  })
+
+  test.each([
+    ['en', /for a video, the moment in it at which you gave each answer/],
+    ['bn', /ভিডিওর ক্ষেত্রে প্রতিটি উত্তর ভিডিওর কোন সময়ে দিয়েছেন/],
+  ] as const)('names the moment in the video that is kept with an answer (%s)', (locale, saved) => {
+    const { container } = renderIn(locale, <PrivacyPageContent operator={null} />)
+    expect(container).toHaveTextContent(saved)
   })
 })

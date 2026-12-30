@@ -19,6 +19,7 @@ import { partsWithMaterial, type WritingMaterial } from '../learning/parts'
 import { writingHref } from '../study/progress'
 import { areaClass, AreaTile, type DesignArea } from './areas'
 import { partsSummary } from '../sheets/parts-summary'
+import { SheetLink } from '../sheets/ui/sheet-link'
 import type { OpenSheet } from '../sheets/types'
 import { examPath } from '@/features/exams/paths'
 
@@ -241,14 +242,14 @@ function AnswerSheetEntry({ open }: { open: OpenSheet[] }) {
   const t = useTranslations('ExamSheets')
   const row = (href: string, title: string, description: React.ReactNode) => (
     <li className="ds-list-item" key={href}>
-      <Link className="ds-row" href={href}>
+      <SheetLink className="ds-row" href={href}>
         <FileCheck2 aria-hidden="true" className="ds-icon" />
         <span className="ds-row-text">
           <span className="ds-row-title">{title}</span>
           <span className="ds-row-description">{description}</span>
         </span>
         <span className="ds-row-trail"><ChevronRight aria-hidden="true" className="ds-icon ds-chevron" /></span>
-      </Link>
+      </SheetLink>
     </li>
   )
   return (

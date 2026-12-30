@@ -2,23 +2,42 @@
 
 import { ChevronLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { Link } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
+import { showsVideoOn } from '@/lib/security-headers'
+import { useOwnPolicy } from '../../use-own-policy'
 import { setSheetLook } from '../actions'
 import { sheetLooks, type SheetLook } from '../looks'
 import type { SheetView } from '../types'
+import { useVideoPlayer } from '../video/use-video-player'
 import { AnsweringSheet } from './answering-sheet'
 import { CheckingSheet } from './checking-sheet'
 import { FinishedSheet } from './finished-sheet'
+import { SheetIsOpen } from './sheet-layout'
+import { SheetLink } from './sheet-link'
+import { SheetVideo } from './sheet-video'
 
-/** One answer sheet: answered, checked, or finished with its score (#256). */
+/**
+ * One answer sheet: answered, checked, or finished with its score (#256). The video of a YouTube test is here, above
+ * those three, so that handing in neither stops it nor loads it anew (#257).
+ */
 export function SheetScreen({ view }: { view: SheetView }) {
   const t = useTranslations('ExamSheets.bar')
   const [look, setLook] = useState<SheetLook>(view.look)
   /** How often the check was not ended because the key had changed under it. */
   const [sentBack, setSentBack] = useState(0)
+  const videoId = view.test.source === 'youtube' ? view.test.videoId : null
+  const player = useVideoPlayer(videoId)
+  useOwnPolicy(videoId ? showsVideoOn : null)
+  // Set after the first step's heading has looked: that one belongs to opening the page.
+  const isOpen = useRef(false)
+  useLayoutEffect(() => {
+    isOpen.current = true
+    return () => {
+      isOpen.current = false
+    }
+  }, [])
 
   function choose(next: SheetLook) {
     setLook(next)
@@ -29,10 +48,10 @@ export function SheetScreen({ view }: { view: SheetView }) {
     <div className="as-screen">
       <div className="as-bar">
         <div className="as-bar-title">
-          <Link className="as-back gap-1 font-semibold text-foreground underline underline-offset-4" href={examPath('dtz-b1', 'practise', 'sheets')}>
+          <SheetLink className="as-back gap-1 font-semibold text-foreground underline underline-offset-4" href={examPath('dtz-b1', 'practise', 'sheets')}>
             <ChevronLeft aria-hidden="true" size={18} />
             {t('back')}
-          </Link>
+          </SheetLink>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.test.name}</h1>
         </div>
         <fieldset className="as-seg">
@@ -44,12 +63,17 @@ export function SheetScreen({ view }: { view: SheetView }) {
           </div>
         </fieldset>
       </div>
-      {view.state === 'answering' ? <AnsweringSheet look={look} view={view} /> : null}
-      {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
-      {view.state === 'checking' ? (
-        <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />
-      ) : null}
-      {view.state === 'finished' ? <FinishedSheet look={look} view={view} /> : null}
+      <SheetIsOpen value={isOpen}>
+        <div className="as-app" data-video={videoId ? '' : undefined}>
+          {videoId ? <SheetVideo address={view.test.address} player={player} /> : null}
+          {view.state === 'answering' ? <AnsweringSheet look={look} moment={player.moment} view={view} /> : null}
+          {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
+          {view.state === 'checking' ? (
+            <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />
+          ) : null}
+          {view.state === 'finished' ? <FinishedSheet look={look} onReplay={videoId && player.stage !== 'failed' ? player.playFrom : undefined} view={view} /> : null}
+        </div>
+      </SheetIsOpen>
     </div>
   )
 }

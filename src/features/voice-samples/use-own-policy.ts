@@ -11,6 +11,9 @@ import { recordsOn } from '@/lib/security-headers'
 export function useOwnPolicy(): void {
   useEffect(() => {
     const [loaded] = performance.getEntriesByType?.('navigation') ?? []
-    if (loaded && !recordsOn(new URL(loaded.name).pathname)) window.location.reload()
+    if (!loaded) return
+    const at = new URL(loaded.name).pathname
+    // Loading it again where it was loaded brings the same policy: an encoded address would reload for ever.
+    if (!recordsOn(at) && at !== window.location.pathname) window.location.reload()
   }, [])
 }

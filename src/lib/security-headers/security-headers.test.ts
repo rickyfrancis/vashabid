@@ -94,6 +94,34 @@ describe("the site's content security policy", () => {
     expect(policy['media-src']).toEqual(['https://upload.wikimedia.org', 'https://tatoeba.org'])
   })
 
+  it.each(['/en/exams/dtz-b1/practise/sheets/12', '/bn/exams/dtz-b1/practise/sheets/3'])("lets %s load YouTube's player and its frame (#257), and nothing more", (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+    const others = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname: '/en' }))
+
+    expect(policy).toEqual({
+      ...others,
+      'frame-src': ['https://www.youtube-nocookie.com/embed/'],
+      'script-src': ["'self'", "'nonce-abc'", 'https://www.youtube.com/iframe_api', 'https://www.youtube.com/s/player/'],
+    })
+    expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+  })
+
+  it.each([
+    '/en/exams/dtz-b1/practise',
+    '/en/exams/dtz-b1/practise/sheets',
+    '/en/exams/dtz-b1/practise/sheets/12/answers',
+    '/en/exams/dtz-b1/practise/sheets/12/check',
+    '/en/exams/dtz-b1/practise/sheets/x',
+    '/exams/dtz-b1/practise/sheets/12',
+    '/en/exams/dtz-b1/practise/listening/4',
+    '/en/shadowing',
+  ])('loads no script and no frame of another site on %s', (pathname) => {
+    const policy = directives(contentSecurityPolicy('site', { development: false, nonce: 'abc', pathname }))
+
+    expect(policy['script-src']).toEqual(["'self'", "'nonce-abc'"])
+    expect(policy['frame-src']).toBeUndefined()
+  })
+
   it('allows eval in development only, where React needs it for its error messages', () => {
     const inDevelopment = directives(contentSecurityPolicy('site', { development: true, nonce: 'abc' }))
 
@@ -150,6 +178,14 @@ describe("the admin area's content security policy", () => {
 describe('the permissions policy', () => {
   it.each(['/en', '/bn/review', '/admin', '/api/words'])('turns camera, microphone and location off on %s', (pathname) => {
     expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+  })
+
+  it('leaves the location to the start page of the answer sheet (#257), for this site only', () => {
+    expect(permissionsPolicy('/en/exams/dtz-b1/practise/sheets')).toBe('camera=(), geolocation=(self), microphone=()')
+    expect(permissionsPolicy('/bn/exams/dtz-b1/practise/sheets')).toBe('camera=(), geolocation=(self), microphone=()')
+    for (const pathname of ['/exams/dtz-b1/practise/sheets', '/en/exams/dtz-b1/practise', '/en/exams/dtz-b1/practise/sheets/1', '/en/exams/dtz-b1/practise/sheets/more', '']) {
+      expect(permissionsPolicy(pathname)).toBe('camera=(), geolocation=(), microphone=()')
+    }
   })
 
   it('leaves the microphone to the shadowing page (#87), for this site only', () => {

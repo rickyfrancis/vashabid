@@ -15,15 +15,18 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetResult, SheetView } from '../types'
 import { Paper } from './paper'
 import { QuestionRow } from './question-row'
-import { sendTo, toTheTop } from './save'
-import { Refusal, SaveState, SheetLayout } from './sheet-layout'
+import { sendTo } from './save'
+import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
 
 type Answering = Extract<SheetView, { state: 'answering' }>
 
 const sameMark = (one: Mark, other: Mark) => one.answer === other.answer && one.unsure === other.unsure && one.filled.join() === other.filled.join()
 
-/** Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. */
-export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answering }) {
+/**
+ * Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. `moment`: where the
+ * video stands at a tap, kept with the answer (#257).
+ */
+export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment: () => null | number; view: Answering }) {
   const t = useTranslations('ExamSheets')
   const locale = useLocale()
   const router = useRouter()
@@ -35,10 +38,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
     ask: sendTo<Mark>(locale, view.id, 'answers'),
     kept: view.marks,
     msLeft: null,
-    onResult: () => {
-      toTheTop()
-      router.refresh()
-    },
+    onResult: () => router.refresh(),
     onTimed: () => {},
     same: sameMark,
   })
@@ -58,7 +58,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
 
   function tap(number: number, letter: string) {
     const before = markOf(number)
-    const next = tapBox(number, before, letter)
+    const next = tapBox(number, before, letter, moment())
     if (!next || isEnding) return
     answer(number, next)
     const filled = next.filled.find((each) => !before.filled.includes(each))
@@ -109,7 +109,7 @@ export function AnsweringSheet({ look, view }: { look: SheetLook; view: Answerin
   const { address, name, source } = view.test
   const info = (
     <>
-      <h2 className="text-lg font-semibold">{t('answering.title')}</h2>
+      <StepHeading>{t('answering.title')}</StepHeading>
       <p className="leading-7 text-muted">{t('answering.how')}</p>
       {signedAt === null ? <p className="leading-7 text-muted">{t('answering.sign')}</p> : null}
       {view.hasKey ? <p className="leading-7 text-muted">{t('answering.knownKey')}</p> : null}

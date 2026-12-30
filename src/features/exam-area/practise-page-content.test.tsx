@@ -213,7 +213,7 @@ describe('the answer sheet on Practise (#256)', () => {
       </NextIntlClientProvider>,
     )
     const card = screen.getByRole('region', { name: 'Answer sheet' })
-    expect(within(card).getByRole('link', { name: 'Open the answer sheet' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets')
-    expect(within(card).getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/exams/dtz-b1/practise/sheets/12')
+    expect(within(card).getByRole('link', { name: 'Open the answer sheet' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets')
+    expect(within(card).getByRole('link', { name: 'Go on: Test 4' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/12')
   })
 })
