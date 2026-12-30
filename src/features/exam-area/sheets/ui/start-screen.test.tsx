@@ -423,3 +423,15 @@ describe('what is typed or ticked before the page is ready (#257)', () => {
     expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1', 'hoeren-3', 'hoeren-4'] }), 'en')
   })
 })
+
+describe('“Start” before the page is ready (#257)', () => {
+  test('does nothing, so that nothing typed is lost with a page loaded anew, and works once it is', async () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf(empty))
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    render(screenOf(empty), { container, hydrate: true })
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+  })
+})
+

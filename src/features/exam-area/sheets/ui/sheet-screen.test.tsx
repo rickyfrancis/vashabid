@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -540,3 +541,23 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
     beginsAt('Your score')
   })
 })
+
+describe('before the page is ready (#257)', () => {
+  /** The server's page, on which no script runs yet. */
+  function served(view: SheetView) {
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf(view))
+    return container
+  }
+
+  test('takes no tap on the video, the boxes, the head or “Hand in”, and takes them all once it is', async () => {
+    const container = served(answering)
+    const controls = () => [button(/Play the video/), boxOf(1, 'a'), button('Frage 1 unsicher'), button('Unterschreiben'), button('Hand in and check'), button('Grey')]
+    for (const control of controls()) expect(control).toBeDisabled()
+
+    render(screenOf(answering), { container, hydrate: true })
+    await act(async () => {})
+    for (const control of controls()) expect(control).toBeEnabled()
+  })
+})
+

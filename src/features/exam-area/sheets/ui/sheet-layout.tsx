@@ -5,6 +5,7 @@ import { createContext, use, useLayoutEffect, useRef, type ReactNode, type RefOb
 
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import type { Sending } from '../../item-tasks/use-attempt'
+import { useIsReady } from './use-is-ready'
 
 /** Whether the sheet has shown a step already: a step that begins after that takes the learner to its heading. */
 export const SheetIsOpen = createContext<RefObject<boolean>>({ current: false })
@@ -33,13 +34,15 @@ export function StepHeading({ children }: { children: ReactNode }) {
  * go into the screen's `as-app`, beside the video where there is one.
  */
 export function SheetLayout({ children, dock, info }: { children: ReactNode; dock?: ReactNode; info: ReactNode }) {
+  // Fieldsets, so that all they hold is disabled until the page can answer a tap.
+  const disabled = !useIsReady()
   return (
     <>
       <div className="as-side">
-        <div className="as-info space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground">{info}</div>
-        {dock ? <div className="as-dock space-y-2 text-foreground">{dock}</div> : null}
+        <fieldset className="as-info min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground" disabled={disabled}>{info}</fieldset>
+        {dock ? <fieldset className="as-dock min-w-0 space-y-2 text-foreground" disabled={disabled}>{dock}</fieldset> : null}
       </div>
-      <div className="as-main">{children}</div>
+      <fieldset className="as-main min-w-0" disabled={disabled}>{children}</fieldset>
     </>
   )
 }

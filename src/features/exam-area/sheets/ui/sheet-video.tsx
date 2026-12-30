@@ -6,6 +6,7 @@ import { useRef } from 'react'
 
 import { Button } from '@/components/ui'
 import type { VideoPlayer } from '../video/use-video-player'
+import { useIsReady } from './use-is-ready'
 
 /**
  * The video of a YouTube test on its sheet (#257). Before the tap on play it is a plain button of the site's own: no
@@ -16,6 +17,7 @@ export function SheetVideo({ address, player }: { address: string; player: Video
   const t = useTranslations('ExamSheets')
   const { box, play, problem, stage } = player
   const video = useRef<HTMLDivElement>(null)
+  const isReady = useIsReady()
   /** The button tapped goes away: the focus stays with the video, and its status says what happens. */
   function start() {
     video.current?.focus({ preventScroll: true })
@@ -29,7 +31,7 @@ export function SheetVideo({ address, player }: { address: string; player: Video
         {stage === 'loading' ? <p aria-hidden="true" className="as-loading">{t('video.loading')}</p> : null}
         <div className="as-player" ref={box} />
         {stage === 'idle' ? (
-          <button className="as-play" onClick={start} type="button">
+          <button className="as-play" disabled={!isReady} onClick={start} type="button">
             <span aria-hidden="true" className="as-play-mark">
               <Play size={26} />
             </span>

@@ -18,6 +18,7 @@ import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
 import { LocationTown } from './location-town'
 import { SheetLink } from './sheet-link'
+import { useIsReady } from './use-is-ready'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -198,6 +199,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     return reply
   }, null)
   const isLeaving = result?.kind === 'video'
+  const isReady = useIsReady()
 
   // Shown again out of the browser's memory, the page would stand there starting, with its old lists.
   useEffect(() => {
@@ -318,7 +320,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
-        <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
+        <Button className="w-full" disabled={!isReady || isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>
