@@ -47,7 +47,8 @@
 .as-app { display: flex; flex-direction: column; gap: 12px; }
 .as-side { display: contents; }
 .as-info { order: 1; }
-.as-main { order: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 8px; }
+.as-main { order: 2; padding-bottom: 8px; }
+.as-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 /* Always there while the sheet is open, so that nothing appears over a box and nothing moves. */
 .as-dock { order: 3; position: sticky; bottom: 0; z-index: 4; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--border-strong); }

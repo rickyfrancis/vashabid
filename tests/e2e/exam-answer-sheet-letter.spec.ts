@@ -72,6 +72,8 @@ const shot = (page: Page, name: string) => page.screenshot({ fullPage: true, pat
 
 async function looksRight(page: Page) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // The sheet is drawn where there is one: neither axe nor the width says anything of an empty one.
+  for (const body of await page.locator('.as-body').all()) await expect(body).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations).toEqual([])
@@ -294,6 +296,36 @@ test('words that did not reach the sheet before the clock ran out are still ther
   await said(page, 'Schreiben: 0 of 20 points')
   await expect(unsent).toContainText('Mit freundlichen Grüßen')
   await looksRight(page)
+  await page.context().close()
+})
+
+test('words that did not reach the sheet before another device handed it in are there to copy, beside the sheet as it stands', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const email = await account(browser, ['dtz-b1'])
+  const page = await device(browser, email)
+  await newSheet(page)
+  await main(page).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
+  await pasteTask(page, 'A', tasks[0])
+  await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ }).check()
+  const sheet = await start(page)
+  await turnTo(page, '3 Schreiben')
+  await letter(page).fill('Sehr geehrte Frau Lorenz,')
+  await saved(page)
+
+  await page.route('**/letter', (route) => route.abort())
+  await letter(page).fill(written)
+  const other = await device(browser, email)
+  await other.goto(sheet)
+  await main(other).getByRole('button', { name: 'Hand in and check' }).click()
+  await main(other).getByRole('button', { name: 'Yes, hand in' }).click()
+  await expect(main(other).getByRole('button', { name: 'Show my score' })).toBeVisible()
+  await page.unroute('**/letter')
+
+  await expect(main(page).getByRole('region', { name: 'A text that was not handed in' })).toContainText('Mit freundlichen Grüßen', { timeout: 40_000 })
+  await said(page, 'This letter can\'t be changed any more. Copy what you want to keep.')
+  await expect(letter(page)).toBeVisible()
+  await looksRight(page)
+  await other.context().close()
   await page.context().close()
 })
 

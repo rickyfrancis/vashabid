@@ -137,9 +137,7 @@ export function Paper({ header, look, number, onPage, onSign, parts, row, signed
         </div>
       ) : null}
       {area === 'schreiben' ? writing?.above : null}
-      {/* A new paper for each page: Chromium may lay nothing out in a container of queries whose page is changed in
-          place inside a fieldset (#257), and Schreiben was then empty on a narrow screen (#260). */}
-      <section aria-label={german.sheet} className="as-paper" data-look={look} key={area} lang="de">
+      <section aria-label={german.sheet} className="as-paper" data-look={look} lang="de">
         <div className="as-phead">
           <b>{german.exam}</b>
           <i>{german.sheet}</i>

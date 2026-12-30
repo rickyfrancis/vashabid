@@ -66,6 +66,7 @@
   first letter is not named as counted before it has points.
 - **Left out** takes the letter along, also out of "Mistakes that come back". Its criteria and grammar topics are there
   as those of other letters.
-- **A new paper for each page** (`paper.tsx`). With #259's `fieldset` around the sheet, Chromium laid nothing out on
-  turning to Schreiben on a narrow screen: the paper is a container of queries, and its page changed in place. Only the
-  browser specs can see it.
+- **The sheet's column stands in a `div` inside its `fieldset`** (`sheet-layout.tsx`). With #259's `fieldset` as the
+  column, Chromium left the paper (a container of queries) with nothing laid out whenever something was put above it in
+  the same update as it changed: turning to Schreiben, or a letter that closes, on a narrow screen. Only the browser
+  specs can see it, so they ask that the sheet is drawn wherever they check a page.

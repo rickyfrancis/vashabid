@@ -90,7 +90,8 @@ function SheetRow({ sheet: { day, firstParts, id, leftOut, letter, parts, right,
           </span>
           {isPartly ? <span className="block text-sm text-foreground">{t.rich('counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(firstParts, isLetterCounted) })}</span> : null}
         </span>
-        <span className="text-right">
+        {/* At the right edge also where a narrow screen puts it under the rest. */}
+        <span className="ml-auto text-right">
           {/* Schreiben's points stand beside those of Hören and Lesen and are never added to them. */}
           {total > 0 ? <span className="block tabular-nums">{t('points', { right, total })}</span> : null}
           {points === null ? null : <span className="block tabular-nums">{score('writing', { max: levelAreaPoints.schreiben.max, points })}</span>}
