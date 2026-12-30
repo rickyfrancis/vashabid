@@ -17,9 +17,9 @@ const none = () => null
 /**
  * The letter of a sheet that is answered (#260), kept as every letter of the site is: saved as it is typed, held in this
  * browser while it can't be, and met with what another device saved. Null for a sheet without Schreiben. `onChosen`: every
- * time the letter is read, which box stands on the server.
+ * time the letter is about to be read; what it returns is told which box stands on the server.
  */
-export function useSheetLetter(sheet: number, writing: SheetWriting | undefined, onChosen: (choice: LetterChoice | null) => void) {
+export function useSheetLetter(sheet: number, writing: SheetWriting | undefined, onChosen: () => (choice: LetterChoice | null) => void) {
   /** The letter as the server has it, once nothing is taken any more. */
   const [closed, setClosed] = useState<LetterView | null>(null)
   const [connection] = useState(() => (writing ? sheetLetterConnection(writing.account, sheet) : null))
@@ -28,8 +28,9 @@ export function useSheetLetter(sheet: number, writing: SheetWriting | undefined,
     return new LetterKeeper(writing.letter, { account: writing.account, task: 0 }, {
       closed: (view) => setClosed(view?.first ?? null),
       load: async () => {
+        const take = onChosen()
         const view = await connection.load()
-        if (view?.chosen !== undefined) onChosen(view.chosen)
+        if (view?.chosen !== undefined) take(view.chosen)
         return view
       },
       save: connection.save,

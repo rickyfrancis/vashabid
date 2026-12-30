@@ -73,10 +73,19 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
   /** The box on its way to the server: the hand-in waits for it. */
   const choosing = useRef<Promise<boolean>>(Promise.resolve(true))
   const isChoosing = useRef(false)
+  const taps = useRef(0)
+  /** The box as the server is known to have it: where a tap that fails goes back to. */
+  const onServer = useRef(chosen)
   const hasToldUnsent = useRef(false)
   // Another device's box is taken over, but not over one that is on its way from here.
-  const letter = useSheetLetter(view.id, view.writing, (choice) => {
-    if (!isChoosing.current) setChosen(choice)
+  const letter = useSheetLetter(view.id, view.writing, () => {
+    const before = taps.current
+    return (choice) => {
+      // An answer that a tap has overtaken, or that comes while one is on its way, says nothing new.
+      if (isChoosing.current || taps.current !== before) return
+      onServer.current = choice
+      setChosen(choice)
+    }
   })
   const [page, setPage] = useState(() => pagesOf(view.parts, Boolean(view.writing))[0])
   const tasks = view.writing?.tasks ?? []
@@ -133,7 +142,7 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
 
   async function choose(choice: LetterChoice) {
     if (isEnding || (isSchreibenOver && chosen !== null)) return
-    const before = chosen
+    taps.current += 1
     setChosen(choice)
     setProblem(null)
     const sent = chooseSheetTask(view.id, choice).catch(() => false)
@@ -143,10 +152,13 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
     // A later tap has its own answer.
     if (choosing.current !== sent) return
     isChoosing.current = false
-    if (isKept) return
+    if (isKept) {
+      onServer.current = choice
+      return
+    }
     // The box is back to the one the server has: the hand-in has nothing to wait for.
     choosing.current = Promise.resolve(true)
-    setChosen(before)
+    setChosen(onServer.current)
     setProblem('choiceNotSaved')
   }
 
@@ -175,6 +187,7 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
         return 'letterNotSaved'
       }
       if (theirs !== undefined && theirs !== chosen) {
+        onServer.current = theirs
         setChosen(theirs)
         return 'choiceChanged'
       }

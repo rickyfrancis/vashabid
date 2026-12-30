@@ -95,7 +95,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body)) as Sent['body']
     sent.push({ body, url })
-    if (url.endsWith('/letter')) return Response.json(letterReply(body))
+    if (url.endsWith('/letter')) return Response.json(await letterReply(body))
     if (body.end) return Response.json({ kind: 'result', result: { state: 'finished' } })
     return Response.json({ answeredAt: {}, answers: {}, clocks, kind: 'open', msLeft: null, now: Date.now() })
   }))
@@ -376,6 +376,37 @@ describe('the box A or B (#260)', () => {
     expect(alerts()).toContain('Your choice was not saved')
     await tap(button('Yes, hand in'))
     expect(ends()).toHaveLength(1)
+  })
+
+  test('that fails twice in a row leaves the box the server has', async () => {
+    const answers: ((isKept: boolean) => void)[] = []
+    chooseSheetTask.mockImplementation(() => new Promise<boolean>((resolve) => answers.push(resolve)))
+    await show(answering)
+    await tap(screen.getByRole('radio', { name: 'A' }))
+    await tap(screen.getByRole('radio', { name: 'B' }))
+    await act(async () => answers.forEach((answer) => answer(false)))
+    for (const name of ['A', 'B']) expect(screen.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  test('tapped while the letter is read again is not undone by that older answer', async () => {
+    chooseSheetTask.mockResolvedValue(true)
+    let isRefused = false
+    let answer = () => {}
+    letterReply = (body) => {
+      if (body.what === 'save') {
+        isRefused = true
+        return { kind: 'other-copy' }
+      }
+      const read = { chosen: 'a', first: letter, second: null }
+      return isRefused ? new Promise((resolve) => (answer = () => resolve(read))) : read
+    }
+    vi.useFakeTimers()
+    await show(answering)
+    await type(written)
+    await wait(2_000)
+    await tap(screen.getByRole('radio', { name: 'B' }))
+    await act(async () => answer())
+    expect(screen.getByRole('radio', { name: 'B' })).toHaveAttribute('aria-checked', 'true')
   })
 
   test('is taken over from the server, also the one another device crossed meanwhile', async () => {
