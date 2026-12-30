@@ -187,7 +187,7 @@ export async function fillAccount(payload: Payload, { email, id }: TestAccount, 
   const outside = await make(payload, 'exam-outside-tests', { ...own, address: `Buch von ${email}`, answerKey: { 1: { right: 'a' } }, name: 'Test 1', parts: ['hoeren-1'] })
   await make(payload, 'exam-attempts', {
     ...own, answeredAt: { 1: 5 }, answers: { 1: 'a' }, attemptNumber: 1, day: '2026-12-04T00:00:00.000Z', finishedAt: AT, kind: 'sheet', outsideTest: outside, results: { 1: true },
-    sheet: { header: { surname: 'Mustermann' }, parts: ['hoeren-1'] }, startedAt: AT,
+    sheet: { header: { surname: 'Mustermann' }, leftOut: true, parts: ['hoeren-1'], reasons: { 2: 'trap' } }, startedAt: AT,
   })
   await make(payload, 'exam-dictations', { ...own, given: `Diktat von ${email}`, isRight: false, sentence: 1, sentenceHash: 'a'.repeat(64), task: content.examTask })
 
