@@ -51,6 +51,9 @@ the test's name, and the town for the sheet's head can be taken from the device'
   a gap over the video on phones, where the sheet showed above it. Scroll, wait for the end, then check.
 - Don't scroll before `router.refresh()` to what it will bring: with smooth scrolling on `html`, the render cuts the
   glide short. Scroll in the new content's layout effect, with `behavior: 'instant'`.
+- A server-rendered form takes typing before React has it: the text stands in the field, no `onChange` comes, and the
+  next render can wipe it. The start page reads its fields once in a layout effect. A browser test can show this by
+  holding back `/_next/static/*.js`.
 - An encoded address (`/%73heets`) is rewritten to the page it spells but gets the ordinary policy, so a hook that
   reloads for a missing policy must not reload the address the page was loaded at.
 - YouTube answered for videos that no longer exist with the code of "not allowed here" (101/150), not with 100.
