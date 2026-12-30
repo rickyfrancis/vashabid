@@ -128,22 +128,30 @@ async function begin(page: Page, videoId: string) {
   await ready(page)
 }
 
-test('what is typed and ticked on the start page before it is ready is taken over', async ({ browser, page }) => {
-  await standInForYouTube(page)
-  await signIn(browser, page)
-  // The server's page is there, and no script of it runs yet.
+/** Holds back every script, until the function given is called: the server's page stands there alone. */
+async function holdScripts(page: Page) {
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.route(/\/_next\/static\/.*\.js/, async (route) => {
     await held
     await route.continue()
   })
+  return release
+}
+
+test('what is typed and ticked on the start page before it is ready is taken over', async ({ browser, page }) => {
+  await standInForYouTube(page)
+  await signIn(browser, page)
+  // The server's page is there, and no script of it runs yet.
+  const release = await holdScripts(page)
   await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`, { waitUntil: 'commit' })
   const link = main(page).getByLabel('Link or name of the book')
   await link.fill('https://youtu.be/plays-Vid08')
   await main(page).getByLabel('Town').fill('Musterstadt')
   const teil = main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ })
   await teil.check()
+  // A tap on Start now would load the page anew and lose all of it, so it takes none.
+  await expect(main(page).getByRole('button', { name: 'Start' })).toBeDisabled()
   expect(await link.evaluate((field) => Object.keys(field).some((key) => key.startsWith('__react')))).toBe(false)
   release()
 
@@ -153,6 +161,20 @@ test('what is typed and ticked on the start page before it is ready is taken ove
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
   await expect(paper(page)).toBeVisible()
+  await ready(page)
+
+  // The sheet itself, loaded again with its scripts held: nothing on it takes a tap that would be lost.
+  await page.unrouteAll()
+  const releaseSheet = await holdScripts(page)
+  await page.reload({ waitUntil: 'commit' })
+  const controls = [
+    main(page).getByRole('button', { name: /Play the video/ }),
+    paper(page).getByRole('radiogroup', { name: 'Frage 1' }).getByRole('radio').first(),
+    main(page).getByRole('button', { name: 'Hand in and check' }),
+  ]
+  for (const control of controls) await expect(control).toBeDisabled()
+  releaseSheet()
+  for (const control of controls) await expect(control).toBeEnabled()
 })
 
 test('a video plays inside its sheet, each answer keeps its moment, and a wrong one is played again', async ({ browser, context, page }) => {
