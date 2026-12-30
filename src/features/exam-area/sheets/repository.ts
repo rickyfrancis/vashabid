@@ -12,6 +12,7 @@ import { pointsOf, regrade, standingSaid, type AnswerKey, type SheetAnswers, typ
 import type { Start, StartTest } from './input'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
+import { reasonsOfWrong, type Reason } from './reasons'
 import type { SourceKind } from './source'
 import { marksOf, parseKey, parseParts, parseSheet, parseTestParts, statementsOf, storedMarks } from './stored'
 import type { SheetPart } from './table'
@@ -234,6 +235,27 @@ export class PayloadSheets {
     })) === true
   }
 
+  /** Whether a finished sheet counts (#259); false where there is no such sheet. */
+  async setLeftOut(id: number, leftOut: boolean): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx, sheet) => {
+      if (!sheet.finishedAt) return false
+      await this.writeSheet(tx, id, { leftOut })
+      return true
+    })) === true
+  }
+
+  /** Why an answer of a finished sheet was wrong, or null to take that back; false where it takes none. */
+  async setReason(id: number, number: number, reason: null | Reason): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx, sheet) => {
+      if (!sheet.finishedAt || sheet.results?.[number] !== false) return false
+      const reasons = { ...sheet.sheet.reasons }
+      if (reason) reasons[number] = reason
+      else delete reasons[number]
+      await this.writeSheet(tx, id, { reasons })
+      return true
+    })) === true
+  }
+
   /**
    * Throws away a sheet that is not finished. A test of the learner's that no sheet is left of goes with it, since only
    * the thrown sheet had begun it. False when there is no such sheet.
@@ -299,7 +321,8 @@ export class PayloadSheets {
       await tx.execute(sql`UPDATE "exam_attempts" SET "finished_at" = ${finishedAt.toISOString()}::timestamptz, "attempt_number" = ${attemptNumber} WHERE "id" = ${id}`)
       for (const each of [{ ...sheet, sheet: { ...sheet.sheet, said } }, ...others]) {
         const { points, results, said: standing } = gradeOf(each, key)
-        await this.writeSheet(tx, each.id, { said: standing })
+        // A question that is right now has no reason why it was wrong.
+        await this.writeSheet(tx, each.id, { reasons: reasonsOfWrong(each.sheet.reasons ?? {}, results), said: standing })
         await tx.execute(sql`
           UPDATE "exam_attempts" SET "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${points}, "updated_at" = now() WHERE "id" = ${each.id}
         `)

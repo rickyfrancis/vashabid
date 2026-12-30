@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -22,12 +23,14 @@ beforeEach(() => {
   listPreparedTest.mockResolvedValue(true)
 })
 
+const screenOf = (tests: PreparedTest[]) => (
+  <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+    <PrepareScreen look="teal" tests={tests} />
+  </NextIntlClientProvider>
+)
+
 async function show(tests: PreparedTest[] = [one, off]) {
-  render(
-    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
-      <PrepareScreen look="teal" tests={tests} />
-    </NextIntlClientProvider>,
-  )
+  render(screenOf(tests))
   await act(async () => {})
 }
 
@@ -37,6 +40,16 @@ const type = (label: string, value: string) => act(async () => void fireEvent.ch
 const boxOf = (number: number, letter: string) => within(screen.getByRole('radiogroup', { name: `Frage ${number}` })).getByRole('radio', { name: new RegExp(`^${letter}\\b`) })
 
 describe('preparing a test (#261)', () => {
+  test('takes no tap before the page is ready, so that nothing typed is lost with a page loaded anew', async () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf([one]))
+    const controls = () => [button('Mark the right answers'), button('Change: Prepared 1'), button('Take from the list: Prepared 1')]
+    for (const control of controls()) expect(control).toBeDisabled()
+    render(screenOf([one]), { container, hydrate: true })
+    await act(async () => {})
+    for (const control of controls()) expect(control).toBeEnabled()
+  })
+
   test('takes link, name and parts without a head, then the right answers on the sheet, which may stay incomplete', async () => {
     await show([])
     expect(screen.queryByLabelText('Town')).not.toBeInTheDocument()

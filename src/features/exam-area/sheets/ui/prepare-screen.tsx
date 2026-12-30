@@ -20,6 +20,7 @@ import { QuestionRow } from './question-row'
 import { SheetIsOpen, SheetLayout, StepHeading } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 import { Area, TextField } from './start-screen'
+import { useIsReady } from './use-is-ready'
 
 /** A test as it is entered or changed; `id` null for a new one. `key`: the right letter by number. */
 interface Draft {
@@ -152,6 +153,7 @@ function DetailsForm({ draft, onCancel, onChange, onNext, onOther, tests }: {
   const start = useTranslations('ExamSheets.form')
   const id = useId()
   const [wrong, setWrong] = useState<null | { errors: Partial<Record<PreparedField, true>>; other?: PreparedTest }>(null)
+  const isReady = useIsReady()
   const form = useFirstMistake(wrong)
   const errors = wrong?.errors ?? {}
   const editing = tests.find((test) => test.id === draft.id)
@@ -196,7 +198,7 @@ function DetailsForm({ draft, onCancel, onChange, onNext, onOther, tests }: {
             <Button onClick={() => onOther(wrong.other!)} variant="secondary">{t('changeName', { name: wrong.other.name })}</Button>
           </div>
         ) : null}
-        <Button className="w-full" size="lg" type="submit">{t('next')}</Button>
+        <Button className="w-full" disabled={!isReady} size="lg" type="submit">{t('next')}</Button>
       </form>
     </Card>
   )
@@ -209,6 +211,7 @@ function Tests({ onChange, tests }: { onChange: (test: PreparedTest) => void; te
   const titleId = useId()
   const [hasFailed, setHasFailed] = useState(false)
   const [isListing, start] = useTransition()
+  const isReady = useIsReady()
 
   const list = ({ id, unlisted }: PreparedTest) =>
     start(async () => {
@@ -232,8 +235,8 @@ function Tests({ onChange, tests }: { onChange: (test: PreparedTest) => void; te
                 {test.unlisted ? <span className="block text-sm font-semibold text-foreground">{t('unlisted')}</span> : null}
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button aria-label={t('changeName', { name: test.name })} onClick={() => onChange(test)} size="lg" variant="secondary">{t('changeButton')}</Button>
-                <Button aria-label={t(test.unlisted ? 'putName' : 'takeName', { name: test.name })} disabled={isListing} onClick={() => list(test)} size="lg" variant="ghost">
+                <Button aria-label={t('changeName', { name: test.name })} disabled={!isReady} onClick={() => onChange(test)} size="lg" variant="secondary">{t('changeButton')}</Button>
+                <Button aria-label={t(test.unlisted ? 'putName' : 'takeName', { name: test.name })} disabled={!isReady || isListing} onClick={() => list(test)} size="lg" variant="ghost">
                   {t(test.unlisted ? 'put' : 'take')}
                 </Button>
               </div>

@@ -21,6 +21,7 @@ import { longDay } from './long-day'
 import { PreparedList } from './prepared-list'
 import { SheetLink } from './sheet-link'
 import { useBeginSheet } from './use-begin-sheet'
+import { useIsReady } from './use-is-ready'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -113,7 +114,7 @@ function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet })
     <li>
       <Card className="space-y-3 p-4">
         <p className="min-w-0">
-          <span className="block text-lg font-semibold text-foreground">{test.name}</span>
+          <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{test.name}</span>
           <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
         </p>
         {isAsking ? (
@@ -150,7 +151,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
           <li key={each.test.id}>
             <Card className="space-y-3 p-4">
               <p>
-                <span className="block text-lg font-semibold text-foreground">{each.test.name}</span>
+                <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{each.test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts)}</span>
                 <span className="block text-sm text-muted">{t('last', { date: longDay(each.last.day, locale), right: each.last.right, total: each.last.total })}</span>
               </p>
@@ -193,6 +194,7 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
   const { begin, isStarting, result } = useBeginSheet()
+  const isReady = useIsReady()
   const form = useFirstMistake(result?.kind === 'invalid' ? result : null)
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
@@ -250,8 +252,10 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
     setParts(sheetParts.filter((part) => {
       const own = partBoxes.find((box) => box.dataset.part === part)
       const whole = areaBoxes.find((box) => part.startsWith(`${box.dataset.area}-`))
-      // A Teil ticked by itself says more than "all of" its area.
-      return (changed(own) || !changed(whole) ? own : whole)?.checked
+      // A Teil ticked by itself says more than "all of" its area. An unticked "all of" says nothing about the Teile that
+      // stay ticked once one of them was unticked too.
+      const isWhole = changed(whole) && (whole!.checked || !partBoxes.some((box) => box.dataset.part!.startsWith(`${whole!.dataset.area}-`) && changed(box)))
+      return (changed(own) || !isWhole ? own : whole)?.checked
     }))
     // Once, for what the server's page holds: from here on every change is heard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,7 +269,7 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
     <Card aria-labelledby={`${id}-title`} className="p-4" role="region">
       <form className="space-y-5" noValidate onSubmit={submit} ref={form}>
         <div className="space-y-2">
-          <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" id={`${id}-title`} tabIndex={-1}>
+          <h2 className="font-display text-2xl font-semibold text-foreground [overflow-wrap:anywhere] focus:outline-none" id={`${id}-title`} tabIndex={-1}>
             {repeat ? t('again', { name: repeat.test.name }) : t('title')}
           </h2>
           {repeat ? <Button onClick={onOther} variant="secondary">{t('other')}</Button> : null}
@@ -317,7 +321,7 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
           <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
-        <Button className="w-full" disabled={isStarting} size="lg" type="submit">{t(isStarting ? 'starting' : 'start')}</Button>
+        <Button className="w-full transition-colors" disabled={!isReady || isStarting} size="lg" type="submit">{t(isStarting ? 'starting' : 'start')}</Button>
         <EmptySheet head={head} parts={parts} />
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>

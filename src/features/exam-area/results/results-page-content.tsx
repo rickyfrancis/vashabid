@@ -15,13 +15,15 @@ import { levelAreaPoints } from '@/features/exam/scoring'
 import type { ListedWritingTask } from '../writing/types'
 import { ReadinessSection } from '../readiness/readiness-section'
 import type { ReadinessView } from '../readiness/service'
+import { SheetResultsSection, type PracticeTasks } from '../sheets/ui/sheet-results'
+import type { SheetResults } from '../sheets/types'
 import { MockCard } from './mock-card'
 import { PaperCard } from './paper-card'
 import { PaperForm } from './paper-form'
 import { emptyFormValues } from './paper-form-values'
 import { PointsOverTime } from './points-over-time'
 
-export function ResultsPageContent({ letters = [], listening, mocks = [], papers, readiness, reading, speaking, today }: {
+export function ResultsPageContent({ letters = [], listening, mocks = [], papers, readiness, reading, sheets, speaking, today }: {
   /** The tasks of Schreiben with the points of their latest letter (#157). */
   letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
@@ -31,6 +33,8 @@ export function ResultsPageContent({ letters = [], listening, mocks = [], papers
   /** Readiness per area and the mistakes that come back (#161). */
   readiness?: ReadinessView
   reading: ItemTaskOverview['firstTry']
+  /** The finished answer sheets (#259), with the practice tasks their weakest Teil leads to. */
+  sheets?: { results: SheetResults; tasks: PracticeTasks }
   speaking: SpeakingResults
   today: Day
 }) {
@@ -58,6 +62,7 @@ export function ResultsPageContent({ letters = [], listening, mocks = [], papers
         <p className="text-sm text-muted">{t('unofficial')}</p>
       </section>
       <PointsOverTime mocks={mocks} papers={papers} />
+      {sheets ? <SheetResultsSection {...sheets} /> : null}
       <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
       <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
       <WritingResults letters={letters} />

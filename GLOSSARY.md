@@ -606,7 +606,8 @@ _Avoid_: schedule, streak, batch path
 **Readiness**:
 How far a learner is in one area of the exam (Hören, Lesen, Schreiben, Sprechen, and LiD where they take it), against the
 lines of the official points: the latest level and the gap to B1. Each area on its own, never one number for all. Only
-**first attempts** count, the first time a learner meets a task or form; a **repeat** is shown but does not count. Until
+**first attempts** count, the first time a learner meets a task or form (of an outside test, one of its *Teile*); a
+**repeat** is shown but does not count. Until
 an area has enough of them, it says so instead of guessing.
 _Avoid_: score, overall readiness, prediction
 
@@ -626,7 +627,10 @@ itself. A finished check can be corrected, and every sheet of the test follows. 
 key has that letter, or the learner left it right on that sheet and the key has not called it wrong since. Where the test is
 a YouTube video, it plays inside the sheet, each answer keeps the moment of the video it was given at, and a wrong answer
 can be **replayed**: from the moment of the question answered before it, at most 90 seconds before its own. A question left
-empty can be replayed only where the one directly before it was answered.
+empty can be replayed only where the one directly before it was answered. On a finished sheet each wrong answer can be
+given one **reason** by its learner (unknown word, too fast, fell for a trap, misread, guessed), and the sheet can be
+**left out** where the test was bad: it then counts nowhere. A *Teil* on it is a **first try** where no sheet of the same
+test finished before it had that *Teil*; only first tries count for readiness.
 _Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
 
 **Outside test**:

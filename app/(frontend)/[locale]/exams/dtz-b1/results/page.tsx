@@ -12,6 +12,7 @@ import { listeningServiceFor } from '@/features/exam-area/listening/service'
 import { readingServiceFor } from '@/features/exam-area/reading/service'
 import { readinessOf } from '@/features/exam-area/readiness/service'
 import { ResultsPageContent } from '@/features/exam-area/results/results-page-content'
+import { sheetServiceFor } from '@/features/exam-area/sheets/service'
 import { speakingPracticeFor } from '@/features/exam-area/speaking/practice/service'
 import { writingServiceFor } from '@/features/exam-area/writing/service'
 import { OnScreen } from '@/features/native-navigation/on-screen'
@@ -36,7 +37,7 @@ export default async function ExamResultsPage() {
   const now = new Date()
   // What is overdue is shown as handed in and stored once the page is on screen (#221).
   const rehearsal = await overdueAsShown(user)
-  const [papers, mocks, reading, listening, speaking, letters, readiness] = await Promise.all([
+  const [papers, mocks, reading, listening, speaking, letters, readiness, sheets] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
     mockServiceFor(user, { rehearsal }).results(now),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(now),
@@ -44,11 +45,12 @@ export default async function ExamResultsPage() {
     speakingPracticeFor(user).progress(),
     writingServiceFor(user, { rehearsal }).tasks(),
     readinessOf(user, now, rehearsal),
+    sheetServiceFor(user).results(),
   ])
   return (
     <>
       <OnScreen />
-      <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} readiness={readiness} reading={reading.firstTry} speaking={speaking} today={siteDay(now)} />
+      <ResultsPageContent letters={letters} listening={listening.firstTry} mocks={mocks} papers={papers} readiness={readiness} reading={reading.firstTry} sheets={{ results: sheets, tasks: [...listening.tasks, ...reading.tasks] }} speaking={speaking} today={siteDay(now)} />
     </>
   )
 }

@@ -7,6 +7,7 @@ import { Button, Card } from '@/components/ui'
 import { partsSummary } from '../parts-summary'
 import type { PreparedOffer, SheetStartPage } from '../types'
 import { useBeginSheet } from './use-begin-sheet'
+import { useIsReady } from './use-is-ready'
 
 /** The tests an admin prepared (#261): one tap begins a sheet of one, with the head as it was typed last. */
 export function PreparedList({ details, tests }: { details: SheetStartPage['details']; tests: PreparedOffer[] }) {
@@ -26,6 +27,7 @@ function PreparedRow({ details, prepared: { parts, test } }: { details: SheetSta
   const t = useTranslations('ExamSheets.prepared')
   const form = useTranslations('ExamSheets.form')
   const { begin, isStarting, result } = useBeginSheet()
+  const isReady = useIsReady()
   return (
     <li>
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -33,7 +35,7 @@ function PreparedRow({ details, prepared: { parts, test } }: { details: SheetSta
           <span className="block break-words text-lg font-semibold text-foreground">{test.name}</span>
           <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
         </p>
-        <Button aria-label={t('beginName', { name: test.name })} disabled={isStarting} onClick={() => begin({ ...details, parts, test: test.id })} size="lg">
+        <Button aria-label={t('beginName', { name: test.name })} disabled={!isReady || isStarting} onClick={() => begin({ ...details, parts, test: test.id })} size="lg">
           {isStarting ? form('starting') : t('begin')}
         </Button>
         {result && result.kind !== 'video' ? (

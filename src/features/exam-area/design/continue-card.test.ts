@@ -39,3 +39,37 @@ describe('Continue (#174): the unfinished task on top of Today', () => {
     })
   })
 })
+
+describe('Continue with an open answer sheet (#259): the latest begun comes first', () => {
+  const sheet = { handedIn: false, id: 9, parts: ['hoeren-1' as const, 'hoeren-2' as const], test: { address: 'Musterbuch', id: 1, name: 'Modelltest 3', prepared: false, source: 'book' as const, videoId: null } }
+  const read = (attempt: number) => ({ open: [{ answered: 3, attempt, part: 'lesen-2' as const, total: 5 }] })
+
+  test('is the sheet where nothing else is open, with its test, parts and area', () => {
+    expect(continueOf({ listening: none, mock: null, reading: none, sheet })).toEqual({
+      answered: 0,
+      area: 'hoeren',
+      href: '/exams/dtz-b1/practise/sheets/9',
+      part: null,
+      sheet: { handedIn: false, name: 'Modelltest 3', parts: ['hoeren-1', 'hoeren-2'] },
+      total: 0,
+    })
+    expect(continueOf({ listening: none, mock: null, reading: none, sheet: { ...sheet, parts: ['hoeren-1', 'lesen-4'] } })!.area).toBeNull()
+  })
+
+  test('is the sheet where it was begun after the open task, else the task', () => {
+    expect(continueOf({ listening: none, mock: null, reading: read(8), sheet })!.href).toBe('/exams/dtz-b1/practise/sheets/9')
+    expect(continueOf({ listening: none, mock: null, reading: read(10), sheet })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/10')
+  })
+
+  test('is compared with the latest begun of all open tasks, not with the one the card would show', () => {
+    const open = (...attempts: number[]) => ({ open: attempts.map((attempt) => ({ answered: 0, attempt, part: 'lesen-2' as const, total: 5 })) })
+    // Without the sheet the card offers reading task 5; one begun after the sheet keeps it that way.
+    expect(continueOf({ listening: none, mock: null, reading: open(5, 40), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/5')
+    expect(continueOf({ listening: open(30), mock: null, reading: open(5), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/5')
+    expect(continueOf({ listening: open(12), mock: null, reading: open(5), sheet: { ...sheet, id: 20 } })!.href).toBe('/exams/dtz-b1/practise/sheets/20')
+  })
+
+  test('is still the open mock exam first', () => {
+    expect(continueOf({ listening: none, mock: 2, reading: none, sheet })!.href).toBe('/exams/dtz-b1/mock/2')
+  })
+})

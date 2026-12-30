@@ -11,6 +11,7 @@ import type { SheetHeader } from '../types'
 import { PrintedPaper } from './paper'
 import { PrintCopy } from './print-copy'
 import { QuestionRow } from './question-row'
+import { useIsReady } from './use-is-ready'
 
 const emptyRow = (question: SheetQuestion) => <QuestionRow box={() => ({ disabled: true, state: 'empty' })} onTap={() => {}} question={question} />
 
@@ -21,6 +22,7 @@ const emptyRow = (question: SheetQuestion) => <QuestionRow box={() => ({ disable
 export function EmptySheet({ head, parts }: { head: SheetHeader; parts: readonly SheetPart[] }) {
   const t = useTranslations('ExamSheets.print')
   const [isAsked, setIsAsked] = useState(false)
+  const isReady = useIsReady()
 
   function print() {
     // There before the browser takes its picture of the page.
@@ -30,7 +32,7 @@ export function EmptySheet({ head, parts }: { head: SheetHeader; parts: readonly
 
   return (
     <>
-      <Button className="w-full" onClick={print} variant="ghost">
+      <Button className="w-full" disabled={!isReady} onClick={print} variant="ghost">
         <Printer aria-hidden="true" size={18} />
         {t('empty')}
       </Button>

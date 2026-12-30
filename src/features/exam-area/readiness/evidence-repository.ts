@@ -10,6 +10,9 @@ import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, type Day } from '../days'
 import { numberedItems, sectionOf, type FormTask } from '../mock/rules'
+import { scoreOf } from '../sheets/check'
+import { firstTries } from '../sheets/first-tries'
+import { parseSheet } from '../sheets/stored'
 import { gradeOf as spokenGradeOf, languageCriteria, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { gradedParts, type GradedPart } from '../speaking/practice/steps'
 import { criteria as letterCriteria, gradeOf as letterGradeOf, pointsOf, type StoredVerdict } from '../writing/grade'
@@ -39,7 +42,7 @@ function letterPoints(row: Record<string, unknown>): null | number {
 
 /**
  * What readiness (#161) is counted from, for one signed-in learner: every result of practice, mocks, papers, letters,
- * spoken parts and tests of "Leben in Deutschland", the oldest first, each saying whether it was a first attempt. It reads
+ * spoken parts, answer sheets of tests from outside and tests of "Leben in Deutschland", the oldest first, each saying whether it was a first attempt. It reads
  * points and right or wrong, never what was written or said.
  */
 export class PayloadReadinessEvidence {
@@ -89,8 +92,8 @@ export class PayloadReadinessEvidence {
     const own = sql`"learner_id" = ${this.learnerId}`
     const [stored, letters, answers] = await Promise.all([
       // By day and the time of entry: a paper entered later for an earlier day is the first of its name.
-      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen"
-        FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
+      this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "outside_test_id", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen", "sheet"
+        FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid', 'sheet') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
       this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
@@ -127,6 +130,14 @@ export class PayloadReadinessEvidence {
       timed.push({ at: timeOf(row.handed_in_at), each: { area: 'sprechen', day: dayOf(row.handed_in_at), first: Number(row.round) === 1, kind: 'speaking', max: sum('max'), points: sum('points') } })
     }
 
+    /** The answer sheets, and which Teile of each were first tries: a sheet can have some and not others (#259). */
+    const sheets = new Map(attempts.filter((row) => row.kind === 'sheet').map((row) => [Number(row.id), parseSheet(row.sheet)]))
+    const triedFirst = firstTries(
+      attempts
+        .filter((row) => sheets.has(Number(row.id)))
+        .map((row) => ({ finishedAt: new Date(row.finished_at as string), id: Number(row.id), parts: sheets.get(Number(row.id))!.parts, test: Number(row.outside_test_id) })),
+    )
+
     const papersSeen = new Set<string>()
     for (const row of attempts) {
       const first = Number(row.attempt_number ?? 1) === 1
@@ -149,6 +160,18 @@ export class PayloadReadinessEvidence {
           if (row[area] !== null && row[area] !== undefined) {
             timed.push({ at, each: { area, day: storedDayOf(row.day), first: isFirstPaper, kind: 'paper', max: levelAreaPoints[area].max, points: Number(row[area]) } })
           }
+        }
+      } else if (row.kind === 'sheet') {
+        // A finished answer sheet (#259): Hören and Lesen each by their own questions, of the Teile tried for the first
+        // time where the area has any. An area with none is a repeat as a whole. A sheet left out says nothing.
+        const sheet = sheets.get(Number(row.id))!
+        if (sheet.leftOut) continue
+        const results = record(row.results) as Record<string, boolean>
+        const fresh = scoreOf(triedFirst.get(Number(row.id))!, results).areas
+        for (const whole of scoreOf(sheet.parts, results).areas) {
+          const counted = fresh.find(({ area }) => area === whole.area)
+          const { area, right, total } = counted ?? whole
+          timed.push({ at, each: { area, day: storedDayOf(row.day), first: counted !== undefined, kind: 'sheet', max: total, points: right } })
         }
       } else if (row.kind === 'lid') {
         const asked = Array.isArray(row.asked) ? row.asked : []

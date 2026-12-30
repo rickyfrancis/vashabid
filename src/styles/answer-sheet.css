@@ -194,6 +194,15 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 .as-track { height: 16px; border-radius: 4px; background: var(--surface-muted); border: 1px solid var(--border); position: relative; }
 .as-track i { display: block; height: 100%; border-radius: 3px; background: var(--foreground-muted); }
 .as-track b { position: absolute; top: -5px; bottom: -5px; left: 73.3%; width: 2px; background: var(--foreground); }
+/* Why an answer was wrong (#259): one of a few, as chips. The chosen one is turned about, which needs no colour. */
+.as-chip { min-height: 40px; padding: 0 14px; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 14px; }
+.as-chip[aria-pressed="true"] { background: var(--foreground); color: var(--surface); border-color: var(--foreground); font-weight: 700; }
+.as-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .as-chip { min-height: 44px; }
+}
+/* Disabled until the page can answer a tap (#257): no fade back in, which would be seen on every load. */
+.as-screen .ui-btn { transition-property: color, background-color, border-color; }
 
 /*
   Paper (#261). The sheet is printed from a copy of its own, which holds nothing of the site around it: a page of A4 for

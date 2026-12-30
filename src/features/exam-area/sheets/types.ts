@@ -2,6 +2,8 @@ import type { Day } from '../days'
 import type { KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { SheetLook } from './looks'
+import type { TeilOverTime } from './over-time'
+import type { ReasonCount, Reasons } from './reasons'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
 import type { SheetPart } from './table'
@@ -39,12 +41,14 @@ export interface SheetData {
   unsure: number[]
   /** Seconds into the video when each number was answered (#257); none for one answered with the player not running. */
   videoAt?: Record<string, number>
-  /** Later steps: the reasons of mistakes, the clocks, and a sheet left out of the count. */
+  /** A later step: the clocks. */
   clocks?: Record<string, { endedAt?: string; startedAt: string }>
   /** When a change of a prepared key made this finished sheet show something else (#261). */
   keyCorrectedAt?: string
+  /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
-  reasons?: Record<string, string>
+  /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
+  reasons?: Reasons
 }
 
 export type SheetState = 'answering' | 'checking' | 'finished'
@@ -84,7 +88,21 @@ interface SheetBase {
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
-  | (SheetBase & { attemptNumber: number; key: AnswerKey; keyCorrectedAt?: string; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+  | (SheetBase & {
+      /** The reasons of all finished sheets that are not left out, counted. */
+      allReasons: ReasonCount[]
+      attemptNumber: number
+      /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+      firstParts: SheetPart[]
+      key: AnswerKey
+      keyCorrectedAt?: string
+      leftOut: boolean
+      reasons: Reasons
+      results: Record<string, boolean>
+      said: Said
+      score: SheetScore
+      state: 'finished'
+    })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =
@@ -121,6 +139,27 @@ export interface SheetStartPage {
   /** The prepared tests that are on the list. */
   prepared?: PreparedOffer[]
   tests: ListedTest[]
+}
+
+/** A finished sheet on the Results page (#259). */
+export interface ListedSheet {
+  day: Day
+  /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+  firstParts: SheetPart[]
+  id: number
+  /** The learner has left it out of everything that counts. */
+  leftOut: boolean
+  parts: SheetPart[]
+  right: number
+  test: SheetTest
+  total: number
+}
+
+export interface SheetResults {
+  /** The finished sheets, the newest day first. */
+  sheets: ListedSheet[]
+  /** How the Teile went over time, from first tries that are not left out. */
+  teile: TeilOverTime[]
 }
 
 export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'name' | 'parts' | 'surname' | 'town'

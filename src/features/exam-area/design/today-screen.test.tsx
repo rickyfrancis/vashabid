@@ -286,3 +286,21 @@ test('the settings sheet offers the start page in place of the old checkbox (#21
   expect(sheet.getAllByRole('radio', { hidden: true }).map((radio) => (radio as HTMLInputElement).value).filter((value) => value === 'home' || value === 'dtz-b1')).toEqual(['home', 'dtz-b1'])
   expect(sheet.queryByRole('checkbox', { hidden: true, name: /after signing in/ })).toBeNull()
 })
+
+describe('an open answer sheet on Today (#259)', () => {
+  const sheet = { answered: 0, area: 'hoeren' as const, href: '/exams/dtz-b1/practise/sheets/9', part: null, sheet: { handedIn: false, name: 'Modelltest 3', parts: ['hoeren-1' as const, 'hoeren-2' as const] }, total: 0 }
+
+  test('is offered to go on with, by the name of its test and its parts', () => {
+    show({ continueTo: sheet })
+    const card = screen.getByRole('region', { name: 'Unfinished' })
+    expect(within(card).getByText('Modelltest 3')).toBeVisible()
+    expect(within(card).getByText('Hören 1, 2')).toHaveAttribute('lang', 'de')
+    // A plain link: only a page loaded by its own address may play the video.
+    expect(within(card).getByRole('link', { name: 'Go on' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')
+  })
+
+  test('says to check it where it is handed in', () => {
+    show({ continueTo: { ...sheet, sheet: { ...sheet.sheet, handedIn: true } } })
+    expect(screen.getByRole('link', { name: 'Check it' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')
+  })
+})
