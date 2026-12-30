@@ -268,10 +268,32 @@ describe('the corrected letter', () => {
     await type(`${text} Noch ein Satz.`)
     await click(button('Write it again from the start'))
     await type('Neu')
+    // Also after a look at the letter, and for a page that was loaded again: it is on the device.
+    await click(screen.getByRole('radio', { name: 'Read' }))
+    await click(screen.getByRole('radio', { name: 'Write' }))
+    expect(JSON.parse(localStorage.getItem('study-draft:7:heizung')!)).toMatchObject({ earlier: [{ text: `${text} Noch ein Satz.` }], text: 'Neu' })
     await click(button('Get my earlier text back'))
     expect(box()).toHaveValue(`${text} Noch ein Satz.`)
     await click(button('Get my earlier text back'))
     expect(box()).toHaveValue('Neu')
+    // Clearing takes all of it off the device, and can be undone.
+    await click(button('Clear my text'))
+    expect(localStorage.getItem('study-draft:7:heizung')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Get my earlier text back' })).toBeNull()
+    await click(button('Undo'))
+    expect(box()).toHaveValue('Neu')
+    expect(button('Get my earlier text back')).toBeVisible()
+  })
+
+  test('a text cleared by hand can still be undone after the checked one was taken to improve', async () => {
+    requests.readChecks.mockResolvedValue(view([done(1)]))
+    await write()
+    await type(`${text} Noch ein Satz.`)
+    await click(button('Clear my text'))
+    await click(button('Improve this text'))
+    expect(box()).toHaveValue(text)
+    await click(button('Undo'))
+    expect(box()).toHaveValue(`${text} Noch ein Satz.`)
   })
 
   test('an empty box gets the checked text to improve', async () => {

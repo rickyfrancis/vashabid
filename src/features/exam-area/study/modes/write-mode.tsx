@@ -9,7 +9,7 @@ import { Link } from '@/features/i18n/navigation'
 import { countWords, MAX_TEXT_LENGTH } from '../../writing/letter'
 import { LetterCheck } from '../check/letter-check'
 import { closingSection, openingSection, pointSection } from '../sections'
-import type { Draft } from './draft'
+import { emptyDraft, withAside, withEarlier, type Draft } from './draft'
 import type { DraftStore } from './use-draft'
 import { examPath } from '@/features/exams/paths'
 
@@ -45,15 +45,14 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
   const t = useTranslations('ExamStudy')
   const { change: setDraft, clear, draft, kept } = drafts
   const [comparing, setComparing] = useState(false)
-  /** `stays`: a text that only this device has, so typing the next one does not end the offer to have it back. */
-  const [undo, setUndo] = useState<(Draft & { stays: boolean }) | null>(null)
+  const [undo, setUndo] = useState<Draft | null>(null)
   const [said, setSaid] = useState('')
 
   const root = useRef<HTMLElement>(null)
 
-  /** An edit ends the offer to undo a clearing, and an emptied box ends the comparison. */
+  /** Every edit ends the offer to undo a clearing, and an emptied box ends the comparison. */
   const change = (next: Draft) => {
-    if (!undo?.stays) setUndo(null)
+    setUndo(null)
     setSaid('')
     if (next.text.trim() === '') setComparing(false)
     setDraft(next)
@@ -64,11 +63,19 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
   const showing = comparing && !empty
   const box = () => root.current?.querySelector('textarea')
   /** Empties the box, and offers what was in it back. */
-  const empties = (stays = false) => {
-    if (!empty) setUndo({ ...draft, stays })
+  const empties = () => {
+    if (!empty) setUndo(draft)
     clear()
     setComparing(false)
     setSaid(empty ? t('writeCleared') : t('writeClearedUndo'))
+  }
+  /** An empty box for the next version. A text that was not checked is set aside: only this device has it. */
+  const beginsAnew = (checked: string) => {
+    const isUnchecked = plain(draft.text) !== plain(checked)
+    if (!empty) setUndo(isUnchecked ? null : draft)
+    setDraft(isUnchecked ? withAside(draft, emptyDraft()) : { ...emptyDraft(), ...(draft.earlier && { earlier: draft.earlier }) })
+    setComparing(false)
+    setSaid(empty || isUnchecked ? t('writeCleared') : t('writeClearedUndo'))
   }
 
   return (
@@ -109,7 +116,7 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
           {showing ? t('writeCompareHide') : t('writeCompare')}
         </Button>
         <Button
-          onClick={() => empties()}
+          onClick={empties}
           variant="quiet"
         >
           {t('writeClear')}
@@ -120,15 +127,26 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
         <Notice live={false} tone="info">
           <Button
             onClick={() => {
-              setDraft({ text: undo.text, ticks: undo.ticks })
-              // What was written meanwhile is not lost either.
-              setUndo(empty ? null : { ...draft, stays: true })
+              setDraft(undo)
+              setUndo(null)
               setSaid(t('writeRestored'))
               // The Undo button goes away: the focus goes to the text that came back.
               box()?.focus()
             }}
             variant="secondary"
-          >{undo.stays && !empty ? t('check.write.earlier') : t('writeUndo')}</Button>
+          >{t('writeUndo')}</Button>
+        </Notice>
+      ) : null}
+      {draft.earlier ? (
+        <Notice live={false} tone="info">
+          <Button
+            onClick={() => {
+              change(withEarlier(draft))
+              setSaid(t('writeRestored'))
+              box()?.focus()
+            }}
+            variant="secondary"
+          >{t('check.write.earlier')}</Button>
         </Notice>
       ) : null}
       {empty ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}
@@ -145,12 +163,13 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
         account={Number(account)}
         letterKey={letter.key}
         onAnew={(checked) => {
-          empties(plain(draft.text) !== plain(checked))
+          beginsAnew(checked)
           box()?.focus()
         }}
         onEdit={(checked) => {
           // On another device, or after a clearing, the box has nothing to improve.
-          if (empty) change({ ...draft, text: checked })
+          // What was cleared before can still be undone.
+          if (empty) setDraft({ ...draft, text: checked })
           box()?.focus()
         }}
         text={draft.text}
