@@ -37,6 +37,13 @@ async function looksRight(page: Page) {
   expect(violations).toEqual([])
 }
 
+/** Taps a button that saves, and waits until the server has answered: the page shows the tap before that. */
+async function tapAndKeep(page: Page, button: Locator) {
+  const answered = page.waitForResponse((response) => response.request().method() === 'POST' && response.url() === page.url())
+  await button.tap()
+  await answered
+}
+
 /** Begins a sheet of Hören Teil 1, four questions, for a book. */
 async function begin(page: Page, testName: string) {
   await page.goto('/en/exams/dtz-b1/practise/sheets')
@@ -81,8 +88,8 @@ test('a wrong answer gets its reason, the sheets count on Results, and a bad tes
   await expect(main(page).getByText('Unsure, but right: 3.')).toBeVisible()
   await expect(main(page).getByText('Sure, but wrong: 1, 2.')).toBeVisible()
   const trap = why(page, 1).getByRole('button', { name: 'Fell for a trap' })
-  await trap.tap()
-  await why(page, 2).getByRole('button', { name: 'Too fast' }).tap()
+  await tapAndKeep(page, trap)
+  await tapAndKeep(page, why(page, 2).getByRole('button', { name: 'Too fast' }))
   await expect(trap).toHaveAttribute('aria-pressed', 'true')
   const counts = main(page).getByRole('table', { name: 'How often each reason came up' })
   await expect(counts.getByRole('row', { name: 'Fell for a trap 1 1' })).toBeVisible()
@@ -118,7 +125,7 @@ test('a wrong answer gets its reason, the sheets count on Results, and a bad tes
 
   // The second test was bad: it counts nowhere until it is taken back.
   await page.goto(second)
-  await main(page).getByRole('button', { name: 'Leave this sheet out' }).tap()
+  await tapAndKeep(page, main(page).getByRole('button', { name: 'Leave this sheet out' }))
   await expect(main(page).getByText('Left out: this sheet counts nowhere.')).toBeVisible()
   await looksRight(page)
   await page.goto(results)
@@ -129,7 +136,7 @@ test('a wrong answer gets its reason, the sheets count on Results, and a bad tes
   await expect(readiness.getByRole('cell', { name: 'Answer sheet' })).toHaveCount(1)
   await sheetList(page).getByRole('link', { name: new RegExp(`${name} B`) }).click()
   await expect(page).toHaveURL(second)
-  await main(page).getByRole('button', { name: 'Count it again' }).tap()
+  await tapAndKeep(page, main(page).getByRole('button', { name: 'Count it again' }))
   await expect(main(page).getByRole('button', { name: 'Leave this sheet out' })).toBeVisible()
   await page.goto(results)
   await expect(weakest).toBeVisible()
@@ -157,7 +164,7 @@ test.describe('in the new design', () => {
   test.beforeAll(({ browser }) => switchNewDesign(browser, true))
   test.afterAll(({ browser }) => switchNewDesign(browser, false))
 
-  test('a long name without a space stays within the Results cards and the Continue card', async ({ browser, page }) => {
+  test('a long name without a space sticks out of no page that names the test', async ({ browser, page }) => {
     test.setTimeout(120_000)
     await account(browser, page)
     // As long as a name may be.
@@ -174,7 +181,18 @@ test.describe('in the new design', () => {
     expect(await beyond(teil)).toBe(0)
     await looksRight(page)
 
-    await begin(page, `${name}B`.slice(-120))
+    const open = `${name.slice(1)}B`
+    await begin(page, open)
+    // The start page lists the open sheet and the finished test; Practise offers to go on.
+    for (const address of ['/en/exams/dtz-b1/practise/sheets', '/en/exams/dtz-b1/practise']) {
+      await page.goto(address)
+      await expect(main(page).getByText(open)).toBeVisible()
+      await looksRight(page)
+    }
+    // Doing it again, the form names the test in its heading.
+    await page.goto('/en/exams/dtz-b1/practise/sheets')
+    await main(page).getByRole('button', { name: `Do it again: ${name}` }).tap()
+    await looksRight(page)
     await page.goto('/en/exams/dtz-b1')
     const unfinished = main(page).getByRole('region', { name: 'Unfinished' })
     await expect(unfinished).toBeVisible()

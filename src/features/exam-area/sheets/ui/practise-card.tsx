@@ -22,7 +22,7 @@ export function AnswerSheetCard({ open }: { open: OpenSheet[] }) {
           {open.map(({ handedIn, id, parts, test }) => (
             <li className="flex min-h-14 items-center justify-between gap-3 py-2" key={id}>
               <span className="min-w-0">
-                <span className="block break-words font-semibold text-foreground">{test.name}</span>
+                <span className="block font-semibold text-foreground [overflow-wrap:anywhere]">{test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
               </span>
               <SheetLink aria-label={t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name })} className={buttonStyles({ className: 'shrink-0', size: 'lg' })} href={examPath('dtz-b1', 'practise', 'sheets', id)}>

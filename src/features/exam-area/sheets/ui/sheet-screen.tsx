@@ -54,7 +54,7 @@ export function SheetScreen({ view }: { view: SheetView }) {
             <ChevronLeft aria-hidden="true" size={18} />
             {t('back')}
           </SheetLink>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{view.test.name}</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">{view.test.name}</h1>
         </div>
         <fieldset className="as-seg" disabled={!isReady}>
           <legend className="pb-1 text-sm text-muted">{t('look')}</legend>

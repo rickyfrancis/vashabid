@@ -15,7 +15,7 @@ export function OpenSheetCard({ sheet: { handedIn, id, parts, test } }: { sheet:
     <Card aria-labelledby={titleId} className="flex flex-wrap items-center justify-between gap-3 p-4" role="region">
       <div className="min-w-0">
         <h2 className="text-lg font-semibold text-foreground" id={titleId}>{t('unfinished')}</h2>
-        <p className="break-words">{test.name}</p>
+        <p className="[overflow-wrap:anywhere]">{test.name}</p>
         <p className="text-sm text-muted" lang="de">{partsSummary(parts)}</p>
       </div>
       <SheetLink aria-label={t(handedIn ? 'checkName' : 'goOnName', { name: test.name })} className={buttonStyles({ size: 'lg' })} href={examPath('dtz-b1', 'practise', 'sheets', id)}>

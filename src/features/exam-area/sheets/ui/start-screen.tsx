@@ -108,7 +108,7 @@ function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet })
     <li>
       <Card className="space-y-3 p-4">
         <p className="min-w-0">
-          <span className="block text-lg font-semibold text-foreground">{test.name}</span>
+          <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{test.name}</span>
           <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
         </p>
         {isAsking ? (
@@ -146,7 +146,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
           <li key={each.test.id}>
             <Card className="space-y-3 p-4">
               <p>
-                <span className="block text-lg font-semibold text-foreground">{each.test.name}</span>
+                <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{each.test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts)}</span>
                 <span className="block text-sm text-muted">{t('last', { date: dateOf(each.last.day), right: each.last.right, total: each.last.total })}</span>
               </p>
@@ -277,7 +277,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     <Card aria-labelledby={`${id}-title`} className="p-4" role="region">
       <form className="space-y-5" noValidate onSubmit={submit} ref={form}>
         <div className="space-y-2">
-          <h2 className="font-display text-2xl font-semibold text-foreground focus:outline-none" id={`${id}-title`} tabIndex={-1}>
+          <h2 className="font-display text-2xl font-semibold text-foreground [overflow-wrap:anywhere] focus:outline-none" id={`${id}-title`} tabIndex={-1}>
             {repeat ? t('again', { name: repeat.test.name }) : t('title')}
           </h2>
           {repeat ? <Button onClick={onOther} variant="secondary">{t('other')}</Button> : null}
