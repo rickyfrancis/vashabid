@@ -1,11 +1,12 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { startTransition, useActionState, useState } from 'react'
+import { startTransition, useActionState, useLayoutEffect, useRef, useState } from 'react'
 
 import { Switch } from '@/components/ds'
 import { Button, Select } from '@/components/ui'
 import type { SheetLook } from '../sheets/looks'
+import { useIsReady } from '../sheets/ui/use-is-ready'
 import { typeSheetMarks } from './actions'
 import { SheetMarks } from './sheet-marks'
 import type { MockSheet } from './types'
@@ -20,6 +21,16 @@ export function MarksForm({ look, sheet }: { look: SheetLook; sheet: MockSheet }
   const [state, save, saving] = useActionState(typeSheetMarks.bind(null, sheet.form.number, locale), null)
   const [isOnSheet, setIsOnSheet] = useState(false)
   const [marks, setMarks] = useState<Record<string, string>>({})
+  const form = useRef<HTMLFormElement>(null)
+  const isReady = useIsReady()
+
+  // What was chosen before the page was ready stands in the lists, and nothing has told React of it: it is taken over
+  // here, before a render can put the old values back (#257).
+  useLayoutEffect(() => {
+    const chosen = Array.from(form.current?.querySelectorAll('select') ?? [], (select) => [select.name.slice('m-'.length), select.value] as const).filter(([, value]) => value !== '')
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- what the lists hold is known only once the page runs there
+    if (chosen.length > 0) setMarks(Object.fromEntries(chosen))
+  }, [])
   const mark = (number: number, choice: null | string) => setMarks((before) => ({ ...before, [number]: choice ?? '' }))
   const section = (name: string, prefix: string) => {
     const items = sheet.items.filter(({ part }) => part.startsWith(prefix))
@@ -43,12 +54,12 @@ export function MarksForm({ look, sheet }: { look: SheetLook; sheet: MockSheet }
   }
   return (
     // Not through the form's own action, which empties the form once it has answered: a refused sheet keeps its marks.
-    <form action={save} className="space-y-5" onSubmit={(event) => {
+    <form action={save} className="space-y-5" ref={form} onSubmit={(event) => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       startTransition(() => save(data))
     }}>
-      <Switch checked={isOnSheet} className="font-semibold" label={t('onSheet')} onCheckedChange={setIsOnSheet} />
+      <Switch checked={isOnSheet} className="font-semibold" disabled={!isReady} label={t('onSheet')} onCheckedChange={setIsOnSheet} />
       {isOnSheet ? (
         <>
           {sheet.items.map(({ number }) => <input key={number} name={`m-${number}`} type="hidden" value={marks[number] ?? ''} />)}

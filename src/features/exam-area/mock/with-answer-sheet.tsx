@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { Switch } from '@/components/ds'
 import { acceptedAnswers } from '../item-tasks/rules'
 import type { SheetLook } from '../sheets/looks'
+import { useIsReady } from '../sheets/ui/use-is-ready'
 import { SheetMarks, type MarkedItem } from './sheet-marks'
 import type { MockTask } from './types'
 
@@ -39,6 +40,7 @@ export function WithAnswerSheet({ answers, children, disabled, look, onAnswer, t
   const t = useTranslations('ExamMock.sheet')
   const [isOn, setIsOn] = useState(false)
   const [shown, setShown] = useState<View>('sheet')
+  const isReady = useIsReady()
   const root = useRef<HTMLDivElement>(null)
   // Where each view was read to, so that the switch turns back to the same place.
   const read = useRef<Partial<Record<View, number>>>({})
@@ -56,6 +58,7 @@ export function WithAnswerSheet({ answers, children, disabled, look, onAnswer, t
       <Switch
         checked={isOn}
         className="as-beside-switch"
+        disabled={!isReady}
         label={t('switch')}
         onCheckedChange={(on) => {
           setIsOn(on)

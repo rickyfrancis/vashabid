@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -21,12 +22,19 @@ const sheet: MockSheet = {
   ],
 }
 
-const show = (locale: 'bn' | 'en' = 'en') =>
-  render(
-    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
-      <MarksForm look="grey" sheet={sheet} />
-    </NextIntlClientProvider>,
-  )
+const formOf = (locale: 'bn' | 'en' = 'en') => (
+  <NextIntlClientProvider locale={locale} messages={locale === 'en' ? enMessages : bnMessages} timeZone="UTC">
+    <MarksForm look="grey" sheet={sheet} />
+  </NextIntlClientProvider>
+)
+const show = (locale: 'bn' | 'en' = 'en') => render(formOf(locale))
+
+/** The server's page, on which no script runs yet. */
+function served() {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = renderToString(formOf())
+  return container
+}
 
 const onSheet = (name = 'On the answer sheet') => screen.getByRole('switch', { name })
 const box = (number: number, letter: string) => within(screen.getByRole('radiogroup', { name: `Frage ${number}` })).getByRole('radio', { name: letter })
@@ -77,5 +85,27 @@ describe('the marks of a printed answer sheet, on the sheet (#261)', () => {
   test('the switch is in the interface language', () => {
     show('bn')
     expect(onSheet('উত্তরপত্রে')).toBeInTheDocument()
+  })
+
+  test('a mark chosen before the page is ready stays, in the form and on the sheet', async () => {
+    const container = served()
+    fireEvent.change(screen.getByRole('combobox', { name: '1' }), { target: { value: 'richtig' } })
+    render(formOf(), { container, hydrate: true })
+    await act(async () => {})
+
+    fireEvent.change(screen.getByRole('combobox', { name: '2' }), { target: { value: 'b' } })
+    expect(screen.getByRole('combobox', { name: '1' })).toHaveValue('richtig')
+    fireEvent.click(onSheet())
+    expect(box(1, 'richtig')).toBeChecked()
+    await save()
+    expect(sent()).toEqual({ 'm-1': 'richtig', 'm-2': 'b', 'm-3': '' })
+  })
+
+  test('the switch takes no tap before the page is ready', async () => {
+    const container = served()
+    expect(onSheet()).toBeDisabled()
+    render(formOf(), { container, hydrate: true })
+    await act(async () => {})
+    expect(onSheet()).toBeEnabled()
   })
 })

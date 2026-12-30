@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { cleanup } from '@testing-library/react'
@@ -428,6 +429,20 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
   const paper = () => screen.getByRole('region', { name: 'Antwortbogen' })
   const box = (number: number, letter: string) => within(within(paper()).getByRole('radiogroup', { name: `Frage ${number}` })).getByRole('radio', { name: letter })
   const sent = () => told.flatMap(({ answers }) => Object.entries(answers as Record<string, { answer: null | string }>).map(([item, { answer }]) => `${item}:${answer}`))
+
+  test('its switch takes no tap before the page is ready', async () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    const page = (
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <Screen look="grey" offer={{ kind: 'unavailable' } as never} view={lesen} />
+      </NextIntlClientProvider>
+    )
+    container.innerHTML = renderToString(page)
+    expect(onSheet()).toBeDisabled()
+    render(page, { container, hydrate: true })
+    await act(async () => {})
+    expect(onSheet()).toBeEnabled()
+  })
 
   test('is not there until it is asked for', () => {
     show(lesen)

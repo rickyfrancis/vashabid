@@ -437,6 +437,23 @@ describe('a test an admin prepared (#261)', () => {
     expect(within(list).getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
   })
 
+  const many = (count: number): SheetStartPage => ({ ...page, prepared: Array.from({ length: count }, (_, at) => ({ parts: ['hoeren-1' as const], test: { ...prepared, id: 20 + at, name: `Prepared ${at + 1}` } })) })
+  const begins = () => screen.queryAllByRole('button', { name: /^Begin: / })
+
+  test('shows three, and the others at one button, so that “New sheet” is not far down', async () => {
+    await show(many(5))
+    expect(begins().map((each) => each.getAttribute('aria-label'))).toEqual(['Begin: Prepared 1', 'Begin: Prepared 2', 'Begin: Prepared 3'])
+    await tap(screen.getByRole('button', { name: 'Show all (5)' }))
+    expect(begins()).toHaveLength(5)
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
+  test('has no such button where there are three', async () => {
+    await show(many(3))
+    expect(begins()).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument()
+  })
+
   test('loads the sheet of a video as a page of its own, as the form does', async () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
@@ -493,11 +510,11 @@ describe('an empty sheet to print (#261)', () => {
 })
 
 describe('“Start” before the page is ready (#257)', () => {
-  test('nor do the one tap of a prepared test and the empty sheet to print (#261)', async () => {
-    const page: SheetStartPage = { ...empty, prepared: [{ parts: ['hoeren-1'], test: { ...youtube, id: 20, name: 'Prepared 1', prepared: true } }] }
+  test('nor do the one tap of a prepared test, the way to the others and the empty sheet to print (#261)', async () => {
+    const page: SheetStartPage = { ...empty, prepared: [1, 2, 3, 4].map((at) => ({ parts: ['hoeren-1' as const], test: { ...youtube, id: 20 + at, name: `Prepared ${at}`, prepared: true } })) }
     const container = document.body.appendChild(document.createElement('div'))
     container.innerHTML = renderToString(screenOf(page))
-    const controls = () => [screen.getByRole('button', { name: 'Begin: Prepared 1' }), screen.getByRole('button', { name: 'Print an empty sheet' })]
+    const controls = () => [screen.getByRole('button', { name: 'Begin: Prepared 1' }), screen.getByRole('button', { name: 'Show all (4)' }), screen.getByRole('button', { name: 'Print an empty sheet' })]
     for (const control of controls()) expect(control).toBeDisabled()
     render(screenOf(page), { container, hydrate: true })
     await act(async () => {})

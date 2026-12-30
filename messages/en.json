@@ -3992,7 +3992,8 @@
       "offer": "This test is prepared already: “{name}”.",
       "take": "Take the prepared test",
       "begin": "Begin",
-      "beginName": "Begin: {name}"
+      "beginName": "Begin: {name}",
+      "all": "Show all ({count, number})"
     },
     "prepare": {
       "title": "Prepare tests",
