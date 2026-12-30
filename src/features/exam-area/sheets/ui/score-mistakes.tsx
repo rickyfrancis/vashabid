@@ -1,7 +1,7 @@
 'use client'
 
 import { useFormatter, useTranslations } from 'next-intl'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { setSheetLeftOut, setSheetReason } from '../actions'
@@ -11,43 +11,73 @@ import type { SheetView } from '../types'
 type Finished = Extract<SheetView, { state: 'finished' }>
 
 /**
- * What the learner says about a finished sheet (#259): why each wrong answer was wrong, and whether it counts. Every tap
- * is shown at once and saved; one the server did not take goes back to what is kept.
+ * What was tapped and is saved on the way. Every tap is shown at once; once the last tap of its kind is answered, what is
+ * shown is what the server holds, so a save it did not take never stays on screen.
  */
-export function useSaidAbout(view: Finished) {
-  /** What was tapped on this page; null for a reason taken back. */
-  const [picked, setPicked] = useState<Record<string, null | Reason>>({})
-  const [leftOut, setLeftOut] = useState(view.leftOut)
-  const [notKept, setNotKept] = useState(false)
+function useTapped<T>() {
+  /** What differs from the page as it came: tapped, or confirmed since. */
+  const [shown, setShown] = useState<Record<string, T>>({})
+  const [notKept, setNotKept] = useState<ReadonlySet<string>>(new Set())
+  const held = useRef<Record<string, T>>({})
+  const turns = useRef<Record<string, number>>({})
+  const mark = (key: string, failed: boolean) => setNotKept((current) => new Set(failed ? [...current, key] : [...current].filter((each) => each !== key)))
 
-  const all: Record<string, null | Reason> = { ...view.reasons, ...picked }
-  const reasons: Reasons = reasonsOfWrong(Object.fromEntries(Object.entries(all).filter((entry): entry is [string, Reason] => entry[1] !== null)), view.results)
-
-  async function send(save: Promise<boolean>, takeBack: () => void) {
-    setNotKept(false)
-    if (await save.catch(() => false)) return
-    takeBack()
-    setNotKept(true)
+  return {
+    /** `before`: what the page came with. */
+    async tap(key: string, value: T, before: T, save: Promise<boolean>) {
+      const turn = (turns.current[key] ?? 0) + 1
+      turns.current[key] = turn
+      if (!(key in held.current)) held.current[key] = before
+      setShown((current) => ({ ...current, [key]: value }))
+      mark(key, false)
+      const saved = await save.catch(() => false)
+      if (saved) held.current[key] = value
+      // A later tap of the same is still on its way: it says how this ends.
+      if (turns.current[key] !== turn) return
+      setShown((current) => ({ ...current, [key]: held.current[key]! }))
+      if (!saved) mark(key, true)
+    },
+    forget() {
+      held.current = {}
+      setShown({})
+      setNotKept(new Set())
+    },
+    notKept,
+    shown,
   }
+}
+
+/** What the learner says about a finished sheet (#259): why each wrong answer was wrong, and whether it counts. */
+export function useSaidAbout(view: Finished) {
+  const picked = useTapped<null | Reason>()
+  const left = useTapped<boolean>()
+  const leftOut = left.shown.sheet ?? view.leftOut
+
+  const all: Record<string, null | Reason> = { ...view.reasons, ...picked.shown }
+  const reasons: Reasons = reasonsOfWrong(Object.fromEntries(Object.entries(all).filter((entry): entry is [string, Reason] => entry[1] !== null)), view.results)
 
   return {
     choose(number: number, reason: null | Reason) {
-      const before = all[number] ?? null
-      setPicked((current) => ({ ...current, [number]: reason }))
-      void send(setSheetReason(view.id, number, reason), () => setPicked((current) => ({ ...current, [number]: before })))
+      void picked.tap(String(number), reason, view.reasons[number] ?? null, setSheetReason(view.id, number, reason))
     },
     /** Over all finished sheets that are not left out, this one as the page shows it. */
     counted: recounted(view.allReasons, view.leftOut ? {} : view.reasons, leftOut ? {} : reasons),
     /** After a correction the server's reasons are the ones: it may have dropped some. */
-    forget: () => setPicked({}),
+    forget: picked.forget,
     leave(next: boolean) {
-      setLeftOut(next)
-      void send(setSheetLeftOut(view.id, next), () => setLeftOut(!next))
+      void left.tap('sheet', next, view.leftOut, setSheetLeftOut(view.id, next))
     },
     leftOut,
-    notKept,
+    leftOutNotKept: left.notKept.has('sheet'),
+    notKept: (number: number) => picked.notKept.has(String(number)),
     reasons,
   }
+}
+
+/** Said where the tap was that the server did not take. */
+export function NotKept() {
+  const t = useTranslations('ExamSheets.score')
+  return <p className="pt-1 text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('notKept')}</p>
 }
 
 /** The reasons of one wrong answer, one at most: a second tap takes it back. */

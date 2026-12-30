@@ -18,7 +18,7 @@ import { german } from './german'
 import { JudgedRow } from './judged-row'
 import { partsSummary } from '../parts-summary'
 import { Paper } from './paper'
-import { LeaveOut, ReasonChips, ReasonTable, useSaidAbout } from './score-mistakes'
+import { LeaveOut, NotKept, ReasonChips, ReasonTable, useSaidAbout } from './score-mistakes'
 import { SheetLayout, StepHeading } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 
@@ -133,6 +133,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
                   </div>
                 )}
                 <ReasonChips chosen={about.reasons[number] ?? null} number={number} onChoose={(reason) => about.choose(number, reason)} />
+                {about.notKept(number) ? <NotKept /> : null}
               </li>
             )
           })}
@@ -141,8 +142,8 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       {lucky.length > 0 ? <p>{t('score.unsure', { numbers: listOf(lucky) })}</p> : null}
       {sureWrong.length > 0 ? <p>{t('score.sureWrong', { numbers: listOf(sureWrong) })}</p> : null}
       <ReasonTable all={about.counted} sheet={about.reasons} />
-      {about.notKept ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('score.notKept')}</p> : null}
       <LeaveOut leftOut={about.leftOut} onLeave={about.leave} />
+      {about.leftOutNotKept ? <NotKept /> : null}
       <div className="grid gap-2">
         <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
