@@ -77,9 +77,10 @@ function HowTo() {
  * the line, which folds the head to one line.
  */
 export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
-  header: SheetHeader & { day: Day }
+  /** Left out, with `number`, for a sheet that is nobody's: the key of a prepared test (#261). Then it has no head. */
+  header?: SheetHeader & { day: Day }
   look: SheetLook
-  number: string
+  number?: string
   /** Where the sheet can still be signed. */
   onSign?: () => void
   parts: readonly SheetPart[]
@@ -110,7 +111,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
   const area = chosen ?? areas[0]
   const teile = parts.filter((part) => part.startsWith(`${area}-`))
   const isFirst = area === areas[0]
-  const fullName = [header.firstName, header.surname].filter(Boolean).join(' ')
+  const fullName = [header?.firstName, header?.surname].filter(Boolean).join(' ')
   const signature = signedAt === null ? '' : [germanDay(siteDay(new Date(signedAt))), fullName].filter(Boolean).join(', ')
 
   return (
@@ -128,7 +129,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
           <i>{german.sheet}</i>
         </div>
         <div className="as-body">
-          {!isFirst ? null : signedAt !== null && !unfolded ? (
+          {!isFirst || !header || !number ? null : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
                 <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
@@ -171,7 +172,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
               })}
             </div>
           </div>
-          {!isFirst ? <HowTo /> : null}
+          {!isFirst && header ? <HowTo /> : null}
         </div>
       </section>
     </>

@@ -165,7 +165,7 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
   )
 }
 
-function TextField({ error, hint, id, label, ...props }: InputHTMLAttributes<HTMLInputElement> & { error?: string; hint?: string; id: string; label: string }) {
+export function TextField({ error, hint, id, label, ...props }: InputHTMLAttributes<HTMLInputElement> & { error?: string; hint?: string; id: string; label: string }) {
   const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(' ')
   return (
     <div className="space-y-1">
@@ -327,7 +327,7 @@ const box = 'size-5 shrink-0 accent-brand-700'
 const boxLabel = 'flex min-h-11 cursor-pointer items-center gap-3 text-foreground'
 
 /** One area's Teile to pick, or all of it at once. `errorId`: what is wrong with the parts, told and focused here. */
-function Area({ area, chosen, errorId, onChoose }: { area: (typeof sheetAreas)[number]; chosen: readonly SheetPart[]; errorId?: string; onChoose: (parts: readonly SheetPart[], on: boolean) => void }) {
+export function Area({ area, chosen, errorId, onChoose }: { area: (typeof sheetAreas)[number]; chosen: readonly SheetPart[]; errorId?: string; onChoose: (parts: readonly SheetPart[], on: boolean) => void }) {
   const t = useTranslations('ExamSheets.form')
   const names = useTranslations('ExamArea.practise.parts')
   const own = sheetParts.filter((part) => part.startsWith(`${area}-`))

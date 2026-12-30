@@ -3939,6 +3939,36 @@
       "startName": "Start: {name}",
       "offer": "This test is prepared already: “{name}”.",
       "take": "Take the prepared test"
+    },
+    "prepare": {
+      "title": "Prepare tests",
+      "link": "Prepare tests",
+      "intro": "Learners with this exam find these tests on their answer sheet page.",
+      "tests": "Prepared tests",
+      "none": "No test is prepared yet.",
+      "new": "New test",
+      "parts": "What does the test cover?",
+      "change": "Change “{name}”",
+      "changeButton": "Change",
+      "changeName": "Change: {name}",
+      "cancel": "Cancel",
+      "unlisted": "Not on the list",
+      "take": "Take from the list",
+      "takeName": "Take from the list: {name}",
+      "put": "Put back on the list",
+      "putName": "Put back on the list: {name}",
+      "next": "Mark the right answers",
+      "how": "Tap the right box of each question, and again to take it off. A question you leave empty is asked in the learner’s check.",
+      "rescore": "Finished sheets are scored again with what you change.",
+      "marked": "{marked, number} of {total, number} marked",
+      "save": "Save",
+      "saving": "Saving…",
+      "back": "Back",
+      "saved": "“{name}” is saved.",
+      "exists": "This test is prepared already: “{name}”.",
+      "takenAlready": "This test is prepared already. Change that one.",
+      "gone": "This test is not there any more.",
+      "failed": "That did not work. Please try again."
     }
   }
 }
