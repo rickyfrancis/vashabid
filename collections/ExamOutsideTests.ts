@@ -21,6 +21,8 @@ export const ExamOutsideTests: CollectionConfig = {
     group: 'Learners',
     useAsTitle: 'name',
   },
+  // One test at a time: its row is held while a learner's check may be writing its key (`takeTestInTurn`).
+  disableBulkEdit: true,
   fields: [
     {
       ...learnerField,

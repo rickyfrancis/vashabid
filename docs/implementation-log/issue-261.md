@@ -46,6 +46,8 @@ on the screen can be answered on the sheet, beside the tasks on a computer and i
 - A save of a test takes its row after the shared lock, before Payload reads it, so that an admin's edit of a learner's
   own test does not write back the key from before a check of that moment.
 - A key that knows one of richtig and falsch as wrong is read as the other being right.
+- **Tests from outside are edited one at a time**, also in the admin area: an edit of several names none whose row could be
+  held, and Payload would write back the keys it read before a learner's check changed one.
 
 ## Tests
 

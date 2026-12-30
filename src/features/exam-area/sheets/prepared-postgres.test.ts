@@ -336,6 +336,16 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
     expect(await payload.findByID({ collection: 'exam-outside-tests', id: own, overrideAccess: true })).toMatchObject({ answerKey: { 1: { right: 'c' } }, name: 'Renamed' })
   })
 
+  // Such an edit names no test whose row could be held, and Payload writes every field it has read, the key too.
+  test('several tests can not be edited together', async () => {
+    const id = await prepare()
+    const admin = await api.account(`prepared-admin-${made}`, 'admin')
+    const together = await api.call('PATCH', `exam-outside-tests?where[id][in]=${id}`, admin, { name: 'Renamed' })
+    expect(together.status).toBe(403)
+    expect(await prepared.find(id)).toMatchObject({ name: 'Prepared 1' })
+    expect((await api.call('PATCH', `exam-outside-tests/${id}`, admin, { name: 'Renamed' })).status).toBe(200)
+  })
+
   describe('through the actions of the page', () => {
     const input = () => ({ entry: link(), key: { 1: 'c' }, name: 'Prepared 1', parts: ['hoeren-1'] })
 
