@@ -5,6 +5,8 @@ import type { Payload } from 'payload'
 
 import type { ActingLearner } from '@/features/learning/repository'
 import { databaseOf } from '@/lib/ai/spending'
+import { inTransaction } from '@/lib/payload/transaction'
+import { transactionOf } from '@/lib/worter-import/conflict-lock'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import type { GradingFailure, StudyAttemptState } from '../../writing/states'
 import type { StudyVerdict } from './verdict'
@@ -54,12 +56,22 @@ export class StudyAttemptRepository {
     return rows.map(toAttempt)
   }
 
+  /** One after the other for a learner, so that two windows at once can't both find nothing on its way. */
+  private async alone<T>(work: (run: (query: SQL) => Promise<Record<string, unknown>[]>) => Promise<T>): Promise<T> {
+    const payload = await this.payload()
+    return inTransaction(payload, async (req) => {
+      const database = (await transactionOf(payload, req))!
+      await database.execute(sql`SELECT pg_advisory_xact_lock(hashtext('exam-study-check'), ${this.me}::int)`)
+      return work(async (query) => (await database.execute(query)).rows as Record<string, unknown>[])
+    })
+  }
+
   /**
    * Keeps a letter to be checked, or with the reason why it can't be. Sent again under the same `take`, after its answer
    * got lost, it is kept once. False when another attempt at the same study letter is still being checked.
    */
   async add({ failure, letterKey, take, text }: { failure: GradingFailure | null; letterKey: string; take: string; text: string }): Promise<boolean> {
-    const rows = await this.run(sql`
+    const rows = await this.alone((run) => run(sql`
       INSERT INTO "exam_study_attempts" ("learner_id", "letter_key", "state", "text", "failure", "take", "updated_at", "created_at")
       SELECT ${this.me}::int, ${letterKey}::text, ${failure ? 'failed' : 'waiting'}::enum_exam_study_attempts_state, ${text}::text, ${failure}::text, ${take}::text, now(), now()
       WHERE NOT EXISTS (
@@ -68,16 +80,19 @@ export class StudyAttemptRepository {
       )
       ON CONFLICT ("learner_id", "take") DO UPDATE SET "take" = EXCLUDED."take"
       RETURNING "id"
-    `)
+    `))
     return rows.length > 0
   }
 
   /** Sends an attempt that was not checked back to be checked, or keeps the new reason why it can't be. True when it waits now. */
   async again(id: number, failure: GradingFailure | null): Promise<boolean> {
-    const rows = await this.run(sql`
-      UPDATE "exam_study_attempts" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
-      WHERE "learner_id" = ${this.me} AND "id" = ${id} AND "state" = 'failed' RETURNING "id"
-    `)
+    const rows = await this.alone((run) => run(sql`
+      UPDATE "exam_study_attempts" "mine" SET "state" = ${failure ? 'failed' : 'waiting'}, "failure" = ${failure}, "lease" = NULL, "updated_at" = now()
+      WHERE "learner_id" = ${this.me} AND "id" = ${id} AND "state" = 'failed' AND NOT EXISTS (
+        SELECT 1 FROM "exam_study_attempts" "other"
+        WHERE "other"."learner_id" = "mine"."learner_id" AND "other"."letter_key" = "mine"."letter_key" AND "other"."state" IN ('waiting', 'running')
+      ) RETURNING "id"
+    `))
     return rows.length > 0 && failure === null
   }
 }

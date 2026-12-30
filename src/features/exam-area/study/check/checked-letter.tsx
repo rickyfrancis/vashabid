@@ -8,7 +8,7 @@ import { levelAreaPoints } from '@/features/exam/scoring'
 import { SITE_TIME_ZONE } from '../../days'
 import { useArrival } from '../../speaking/use-arrival'
 import { germanCriteria, IS_CALIBRATED } from '../../writing/grade'
-import { betterAt, numbered, piecesOf, type NumberedCorrection } from './mark'
+import { numbered, piecesOf, type NumberedCorrection } from './mark'
 import type { AttemptView } from './types'
 import type { StudyGrade } from './verdict'
 
@@ -28,8 +28,8 @@ export function CheckedLetter({ arrives, attempt, before, onAnew, onEdit }: {
   attempt: AttemptView
   /** The one checked before it, to say what has changed. */
   before?: AttemptView
-  onAnew: () => void
-  onEdit: () => void
+  onAnew: (checked: string) => void
+  onEdit: (checked: string) => void
 }) {
   const t = useTranslations('ExamStudy.check')
   const heading = useArrival<HTMLHeadingElement>(arrives)
@@ -58,8 +58,8 @@ export function CheckedLetter({ arrives, attempt, before, onAnew, onEdit }: {
         <h4 className="study-mode-head">{t('write.title')}</h4>
         <p>{t('write.text')}</p>
         <div className="study-mode-actions">
-          <Button onClick={onAnew}>{t('write.anew')}</Button>
-          <Button onClick={onEdit} variant="secondary">{t('write.edit')}</Button>
+          <Button onClick={() => onAnew(attempt.text)}>{t('write.anew')}</Button>
+          <Button onClick={() => onEdit(attempt.text)} variant="secondary">{t('write.edit')}</Button>
         </div>
       </div>
     </section>
@@ -99,7 +99,7 @@ function Corrected({ grade, text }: { grade: StudyGrade; text: string }) {
                   <a aria-label={t('text.toMistake', { n: piece.correction.number })} className="study-check-number" href={`#${id}-${piece.correction.number}`}>{piece.correction.number}</a>
                 </span>
               </mark>
-            ) : <ins className="study-check-better" key={index}>{betterAt(text, piece.correction)}</ins>,
+            ) : <ins className="study-check-better" key={index}>{piece.correction.better}</ins>,
           )}
         </p>
       </div>

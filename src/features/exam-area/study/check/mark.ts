@@ -1,4 +1,4 @@
-import type { Grade } from '../../writing/grade'
+import { importances, type Grade } from '../../writing/grade'
 
 type Correction = Grade['corrections'][number]
 
@@ -41,19 +41,38 @@ function placesOf(quote: string, { from, plain }: ReturnType<typeof comparable>)
   return places
 }
 
+const SENTENCE_SIGN = /[.!?]/
+
+/** With the sign that follows, where the better passage ends in one that takes its place: "helfen." and "helfen?". */
+function withSign(text: string, better: string, { end, start }: { end: number; start: number }) {
+  const next = text[end] ?? ''
+  const last = better.at(-1) ?? ''
+  const isReplaced = /[.,!?;:]/.test(next) && (next === last || (SENTENCE_SIGN.test(next) && SENTENCE_SIGN.test(last)))
+  return { end: isReplaced ? end + 1 : end, start }
+}
+
 /**
  * The corrections in the order of the text, numbered, each at its passage. Two that overlap can't both be marked: the
- * more important one is, and the other stands in the list only, after the marked ones. `corrections` come by importance.
+ * more important one is, and the other stands in the list only, after the marked ones. `corrections` come in the order
+ * of the letter, as the teacher wrote them: a passage that stands in it more than once is the next one after the
+ * correction before.
  */
 export function numbered(text: string, corrections: readonly Correction[]): NumberedCorrection[] {
   const searched = comparable(text)
-  const taken: { end: number; start: number }[] = []
-  const placed = corrections.map((correction) => {
-    const at = placesOf(correction.quote, searched).find(({ end, start }) => taken.every((other) => end <= other.start || start >= other.end)) ?? null
-    if (at) taken.push(at)
-    return { ...correction, at }
-  })
-  return placed
+  const places = corrections.map(({ better, quote }) => placesOf(quote, searched).map((place) => withSign(text, better, place)))
+  const at: (null | { end: number; start: number })[] = corrections.map(() => null)
+  const isFree = ({ end, start }: { end: number; start: number }) => at.every((other) => !other || end <= other.start || start >= other.end)
+
+  const byImportance = corrections.map((_, index) => index).sort((a, b) => importances.indexOf(corrections[a].importance) - importances.indexOf(corrections[b].importance))
+  for (const index of byImportance) if (places[index].length === 1 && isFree(places[index][0])) at[index] = places[index][0]
+  for (const [index, found] of places.entries()) {
+    if (found.length < 2) continue
+    const before = at.slice(0, index).findLast((place) => place !== null)?.end ?? 0
+    const free = found.filter(isFree)
+    at[index] = free.find(({ start }) => start >= before) ?? free[0] ?? null
+  }
+  return corrections
+    .map((correction, index) => ({ ...correction, at: at[index] }))
     .sort((a, b) => (a.at?.start ?? Infinity) - (b.at?.start ?? Infinity))
     .map((correction, index) => ({ ...correction, number: index + 1 }))
 }
@@ -69,10 +88,4 @@ export function piecesOf(text: string, corrections: readonly NumberedCorrection[
   }
   if (done < text.length) pieces.push({ correction: null, text: text.slice(done) })
   return pieces
-}
-
-/** What takes the place of a marked passage: a sign at its end that the text goes on with is not written twice. */
-export function betterAt(text: string, { at, better }: NumberedCorrection): string {
-  const next = at ? text[at.end] : undefined
-  return next && /[.,!?;:]/.test(next) && better.endsWith(next) ? better.slice(0, -1) : better
 }

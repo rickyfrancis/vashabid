@@ -22,4 +22,8 @@ export interface StudyGrade extends Grade {
   next: StudyVerdict['next']
 }
 
-export const studyGradeOf = (verdict: StudyVerdict): StudyGrade => ({ ...gradeOf(verdict), good: verdict.good, next: verdict.next })
+export function studyGradeOf(verdict: StudyVerdict): StudyGrade {
+  const grade = gradeOf(verdict)
+  // In the order of the letter, not of their importance: that is how they are found in it.
+  return { ...grade, corrections: verdict.corrections.filter((correction) => grade.corrections.includes(correction)), good: verdict.good, next: verdict.next }
+}

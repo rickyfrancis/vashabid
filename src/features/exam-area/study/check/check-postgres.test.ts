@@ -118,6 +118,23 @@ describe.skipIf(!process.env.DATABASE_URL)('checks of letters written after a st
     expect(await stored()).toBe(1)
   })
 
+  test('two windows at once: one letter is checked and paid for', async () => {
+    const results = await Promise.all(Array.from({ length: 6 }, (_, index) => serviceOf(learner).check(letter, text, `take-000${index}`)))
+    expect(results.filter((kind) => kind === 'sent').length).toBeGreaterThanOrEqual(1)
+    expect(await stored()).toBe(1)
+  })
+
+  test('one that failed waits while a later one is checked', async () => {
+    const service = serviceOf(learner)
+    provider.next = { outcome: 'refused' }
+    await service.check(letter, text, 'take-0001')
+    await work()
+    const [{ id }] = (await opened()).attempts
+    await service.check(letter, `${text}\nPS: Danke!`, 'take-0002')
+    await service.again(id)
+    expect((await opened()).attempts.map(({ state }) => state)).toEqual(['waiting', 'failed'])
+  })
+
   test('what is no letter, no study letter or no name of an attempt is not taken', async () => {
     const service = serviceOf(learner)
     expect(await service.check(letter, 'Zu kurz.', 'take-0001')).toBe('too-short')

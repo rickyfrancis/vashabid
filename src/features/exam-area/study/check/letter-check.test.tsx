@@ -71,6 +71,40 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describe('having a letter checked', () => {
+  test('a result that comes while the learner writes is announced, and leaves the focus in the box', async () => {
+    vi.useFakeTimers()
+    await write()
+    await type(text)
+    requests.checkLetter.mockResolvedValueOnce({ kind: 'busy', view: view([attempt(1)]) })
+    await click(button('Check my letter'))
+    expect(screen.getByText(/Another letter is still being checked/)).toBeVisible()
+    act(() => box().focus())
+    await type(`${text} Danke`)
+    expect(screen.queryByText(/Another letter is still being checked/)).toBeNull()
+    requests.readChecks.mockResolvedValueOnce(view([done(1)]))
+    await act(() => vi.advanceTimersByTimeAsync(4_100))
+    expect(screen.getByRole('heading', { name: 'Your letter reaches B1' })).toBeVisible()
+    expect(box()).toHaveFocus()
+    expect(screen.getByText('The check is finished. You find the result below.')).toBeVisible()
+  })
+
+  test('a study letter that is gone says that something went wrong, and does not load for ever', async () => {
+    requests.readChecks.mockResolvedValue(null)
+    await write()
+    expect(screen.getByRole('alert')).toBeVisible()
+    expect(button('Try again')).toBeVisible()
+  })
+
+  test('after an answer of the server the next press is another attempt', async () => {
+    await write()
+    await type(text)
+    requests.checkLetter.mockResolvedValue({ kind: 'busy', view: view([]) })
+    await click(button('Check my letter'))
+    await click(button('Check my letter'))
+    const [first, second] = requests.checkLetter.mock.calls
+    expect(second[3]).not.toBe(first[3])
+  })
+
   test('is offered from twenty words on, and sends the text under one name until it has arrived', async () => {
     await write()
     expect(requests.readChecks).toHaveBeenCalledWith(7, 'heizung')
@@ -225,6 +259,25 @@ describe('the corrected letter', () => {
     expect(box()).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Your letter reaches B1' })).toBeVisible()
     await click(button('Undo'))
+    expect(box()).toHaveValue(text)
+  })
+
+  test('a text that was not checked can be had back while the next one is written, and neither is lost', async () => {
+    requests.readChecks.mockResolvedValue(view([done(1)]))
+    await write()
+    await type(`${text} Noch ein Satz.`)
+    await click(button('Write it again from the start'))
+    await type('Neu')
+    await click(button('Get my earlier text back'))
+    expect(box()).toHaveValue(`${text} Noch ein Satz.`)
+    await click(button('Get my earlier text back'))
+    expect(box()).toHaveValue('Neu')
+  })
+
+  test('an empty box gets the checked text to improve', async () => {
+    requests.readChecks.mockResolvedValue(view([done(1)]))
+    await write()
+    await click(button('Improve this text'))
     expect(box()).toHaveValue(text)
   })
 

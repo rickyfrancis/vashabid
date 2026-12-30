@@ -38,19 +38,22 @@ function ModelLetter({ letter }: { letter: StudyLetter }) {
   )
 }
 
+const plain = (text: string) => text.replace(/\s+/g, ' ').trim()
+
 /** Write the letter from memory: a checklist, a word count and a text box; the draft stays on the device. Only a letter that the learner has checked by AI (#264) is sent. */
 export function WriteMode({ account, drafts, letter }: { account: number | string; drafts: DraftStore; letter: StudyLetter }) {
   const t = useTranslations('ExamStudy')
   const { change: setDraft, clear, draft, kept } = drafts
   const [comparing, setComparing] = useState(false)
-  const [undo, setUndo] = useState<Draft | null>(null)
+  /** `stays`: a text that only this device has, so typing the next one does not end the offer to have it back. */
+  const [undo, setUndo] = useState<(Draft & { stays: boolean }) | null>(null)
   const [said, setSaid] = useState('')
 
   const root = useRef<HTMLElement>(null)
 
-  /** Every edit ends the offer to undo a clearing, and an emptied box ends the comparison. */
+  /** An edit ends the offer to undo a clearing, and an emptied box ends the comparison. */
   const change = (next: Draft) => {
-    setUndo(null)
+    if (!undo?.stays) setUndo(null)
     setSaid('')
     if (next.text.trim() === '') setComparing(false)
     setDraft(next)
@@ -61,8 +64,8 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
   const showing = comparing && !empty
   const box = () => root.current?.querySelector('textarea')
   /** Empties the box, and offers what was in it back. */
-  const empties = () => {
-    if (!empty) setUndo(draft)
+  const empties = (stays = false) => {
+    if (!empty) setUndo({ ...draft, stays })
     clear()
     setComparing(false)
     setSaid(empty ? t('writeCleared') : t('writeClearedUndo'))
@@ -106,7 +109,7 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
           {showing ? t('writeCompareHide') : t('writeCompare')}
         </Button>
         <Button
-          onClick={empties}
+          onClick={() => empties()}
           variant="quiet"
         >
           {t('writeClear')}
@@ -117,14 +120,15 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
         <Notice live={false} tone="info">
           <Button
             onClick={() => {
-              setDraft(undo)
-              setUndo(null)
+              setDraft({ text: undo.text, ticks: undo.ticks })
+              // What was written meanwhile is not lost either.
+              setUndo(empty ? null : { ...draft, stays: true })
               setSaid(t('writeRestored'))
               // The Undo button goes away: the focus goes to the text that came back.
               box()?.focus()
             }}
             variant="secondary"
-          >{t('writeUndo')}</Button>
+          >{undo.stays && !empty ? t('check.write.earlier') : t('writeUndo')}</Button>
         </Notice>
       ) : null}
       {empty ? <p className="ds-t-meta">{t('writeCompareEmpty')}</p> : null}
@@ -140,11 +144,15 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
       <LetterCheck
         account={Number(account)}
         letterKey={letter.key}
-        onAnew={() => {
-          empties()
+        onAnew={(checked) => {
+          empties(plain(draft.text) !== plain(checked))
           box()?.focus()
         }}
-        onEdit={() => box()?.focus()}
+        onEdit={(checked) => {
+          // On another device, or after a clearing, the box has nothing to improve.
+          if (empty) change({ ...draft, text: checked })
+          box()?.focus()
+        }}
         text={draft.text}
       />
       <p className="ds-t-meta">

@@ -39,14 +39,14 @@ const reasonOf = (failure: GradingFailure) => {
 
 /**
  * The letter of the Write mode, checked by AI as a teacher would (#264): the button, the wait, and the corrected letter.
- * The server has the checks; the text itself stays the page's. `onEdit` goes back to the text as it is, `onAnew` to an
- * empty one.
+ * The server has the checks; the text itself stays the page's. `onEdit` goes back to that text, `onAnew` to an empty
+ * one; both get the text that was checked.
  */
 export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
   account: number
   letterKey: string
-  onAnew: () => void
-  onEdit: () => void
+  onAnew: (checked: string) => void
+  onEdit: (checked: string) => void
   text: string
 }) {
   const t = useTranslations('ExamStudy.check')
@@ -55,7 +55,10 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
   const [reads, setReads] = useState(0)
   const [busy, setBusy] = useState(false)
   const [asks, setAsks] = useState(false)
-  const [said, setSaid] = useState<Exclude<CheckResult, 'sent'> | null>(null)
+  /** What came of the button, for the text it was pressed for. */
+  const [said, setSaid] = useState<null | { kind: Exclude<CheckResult, 'sent'>; text: string }>(null)
+  /** The result came while the learner was writing: it is announced, and the focus stays where they write. */
+  const [ready, setReady] = useState(false)
   /** The check this page has waited for: its result gets the focus when it is there. */
   const [awaited, setAwaited] = useState<null | number>(null)
   // The same text sent again, after its answer got lost, is the same attempt.
@@ -71,7 +74,8 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
       (now) => {
         if (!isHere) return
         setView(now)
-        setProblem(null)
+        // No such study letter any more: nothing can be checked, and the page says that something went wrong.
+        setProblem(now ? null : 'failed')
       },
       (error: unknown) => void (isHere && setProblem(problemOf(error))),
     )
@@ -89,6 +93,14 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
           const now = await readChecks(account, letterKey)
           if (!isHere) return
           setProblem(null)
+          if (now && !isWaiting(now.attempts[0])) {
+            if (document.activeElement instanceof HTMLTextAreaElement) {
+              setAwaited(null)
+              setReady(true)
+            }
+            // "Wait for it" is over.
+            setSaid(null)
+          }
           if (now) setView(now)
         } catch (error) {
           if (isHere) setProblem(problemOf(error))
@@ -107,6 +119,7 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
     setBusy(true)
     setProblem(null)
     setSaid(null)
+    setReady(false)
     try {
       await work()
     } catch (error) {
@@ -119,10 +132,12 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
     act(async () => {
       if (take.current?.text !== text) take.current = { name: newName(), text }
       const { kind, view: now } = await checkLetter(account, letterKey, text, take.current.name)
+      // It has arrived: what is sent next is another attempt.
+      take.current = null
       if (now) setView(now)
       if (kind === 'sent' && now) setAwaited(now.attempts[0]?.id ?? null)
       setAsks(false)
-      setSaid(kind === 'sent' ? null : kind)
+      setSaid(kind === 'sent' ? null : { kind, text })
     })
   const again = (attempt: number) =>
     act(async () => {
@@ -140,6 +155,7 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
   }
 
   const { attempts, offer } = view
+  const says = said?.text === text ? t(`said.${said.kind}`, { words: MIN_WORDS }) : waits ? t('waitingShort') : ready ? t('ready') : null
   const tooShort = countWords(text) < MIN_WORDS
   const checked = attempts.filter(({ grade }) => grade)
   // The result stays while the learner writes the next version, also while that one is being checked.
@@ -162,7 +178,7 @@ export function LetterCheck({ account, letterKey, onAnew, onEdit, text }: {
           {tooShort ? <p className="ds-t-meta">{t('tooShort', { words: MIN_WORDS })}</p> : null}
         </>
       )}
-      <p aria-live="polite" className="study-mode-said" role="status">{said ? t(`said.${said}`, { words: MIN_WORDS }) : waits ? t('waitingShort') : null}</p>
+      <p aria-live="polite" className="study-mode-said" role="status">{says}</p>
       {problem ? <RequestProblem problem={problem} /> : null}
       {asks && offer.kind === 'ask' ? (
         <ConsentQuestion
