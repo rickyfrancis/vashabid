@@ -608,12 +608,5 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets (real Postgres)', () =
         expect((await api.call(method, route, learner, data)).status).toBe(403)
       }
     })
-
-    test('readiness reads nothing from a sheet', async () => {
-      const { PayloadReadinessEvidence } = await import('../readiness/evidence-repository')
-      await done(learner, ['hoeren-1'], { 1: 'a' })
-      await begin(learner, ['lesen-1'])
-      expect(await new PayloadReadinessEvidence({ id: learner.id }, async () => payload).evidence()).toEqual([])
-    })
   })
 })

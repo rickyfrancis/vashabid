@@ -2,6 +2,7 @@ import type { Day } from '../days'
 import type { KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { SheetLook } from './looks'
+import type { ReasonCount, Reasons } from './reasons'
 import type { Mark } from './pen'
 import type { SourceKind } from './source'
 import type { SheetPart } from './table'
@@ -44,7 +45,7 @@ export interface SheetData {
   /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
   /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
-  reasons?: Record<string, string>
+  reasons?: Reasons
 }
 
 export type SheetState = 'answering' | 'checking' | 'finished'
@@ -76,7 +77,18 @@ interface SheetBase {
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
-  | (SheetBase & { attemptNumber: number; key: AnswerKey; leftOut: boolean; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+  | (SheetBase & {
+      /** The reasons of all finished sheets that are not left out, counted. */
+      allReasons: ReasonCount[]
+      attemptNumber: number
+      key: AnswerKey
+      leftOut: boolean
+      reasons: Reasons
+      results: Record<string, boolean>
+      said: Said
+      score: SheetScore
+      state: 'finished'
+    })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =

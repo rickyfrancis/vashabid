@@ -321,7 +321,10 @@ describe('the check of an answer sheet (#256)', () => {
 describe('a finished answer sheet (#256)', () => {
   const finished: Finished = {
     ...base,
+    allReasons: [],
     attemptNumber: 2,
+    leftOut: false,
+    reasons: {},
     key: { 1: { right: 'a' }, 2: { right: 'c' } },
     marks: { answeredAt: { 1: 1, 2: 1, 3: 1 }, answers: { 1: { answer: 'a', filled: [], unsure: true }, 2: { answer: 'b', filled: [], unsure: false }, 3: { answer: 'c', filled: [], unsure: false } } },
     results: { 1: true, 2: false, 3: true, 4: false },
@@ -383,7 +386,10 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
   const checking: Checking = { ...base, key: {}, marks, said: { answeredAt: {}, answers: {} }, state: 'checking' }
   const finished: Finished = {
     ...base,
+    allReasons: [],
     attemptNumber: 1,
+    leftOut: false,
+    reasons: {},
     key: { 1: { right: 'a' } },
     marks,
     results: { 1: true, 2: false, 3: false, 4: false },

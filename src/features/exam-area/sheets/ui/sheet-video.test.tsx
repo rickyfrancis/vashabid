@@ -280,7 +280,10 @@ describe('the video of a YouTube test on its sheet (#257)', () => {
 describe('replay after the hand-in (#257)', () => {
   const finished: Finished = {
     ...base,
+    allReasons: [],
     attemptNumber: 1,
+    leftOut: false,
+    reasons: {},
     key: { 2: { right: 'c' } },
     marks: {
       answeredAt: { 1: 1, 2: 1, 3: 1 },

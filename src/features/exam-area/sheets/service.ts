@@ -8,6 +8,7 @@ import { PayloadExamProfiles } from '../profile-repository'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { isSheetLook } from './looks'
+import { countReasons, isReasonFor } from './reasons'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
@@ -76,7 +77,9 @@ export class SheetService {
   /** A sheet of the learner; null when there is none. */
   async view(id: unknown): Promise<null | SheetView> {
     const stored = isId(id) ? await this.sheets.find(id) : null
-    return stored && this.viewOf(stored)
+    if (!stored) return null
+    // The reasons of the other sheets are only for a finished one's score.
+    return this.viewOf(stored, stored.finishedAt ? await this.sheets.findAll() : [])
   }
 
   /** Keeps marks as they are made. With none it tells what is kept. */
@@ -150,6 +153,12 @@ export class SheetService {
     })
   }
 
+  /** Says why a wrong answer of a finished sheet was wrong (#259); null takes it back. */
+  async setReason(id: unknown, number: unknown, reason: unknown): Promise<boolean> {
+    if (!isId(id) || !isId(number) || (reason !== null && !isReasonFor(number, reason))) return false
+    return this.sheets.setReason(id, number, reason)
+  }
+
   /** Leaves a finished sheet out of everything that counts (#259), or takes it back. Its try stays what it was. */
   async setLeftOut(id: unknown, leftOut: unknown): Promise<boolean> {
     return isId(id) && typeof leftOut === 'boolean' && this.sheets.setLeftOut(id, leftOut)
@@ -166,7 +175,7 @@ export class SheetService {
     return true
   }
 
-  private viewOf(stored: StoredSheet): SheetView {
+  private viewOf(stored: StoredSheet, all: readonly StoredSheet[]): SheetView {
     const { sheet, test } = stored
     const base = {
       header: { ...sheet.header, day: stored.day },
@@ -184,7 +193,9 @@ export class SheetService {
     if (!stored.finishedAt) return { ...base, key, said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
     const results = stored.results ?? resultsOf(sheet.parts, stored.answers, test.key, statementsOf(sheet.said))
     const score = scoreOf(sheet.parts, results)
-    return { ...base, attemptNumber: stored.attemptNumber, key, leftOut: sheet.leftOut === true, results, said: statementsOf(sheet.said), score, state: 'finished' }
+    const allReasons = countReasons(all.filter((each) => each.finishedAt && !each.sheet.leftOut).map((each) => each.sheet.reasons ?? {}))
+    const reasons = sheet.reasons ?? {}
+    return { ...base, allReasons, attemptNumber: stored.attemptNumber, key, leftOut: sheet.leftOut === true, reasons, results, said: statementsOf(sheet.said), score, state: 'finished' }
   }
 }
 

@@ -105,4 +105,75 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
     await serviceOf(learner).handIn(open, {}, at('01'))
     for (const nonsense of ['yes', 1, null]) expect(await serviceOf(learner).setLeftOut(open, nonsense)).toBe(false)
   })
+
+  test('a correction of the check changes readiness at once', async () => {
+    const id = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b' })
+    expect(await evidence(learner)).toMatchObject([{ max: 4, points: 2 }])
+    expect(await serviceOf(learner).correct(id, { 1: { right: 'c', showed: null, wrong: true } })).toBe(true)
+    expect(await evidence(learner)).toMatchObject([{ max: 4, points: 1 }])
+  })
+
+  const reasonsOf = async (account: ApiAccount, id: number) => {
+    const view = await serviceOf(account).view(id)
+    if (view?.state !== 'finished') throw new Error(`not finished: ${view?.state}`)
+    return { all: view.allReasons, own: view.reasons }
+  }
+
+  test('a wrong answer of a finished sheet can have one reason, the learner’s own', async () => {
+    const id = await done(learner, ['hoeren-1', 'lesen-4'], { 1: 'a', 2: 'b', 37: 'richtig' }, { 2: 'a', 37: null })
+    const service = serviceOf(learner)
+    expect(await service.setReason(id, 2, 'too-fast')).toBe(true)
+    // Another takes its place.
+    expect(await service.setReason(id, 2, 'trap')).toBe(true)
+    expect(await service.setReason(id, 3, 'unknown-word')).toBe(true)
+    expect(await service.setReason(id, 37, 'misread')).toBe(true)
+    expect((await reasonsOf(learner, id)).own).toEqual({ 2: 'trap', 3: 'unknown-word', 37: 'misread' })
+
+    // Not one of an answer that is right, of a number the sheet has not, or a word of its own.
+    expect(await service.setReason(id, 1, 'guessed')).toBe(false)
+    expect(await service.setReason(id, 5, 'guessed')).toBe(false)
+    expect(await service.setReason(id, 2, 'bad luck')).toBe(false)
+    // Lesen has no recording that could be too fast.
+    expect(await service.setReason(id, 37, 'too-fast')).toBe(false)
+    expect(await serviceOf(other).setReason(id, 2, 'guessed')).toBe(false)
+
+    expect(await service.setReason(id, 3, null)).toBe(true)
+    expect((await reasonsOf(learner, id)).own).toEqual({ 2: 'trap', 37: 'misread' })
+  })
+
+  test('a sheet that is not finished takes no reason', async () => {
+    const open = await begin(learner, ['hoeren-1'])
+    await serviceOf(learner).handIn(open, {}, at('01'))
+    expect(await serviceOf(learner).setReason(open, 1, 'guessed')).toBe(false)
+  })
+
+  test('a question a correction makes right loses its reason, on every sheet of the test', async () => {
+    const first = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b' }, { 1: 'b' })
+    const second = await done(learner, ['hoeren-1'], { 1: 'a', 2: 'b' }, {}, { now: at('02') })
+    const service = serviceOf(learner)
+    await service.setReason(first, 1, 'trap')
+    await service.setReason(first, 3, 'guessed')
+    await service.setReason(second, 1, 'misread')
+
+    // After all, "a" was right.
+    expect(await service.correct(first, { 1: { right: null, showed: 'b', wrong: false } })).toBe(true)
+    expect((await reasonsOf(learner, first)).own).toEqual({ 3: 'guessed' })
+    expect((await reasonsOf(learner, second)).own).toEqual({})
+  })
+
+  test('the reasons are counted over all finished sheets that are not left out', async () => {
+    const first = await done(learner, ['hoeren-1'], {})
+    const second = await done(learner, ['hoeren-2'], {}, {}, { name: 'Test 2' })
+    const bad = await done(learner, ['lesen-1'], {}, {}, { name: 'Test 3' })
+    const theirs = await done(other, ['hoeren-1'], {})
+    const service = serviceOf(learner)
+    await service.setReason(first, 1, 'trap')
+    await service.setReason(first, 2, 'guessed')
+    await service.setReason(second, 5, 'trap')
+    await service.setReason(bad, 21, 'trap')
+    await serviceOf(other).setReason(theirs, 1, 'trap')
+    await service.setLeftOut(bad, true)
+
+    expect((await reasonsOf(learner, first)).all).toEqual([{ count: 2, reason: 'trap' }, { count: 1, reason: 'guessed' }])
+  })
 })
