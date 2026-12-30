@@ -106,6 +106,12 @@ const settled = (page: Page) => page.evaluate(() => new Promise<void>((resolve) 
   requestAnimationFrame(look)
 }))
 
+/**
+ * The sheet can be tapped. The server's page shows before that, and on a slow machine a tap made then is lost. Every load
+ * of a sheet that a tap follows waits here.
+ */
+const ready = (page: Page) => expect.poll(() => paper(page).evaluate((element) => Object.keys(element).some((key) => key.startsWith('__react')))).toBe(true)
+
 async function handIn(page: Page) {
   await main(page).getByRole('button', { name: 'Hand in and check' }).click()
   await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
@@ -119,7 +125,7 @@ async function begin(page: Page, videoId: string) {
   await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ }).check()
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
-  await expect(paper(page)).toBeVisible()
+  await ready(page)
 }
 
 test('what is typed and ticked on the start page before it is ready is taken over', async ({ browser, page }) => {
@@ -178,6 +184,7 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
   const sheet = page.url()
+  await ready(page)
   await expect(playButton(page)).toBeVisible()
   await looksRight(page)
   // Nothing has been asked of YouTube before the tap.
@@ -223,6 +230,7 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
   // A visit of its own loads the player with the first replay.
   asked.length = 0
   await page.goto(sheet)
+  await ready(page)
   await expect(playButton(page)).toBeVisible()
   expect(asked).toEqual([])
   await main(page).getByRole('button', { name: 'Replay from 1:35, question 2' }).click()
@@ -318,6 +326,7 @@ for (const { link, what } of [{ link: 'https://youtu.be/plays-Vid05', what: 'wit
     await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ }).check()
     await main(page).getByRole('button', { name: 'Start' }).click()
     await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+    await ready(page)
     // All four: the key then knows every question, and the repeat below can score itself.
     for (const number of [1, 2, 3, 4]) await box(page, number, 'a').click()
     await saved(page)
@@ -343,6 +352,7 @@ for (const { link, what } of [{ link: 'https://youtu.be/plays-Vid05', what: 'wit
     await main(page).getByRole('link', { name: 'Do it again' }).click()
     await main(page).getByRole('button', { name: 'Start' }).click()
     await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+    await ready(page)
     await box(page, 1, 'a').click()
     await saved(page)
     await scrollToEnd(page)
@@ -362,6 +372,7 @@ test('on a computer, what the keyboard moves to in the score is never behind the
   await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: 'All of Hören' }).check()
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+  await ready(page)
   await playButton(page).click()
   await expect.poll(() => calls(page)).toEqual(['new plays-Vid06', 'play'])
   // Every other question answered: the ones between have a replay, so that the score is longer than the window.
@@ -453,6 +464,7 @@ test.describe('in the new design', () => {
           await page.setViewportSize(viewport)
           await page.goto(sheet)
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+          await ready(page)
           await replay.click()
           await playerIsClear(page)
           await scrollToEnd(page)
