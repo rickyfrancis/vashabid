@@ -2,7 +2,7 @@
 
 import { ExternalLink } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
@@ -68,6 +68,8 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
   const [chosen, setChosen] = useState(view.writing?.chosen ?? null)
   const [problem, setProblem] = useState<'choiceNotSaved' | 'chooseTask' | 'letterNotSaved' | null>(null)
   const [isFlushing, setIsFlushing] = useState(false)
+  /** The box on its way to the server: the hand-in waits for it. */
+  const choosing = useRef<Promise<boolean>>(Promise.resolve(true))
   const tasks = view.writing?.tasks ?? []
   const text = letter?.state.letter.text ?? ''
   const isLesenOver = clocks.isOver('lesen')
@@ -125,7 +127,8 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     const before = chosen
     setChosen(choice)
     setProblem(null)
-    if (await chooseSheetTask(view.id, choice).catch(() => false)) return
+    choosing.current = chooseSheetTask(view.id, choice).catch(() => false)
+    if (await choosing.current) return
     setChosen(before)
     setProblem('choiceNotSaved')
   }
@@ -148,8 +151,11 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     setProblem(null)
     if (letter) {
       setIsFlushing(true)
-      const isSaved = await letter.keeper.flush()
+      const isChosen = await choosing.current
+      const isSaved = isChosen && (await letter.keeper.flush())
       setIsFlushing(false)
+      // A box that was not taken has said so already.
+      if (!isChosen) return
       if (!isSaved) return setProblem('letterNotSaved')
     }
     end()

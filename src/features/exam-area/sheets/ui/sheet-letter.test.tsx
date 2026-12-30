@@ -169,6 +169,19 @@ describe('Schreiben on an answer sheet (#260)', () => {
     expect(ends()).toHaveLength(1)
   })
 
+  test('is handed in only once the server has the box', async () => {
+    let answer: (isKept: boolean) => void = () => {}
+    chooseSheetTask.mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)))
+    await show(answering)
+    await type(written)
+    await tap(screen.getByRole('radio', { name: 'B' }))
+    await tap(button('Hand in'))
+    await tap(button('Yes, hand in'))
+    expect(ends()).toEqual([])
+    await act(async () => answer(true))
+    expect(ends()).toHaveLength(1)
+  })
+
   test('is not handed in while the letter is not saved', async () => {
     letterReply = (body) => {
       if (body.what === 'save') throw new TypeError('offline')
