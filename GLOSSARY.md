@@ -616,8 +616,8 @@ in the week after it is switched on. Its link switches it off without signing in
 _Avoid_: newsletter, digest, notification
 
 **Answer sheet**:
-The exam's *Antwortbogen* on screen, for the questions 1 to 45 of *Hören* and *Lesen* as the exam numbers them. A learner
-marks it for an **outside test**, whole or single *Teile*: a box is crossed; another answer fills that box for good and
+The exam's *Antwortbogen* on screen, for the questions 1 to 45 of *Hören* and *Lesen* as the exam numbers them, with a
+page for *Schreiben*. A learner marks it for an **outside test**, whole or single *Teile*: a box is crossed; another answer fills that box for good and
 crosses the new one, with a few seconds to undo. After **handing in** (the answers stay as they are) comes the **check**: an
 answer is right until the learner marks it wrong and says which box was right; an empty one is wrong. Its **key** (the right
 letter of a number, or the letters known to be wrong) is learned from that, kept with the test, and scores a repeat by
@@ -625,13 +625,23 @@ itself. A finished check can be corrected, and every sheet of the test follows. 
 key has that letter, or the learner left it right on that sheet and the key has not called it wrong since. Where the test is
 a YouTube video, it plays inside the sheet, each answer keeps the moment of the video it was given at, and a wrong answer
 can be **replayed**: from the moment of the question answered before it, at most 90 seconds before its own. A question left
-empty can be replayed only where the one directly before it was answered.
+empty can be replayed only where the one directly before it was answered. For *Schreiben* the learner pastes the letter
+task, task A alone or A and B, crosses the box of the one they write and writes the **letter** on the sheet's lines. After
+the hand-in it is graded as a letter is, or has a person's points; its points of 20 and its level stand beside *Hören* and
+*Lesen* and are never added to them.
 _Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
+
+**Exam clock**:
+The exam's time for *Lesen* (45 minutes) and *Schreiben* (30) on an **answer sheet**, for a learner who asked for it at
+the start. The learner begins each part's clock, and the server holds it: it goes on through a reload and on another
+device. At its end that part locks and the rest of the sheet goes on. *Hören* has none: the recording is the clock.
+_Avoid_: timer, countdown, mock clock (a mock exam runs by itself, part after part)
 
 **Outside test**:
 A test that is not on the site: a YouTube video, a web page or a book, named by the learner who does it on the **answer
-sheet**. The site keeps its name, where it is and its key, never its questions, texts or recordings (ADR 0014). The same
-video or page written another way is the same test.
+sheet**. The site keeps its name, where it is and its key, never its questions, texts or recordings; the one exception is
+a letter task the learner pasted for their own letter (ADR 0014). The same video or page written another way is the same
+test.
 _Avoid_: external exam, exam form, exam task
 
 **Prepared test**:
@@ -648,7 +658,8 @@ _Avoid_: exercise result, score
 
 **Letter**:
 What a learner writes for an exam task of *Schreiben*: a **plan** (greeting, a note for each of the four points, closing) and
-the text. It has a **first version** and, after its grade, a **second version**; writing it anew begins another round.
+the text. It has a **first version** and, after its grade, a **second version**; writing it anew begins another round. The
+letter of an **answer sheet** is for a task the learner pasted: it has no plan, no second version and no model letter.
 _Avoid_: submission (only the name of its collection), essay, exercise
 
 **Grade** (of a letter):

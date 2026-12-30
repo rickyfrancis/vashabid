@@ -16,6 +16,15 @@ A test on YouTube plays inside its sheet in YouTube's own player (#257), from Yo
 thing the server itself asks YouTube for is a video's title, to suggest the name of the test. Nothing of the test is
 copied or kept.
 
+## The one exception: the learner's own letter task
+
+An AI can't grade a letter without its task, and a person reading it needs the task too. So a learner who writes the
+letter of an outside test on their answer sheet **pastes the task themselves**: the situation and its four points, for A
+and, where the test has two, B. It is kept with their sheet and their outside test, so that a repeat has it, and it is
+only theirs: in no list of tasks, shown to nobody else, never part of a prepared test, and gone with the sheet, the test
+and the account. It is plain text, and goes to the AI marked off as data, never as instructions. The site itself still
+copies nothing: no one but the learner puts a task in, and no model letter is made for it.
+
 ## Consequences
 
 - An outside test is its learner's own. Its key is learned from their checks, so a mistake in a check is theirs to
