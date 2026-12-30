@@ -1,12 +1,13 @@
 'use client'
 
 import { Play } from 'lucide-react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useState, useTransition } from 'react'
 
 import { Button, buttonStyles } from '@/components/ui'
 import { useRouter } from '@/features/i18n/navigation'
 import { examPath } from '@/features/exams/paths'
+import { siteDay } from '../../days'
 import { correctSheet } from '../actions'
 import { judge, shownOf, type Said } from '../check'
 import type { SheetLook } from '../looks'
@@ -15,6 +16,7 @@ import { clockOf, replayFrom } from '../replay'
 import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
+import { longDay } from './long-day'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
 import { SheetLayout, StepHeading } from './sheet-layout'
@@ -29,6 +31,7 @@ type Finished = Extract<SheetView, { state: 'finished' }>
 export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onReplay?: (seconds: number) => void; view: Finished }) {
   const t = useTranslations('ExamSheets')
   const format = useFormatter()
+  const locale = useLocale()
   const router = useRouter()
   /** The statements changed in a correction; null when none is going on. */
   const [changes, setChanges] = useState<null | Said>(null)
@@ -86,6 +89,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       <StepHeading key="score">{t('score.title')}</StepHeading>
       <p className="as-big">{t('score.of', { right, total })}</p>
       <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
+      {view.keyCorrectedAt ? <p className="font-semibold">{t('score.keyCorrected', { date: longDay(siteDay(new Date(view.keyCorrectedAt)), locale) })}</p> : null}
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
       {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
       <div>
@@ -127,7 +131,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       </div>
       {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
       <div className="grid gap-2">
-        <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
+        {view.test.unlisted ? null : <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>}
         <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
         <SheetLink className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</SheetLink>
       </div>

@@ -1,8 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { unstable_rethrow } from 'next/navigation'
-import { useActionState, useEffect, useId, useLayoutEffect, useRef, useState, useTransition, startTransition, type FormEvent, type InputHTMLAttributes } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type FormEvent, type InputHTMLAttributes } from 'react'
 
 import { Button, buttonStyles, Card, Input } from '@/components/ui'
 import { useRouter } from '@/features/i18n/navigation'
@@ -10,14 +9,17 @@ import { examPath } from '@/features/exams/paths'
 import { asksLocationOn } from '@/lib/security-headers'
 import { useFirstMistake } from '../../form-field'
 import { useOwnPolicy } from '../../use-own-policy'
-import { discardSheet, startSheet, videoTitleOf, type StartReply } from '../actions'
+import { discardSheet, videoTitleOf } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
 import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
-import type { ListedTest, OpenSheet, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
+import type { ListedTest, OpenSheet, PreparedOffer, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
 import { LocationTown } from './location-town'
+import { longDay } from './long-day'
+import { PreparedList } from './prepared-list'
 import { SheetLink } from './sheet-link'
+import { useBeginSheet } from './use-begin-sheet'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
@@ -30,7 +32,9 @@ const german = { hoeren: 'Hören', lesen: 'Lesen' } as const
 
 /** Where a test from outside is entered or chosen again, with the open sheets and the tests done before (#256). */
 export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartPage }) {
-  const [repeat, setRepeat] = useState<null | Repeat>(again ?? null)
+  // Of a test taken from the list no new sheet is begun (#261).
+  const [repeat, setRepeat] = useState<null | Repeat>(again && !again.test.unlisted ? again : null)
+  const prepared = page.prepared ?? []
   const form = useRef<HTMLDivElement>(null)
   const chosen = useRef(false)
   useOwnPolicy(asksLocationOn)
@@ -44,9 +48,10 @@ export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartP
   return (
     <>
       {page.open.length > 0 ? <OpenSheets sheets={page.open} /> : null}
+      {prepared.length > 0 ? <PreparedList details={page.details} tests={prepared} /> : null}
       <div ref={form}>
         {/* A new form for each choice, so that it starts with what was chosen. */}
-        <StartForm details={page.details} key={repeat ? `${repeat.test.id}` : 'new'} onOther={() => setRepeat(null)} repeat={repeat} />
+        <StartForm details={page.details} key={repeat ? `${repeat.test.id}` : 'new'} onOther={() => setRepeat(null)} prepared={prepared} repeat={repeat} />
       </div>
       {page.tests.length > 0 ? (
         <Earlier
@@ -136,7 +141,6 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
   const t = useTranslations('ExamSheets.earlier')
   const locale = useLocale()
   const titleId = useId()
-  const dateOf = (day: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC', year: 'numeric' }).format(new Date(`${day}T00:00:00Z`))
   return (
     <section aria-labelledby={titleId} className="space-y-3">
       <h2 className="font-display text-2xl font-semibold text-foreground" id={titleId}>{t('title')}</h2>
@@ -147,10 +151,10 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
               <p>
                 <span className="block text-lg font-semibold text-foreground">{each.test.name}</span>
                 <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts)}</span>
-                <span className="block text-sm text-muted">{t('last', { date: dateOf(each.last.day), right: each.last.right, total: each.last.total })}</span>
+                <span className="block text-sm text-muted">{t('last', { date: longDay(each.last.day, locale), right: each.last.right, total: each.last.total })}</span>
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>
+                {each.test.unlisted ? null : <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>}
                 <SheetLink aria-label={t('seeName', { name: each.test.name })} className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={sheetHref(each.last.sheet)}>{t('see')}</SheetLink>
               </div>
             </Card>
@@ -175,9 +179,9 @@ function TextField({ error, hint, id, label, ...props }: InputHTMLAttributes<HTM
 
 const detailFields = ['surname', 'firstName', 'birthDate', 'centre'] as const
 
-function StartForm({ details, onOther, repeat }: { details: SheetStartPage['details']; onOther: () => void; repeat: null | Repeat }) {
+function StartForm({ details, onOther, prepared, repeat }: { details: SheetStartPage['details']; onOther: () => void; prepared: PreparedOffer[]; repeat: null | Repeat }) {
   const t = useTranslations('ExamSheets.form')
-  const locale = useLocale()
+  const offer = useTranslations('ExamSheets.prepared')
   const id = useId()
   const [entry, setEntry] = useState('')
   /** `isSuggested`: the name is the video's title, which goes again with the video. */
@@ -187,25 +191,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
-  const [result, send, isPending] = useActionState(async (_: unknown, input: object) => {
-    const reply = await startSheet(input, locale).catch((error: unknown): StartReply => {
-      // The way to the new sheet arrives as a rejection too.
-      unstable_rethrow(error)
-      return { kind: 'failed' }
-    })
-    // A video's sheet is loaded as a page of its own, which may load the player (#257).
-    if (reply.kind === 'video') window.location.assign(reply.href)
-    return reply
-  }, null)
-  const isLeaving = result?.kind === 'video'
-
-  // Shown again out of the browser's memory, the page would stand there starting, with its old lists.
-  useEffect(() => {
-    if (!isLeaving) return
-    const shown = (event: PageTransitionEvent) => event.persisted && window.location.reload()
-    window.addEventListener('pageshow', shown)
-    return () => window.removeEventListener('pageshow', shown)
-  }, [isLeaving])
+  const { begin, isStarting, result } = useBeginSheet()
   const form = useFirstMistake(result?.kind === 'invalid' ? result : null)
 
   const errors: Partial<Record<StartField, true>> = result?.kind === 'invalid' ? result.errors : {}
@@ -215,8 +201,13 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
   function submit(event: FormEvent) {
     event.preventDefault()
     const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name: name.text, parts }
-    startTransition(() => send(input))
+    begin(input)
   }
+
+  /** The prepared test of what is entered: the same video, page, or book and name (#261). */
+  const sameAs = repeat ? null : (sourceOf(entry, name.text)?.sameAs ?? null)
+  const offered = sameAs === null ? undefined : prepared.find(({ test }) => sourceOf(test.address, test.name)?.sameAs === sameAs)
+  const take = () => offered && begin({ ...head, parts: parts.length > 0 ? parts : offered.parts, test: offered.test.id })
 
   /** For a link to a video, its title is asked for and put where no name has been typed (#257). */
   function changeEntry(value: string) {
@@ -282,6 +273,15 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           <>
             <TextField autoComplete="off" error={errorOf('entry')} hint={t('entryHint')} id={`${id}-entry`} label={t('entry')} onChange={(event) => changeEntry(event.target.value)} value={entry} />
             <TextField autoComplete="off" error={errorOf('name')} hint={t(name.isSuggested ? 'nameFromVideo' : 'nameHint')} id={`${id}-name`} label={t('name')} onChange={(event) => setName({ isSuggested: false, text: event.target.value })} value={name.text} />
+            {/* There before its text is, so that a screen reader hears it arrive. */}
+            <div role="status">
+              {offered ? (
+                <div className="space-y-2 rounded-xl border border-border p-3">
+                  <p className="font-semibold text-foreground">{offer('offer', { name: offered.test.name })}</p>
+                  <Button disabled={isStarting} onClick={take} size="lg" variant="secondary">{offer('take')}</Button>
+                </div>
+              ) : null}
+            </div>
           </>
         )}
 
@@ -316,7 +316,7 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
           <LocationTown onFound={(found, before) => setHead((current) => (current.town === before ? { ...current, town: found } : current))} town={head.town} />
         </fieldset>
 
-        <Button className="w-full" disabled={isPending || isLeaving} size="lg" type="submit">{t(isPending || isLeaving ? 'starting' : 'start')}</Button>
+        <Button className="w-full" disabled={isStarting} size="lg" type="submit">{t(isStarting ? 'starting' : 'start')}</Button>
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>

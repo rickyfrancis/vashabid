@@ -3902,7 +3902,8 @@
       "correct": "Correct the check",
       "all": "All sheets",
       "replay": "Replay from {time}",
-      "replayName": "Replay from {time}, question {number, number}"
+      "replayName": "Replay from {time}, question {number, number}",
+      "keyCorrected": "The key was corrected on {date}."
     },
     "correcting": {
       "title": "Correct the check",
@@ -3932,6 +3933,12 @@
       "denied": "Your location is not allowed here. Type your town.",
       "failed": "Your location could not be found. Type your town.",
       "none": "No town near you was found. Type your town."
+    },
+    "prepared": {
+      "title": "Prepared tests",
+      "startName": "Start: {name}",
+      "offer": "This test is prepared already: “{name}”.",
+      "take": "Take the prepared test"
     }
   }
 }

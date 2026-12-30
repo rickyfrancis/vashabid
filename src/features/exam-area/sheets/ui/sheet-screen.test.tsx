@@ -344,6 +344,15 @@ describe('a finished answer sheet (#256)', () => {
     expect(boxOf(1, 'b')).toHaveAttribute('aria-disabled', 'true')
   })
 
+  test('says when a corrected key changed it, and offers no repeat of a test taken from the list (#261)', async () => {
+    const reload = await show(finished)
+    expect(screen.queryByText(/The key was corrected/)).not.toBeInTheDocument()
+    // 23:30 UTC is already the next day in Germany.
+    await reload({ ...finished, keyCorrectedAt: '2026-06-11T23:30:00.000Z', test: { ...finished.test, prepared: true, unlisted: true } })
+    expect(screen.getByText('The key was corrected on June 12, 2026.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Do it again' })).not.toBeInTheDocument()
+  })
+
   test('has the level when all 45 were done', async () => {
     await show({ ...finished, score: { ...finished.score, level: 'below-A2', right: 2, total: 45 } })
     expect(screen.getByText('Hören and Lesen: below A2')).toBeInTheDocument()

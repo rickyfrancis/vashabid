@@ -404,3 +404,47 @@ describe('what is typed or ticked before the page is ready (#257)', () => {
     expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1'], test: 5 }), 'en')
   })
 })
+
+describe('a test an admin prepared (#261)', () => {
+  const prepared = { ...youtube, id: 20, name: 'Prepared 1', prepared: true }
+  const page: SheetStartPage = { ...full, open: [], prepared: [{ parts: ['hoeren-1', 'lesen-1'], test: prepared }], tests: [] }
+
+  test('is on the start page with its parts, and one tap begins it', async () => {
+    await show(page)
+    const list = screen.getByRole('region', { name: 'Prepared tests' })
+    expect(within(list).getByText('Hören 1 · Lesen 1')).toBeInTheDocument()
+    await tap(within(list).getByRole('button', { name: 'Start: Prepared 1' }))
+    expect(startSheet).toHaveBeenCalledWith({ ...full.details, parts: ['hoeren-1', 'lesen-1'], test: 20 }, 'en')
+    expect(within(list).getByRole('alert')).toHaveTextContent('That did not work. Please try again.')
+  })
+
+  test('loads the sheet of a video as a page of its own, as the form does', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { assign, origin: 'http://localhost', reload: vi.fn() })
+    startSheet.mockResolvedValue({ href: '/en/exams/dtz-b1/practise/sheets/12', kind: 'video' })
+    await show(page)
+    await tap(screen.getByRole('button', { name: 'Start: Prepared 1' }))
+    expect(assign).toHaveBeenCalledWith('/en/exams/dtz-b1/practise/sheets/12')
+    vi.unstubAllGlobals()
+  })
+
+  test('is offered to whoever enters its link, however that is written, with the parts that are ticked', async () => {
+    await show(page)
+    const form = screen.getByRole('region', { name: 'New sheet' })
+    expect(within(form).queryByRole('button', { name: 'Take the prepared test' })).not.toBeInTheDocument()
+    await type('Link or name of the book', 'youtu.be/abcDEF12_-3')
+    expect(within(form).getByText('This test is prepared already: “Prepared 1”.')).toBeInTheDocument()
+    await tap(within(within(form).getByRole('group', { name: 'Hören' })).getByRole('checkbox', { name: /^Teil 2/ }))
+    await tap(within(form).getByRole('button', { name: 'Take the prepared test' }))
+    expect(startSheet).toHaveBeenCalledWith({ ...full.details, parts: ['hoeren-2'], test: 20 }, 'en')
+  })
+
+  test('taken from the list is not offered to be done again', async () => {
+    const tests = [{ last: { day: '2026-06-03', parts: ['hoeren-1' as const], right: 3, sheet: 10, total: 4 }, test: { ...prepared, unlisted: true as const } }]
+    await show({ ...full, open: [], tests }, { parts: ['hoeren-1'], test: { ...prepared, unlisted: true } })
+    expect(screen.queryByRole('button', { name: 'Do it again: Prepared 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See the result: Prepared 1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'New sheet' })).toBeInTheDocument()
+  })
+})
+
