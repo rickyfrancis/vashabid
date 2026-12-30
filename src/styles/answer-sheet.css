@@ -37,8 +37,9 @@
 .as-app[data-video] { --as-video-height: clamp(200px, calc((100cqw + 24px) * 9 / 16), max(200px, 45dvh)); }
 .as-video { margin-inline: -12px; }
 .as-video[data-state="failed"] { margin-inline: 0; }
-/* Only where the video lies over the column: what the focus moves to is scrolled clear of it. */
-@media (max-width: 1023px) and (min-height: 501px) {
+/* Only where the video lies over the column: what the focus moves to is scrolled clear of it. There is one column up to
+   1040 px: the 1000 that two need, the padding around them and a scrollbar. */
+@media (max-width: 1040px) and (min-height: 501px) {
   html:has(.as-video:not([data-state="failed"])) { scroll-padding-top: calc(clamp(200px, 56.25vw, 45dvh) + 72px); }
 }
 
@@ -72,6 +73,12 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   .as-app[data-video] > .as-main { grid-column: 2; grid-row: 1 / span 2; }
   .as-app[data-video] > .as-side:has(.as-dock) { top: calc(var(--as-video-height) + 28px); max-height: calc(100dvh - var(--as-video-height) - 42px); overflow-y: auto; }
   .as-app[data-video]:has(> .as-video[data-state="failed"]) > .as-side:has(.as-dock) { top: 14px; max-height: calc(100dvh - 28px); }
+}
+
+/* Beside the sheet the score is longer than the screen and passes under the video. What lies behind the video counts as
+   in view unless the page says otherwise, and the keyboard would leave it there. (A `scroll-margin` on it does not do that.) */
+@media (min-width: 1041px) {
+  html:has(.as-video:not([data-state="failed"])):not(:has(.as-dock)) { scroll-padding-top: calc(clamp(200px, 22vw, max(200px, 36dvh)) + 28px); }
 }
 
 /* A phone on its side: the video would take the whole screen, so the sheet goes beside it. */

@@ -83,6 +83,34 @@ async function nothingAbove(page: Page) {
   })).toBe(true)
 }
 
+/** The step of the sheet with this heading has begun: its heading has the focus and is in view, with nothing over it. */
+async function beginsAt(page: Page, name: string) {
+  const heading = main(page).getByRole('heading', { level: 2, name })
+  await expect(heading).toBeFocused()
+  await expect.poll(() => heading.evaluate((element) => {
+    const { bottom, height, left, top } = element.getBoundingClientRect()
+    return { inView: top >= 0 && bottom <= window.innerHeight, uncovered: document.elementFromPoint(left + 4, top + height / 2) === element }
+  })).toEqual({ inView: true, uncovered: true })
+}
+
+/** The page has stopped scrolling: the site scrolls smoothly, so where a key takes it shows only a moment later. */
+const settled = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => {
+  let last = -1
+  let still = 0
+  const look = () => {
+    still = window.scrollY === last ? still + 1 : 0
+    last = window.scrollY
+    if (still > 15) resolve()
+    else requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+}))
+
+async function handIn(page: Page) {
+  await main(page).getByRole('button', { name: 'Hand in and check' }).click()
+  await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
+}
+
 /** Begins a sheet of Hören 1, four questions, for the video with this id. */
 async function begin(page: Page, videoId: string) {
   await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`)
@@ -93,6 +121,33 @@ async function begin(page: Page, videoId: string) {
   await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
   await expect(paper(page)).toBeVisible()
 }
+
+test('what is typed and ticked on the start page before it is ready is taken over', async ({ browser, page }) => {
+  await standInForYouTube(page)
+  await signIn(browser, page)
+  // The server's page is there, and no script of it runs yet.
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`, { waitUntil: 'commit' })
+  const link = main(page).getByLabel('Link or name of the book')
+  await link.fill('https://youtu.be/plays-Vid08')
+  await main(page).getByLabel('Town').fill('Musterstadt')
+  const teil = main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ })
+  await teil.check()
+  expect(await link.evaluate((field) => Object.keys(field).some((key) => key.startsWith('__react')))).toBe(false)
+  release()
+
+  await expect(main(page).getByLabel('Name of the test')).toHaveValue('Hörübung plays-Vid08')
+  await expect(main(page).getByLabel('Town')).toHaveValue('Musterstadt')
+  await expect(teil).toBeChecked()
+  await main(page).getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+  await expect(paper(page)).toBeVisible()
+})
 
 test('a video plays inside its sheet, each answer keeps its moment, and a wrong one is played again', async ({ browser, context, page }) => {
   test.setTimeout(120_000)
@@ -182,7 +237,7 @@ test('a video plays inside its sheet, each answer keeps its moment, and a wrong 
 })
 
 for (const { id, message, name } of [
-  { id: 'deny-Vid001', message: 'Its owner does not let this video play here.', name: 'its owner does not let play elsewhere' },
+  { id: 'deny-Vid001', message: 'YouTube does not let this video play here.', name: 'YouTube does not let play here' },
   { id: 'gone-Vid001', message: 'This video is not on YouTube any more.', name: 'is removed' },
 ]) {
   test(`a video that ${name}: the sheet says so, offers YouTube and works as before`, async ({ browser, page }) => {
@@ -249,6 +304,114 @@ test('on a computer the video stands beside the sheet and stays in view', async 
   await playerIsClear(page)
   await nothingAbove(page)
   await looksRight(page)
+})
+
+for (const { link, what } of [{ link: 'https://youtu.be/plays-Vid05', what: 'with a video' }, { link: 'Musterbuch', what: 'without a video' }]) {
+  test(`${what}, each new step of a sheet on a phone begins at its own heading`, async ({ browser, page }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ height: 956, width: 440 })
+    await standInForYouTube(page)
+    await signIn(browser, page)
+    await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`)
+    await main(page).getByLabel('Link or name of the book').fill(link)
+    await main(page).getByLabel('Name of the test').fill(`Schritte ${what}`)
+    await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ }).check()
+    await main(page).getByRole('button', { name: 'Start' }).click()
+    await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+    // All four: the key then knows every question, and the repeat below can score itself.
+    for (const number of [1, 2, 3, 4]) await box(page, number, 'a').click()
+    await saved(page)
+
+    // From the end of the page each time, where the step before may well have left the learner.
+    await scrollToEnd(page)
+    await handIn(page)
+    await beginsAt(page, 'Now compare with the solutions')
+    await scrollToEnd(page)
+    await main(page).getByRole('button', { name: 'Show my score' }).click()
+    await beginsAt(page, 'Your score')
+    await main(page).getByRole('button', { name: 'Correct the check' }).click()
+    await beginsAt(page, 'Correct the check')
+    await scrollToEnd(page)
+    await main(page).getByRole('button', { name: 'Cancel' }).click()
+    await beginsAt(page, 'Your score')
+    await main(page).getByRole('button', { name: 'Correct the check' }).click()
+    await scrollToEnd(page)
+    await main(page).getByRole('button', { name: 'Save corrections' }).click()
+    await beginsAt(page, 'Your score')
+
+    // The repeat: the key knows everything it is asked, so the hand-in leads to the score.
+    await main(page).getByRole('link', { name: 'Do it again' }).click()
+    await main(page).getByRole('button', { name: 'Start' }).click()
+    await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+    await box(page, 1, 'a').click()
+    await saved(page)
+    await scrollToEnd(page)
+    await handIn(page)
+    await beginsAt(page, 'Your score')
+  })
+}
+
+test('on a computer, what the keyboard moves to in the score is never behind the video', async ({ browser, page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ height: 600, width: 1280 })
+  await standInForYouTube(page)
+  await signIn(browser, page)
+  await page.goto(`${origin}/en/exams/dtz-b1/practise/sheets`)
+  await main(page).getByLabel('Link or name of the book').fill('https://youtu.be/plays-Vid06')
+  await main(page).getByLabel('Name of the test').fill('Tastatur')
+  await main(page).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: 'All of Hören' }).check()
+  await main(page).getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+  await playButton(page).click()
+  await expect.poll(() => calls(page)).toEqual(['new plays-Vid06', 'play'])
+  // Every other question answered: the ones between have a replay, so that the score is longer than the window.
+  for (const [index, number] of [1, 3, 5, 7, 9].entries()) {
+    await at(page, 60 * (index + 1))
+    await box(page, number, 'a').click()
+  }
+  await saved(page)
+  await handIn(page)
+  await main(page).getByRole('button', { name: 'Show my score' }).click()
+  await expect(main(page).getByRole('button', { name: /question 10$/ })).toBeVisible()
+
+  await main(page).getByRole('link', { name: 'All sheets' }).last().focus()
+  await scrollToEnd(page)
+  const covered: string[] = []
+  let steps = 0
+  for (; steps < 20; steps += 1) {
+    await page.keyboard.press('Shift+Tab')
+    await settled(page)
+    const focused = await page.evaluate(() => {
+      const element = document.activeElement!
+      if (!element.closest('.as-info')) return null
+      const { height, left, top, width } = element.getBoundingClientRect()
+      return { name: element.getAttribute('aria-label') ?? element.textContent, seen: element.contains(document.elementFromPoint(left + width / 2, top + height / 2)) }
+    })
+    if (!focused) break
+    if (!focused.seen) covered.push(focused.name!)
+  }
+  expect(steps).toBeGreaterThan(5)
+  expect(covered).toEqual([])
+})
+
+test('an encoded address of the start page or of a video’s sheet is not loaded again and again', async ({ browser, page }) => {
+  await standInForYouTube(page)
+  await signIn(browser, page)
+  await begin(page, 'plays-Vid07')
+  const id = new URL(page.url()).pathname.split('/').pop()!
+  const loads: string[] = []
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.resourceType() === 'document' && request.frame() === page.mainFrame()) loads.push(request.url())
+  })
+
+  for (const path of [`sheets/${[...id].map((digit) => `%3${digit}`).join('')}`, '%73heets']) {
+    loads.length = 0
+    await page.goto(`${origin}/en/exams/dtz-b1/practise/${path}`, { waitUntil: 'networkidle' })
+    // The page is there, and stays: one load, or one more.
+    await page.waitForTimeout(3000)
+    await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible()
+    expect(loads.length, path).toBeLessThanOrEqual(2)
+  }
 })
 
 /** The new design for everyone, or for admins alone again (the four themes and the app frame belong to it). */
