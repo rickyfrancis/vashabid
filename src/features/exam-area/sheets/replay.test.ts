@@ -27,6 +27,13 @@ describe('replay', () => {
     expect(replayFrom(17, { '15': 700, '16': 927 })).toBe(927)
   })
 
+  it('is offered for an empty answer only where the question directly before it has a moment', () => {
+    // One left out between answered ones keeps its replay.
+    expect(replayFrom(2, { '1': 7, '3': 60 })).toBe(7)
+    // After the last answered one, only the next: the others would all play the same place.
+    expect([replayFrom(3, { '1': 7, '2': 30 }), replayFrom(4, { '1': 7, '2': 30 }), replayFrom(5, { '1': 7, '2': 30 })]).toEqual([30, null, null])
+  })
+
   it('is not known where neither this question nor one before it has a moment', () => {
     expect(replayFrom(2, {})).toBeNull()
     expect(replayFrom(2, { '3': 100 })).toBeNull()
