@@ -51,6 +51,11 @@ the test's name, and the town for the sheet's head can be taken from the device'
   a gap over the video on phones, where the sheet showed above it. Scroll, wait for the end, then check.
 - Don't scroll before `router.refresh()` to what it will bring: with smooth scrolling on `html`, the render cuts the
   glide short. Scroll in the new content's layout effect, with `behavior: 'instant'`.
+- A sticky element over a page hides what the keyboard moves to: the browser counts it as in view. `scroll-margin` on
+  the control does not help, `scroll-padding-top` on `html` does. With smooth scrolling, a test must wait until the page
+  stands still before it looks, or it judges the place the page is leaving.
+- The server's page shows before React has it. A tap made then is lost, so a browser test waits for React before it
+  taps: here the sheet was there first in 4 loads of 45, and the file failed two runs in five.
 - A server-rendered form takes typing before React has it: the text stands in the field, no `onChange` comes, and the
   next render can wipe it. The start page reads its fields once in a layout effect. A browser test can show this by
   holding back `/_next/static/*.js`.
@@ -71,6 +76,8 @@ the test's name, and the town for the sheet's head can be taken from the device'
 - Some outer quarters get a neighbouring town, as one point says little of a town's shape: Bad Godesberg gives
   Königswinter, Bremen-Vegesack Lemwerder, Bremen-Blumenthal Schwanewede, Mannheim-Seckenheim Ilvesheim. The learner can
   correct the field; matching quarters (`PPLX`) to their city would be the fix.
+- A tap on play, on a box or on Start before the page is ready does nothing, or in Start's case loads the start page
+  again, empty. Disabling them until the page can answer, as shadowing does, would say so.
 - The moment is that of the latest cross. An answer changed long after its question was played replays from too late.
 - `voice-samples/use-own-policy.ts` does the same as `exam-area/use-own-policy.ts` for the microphone, and
   `study-audio.tsx` has a third; one hook would do.
