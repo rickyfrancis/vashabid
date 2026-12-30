@@ -41,6 +41,8 @@ export interface SheetData {
   videoAt?: Record<string, number>
   /** Later steps: the reasons of mistakes, the clocks, and a sheet left out of the count. */
   clocks?: Record<string, { endedAt?: string; startedAt: string }>
+  /** When a change of a prepared key made this finished sheet show something else (#261). */
+  keyCorrectedAt?: string
   leftOut?: boolean
   reasons?: Record<string, string>
 }
@@ -54,7 +56,15 @@ export interface SheetTest {
   /** Prepared by an admin: the learner can not change its key. */
   prepared: boolean
   source: SourceKind
+  /** A prepared test an admin took from the list: no new sheet of it is begun (#261). */
+  unlisted?: true
   videoId: null | string
+}
+
+/** A test an admin prepared, as the start page offers it (#261): nothing of its key. */
+export interface PreparedOffer {
+  parts: SheetPart[]
+  test: SheetTest
 }
 
 interface SheetBase {
@@ -74,7 +84,7 @@ interface SheetBase {
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
-  | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+  | (SheetBase & { attemptNumber: number; key: AnswerKey; keyCorrectedAt?: string; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =
@@ -108,6 +118,8 @@ export interface OpenSheet {
 export interface SheetStartPage {
   details: SheetHeader
   open: OpenSheet[]
+  /** The prepared tests that are on the list. */
+  prepared?: PreparedOffer[]
   tests: ListedTest[]
 }
 

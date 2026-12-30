@@ -59,8 +59,21 @@ export function parseSheet(json: unknown): SheetData {
   }
 }
 
+/**
+ * The `parts` JSON of a test: the Teile it covers, and whether an admin has taken a prepared test from the list (#261).
+ * A list of Teile alone, as earlier rows and the admin area write it, is a listed test. Nothing else reads this JSON.
+ */
+export function parseTestParts(json: unknown): { parts: SheetPart[]; unlisted: boolean } {
+  const stored = record(json)
+  const list = Array.isArray(json) ? json : stored.parts
+  return { parts: sheetParts.filter((part) => Array.isArray(list) && list.includes(part)), unlisted: stored.unlisted === true }
+}
+
+/** The way back: a listed test is stored as its list alone. */
+export const storedTestParts = (parts: readonly SheetPart[], unlisted: boolean) => (unlisted ? { parts, unlisted } : parts)
+
 /** A test's parts as stored: the ones of the sheet among them. */
-export const parseParts = (json: unknown): SheetPart[] => sheetParts.filter((part) => Array.isArray(json) && json.includes(part))
+export const parseParts = (json: unknown): SheetPart[] => parseTestParts(json).parts
 
 /** A key, as the site has learned it or an admin has written it: entries of another shape count as unknown. */
 export function parseKey(json: unknown): AnswerKey {

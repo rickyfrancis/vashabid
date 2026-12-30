@@ -19,7 +19,7 @@ export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 const keyOf = (key: AnswerKey, parts: readonly SheetPart[]): AnswerKey =>
   Object.fromEntries(questionsOf(parts).flatMap(({ number }) => (key[number] ? [[number, key[number]]] : [])))
 
-const testOf = ({ address, id, name, prepared, source, videoId }: SheetTest): SheetTest => ({ address, id, name, prepared, source, videoId })
+const testOf = ({ address, id, name, prepared, source, unlisted, videoId }: SheetTest): SheetTest => ({ address, id, name, prepared, source, ...(unlisted ? { unlisted } : {}), videoId })
 
 const openOf = (sheets: readonly StoredSheet[]): OpenSheet[] =>
   sheets
@@ -56,7 +56,7 @@ export class SheetService {
 
   /** What the start page shows. */
   async startPage(): Promise<SheetStartPage> {
-    const [{ birthDate, centre, firstName, surname, town }, sheets] = await Promise.all([this.profiles.findSheetSettings(), this.sheets.findAll()])
+    const [{ birthDate, centre, firstName, surname, town }, sheets, offered] = await Promise.all([this.profiles.findSheetSettings(), this.sheets.findAll(), this.sheets.findPrepared()])
     // By test, the one finished last first.
     const tests = new Map<number, ListedTest>()
     const finished = sheets.filter((sheet) => sheet.finishedAt).sort((one, other) => other.finishedAt!.getTime() - one.finishedAt!.getTime() || other.id - one.id)
@@ -65,7 +65,10 @@ export class SheetService {
       const { right, total } = scoreOf(sheet.parts, results ?? {})
       tests.set(test.id, { last: { day, parts: sheet.parts, right, sheet: id, total }, test: testOf(test) })
     }
-    return { details: { birthDate, centre, firstName, surname, town }, open: openOf(sheets), tests: [...tests.values()] }
+    const prepared = offered
+      .map((test) => ({ parts: test.parts, test: testOf(test) }))
+      .sort((one, other) => one.test.name.localeCompare(other.test.name, 'de', { numeric: true }))
+    return { details: { birthDate, centre, firstName, surname, town }, open: openOf(sheets), prepared, tests: [...tests.values()] }
   }
 
   /** Throws away a sheet that is not finished. */
@@ -178,7 +181,8 @@ export class SheetService {
     const key = keyOf(test.key, sheet.parts)
     if (!stored.finishedAt) return { ...base, key, said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
     const results = stored.results ?? resultsOf(sheet.parts, stored.answers, test.key, statementsOf(sheet.said))
-    return { ...base, attemptNumber: stored.attemptNumber, key, results, said: statementsOf(sheet.said), score: scoreOf(sheet.parts, results), state: 'finished' }
+    const corrected = typeof sheet.keyCorrectedAt === 'string' ? { keyCorrectedAt: sheet.keyCorrectedAt } : {}
+    return { ...base, ...corrected, attemptNumber: stored.attemptNumber, key, results, said: statementsOf(sheet.said), score: scoreOf(sheet.parts, results), state: 'finished' }
   }
 }
 

@@ -1,7 +1,9 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
-import type { CollectionBeforeDeleteHook, CollectionBeforeValidateHook } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook } from 'payload'
 
+import { regradeSheets } from '../../src/features/exam-area/sheets/key-change'
 import { sourceOf } from '../../src/features/exam-area/sheets/source'
+import { parseKey } from '../../src/features/exam-area/sheets/stored'
 import { transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import { refuse } from './refuse'
 
@@ -16,6 +18,19 @@ export const deriveTestSource: CollectionBeforeValidateHook = ({ data, originalD
   const source = sourceOf(address, String(update.name ?? originalDoc?.name ?? ''))
   if (!source) refuse('The address must be an http(s) link or the name of a book.')
   return { ...update, ...source }
+}
+
+/**
+ * A prepared test whose key is another scores its sheets again (#261), whichever way it was changed: on the page of the
+ * exam area or here in the admin area. In the transaction of the save.
+ */
+export const regradeSheetsOfPreparedTest: CollectionAfterChangeHook = async ({ doc, operation, previousDoc, req }) => {
+  if (operation !== 'update' || doc.learner) return doc
+  const [before, after] = [parseKey(previousDoc?.answerKey), parseKey(doc.answerKey)]
+  if (JSON.stringify(before) === JSON.stringify(after)) return doc
+  const database = await transactionOf(req.payload, req)
+  if (database) await regradeSheets(database, Number(doc.id), before, after, new Date())
+  return doc
 }
 
 /**

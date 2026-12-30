@@ -1,0 +1,196 @@
+// @vitest-environment node
+import type { Payload } from 'payload'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { realPayload } from '@/lib/worter-import/test-support/real-payload'
+import { restApi, type ApiAccount } from '@/test/rest-api'
+import { asksOf } from './check'
+import type { PreparedTests } from './prepared'
+import type { SheetService } from './service'
+
+/** Who is asking the actions, and the Payload of this test. */
+const now = vi.hoisted(() => {
+  // Read when the collections are loaded.
+  Object.assign(process.env, { API_RATE_LIMIT: '1000', SIGNUP_RATE_LIMIT: '1000' })
+  return { payload: null as unknown, user: null as null | { id: number; role: string } }
+})
+vi.mock('@/lib/payload/getPayload', () => ({ getPayloadClient: async () => now.payload }))
+// Nobody: an account without the exam, which `requireExam` answers with not found.
+vi.mock('@/features/account-features/require-feature.server', async () => {
+  const { notFound } = await import('next/navigation')
+  return { requireExam: async () => (now.user ? { user: now.user } : notFound()) }
+})
+
+const maria = { birthDate: '1992-06-28', centre: 'Musterprüfstelle', firstName: 'Maria', surname: 'Mustermann', town: 'Musterstadt' }
+
+/** Tests from outside that an admin prepares (#261), on a real Postgres. */
+describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () => {
+  let payload: Payload
+  let close: () => Promise<void>
+  let api: ReturnType<typeof restApi>
+  let learner: ApiAccount
+  let other: ApiAccount
+  let made = 0
+  let serviceOf: (account: ApiAccount) => SheetService
+  let prepared: PreparedTests
+  const at = (time: string) => new Date(`2026-06-${time}Z`)
+  const morning = at('01T10:00:00')
+
+  beforeAll(async () => {
+    ;({ close, payload } = await realPayload('prepared261'))
+    api = restApi(payload)
+    now.payload = payload
+    const { sheetServiceFor } = await import('./service')
+    const { preparedTests } = await import('./prepared')
+    serviceOf = (account) => sheetServiceFor({ id: account.id }, async () => payload)
+    prepared = preparedTests(async () => payload)
+  }, 180_000)
+  afterAll(() => close?.())
+  beforeEach(async () => {
+    made += 1
+    learner = await api.account(`prepared-learner-${made}`, 'learner')
+    other = await api.account(`prepared-other-${made}`, 'learner')
+  })
+
+  /** Invented video ids of 11 characters, another for each test. */
+  const video = () => `prepared${String(made).padStart(3, '0')}`
+  const link = () => `https://youtu.be/${video()}`
+
+  async function prepare(input: Record<string, unknown> = {}): Promise<number> {
+    const saved = await prepared.save(null, { entry: link(), key: {}, name: 'Prepared 1', parts: ['hoeren-1'], ...input })
+    if (saved.kind !== 'saved') throw new Error(JSON.stringify(saved))
+    return saved.id
+  }
+
+  /** The prepared test of this id, as the learner's start page offers it. */
+  const offered = async (account: ApiAccount, id: number) => (await serviceOf(account).startPage()).prepared?.find((each) => each.test.id === id)
+
+  test('is found on the start page by a learner, with its parts and without its key', async () => {
+    const id = await prepare({ key: { 1: 'c', 2: 'a' } })
+    const found = await offered(learner, id)
+    expect(found).toEqual({ parts: ['hoeren-1'], test: { address: link(), id, name: 'Prepared 1', prepared: true, source: 'youtube', videoId: video() } })
+    expect(JSON.stringify(await serviceOf(learner).startPage())).not.toMatch(/"(key|answerKey)"/)
+  })
+
+  /** A sheet of a prepared test, begun as the start page's one tap does it. */
+  async function begin(account: ApiAccount, test: number, parts: string[] = ['hoeren-1'], now = morning): Promise<number> {
+    const started = await serviceOf(account).start({ ...maria, parts, test }, now)
+    if (started.kind !== 'begun' && started.kind !== 'open') throw new Error(JSON.stringify(started))
+    return started.sheet
+  }
+
+  test('taken from the list it is offered to nobody and no new sheet of it begins, while its sheets stay', async () => {
+    const id = await prepare({ key: { 1: 'c' } })
+    const open = await begin(learner, id)
+    expect(await prepared.setListed(id, false)).toBe(true)
+    expect(await offered(learner, id)).toBeUndefined()
+    expect(await serviceOf(other).start({ ...maria, parts: ['hoeren-1'], test: id }, morning)).toEqual({ kind: 'gone' })
+    expect(await serviceOf(learner).view(open)).toMatchObject({ state: 'answering', test: { name: 'Prepared 1', unlisted: true } })
+    expect(await prepared.find(id)).toMatchObject({ key: { 1: { right: 'c' } }, parts: ['hoeren-1'], unlisted: true })
+    // Changed while off the list, it stays off.
+    await prepared.save(id, { entry: link(), key: { 1: 'a' }, name: 'Prepared 1b', parts: ['hoeren-1'] })
+    expect(await offered(learner, id)).toBeUndefined()
+    await prepared.setListed(id, true)
+    expect(await offered(learner, id)).toMatchObject({ test: { name: 'Prepared 1b' } })
+  })
+
+  /** A crossed box as a page sends it. */
+  const mark = (answer: string) => ({ answer: { answer, filled: [], unsure: false }, at: morning.getTime() })
+  const crosses = (answers: Record<number, string>) => Object.fromEntries(Object.entries(answers).map(([number, answer]) => [number, mark(answer)]))
+  const says = (statements: Record<number, { right: null | string; wrong: boolean }>) =>
+    Object.fromEntries(Object.entries(statements).map(([number, answer]) => [number, { answer, at: morning.getTime() }]))
+
+  /** Ends a check from a page that is opened now. */
+  async function finish(account: ApiAccount, id: number, statements: ReturnType<typeof says> = {}) {
+    const view = await serviceOf(account).view(id)
+    if (view?.state !== 'checking') throw new Error(`not checking: ${view?.state}`)
+    const asked = asksOf(view.parts, Object.fromEntries(Object.entries(view.marks.answers).map(([number, { answer }]) => [number, answer])), view.key)
+    return serviceOf(account).finish(id, statements, asked, morning)
+  }
+
+  /** A sheet with these crosses, handed in and, where there is something to check, checked. */
+  async function done(account: ApiAccount, test: number, parts: string[], answers: Record<number, string>, said: Record<number, { right: null | string; wrong: boolean }> = {}) {
+    const id = await begin(account, test, parts)
+    if ((await serviceOf(account).handIn(id, crosses(answers), morning)) === 'checking') await finish(account, id, says(said))
+    return id
+  }
+
+  async function viewOf(account: ApiAccount, id: number) {
+    const view = await serviceOf(account).view(id)
+    if (view?.state !== 'finished') throw new Error(`not finished: ${view?.state}`)
+    return view
+  }
+
+  test.each([
+    ['on the page of the exam area', (id: number) => prepared.save(id, { entry: link(), key: { 1: 'a', 2: 'b' }, name: 'Prepared 1', parts: ['hoeren-1', 'hoeren-2'] })],
+    ['in the admin area', (id: number) => payload.update({ collection: 'exam-outside-tests', data: { answerKey: { 1: { right: 'a' }, 2: { right: 'b' } } } as never, id, overrideAccess: true })],
+  ])('a key changed %s scores the finished sheets of every learner again, and notes it on those that changed', async (_, change) => {
+    const id = await prepare({ key: { 1: 'b', 2: 'b' }, parts: ['hoeren-1', 'hoeren-2'] })
+    const gains = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'b', 3: 'a' })
+    const loses = await done(other, id, ['hoeren-1'], { 1: 'b', 2: 'b' })
+    // Wrong before and after, but the right box it shows is another.
+    const shows = await done(learner, id, ['hoeren-1'], { 1: 'c', 2: 'b' })
+    const untouched = await done(other, id, ['hoeren-2'], { 5: 'a' })
+
+    await change(id)
+
+    expect(await viewOf(learner, gains)).toMatchObject({ keyCorrectedAt: expect.any(String), results: { 1: true, 2: true, 3: true, 4: false }, score: { right: 3 } })
+    expect(await viewOf(other, loses)).toMatchObject({ keyCorrectedAt: expect.any(String), results: { 1: false, 2: true }, score: { right: 1 } })
+    expect(await viewOf(learner, shows)).toMatchObject({ key: { 1: { right: 'a' } }, keyCorrectedAt: expect.any(String), score: { right: 1 } })
+    expect(await viewOf(other, untouched)).not.toHaveProperty('keyCorrectedAt')
+  })
+
+  test('a changed key takes from an open check what it contradicts, and what a learner said of a question without an entry stays theirs', async () => {
+    const id = await prepare({ key: { 1: 'b' } })
+    const open = await begin(learner, id)
+    await serviceOf(learner).handIn(open, crosses({ 1: 'a', 2: 'a', 3: 'a' }), morning)
+    await serviceOf(learner).say(open, says({ 2: { right: 'b', wrong: true }, 3: { right: 'c', wrong: true } }), morning)
+
+    await prepared.save(id, { entry: link(), key: { 1: 'b', 2: 'c' }, name: 'Prepared 1', parts: ['hoeren-1'] })
+    expect(await serviceOf(learner).view(open)).toMatchObject({ said: { answers: { 2: { right: null, wrong: true }, 3: { right: 'c', wrong: true } } }, state: 'checking' })
+    await finish(learner, open)
+
+    expect((await viewOf(learner, open)).results).toEqual({ 1: false, 2: false, 3: false, 4: false })
+    expect((await prepared.find(id))!.key).toEqual({ 1: { right: 'b' }, 2: { right: 'c' } })
+  })
+
+  describe('through the actions of the page', () => {
+    const input = () => ({ entry: link(), key: { 1: 'c' }, name: 'Prepared 1', parts: ['hoeren-1'] })
+
+    test('an admin prepares a test, takes it from the list and changes it', async () => {
+      const { listPreparedTest, savePreparedTest } = await import('./prepared-actions')
+      now.user = { id: learner.id, role: 'admin' }
+      const saved = await savePreparedTest(null, input())
+      if (saved.kind !== 'saved') throw new Error(JSON.stringify(saved))
+      expect(await savePreparedTest(saved.id, { ...input(), name: 'Prepared 2' })).toEqual(saved)
+      expect(await savePreparedTest(null, input())).toEqual({ id: saved.id, kind: 'exists' })
+      expect(await savePreparedTest(null, { ...input(), entry: '', name: '', parts: [] })).toEqual({ errors: { entry: true, name: true, parts: true }, kind: 'invalid' })
+      expect(await listPreparedTest(saved.id, false)).toBe(true)
+      expect(await prepared.find(saved.id)).toMatchObject({ name: 'Prepared 2', unlisted: true })
+    })
+
+    test('a learner, and an admin without the exam, are refused and nothing changes', async () => {
+      const { listPreparedTest, savePreparedTest } = await import('./prepared-actions')
+      const id = await prepare({ key: { 1: 'c' } })
+      const before = await prepared.find(id)
+      for (const user of [{ id: learner.id, role: 'learner' }, null]) {
+        now.user = user
+        await expect(savePreparedTest(null, { ...input(), name: 'Mine' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+        await expect(savePreparedTest(id, { ...input(), key: { 1: 'a' } })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+        await expect(listPreparedTest(id, false)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
+      }
+      expect(await prepared.find(id)).toEqual(before)
+    })
+
+    test('a test of a learner is not one to change, and nothing of another test is told', async () => {
+      const { listPreparedTest, savePreparedTest } = await import('./prepared-actions')
+      const started = await serviceOf(learner).start({ ...maria, entry: 'Musterbuch', name: `Own ${made}`, parts: ['hoeren-1'] }, morning)
+      if (started.kind !== 'begun') throw new Error(started.kind)
+      const own = (await serviceOf(learner).view(started.sheet))!.test.id
+      now.user = { id: learner.id, role: 'admin' }
+      expect(await savePreparedTest(own, input())).toEqual({ kind: 'gone' })
+      expect(await listPreparedTest(own, false)).toBe(false)
+      expect((await serviceOf(learner).view(started.sheet))!.test).toMatchObject({ name: `Own ${made}`, prepared: false })
+    })
+  })
+})

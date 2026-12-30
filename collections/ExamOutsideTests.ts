@@ -4,7 +4,7 @@ import { sourceKinds } from '../src/features/exam-area/sheets/source'
 import { isAdmin } from '../src/lib/payload/access'
 import { examField } from './exam-field'
 import { learnerField } from './grammar-path-fields'
-import { deriveTestSource, keepTestWithSheets } from './hooks/exam-outside-tests'
+import { deriveTestSource, keepTestWithSheets, regradeSheetsOfPreparedTest } from './hooks/exam-outside-tests'
 
 /**
  * A test from outside the site that answer sheets are done of (#256): a link or a book, with the answer key the site has
@@ -38,6 +38,7 @@ export const ExamOutsideTests: CollectionConfig = {
     { name: 'letterTasks', type: 'json', admin: { description: 'Schreiben: the letter tasks A and B.' }, label: 'Letter tasks' },
   ],
   hooks: {
+    afterChange: [regradeSheetsOfPreparedTest],
     beforeDelete: [keepTestWithSheets],
     beforeValidate: [deriveTestSource],
   },

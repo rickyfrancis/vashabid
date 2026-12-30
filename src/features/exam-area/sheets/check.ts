@@ -224,6 +224,12 @@ export function scoreOf(parts: readonly SheetPart[], results: Record<string, boo
   return { areas, level: all.total === sheetQuestions.length ? areaLevel('hoeren-lesen', all.right) : null, teile, ...all }
 }
 
+/** The points of Hören and Lesen a sheet is kept with: only where all 45 were done. */
+export function pointsOf(parts: readonly SheetPart[], results: Record<string, boolean>): null | number {
+  const { right, total } = scoreOf(parts, results)
+  return total === sheetQuestions.length ? right : null
+}
+
 /**
  * Which try a sheet is of its test: 1 where no earlier finished sheet of the learner shares a Teil, else one more than
  * the highest among those that do. So Hören today and Lesen tomorrow from one test are both first tries.
