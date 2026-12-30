@@ -142,7 +142,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheet routes and actions (rea
     expect(await setSheetLeftOut(id, true)).toBe(true)
     expect(vi.mocked(revalidatePath).mock.calls).toEqual([
       ['/(frontend)/[locale]/exams/dtz-b1/results', 'page'],
-      ['/(frontend)/[locale]/exams/dtz-b1', 'page'],
+      ['/(frontend)/[locale]/exams/dtz-b1/(overview)', 'page'],
     ])
     const { sheetServiceFor } = await import('./service')
     expect(await sheetServiceFor(learner).view(id)).toMatchObject({ leftOut: true, reasons: { 2: 'trap' } })

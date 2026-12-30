@@ -62,7 +62,7 @@ export async function setSheetLook(id: number, look: string): Promise<boolean> {
 function countsAnew(changed: boolean): boolean {
   if (changed) {
     revalidatePath(examAppPath('dtz-b1', 'results'), 'page')
-    revalidatePath(examAppPath('dtz-b1'), 'page')
+    revalidatePath(examAppPath('dtz-b1', '(overview)'), 'page')
   }
   return changed
 }
