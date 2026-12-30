@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
@@ -152,6 +153,109 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
 
     expect((await viewOf(learner, open)).results).toEqual({ 1: false, 2: false, 3: false, 4: false })
     expect((await prepared.find(id))!.key).toEqual({ 1: { right: 'b' }, 2: { right: 'c' } })
+  })
+
+  /** The key as `prepare` made the test, with another. */
+  const rekey = (id: number, key: Record<number, string>) => prepared.save(id, { entry: link(), key, name: 'Prepared 1', parts: ['hoeren-1'] })
+
+  test('a corrected key takes the reason from an answer that is right now, and changing it back does not bring it back', async () => {
+    const id = await prepare({ key: { 1: 'b', 2: 'b' } })
+    const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'a' })
+    await serviceOf(learner).setReason(sheet, 1, 'trap')
+    await serviceOf(learner).setReason(sheet, 2, 'guessed')
+
+    await rekey(id, { 1: 'a', 2: 'b' })
+    expect(await viewOf(learner, sheet)).toMatchObject({ allReasons: [{ count: 1, reason: 'guessed' }], results: { 1: true, 2: false } })
+    expect((await viewOf(learner, sheet)).reasons).toEqual({ 2: 'guessed' })
+
+    await rekey(id, { 1: 'b', 2: 'b' })
+    expect(await viewOf(learner, sheet)).toMatchObject({ results: { 1: false, 2: false } })
+    expect((await viewOf(learner, sheet)).reasons).toEqual({ 2: 'guessed' })
+  })
+
+  test('an entry taken out of the key leaves on a finished sheet no right box, and counts nothing nobody confirmed, until its learner says so', async () => {
+    const id = await prepare({ key: { 1: 'a', 2: 'a', 3: 'a', 4: 'a' } })
+    const sheet = await done(learner, id, ['hoeren-1'], { 1: 'b', 2: 'a', 3: 'a', 4: 'a' })
+    expect(await viewOf(learner, sheet)).toMatchObject({ key: { 1: { right: 'a' } }, results: { 1: false, 2: true }, score: { right: 3 } })
+
+    await rekey(id, { 3: 'a', 4: 'a' })
+    // The answer the key had called right was never the learner's own word (#256): it stops counting.
+    expect(await viewOf(learner, sheet)).toMatchObject({ keyCorrectedAt: expect.any(String), results: { 1: false, 2: false, 3: true }, score: { right: 2 } })
+    expect((await viewOf(learner, sheet)).key).not.toHaveProperty('1')
+
+    expect(await serviceOf(learner).correct(sheet, { 2: { right: null, wrong: false } })).toBe(true)
+    expect((await viewOf(learner, sheet)).results[2]).toBe(true)
+  })
+
+  /** Holds the row of a sheet on a connection of its own, until let go. */
+  async function holding(sheet: number): Promise<() => Promise<void>> {
+    const client = await (payload.db as unknown as { pool: { connect(): Promise<{ query(text: string, values?: unknown[]): Promise<unknown>; release(): void }> } }).pool.connect()
+    await client.query('BEGIN')
+    await client.query('SELECT 1 FROM "exam_attempts" WHERE "id" = $1 FOR UPDATE', [sheet])
+    return async () => {
+      await client.query('COMMIT')
+      client.release()
+    }
+  }
+
+  /** Until this many connections wait for a lock. */
+  async function waiting(count: number) {
+    const database = (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<{ rows: unknown[] }> } }).drizzle
+    for (let tries = 0; tries < 200; tries++) {
+      const { rows } = await database.execute(sql`SELECT 1 FROM pg_stat_activity WHERE "datname" = current_database() AND "wait_event_type" = 'Lock'`)
+      if (rows.length >= count) return
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    throw new Error(`fewer than ${count} connections wait for a lock`)
+  }
+
+  /**
+   * Something of a learner's while the key changes. The change stops half-way, at the sheet that is held, and is let go
+   * once the learner's action waits for it (or, were nothing locked, has gone past it).
+   */
+  async function duringKeyChange(held: number, change: () => Promise<unknown>, action: () => Promise<unknown>) {
+    const release = await holding(held)
+    const changing = change()
+    await waiting(1)
+    const acting = action()
+    await Promise.race([waiting(2).catch(() => {}), acting])
+    await release()
+    await Promise.all([changing, acting])
+  }
+
+  test('a sheet handed in while the key changes is scored with the new key', async () => {
+    const id = await prepare({ key: { 1: 'a', 2: 'a', 3: 'a', 4: 'a' } })
+    const held = await done(other, id, ['hoeren-1'], { 1: 'a' })
+    const sheet = await begin(learner, id)
+    await duringKeyChange(held, () => rekey(id, { 1: 'b', 2: 'a', 3: 'a', 4: 'a' }), () => serviceOf(learner).handIn(sheet, crosses({ 1: 'a' }), morning))
+    expect((await viewOf(learner, sheet)).results[1]).toBe(false)
+  })
+
+  test('a check ended while the key changes is scored with the new key', async () => {
+    const id = await prepare({ key: { 1: 'a' } })
+    // Begun first: the change stops there, before it has touched the sheet in check.
+    const held = await done(other, id, ['hoeren-1'], { 1: 'a' })
+    const sheet = await begin(learner, id)
+    await serviceOf(learner).handIn(sheet, crosses({ 1: 'a', 2: 'a' }), morning)
+    await duringKeyChange(held, () => rekey(id, { 1: 'b' }), () => finish(learner, sheet))
+    expect((await viewOf(learner, sheet)).results[1]).toBe(false)
+  })
+
+  test('a correction made while the key changes is kept, and scored with the new key', async () => {
+    const id = await prepare({ key: { 1: 'a' } })
+    const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'a' })
+    // Begun last: the change stops there, holding every other sheet already.
+    const held = await done(other, id, ['hoeren-1'], { 1: 'a' })
+    await duringKeyChange(held, () => rekey(id, { 1: 'b' }), () => serviceOf(learner).correct(sheet, { 2: { right: 'c', wrong: true } }))
+    expect((await viewOf(learner, sheet)).results).toMatchObject({ 1: false, 2: false })
+  })
+
+  test('a reason given while the key changes is kept', async () => {
+    const id = await prepare({ key: { 1: 'b', 2: 'b' } })
+    const held = await done(other, id, ['hoeren-1'], { 1: 'a' })
+    const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'a' })
+    await duringKeyChange(held, () => rekey(id, { 1: 'a', 2: 'b' }), () => serviceOf(learner).setReason(sheet, 2, 'trap'))
+    expect((await viewOf(learner, sheet)).reasons).toEqual({ 2: 'trap' })
   })
 
   describe('through the actions of the page', () => {

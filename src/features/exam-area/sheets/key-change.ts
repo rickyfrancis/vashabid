@@ -1,6 +1,7 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 
 import { pointsOf, regrade, resultsOf, shownOf, standingSaid, type AnswerKey, type SheetAnswers } from './check'
+import { reasonsOfWrong } from './reasons'
 import { parseSheet, statementsOf } from './stored'
 import { questionsOf } from './table'
 
@@ -39,7 +40,9 @@ export async function regradeSheets(database: Executor, test: number, before: An
       const other = shownOf(answers[number], results[number], after[number], said[number])
       return one.wrong !== other.wrong || one.right !== other.right
     })
-    await write(isShownOtherwise ? { keyCorrectedAt: now.toISOString(), said } : { said })
+    // As after the learner's own correction: a question that is right now has no reason why it was wrong.
+    const reasons = reasonsOfWrong(sheet.reasons ?? {}, results)
+    await write(isShownOtherwise ? { keyCorrectedAt: now.toISOString(), reasons, said } : { reasons, said })
     await database.execute(sql`UPDATE "exam_attempts" SET "results" = ${JSON.stringify(results)}::jsonb, "hoeren_lesen" = ${pointsOf(sheet.parts, results)} WHERE "id" = ${id}`)
   }
 }
