@@ -7,7 +7,7 @@ import { questionsOf, type SheetPart } from './table'
 function sheet(day: number, right: Partial<Record<SheetPart, number>>, more: Partial<CountedSheet> = {}): CountedSheet {
   const parts = Object.keys(right) as SheetPart[]
   const results = Object.fromEntries(parts.flatMap((part) => questionsOf([part]).map(({ number }, at) => [number, at < right[part]!])))
-  return { attemptNumber: 1, day: `2026-06-${String(day).padStart(2, '0')}`, id: day, leftOut: false, parts, results, ...more }
+  return { day: `2026-06-${String(day).padStart(2, '0')}`, firstParts: parts, id: day, leftOut: false, results, ...more }
 }
 
 const of = (sheets: CountedSheet[], part: SheetPart) => teileOverTime(sheets).find((teil) => teil.part === part)
@@ -17,7 +17,7 @@ describe('the Teile over time (#259)', () => {
     const sheets = [
       sheet(3, { 'hoeren-1': 4, 'lesen-4': 1 }),
       sheet(1, { 'hoeren-1': 2 }),
-      sheet(4, { 'hoeren-1': 0 }, { attemptNumber: 2 }),
+      sheet(4, { 'hoeren-1': 0 }, { firstParts: [] }),
       sheet(5, { 'hoeren-1': 0 }, { leftOut: true }),
     ]
     expect(of(sheets, 'hoeren-1')!.points).toEqual([
@@ -25,6 +25,12 @@ describe('the Teile over time (#259)', () => {
       { day: '2026-06-03', right: 4, sheet: 3, total: 4 },
     ])
     expect(teileOverTime(sheets).map(({ part }) => part)).toEqual(['hoeren-1', 'lesen-4'])
+  })
+
+  test('take of a sheet only the Teile it tried for the first time', () => {
+    const sheets = [sheet(1, { 'hoeren-1': 2 }), sheet(2, { 'hoeren-1': 4, 'hoeren-2': 1 }, { firstParts: ['hoeren-2'] })]
+    expect(of(sheets, 'hoeren-1')!.points.map(({ sheet }) => sheet)).toEqual([1])
+    expect(of(sheets, 'hoeren-2')!.points).toEqual([{ day: '2026-06-02', right: 1, sheet: 2, total: 5 }])
   })
 
   test('are of late what the newest sheets have, until they have 12 questions of the Teil', () => {

@@ -326,6 +326,7 @@ describe('a finished answer sheet (#256)', () => {
     ...base,
     allReasons: [],
     attemptNumber: 2,
+    firstParts: [],
     leftOut: false,
     reasons: {},
     key: { 1: { right: 'a' }, 2: { right: 'c' } },
@@ -391,6 +392,7 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
     // Another sheet of the learner's has one trap and one guess.
     allReasons: [{ count: 2, reason: 'trap' }, { count: 1, reason: 'guessed' }],
     attemptNumber: 1,
+    firstParts: ['hoeren-1', 'lesen-4'],
     key: { 2: { right: 'c' } },
     leftOut: false,
     marks: {
@@ -406,6 +408,16 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
   const why = (number: number) => screen.getByRole('group', { name: `Why was question ${number} wrong?` })
   const chip = (number: number, name: string) => within(why(number)).getByRole('button', { name })
   const counts = () => within(screen.getByRole('table', { name: 'How often each reason came up' })).getAllByRole('row').map((row) => row.textContent)
+
+  test('says which Teile count where only some were done before, and nothing of it once left out', async () => {
+    await show({ ...finished, attemptNumber: 2, firstParts: ['lesen-4'] })
+    const counted = () => screen.queryByText((_, element) => element?.tagName === 'P' && element.textContent!.startsWith('Counted:'))
+    expect(counted()).toHaveTextContent('Counted: Lesen 4. The rest was done before.')
+    expect(counted()!.querySelector('[lang="de"]')).toHaveTextContent('Lesen 4')
+    expect(screen.queryByText('Attempt 2 of this test')).not.toBeInTheDocument()
+    await tap(button('Leave this sheet out'))
+    expect(counted()).not.toBeInTheDocument()
+  })
 
   test('has one reason for each wrong answer to choose, and only a recording can be too fast', async () => {
     await show(finished)
@@ -485,6 +497,7 @@ describe('a new step of a sheet begins at its own heading (#256)', () => {
     ...base,
     allReasons: [],
     attemptNumber: 1,
+    firstParts: ['hoeren-1'],
     leftOut: false,
     reasons: {},
     key: { 1: { right: 'a' } },

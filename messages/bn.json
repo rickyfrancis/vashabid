@@ -3922,7 +3922,8 @@
       "leaveOut": "এই উত্তরপত্রটি বাদ দিন",
       "leaveOutHint": "টেস্টটি খারাপ হলে, যেমন শব্দ অস্পষ্ট বা সমাধান ভুল, এটি বাদ দিন: তখন এটি কোথাও গোনা হবে না।",
       "countAgain": "আবার গোনায় নিন",
-      "leftOut": "বাদ দেওয়া: এই উত্তরপত্রটি কোথাও গোনা হয় না।"
+      "leftOut": "বাদ দেওয়া: এই উত্তরপত্রটি কোথাও গোনা হয় না।",
+      "counted": "গোনা হয়েছে: <de>{parts}</de>। বাকিটা আগে করা।"
     },
     "correcting": {
       "title": "যাচাই সংশোধন করুন",
@@ -3974,7 +3975,8 @@
       "day": "তারিখ",
       "test": "টেস্ট",
       "result": "ফলাফল",
-      "resultOf": "{total, number}টির মধ্যে {right, number}টি ({percent, number} %)"
+      "resultOf": "{total, number}টির মধ্যে {right, number}টি ({percent, number} %)",
+      "counted": "গোনা হয়েছে: <de>{parts}</de>"
     }
   }
 }

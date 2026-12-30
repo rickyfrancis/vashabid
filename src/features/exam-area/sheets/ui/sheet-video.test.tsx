@@ -282,6 +282,7 @@ describe('replay after the hand-in (#257)', () => {
     ...base,
     allReasons: [],
     attemptNumber: 1,
+    firstParts: ['hoeren-1'],
     leftOut: false,
     reasons: {},
     key: { 2: { right: 'c' } },

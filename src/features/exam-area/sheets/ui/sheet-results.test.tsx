@@ -9,12 +9,12 @@ import { SheetResultsSection } from './sheet-results'
 vi.mock('@/features/i18n/navigation', () => ({ Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a> }))
 
 const test_ = (name: string, id: number) => ({ address: 'Musterbuch', id, name, prepared: false, source: 'book' as const, videoId: null })
-const listed = (id: number, more: Partial<ListedSheet> = {}): ListedSheet => ({ attemptNumber: 1, day: '2026-06-01', id, leftOut: false, parts: ['hoeren-1'], right: 3, test: test_(`Test ${id}`, id), total: 4, ...more })
+const listed = (id: number, more: Partial<ListedSheet> = {}): ListedSheet => ({ day: '2026-06-01', firstParts: more.parts ?? ['hoeren-1'], id, leftOut: false, parts: ['hoeren-1'], right: 3, test: test_(`Test ${id}`, id), total: 4, ...more })
 
 const results: SheetResults = {
   sheets: [
     listed(9, { day: '2026-06-03', leftOut: true }),
-    listed(8, { attemptNumber: 2, day: '2026-06-02' }),
+    listed(8, { day: '2026-06-02', firstParts: [] }),
     listed(7, { parts: ['hoeren-1', 'lesen-4'], right: 4, total: 7 }),
   ],
   teile: [
@@ -51,6 +51,16 @@ describe('the answer sheets on the Results page (#259)', () => {
     expect(rows[2]).toHaveTextContent('Hören 1 · Lesen 4')
     expect(rows[2]).toHaveTextContent('4 of 7 right')
     expect(rows[2]).toHaveTextContent('First try')
+  })
+
+  test('name the Teile that counted of a sheet done before only in part', () => {
+    const parts = ['hoeren-1', 'hoeren-2', 'hoeren-3', 'lesen-4'] as const
+    show({ ...results, sheets: [listed(5, { firstParts: ['hoeren-2', 'hoeren-3', 'lesen-4'], parts: [...parts] })] })
+    const row = within(screen.getByRole('list', { name: 'Answer sheets' })).getByRole('link')
+    expect(row).toHaveTextContent('Counted: Hören 2, 3 · Lesen 4')
+    expect(within(row).getByText('Hören 2, 3 · Lesen 4')).toHaveAttribute('lang', 'de')
+    expect(row).not.toHaveTextContent('First try')
+    expect(row).not.toHaveTextContent('Repeat, not counted')
   })
 
   test('name the weakest Teil with what that is based on, and lead to its practice', () => {

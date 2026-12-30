@@ -260,7 +260,7 @@ describe('mock exams among the results (#151)', () => {
 describe('the answer sheets on the page Results (#259)', () => {
   const sheets = {
     results: {
-      sheets: [{ attemptNumber: 1, day: '2026-06-01', id: 7, leftOut: false, parts: ['hoeren-1' as const], right: 3, test: { address: 'Musterbuch', id: 1, name: 'Modelltest 3', prepared: false, source: 'book' as const, videoId: null }, total: 4 }],
+      sheets: [{ day: '2026-06-01', firstParts: ['hoeren-1' as const], id: 7, leftOut: false, parts: ['hoeren-1' as const], right: 3, test: { address: 'Musterbuch', id: 1, name: 'Modelltest 3', prepared: false, source: 'book' as const, videoId: null }, total: 4 }],
       teile: [{ ofLate: null, part: 'hoeren-1' as const, points: [{ day: '2026-06-01', right: 3, sheet: 7, total: 4 }] }],
     },
     tasks: [],

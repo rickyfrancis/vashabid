@@ -16,6 +16,7 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
+import { partsSummary } from '../parts-summary'
 import { Paper } from './paper'
 import { LeaveOut, ReasonChips, ReasonTable, useSaidAbout } from './score-mistakes'
 import { SheetLayout, StepHeading } from './sheet-layout'
@@ -95,7 +96,10 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       <p className="as-big">{t('score.of', { right, total })}</p>
       <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
-      {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {view.firstParts.length === 0 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {view.firstParts.length > 0 && view.firstParts.length < view.parts.length && !about.leftOut ? (
+        <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts) })}</p>
+      ) : null}
       <div>
         <h3 className="font-semibold">{t('score.teile')}</h3>
         {teile.map((each) => (

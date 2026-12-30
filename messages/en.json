@@ -3922,7 +3922,8 @@
       "leaveOut": "Leave this sheet out",
       "leaveOutHint": "If this test was bad, with unclear sound or wrong solutions for example, leave it out: it then counts nowhere.",
       "countAgain": "Count it again",
-      "leftOut": "Left out: this sheet counts nowhere."
+      "leftOut": "Left out: this sheet counts nowhere.",
+      "counted": "Counted: <de>{parts}</de>. The rest was done before."
     },
     "correcting": {
       "title": "Correct the check",
@@ -3974,7 +3975,8 @@
       "day": "Day",
       "test": "Test",
       "result": "Result",
-      "resultOf": "{right, number} of {total, number} ({percent, number} %)"
+      "resultOf": "{right, number} of {total, number} ({percent, number} %)",
+      "counted": "Counted: <de>{parts}</de>"
     }
   }
 }

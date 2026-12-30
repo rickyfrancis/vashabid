@@ -82,6 +82,8 @@ export type SheetView =
       /** The reasons of all finished sheets that are not left out, counted. */
       allReasons: ReasonCount[]
       attemptNumber: number
+      /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+      firstParts: SheetPart[]
       key: AnswerKey
       leftOut: boolean
       reasons: Reasons
@@ -128,8 +130,9 @@ export interface SheetStartPage {
 
 /** A finished sheet on the Results page (#259). */
 export interface ListedSheet {
-  attemptNumber: number
   day: Day
+  /** The Teile it tried for the first time, which count; none for a repeat as a whole. */
+  firstParts: SheetPart[]
   id: number
   /** The learner has left it out of everything that counts. */
   leftOut: boolean

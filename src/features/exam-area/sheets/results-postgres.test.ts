@@ -51,6 +51,12 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
    */
   async function done(account: ApiAccount, parts: string[], answers: Record<number, string>, wrong: Record<number, null | string> = {}, { name = 'Test 1', now = at('01') } = {}) {
     const id = await begin(account, parts, name, now)
+    await finish(account, id, answers, wrong, now)
+    return id
+  }
+
+  /** Answers, hands in and checks a sheet that is open, at this moment. */
+  async function finish(account: ApiAccount, id: number, answers: Record<number, string>, wrong: Record<number, null | string> = {}, now = at('01')): Promise<void> {
     const service = serviceOf(account)
     const marks = Object.fromEntries(Object.entries(answers).map(([number, answer]) => [number, { answer: { answer, filled: [], unsure: false }, at: now.getTime() }]))
     if ((await service.handIn(id, marks, now)) === 'checking') {
@@ -60,7 +66,6 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
       const said = Object.fromEntries(Object.entries(wrong).map(([number, right]) => [number, { answer: { right, wrong: true }, at: now.getTime() }]))
       await service.finish(id, said, asked, now)
     }
-    return id
   }
 
   const evidence = (account: ApiAccount) => new Evidence({ id: account.id }, async () => payload).evidence()
@@ -97,6 +102,64 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
 
     expect(await serviceOf(learner).setLeftOut(first, false)).toBe(true)
     expect(await evidence(learner)).toHaveLength(2)
+  })
+
+  /** Each piece of evidence in short: its day, area, number of questions and whether it counts. */
+  const pieces = async (account: ApiAccount) => (await evidence(account)).map(({ area, day, first, max }) => `${day.slice(8)} ${area} ${max} ${first ? 'counts' : 'repeat'}`)
+  /** Which Teile of each finished sheet were first tries, by sheet. */
+  const firstOf = async (account: ApiAccount) => Object.fromEntries((await serviceOf(account).results()).sheets.map(({ firstParts, id }) => [id, firstParts]))
+
+  test('a Teil alone and then the whole test: every Teil not yet tried counts', async () => {
+    const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+    const whole = await done(learner, ['hoeren-1', 'hoeren-2', 'lesen-4'], { 1: 'a', 5: 'a' }, {}, { now: at('02') })
+    expect(await pieces(learner)).toEqual(['01 hoeren 4 counts', '02 hoeren 5 counts', '02 lesen 3 counts'])
+    expect(await firstOf(learner)).toEqual({ [first]: ['hoeren-1'], [whole]: ['hoeren-2', 'lesen-4'] })
+    expect(await serviceOf(learner).view(whole)).toMatchObject({ attemptNumber: 2, firstParts: ['hoeren-2', 'lesen-4'] })
+    const { teile } = await serviceOf(learner).results()
+    expect(teile.map(({ part, points }) => `${part} ${points.map(({ sheet }) => sheet).join()}`)).toEqual([`hoeren-1 ${first}`, `hoeren-2 ${whole}`, `lesen-4 ${whole}`])
+    // Its points of an area are those of the Teile that count: Hören 2 alone, one of five right.
+    expect((await evidence(learner))[1]).toMatchObject({ max: 5, points: 1 })
+  })
+
+  test('the whole test and then a Teil of it: the Teil is a repeat, shown and not counted', async () => {
+    await done(learner, ['hoeren-1', 'hoeren-2'], {})
+    const again = await done(learner, ['hoeren-1'], {}, {}, { now: at('02') })
+    expect(await pieces(learner)).toEqual(['01 hoeren 9 counts', '02 hoeren 4 repeat'])
+    expect((await firstOf(learner))[again]).toEqual([])
+  })
+
+  test('an area with nothing new in it is a repeat, beside one that is new', async () => {
+    await done(learner, ['hoeren-1'], {})
+    await done(learner, ['hoeren-1', 'lesen-4'], {}, {}, { now: at('02') })
+    expect(await pieces(learner)).toEqual(['01 hoeren 4 counts', '02 hoeren 4 repeat', '02 lesen 3 counts'])
+  })
+
+  test('a sheet that is left out was still tried before the next', async () => {
+    const bad = await done(learner, ['hoeren-1'], {})
+    await serviceOf(learner).setLeftOut(bad, true)
+    await done(learner, ['hoeren-1', 'hoeren-2'], {}, {}, { now: at('02') })
+    expect(await pieces(learner)).toEqual(['02 hoeren 5 counts'])
+  })
+
+  test('of two sheets open at once the one finished first had the first try', async () => {
+    const begunFirst = await begin(learner, ['hoeren-1'])
+    const begunLater = await begin(learner, ['hoeren-1', 'hoeren-2'], 'Test 1', at('02'))
+    await finish(learner, begunLater, {}, {}, at('03'))
+    await finish(learner, begunFirst, {}, {}, at('04'))
+    expect(await firstOf(learner)).toEqual({ [begunFirst]: [], [begunLater]: ['hoeren-1', 'hoeren-2'] })
+  })
+
+  test('a correction of the earlier sheet does not change which sheet came first', async () => {
+    const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+    const whole = await done(learner, ['hoeren-1', 'hoeren-2'], { 1: 'a' }, {}, { now: at('02') })
+    expect(await serviceOf(learner).correct(first, { 1: { right: 'c', showed: null, wrong: true } })).toBe(true)
+    expect(await firstOf(learner)).toEqual({ [first]: ['hoeren-1'], [whole]: ['hoeren-2'] })
+  })
+
+  test('the same Teil of another test is a first try of its own', async () => {
+    await done(learner, ['hoeren-1'], {})
+    await done(learner, ['hoeren-1'], {}, {}, { name: 'Test 2', now: at('02') })
+    expect(await pieces(learner)).toEqual(['01 hoeren 4 counts', '02 hoeren 4 counts'])
   })
 
   test('only a finished sheet can be left out', async () => {
@@ -187,9 +250,9 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
 
     const results = await serviceOf(learner).results()
     expect(results.sheets).toMatchObject([
-      { attemptNumber: 2, day: '2026-06-03', id: repeat, leftOut: false, parts: ['hoeren-1'], test: { name: 'Test 1' } },
-      { attemptNumber: 1, day: '2026-06-02', id: bad, leftOut: true, parts: ['hoeren-3'], right: 0, test: { name: 'Test 2' }, total: 8 },
-      { attemptNumber: 1, day: '2026-06-01', id: first, leftOut: false, parts: ['hoeren-1', 'lesen-4'], right: 2, total: 7 },
+      { day: '2026-06-03', firstParts: [], id: repeat, leftOut: false, parts: ['hoeren-1'], test: { name: 'Test 1' } },
+      { day: '2026-06-02', firstParts: ['hoeren-3'], id: bad, leftOut: true, parts: ['hoeren-3'], right: 0, test: { name: 'Test 2' }, total: 8 },
+      { day: '2026-06-01', firstParts: ['hoeren-1', 'lesen-4'], id: first, leftOut: false, parts: ['hoeren-1', 'lesen-4'], right: 2, total: 7 },
     ])
     expect(results.teile).toEqual([
       { ofLate: null, part: 'hoeren-1', points: [{ day: '2026-06-01', right: 1, sheet: first, total: 4 }] },

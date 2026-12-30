@@ -67,9 +67,11 @@ export function SheetResultsSection({ results: { sheets, teile }, tasks }: { res
   )
 }
 
-function SheetRow({ sheet: { attemptNumber, day, id, leftOut, parts, right, test, total } }: { sheet: ListedSheet }) {
+function SheetRow({ sheet: { day, firstParts, id, leftOut, parts, right, test, total } }: { sheet: ListedSheet }) {
   const t = useTranslations('ExamSheets.results')
   const dayOf = useDay()
+  // Done before in part: the Teile that count are named, under the rest, where a long row of them has room.
+  const isPartly = !leftOut && firstParts.length > 0 && firstParts.length < parts.length
   return (
     <li>
       <SheetLink className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3" href={examPath('dtz-b1', 'practise', 'sheets', id)}>
@@ -78,10 +80,11 @@ function SheetRow({ sheet: { attemptNumber, day, id, leftOut, parts, right, test
           <span className="block text-sm text-muted">
             {dayOf(day)} · <span lang="de">{partsSummary(parts)}</span>
           </span>
+          {isPartly ? <span className="block text-sm text-foreground">{t.rich('counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(firstParts) })}</span> : null}
         </span>
         <span className="text-right">
           <span className="block tabular-nums">{t('points', { right, total })}</span>
-          <span className="block text-sm text-muted">{t(leftOut ? 'leftOut' : attemptNumber === 1 ? 'first' : 'repeat')}</span>
+          {isPartly ? null : <span className="block text-sm text-muted">{t(leftOut ? 'leftOut' : firstParts.length > 0 ? 'first' : 'repeat')}</span>}
         </span>
       </SheetLink>
     </li>

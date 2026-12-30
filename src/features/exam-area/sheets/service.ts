@@ -6,6 +6,7 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { siteDay } from '../days'
 import { PayloadExamProfiles } from '../profile-repository'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
+import { firstTries } from './first-tries'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { isSheetLook } from './looks'
 import { teileOverTime } from './over-time'
@@ -28,6 +29,9 @@ const openOf = (sheets: readonly StoredSheet[]): OpenSheet[] =>
     .filter(({ finishedAt }) => !finishedAt)
     .reverse()
     .map(({ id, sheet, test }) => ({ handedIn: sheet.handedInAt !== null, id, parts: sheet.parts, test: testOf(test) }))
+
+/** Which Teile of each of these finished sheets were first tries (#259). */
+const firstTriesOf = (finished: readonly StoredSheet[]) => firstTries(finished.map(({ finishedAt, id, sheet, test }) => ({ finishedAt: finishedAt!, id, parts: sheet.parts, test: test.id })))
 
 /**
  * The answer sheet for tests from outside the site (#256). Everything the browser sends is checked here, and nothing of
@@ -59,11 +63,12 @@ export class SheetService {
   /** The finished sheets for the Results page (#259), and how the Teile went over time. */
   async results(): Promise<SheetResults> {
     const finished = (await this.sheets.findAll()).filter((sheet) => sheet.finishedAt)
-    const counted = finished.map(({ attemptNumber, day, id, results, sheet }) => ({ attemptNumber, day, id, leftOut: sheet.leftOut === true, parts: sheet.parts, results: results ?? {} }))
+    const triedFirst = firstTriesOf(finished)
+    const counted = finished.map(({ day, id, results, sheet }) => ({ day, firstParts: triedFirst.get(id)!, id, leftOut: sheet.leftOut === true, results: results ?? {} }))
     const sheets = finished
-      .map(({ attemptNumber, day, id, results, sheet, test }) => {
+      .map(({ day, id, results, sheet, test }) => {
         const { right, total } = scoreOf(sheet.parts, results ?? {})
-        return { attemptNumber, day, id, leftOut: sheet.leftOut === true, parts: sheet.parts, right, test: testOf(test), total }
+        return { day, firstParts: triedFirst.get(id)!, id, leftOut: sheet.leftOut === true, parts: sheet.parts, right, test: testOf(test), total }
       })
       .sort((one, other) => other.day.localeCompare(one.day) || other.id - one.id)
     return { sheets, teile: teileOverTime(counted) }
@@ -207,9 +212,11 @@ export class SheetService {
     if (!stored.finishedAt) return { ...base, key, said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
     const results = stored.results ?? resultsOf(sheet.parts, stored.answers, test.key, statementsOf(sheet.said))
     const score = scoreOf(sheet.parts, results)
-    const allReasons = countReasons(all.filter((each) => each.finishedAt && !each.sheet.leftOut).map((each) => each.sheet.reasons ?? {}))
+    const finished = all.filter((each) => each.finishedAt)
+    const allReasons = countReasons(finished.filter((each) => !each.sheet.leftOut).map((each) => each.sheet.reasons ?? {}))
+    const firstParts = firstTriesOf(finished).get(stored.id)!
     const reasons = sheet.reasons ?? {}
-    return { ...base, allReasons, attemptNumber: stored.attemptNumber, key, leftOut: sheet.leftOut === true, reasons, results, said: statementsOf(sheet.said), score, state: 'finished' }
+    return { ...base, allReasons, attemptNumber: stored.attemptNumber, firstParts, key, leftOut: sheet.leftOut === true, reasons, results, said: statementsOf(sheet.said), score, state: 'finished' }
   }
 }
 

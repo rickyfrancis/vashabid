@@ -3,17 +3,17 @@ import type { Day } from '../days'
 import { questionsOf, sheetParts, type SheetPart } from './table'
 
 /**
- * How the Teile of Hören and Lesen went over time on answer sheets (#259), pure. From first tries only, without those
- * left out: a repeat of a test says little of how ready one is.
+ * How the Teile of Hören and Lesen went over time on answer sheets (#259), pure. From first tries only, without the
+ * sheets left out: a repeat of a test says little of how ready one is.
  */
 
 /** A finished sheet, as far as it counts. */
 export interface CountedSheet {
-  attemptNumber: number
   day: Day
+  /** The Teile it tried for the first time (`firstTries`); no others count. */
+  firstParts: readonly SheetPart[]
   id: number
   leftOut: boolean
-  parts: readonly SheetPart[]
   results: Record<string, boolean>
 }
 
@@ -53,10 +53,10 @@ function ofLateOf(points: readonly TeilPoint[]): TeilOverTime['ofLate'] {
 
 /** Every Teil a counted sheet had, in the sheet's order. */
 export function teileOverTime(sheets: readonly CountedSheet[]): TeilOverTime[] {
-  const counted = inOrder(sheets).filter(({ attemptNumber, leftOut }) => attemptNumber === 1 && !leftOut)
+  const counted = inOrder(sheets).filter(({ leftOut }) => !leftOut)
   return sheetParts.flatMap((part) => {
     const points = counted
-      .filter(({ parts }) => parts.includes(part))
+      .filter(({ firstParts }) => firstParts.includes(part))
       .map(({ day, id, results }) => {
         const own = questionsOf([part])
         return { day, right: own.filter(({ number }) => results[number] === true).length, sheet: id, total: own.length }
