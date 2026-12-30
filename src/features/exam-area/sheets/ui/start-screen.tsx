@@ -258,8 +258,10 @@ function StartForm({ details, onOther, repeat }: { details: SheetStartPage['deta
     setParts(sheetParts.filter((part) => {
       const own = partBoxes.find((box) => box.dataset.part === part)
       const whole = areaBoxes.find((box) => part.startsWith(`${box.dataset.area}-`))
-      // A Teil ticked by itself says more than "all of" its area.
-      return (changed(own) || !changed(whole) ? own : whole)?.checked
+      // A Teil ticked by itself says more than "all of" its area. An unticked "all of" says nothing about the Teile that
+      // stay ticked once one of them was unticked too.
+      const isWhole = changed(whole) && (whole!.checked || !partBoxes.some((box) => box.dataset.part!.startsWith(`${whole!.dataset.area}-`) && changed(box)))
+      return (changed(own) || !isWhole ? own : whole)?.checked
     }))
     // Once, for what the server's page holds: from here on every change is heard.
     // eslint-disable-next-line react-hooks/exhaustive-deps
