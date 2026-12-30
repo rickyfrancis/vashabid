@@ -34,15 +34,15 @@ export function StepHeading({ children }: { children: ReactNode }) {
  * go into the screen's `as-app`, beside the video where there is one.
  */
 export function SheetLayout({ children, dock, info }: { children: ReactNode; dock?: ReactNode; info: ReactNode }) {
-  // Fieldsets, so that all they hold is disabled until the page can answer a tap.
+  // Fieldsets, so that all they hold is disabled until the page can answer a tap. They group nothing to a screen reader.
   const disabled = !useIsReady()
   return (
     <>
       <div className="as-side">
-        <fieldset className="as-info min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground" disabled={disabled}>{info}</fieldset>
-        {dock ? <fieldset className="as-dock min-w-0 space-y-2 text-foreground" disabled={disabled}>{dock}</fieldset> : null}
+        <fieldset className="as-info min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground" disabled={disabled} role="presentation">{info}</fieldset>
+        {dock ? <fieldset className="as-dock min-w-0 space-y-2 text-foreground" disabled={disabled} role="presentation">{dock}</fieldset> : null}
       </div>
-      <fieldset className="as-main min-w-0" disabled={disabled}>{children}</fieldset>
+      <fieldset className="as-main min-w-0" disabled={disabled} role="presentation">{children}</fieldset>
     </>
   )
 }
