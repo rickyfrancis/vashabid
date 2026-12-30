@@ -282,4 +282,9 @@ describe('an open answer sheet on the page Today (#259)', () => {
     expect(within(card).getByText('Modelltest 3')).toBeVisible()
     expect(within(card).getByRole('link', { name: 'Go on: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')
   })
+
+  test('names Schreiben where it has it (#260)', () => {
+    render(page({ ...sheet, letter: true } as typeof sheet))
+    expect(within(screen.getByRole('region', { name: 'Unfinished answer sheet' })).getByText('Lesen 1 · Schreiben')).toBeVisible()
+  })
 })

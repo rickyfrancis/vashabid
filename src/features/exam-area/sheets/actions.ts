@@ -11,7 +11,7 @@ import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 import { sheetServiceFor, type SheetService } from './service'
 import { isVideoId } from './source'
 import { nearestTown } from './towns/towns'
-import type { StartResult } from './types'
+import type { ClocksLeft, StartResult } from './types'
 import { videoTitle } from './video/title'
 
 /** Far more videos than a learner enters in an hour; it limits what a script can make this site ask of YouTube. */
@@ -56,6 +56,16 @@ export async function signSheet(id: number): Promise<boolean> {
 
 export async function setSheetLook(id: number, look: string): Promise<boolean> {
   return withService('The look of an answer sheet could not be kept', false, (service) => service.setLook(id, look))
+}
+
+/** Begins the clock of Lesen or Schreiben (#260); what is left of each, or null. */
+export async function beginSheetClock(id: number, part: string): Promise<ClocksLeft | null> {
+  return withService('A clock of an answer sheet could not begin', null, (service) => service.beginClock(id, part, new Date()))
+}
+
+/** Crosses the box A or B of Schreiben (#260). */
+export async function chooseSheetTask(id: number, choice: string): Promise<boolean> {
+  return withService('A letter task of an answer sheet could not be chosen', false, (service) => service.chooseTask(id, choice, new Date()))
 }
 
 /** What a finished sheet counts for has changed: Results and Today show it at once (#259). */

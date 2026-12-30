@@ -91,3 +91,53 @@ describe('the answer sheets on the Results page (#259)', () => {
     expect(within(screen.getByRole('region', { name: 'Lesen Teil 4' })).getByText('Not enough yet: it takes 8 questions of this part.')).toBeInTheDocument()
   })
 })
+
+describe('a sheet with Schreiben on the Results page (#260)', () => {
+  const written = (id: number, more: Partial<ListedSheet> = {}) => listed(id, { letter: true, schreiben: { first: true, points: 14 }, ...more })
+  const only = (sheet: ListedSheet) => {
+    show({ sheets: [sheet], teile: [] })
+    return within(screen.getByRole('list', { name: 'Answer sheets' })).getByRole('link')
+  }
+
+  test('names Schreiben and its points beside the others, never added to them', () => {
+    const row = only(written(6))
+    expect(row).toHaveTextContent('Hören 1 · Schreiben')
+    expect(row).toHaveTextContent('3 of 4 right')
+    expect(row).toHaveTextContent('Schreiben: 14 of 20 points')
+    expect(row).toHaveTextContent('First try')
+  })
+
+  test('has no score of Hören and Lesen where it had Schreiben alone', () => {
+    const row = only(written(6, { firstParts: [], parts: [], right: 0, total: 0 }))
+    expect(row).toHaveTextContent('Schreiben: 14 of 20 points')
+    expect(row).not.toHaveTextContent('0 of 0')
+    expect(row).toHaveTextContent('First try')
+  })
+
+  test.each<[string, Partial<ListedSheet>, string]>([
+    ['the Teile are repeats and the letter is a first try', { firstParts: [] }, 'Counted: Schreiben'],
+    ['the letter alone is a repeat', { schreiben: { first: false, points: 14 } }, 'Counted: Hören 1'],
+  ])('says what counted where %s', (_when, more, counted) => {
+    const row = only(written(6, more))
+    expect(row).toHaveTextContent(counted)
+    expect(row).not.toHaveTextContent('First try')
+    expect(row).not.toHaveTextContent('Repeat, not counted')
+  })
+
+  test('is a repeat where all of it is, the letter too', () => {
+    expect(only(written(6, { firstParts: [], schreiben: { first: false, points: 14 } }))).toHaveTextContent('Repeat, not counted')
+  })
+
+  test.each<[string, Partial<ListedSheet>]>([
+    ['nothing was written on a sheet with Schreiben alone', { firstParts: [], parts: [], schreiben: null, total: 0 }],
+    ['the Teile are repeats and the first letter has no grade yet', { firstParts: [], schreiben: { first: true, points: null } }],
+  ])('claims no try where %s', (_when, more) => {
+    const row = only(written(6, more))
+    for (const words of ['First try', 'Repeat, not counted', 'Counted:', 'points']) expect(row).not.toHaveTextContent(words)
+  })
+
+  test('draws no parts over time where only letters are done', () => {
+    only(written(6, { firstParts: [], parts: [], total: 0 }))
+    expect(screen.queryByRole('heading', { name: 'Each part over time' })).not.toBeInTheDocument()
+  })
+})

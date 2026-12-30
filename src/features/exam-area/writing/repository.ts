@@ -33,7 +33,12 @@ export interface Submission extends Letter {
   savedAt: number
   /** Since it was begun. */
   secondsOld: number
+  /** The answer sheet it was written on (#260); null for every other letter. */
+  sheet: null | number
+  /** The task that was pasted for it, in place of an exam task; null until a box is crossed. */
+  sheetTask: null | { points: string[]; situation: string }
   state: SubmissionState
+  /** 0 for the letter of a sheet, which has no exam task. */
   task: number
   verdict: null | StoredVerdict
   version: 1 | 2
@@ -42,7 +47,7 @@ export interface Submission extends Letter {
 /** What becomes of a letter when it is handed in. */
 export type HandedIn = { failure: GradingFailure; state: 'failed' } | { state: 'done'; verdict: StoredVerdict } | { state: 'waiting' }
 
-const columns = sql`"id", "task_id", "mock_id", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
+const columns = sql`"id", "task_id", "mock_id", "sheet_id", "sheet_task", "round", "version", "mode", "state", "plan", "text", "verdict", "correction_topics", "failure", "revision", "person_points",
   EXTRACT(EPOCH FROM now() - "created_at")::int AS "seconds_old", EXTRACT(EPOCH FROM "updated_at") * 1000 AS "saved_at"`
 
 const toSubmission = (row: Record<string, unknown>): Submission => ({
@@ -57,8 +62,10 @@ const toSubmission = (row: Record<string, unknown>): Submission => ({
   round: Number(row.round),
   savedAt: Math.round(Number(row.saved_at)),
   secondsOld: Number(row.seconds_old),
+  sheet: row.sheet_id === null || row.sheet_id === undefined ? null : Number(row.sheet_id),
+  sheetTask: (row.sheet_task as Submission['sheetTask']) ?? null,
   state: row.state as SubmissionState,
-  task: Number(row.task_id),
+  task: Number(row.task_id ?? 0),
   text: String(row.text ?? ''),
   verdict: row.verdict as null | StoredVerdict,
   version: Number(row.version) === 2 ? 2 : 1,
@@ -100,6 +107,12 @@ export class SubmissionRepository {
     return row ? toSubmission(row) : null
   }
 
+  /** The letter written on an answer sheet (#260), if there is one. */
+  async findOfSheet(sheet: number): Promise<null | Submission> {
+    const [row] = await this.run(sql`SELECT ${columns} FROM "exam_submissions" WHERE ${this.own} AND "sheet_id" = ${sheet} ORDER BY "id" LIMIT 1`)
+    return row ? toSubmission(row) : null
+  }
+
   /** Begins the task (again) for practice, unless the learner is still at it. A mock begins its letter itself (#151). */
   async begin(task: number, mode: SubmissionMode, { plan, text }: Letter, revision: string): Promise<void> {
     await this.run(sql`
@@ -128,8 +141,9 @@ export class SubmissionRepository {
    * Stores a draft, if it still is one and has the revision that the new one builds on, or has the new one already: the
    * answer to an earlier try got lost. A save that arrives late therefore changes nothing. `mock`: the mock exam whose
    * letter it must be; practice (null) never writes the letter of a mock, whose deadline only the mock holds (#151).
+   * `sheet`: the same for the letter of an answer sheet (#260).
    */
-  async save({ base, id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn, mock: null | number = null): Promise<boolean> {
+  async save({ base, id, letter: { plan, text }, revision }: SentLetter, handedIn?: HandedIn, mock: null | number = null, sheet: null | number = null): Promise<boolean> {
     const state = handedIn?.state ?? 'draft'
     const verdict = handedIn?.state === 'done' ? JSON.stringify(handedIn.verdict) : null
     const rows = await this.run(sql`
@@ -137,6 +151,7 @@ export class SubmissionRepository {
         "state" = ${state}, "verdict" = ${verdict}::jsonb, "failure" = ${handedIn?.state === 'failed' ? handedIn.failure : null},
         "handed_in_at" = ${handedIn ? sql`now()` : sql`NULL`}
       WHERE ${this.own} AND "id" = ${id} AND "state" = 'draft' AND "revision" IN (${base}, ${revision}) AND "mock_id" IS NOT DISTINCT FROM ${mock}::int
+        AND "sheet_id" IS NOT DISTINCT FROM ${sheet}::int
       RETURNING "id"
     `)
     return rows.length > 0

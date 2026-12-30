@@ -169,4 +169,9 @@ describe('the answer sheet on Practise in the new design (#256)', () => {
     fireEvent.click(within(group).getByRole('radio', { name: 'Hören' }))
     expect(entry()).not.toBeNull()
   })
+
+  test('says Schreiben of an open sheet that has it (#260)', () => {
+    show({ sheets: [{ ...openSheet, letter: true, parts: [] }] })
+    expect(within(screen.getByRole('region', { name: 'Answer sheet' })).getByText('Schreiben')).toBeInTheDocument()
+  })
 })

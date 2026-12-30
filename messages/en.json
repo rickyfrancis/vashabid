@@ -2054,7 +2054,7 @@
       "signIns": "each sign-in as a random number with its start and its end after 7 days, removed when you sign out or, once it has ended, when you next sign in; and how many wrong passwords in a row were entered, as five of them lock the account for 10 minutes",
       "profile": "what you told us about your learning: the languages you want explanations in, your goal, how you like to practise, your minutes a day, your German level and your learning options",
       "learning": "your vocabulary, your review cards and each answer you gave in a review, your exercise results, the grammar topics you marked as done, the sentences you marked as read, the sentences you shadowed on each day and how hard you found them if you said so, the voice samples you sent, and your progress of each day you were active",
-      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; your answer sheets with your answers and points, and, for a video, the moment in it at which you gave each answer; the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked; the name, first name, birth date, test centre and town you type for the head of the sheet, and which look you chose; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the study letters you marked as studied; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades; the minutes of what you ticked off on each of the last 14 days, the day you last skipped a suggested mock exam, whether you get the weekly email and the last week it was sent for, and the phrases you chose for the exam day page",
+      "exam": "for exam practice, if it is switched on for you: your exam date, your minutes a day for it, whether new words come from the exam word list, today's plan with what you ticked off, and, each with its day, the speaking tasks you finished, your answers to exam tasks with when you began, gave each answer and ended, when a recording began to play, and what was right, and the points of practice exams you entered; your answer sheets with your answers and points, and, for a video, the moment in it at which you gave each answer, and, if you use the exam clock, when you began it; the letter task you paste into an answer sheet for your own letter; the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked; the name, first name, birth date, test centre and town you type for the head of the sheet, and which look you chose; for the test „Leben in Deutschland“ your test date and federal state, your question cards with each answer and how you rated it, and your tests with their questions, your answers, when you began and ended, and what was right; the sentences of listening tasks you wrote down as dictation, with what was right; the study letters you marked as studied; the letters you write for the exam with your notes, and their grades with the grammar topic of each correction, and the points a person gave them with their notes and role; the photos of letters you wrote by hand, until you hand the letter in and 7 days at most, and what the AI read in them; the corrections you chose to practise, copied into your review cards with what you wrote; your spoken answers to speaking tasks with their transcript as you corrected it, when you asked for feedback on them, and their grades; your conversations with the AI partner, turn by turn, with whether you said a turn aloud, how each ended, and their grades; the minutes of what you ticked off on each of the last 14 days, the day you last skipped a suggested mock exam, whether you get the weekly email and the last week it was sent for, and the phrases you chose for the exam day page",
       "hooks": "the memory hooks you write yourself",
       "ai": "if you use features with AI: when you agreed that your texts and pictures go to an AI provider and when you withdrew that; and for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content",
       "links": "a hash of the links we sent you by email and when they expire, until you use the link or a new one replaces it; a new address or password can end it earlier",
@@ -3813,7 +3813,8 @@
       "repeat": "Do it again",
       "repeatName": "Do it again: {name}",
       "see": "See the result",
-      "seeName": "See the result: {name}"
+      "seeName": "See the result: {name}",
+      "lastLetter": "Last time: Schreiben, on {date}"
     },
     "form": {
       "title": "New sheet",
@@ -3844,10 +3845,22 @@
         "firstName": "{max, number} characters at most.",
         "birthDate": "Enter a date in the past, or leave it empty.",
         "centre": "{max, number} characters at most.",
-        "town": "{max, number} characters at most."
+        "town": "{max, number} characters at most.",
+        "letter": "Give each task its situation and all four points."
       },
       "failed": "That did not work. Please try again.",
-      "gone": "This test is not there any more."
+      "gone": "This test is not there any more.",
+      "letter": {
+        "pick": "Write the letter on the sheet",
+        "hint": "Copy the task from your test: the situation and its four points. Only you see it.",
+        "task": "Task {task}",
+        "situation": "Situation, task {task}",
+        "point": "Point {number, number}, task {task}",
+        "addB": "Add task B",
+        "removeB": "Remove task B"
+      },
+      "clock": "Exam clock",
+      "clockHint": "Lesen has 45 minutes and Schreiben 30. You start each on the sheet. Hören has none: the recording is the clock."
     },
     "bar": {
       "back": "All sheets",
@@ -3880,7 +3893,14 @@
       "failed": "That did not work. Please try again.",
       "sessionEnded": "You are not signed in any more. Your answers stay on this page. Sign in again in another tab, then go on here.",
       "switchedOff": "Exam practice is switched off for your account. Your answers stay on this page.",
-      "gone": "This sheet is not there any more for the account you are signed in with."
+      "gone": "This sheet is not there any more for the account you are signed in with.",
+      "words": "Letter: {count, plural, one {# word} other {# words}}",
+      "handInOnly": "Hand in",
+      "chooseTask": "First cross A or B on the Schreiben page: which task did you write?",
+      "choiceNotSaved": "Your choice was not saved. Tap the box again.",
+      "letterNotSaved": "Your letter is not saved yet, so nothing was handed in. Please try again.",
+      "choiceChanged": "Another device crossed the other box, A or B. Check it, then hand in again.",
+      "wordsNotSent": "Not everything you typed reached the sheet. Copy it from above, then hand in again."
     },
     "checking": {
       "title": "Now compare with the solutions",
@@ -3911,6 +3931,13 @@
       "all": "All sheets",
       "replay": "Replay from {time}",
       "replayName": "Replay from {time}, question {number, number}",
+      "writing": "Schreiben: {points, number} of {max, number} points",
+      "writingLevel": "Schreiben level: {level, select, below {below A2} other {{level}}}",
+      "byAi": "A practice estimate by an AI.",
+      "byPerson": "Entered by hand. Rated by: {role}",
+      "aiBeside": "The AI’s estimate: {points, number} of {max, number} points.",
+      "writingWaiting": "Schreiben: the grade is on its way.",
+      "writingNone": "Schreiben: no grade yet. See under the sheet.",
       "why": "Why was question {number, number} wrong?",
       "reasons": {
         "unknown-word": "Unknown word",
@@ -3962,6 +3989,31 @@
       "denied": "Your location is not allowed here. Type your town.",
       "failed": "Your location could not be found. Type your town.",
       "none": "No town near you was found. Type your town."
+    },
+    "clock": {
+      "start": "Start the clock: {part}, {minutes, number} minutes",
+      "left": "{part}: time left",
+      "fiveMinutes": "{part}: 5 minutes left.",
+      "overLesen": "Lesen: the time is up. Its boxes are locked.",
+      "overSchreiben": "Schreiben: the time is up. Your letter stays as it is.",
+      "failed": "The clock did not start. Please try again."
+    },
+    "grade": {
+      "reasons": {
+        "not-available": "There is no AI here at the moment. Ask for a grade later, or enter a person’s points.",
+        "not-allowed": "AI is not switched on for your account. An admin can switch it on. You can enter a person’s points.",
+        "no-consent": "You have not agreed that an AI reads your letter, so nothing was sent. You can agree here, or enter a person’s points.",
+        "too-large": "This letter is too large for the AI. You can give it to a person.",
+        "refused": "The AI did not want to grade this letter. You can give it to a person."
+      }
+    },
+    "consent": {
+      "what": "What is sent: your letter and the task. Not your name, email address or account. So write no real names, addresses or phone numbers in the letter.",
+      "why": "What for: to grade the letter and to suggest corrections."
+    },
+    "notSent": {
+      "here": "You typed this here, but it did not reach the sheet in time. This browser can't keep it: copy what you want to keep before you leave.",
+      "intro": "You typed this here, but it did not reach the sheet in time. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it."
     },
     "results": {
       "title": "Answer sheets",

@@ -11,11 +11,12 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { siteDay, type Day } from '../days'
 import { numberedItems, sectionOf, type FormTask } from '../mock/rules'
 import { scoreOf } from '../sheets/check'
-import { firstTries } from '../sheets/first-tries'
+import { firstTries, teileOf, triedOn } from '../sheets/first-tries'
 import { parseSheet } from '../sheets/stored'
 import { gradeOf as spokenGradeOf, languageCriteria, type StoredSpeakingVerdict } from '../speaking/practice/grade'
 import { gradedParts, type GradedPart } from '../speaking/practice/steps'
 import { criteria as letterCriteria, gradeOf as letterGradeOf, pointsOf, type StoredVerdict } from '../writing/grade'
+import { letterPoints, sheetLetterOf, type SheetLetter } from '../writing/letter-points'
 import type { StoredPersonPoints } from '../writing/person/points'
 import type { EndedAttempt } from '../rehearsal'
 import type { JudgedCriterion, MistakeSource, GrammarTopicLink } from './mistakes'
@@ -30,15 +31,6 @@ const dayOf = (value: unknown): Day => siteDay(new Date(value as string))
 const timeOf = (value: unknown): string => new Date(value as string).toISOString()
 const storedDayOf = (value: unknown): Day => new Date(value as string).toISOString().slice(0, 10)
 const record = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
-
-/** The points of a letter: a person's where they exist (#157), else the AI's grade; none for one too short to be read. */
-function letterPoints(row: Record<string, unknown>): null | number {
-  const person = row.person_points as null | StoredPersonPoints
-  if (person) return Object.values(person.points).reduce((sum, points) => sum + points, 0)
-  const verdict = row.verdict as null | StoredVerdict
-  if (row.state !== 'done' || !verdict || 'tooShort' in verdict) return null
-  return letterGradeOf(verdict).points
-}
 
 /**
  * What readiness (#161) is counted from, for one signed-in learner: every result of practice, mocks, papers, letters,
@@ -83,6 +75,11 @@ export class PayloadReadinessEvidence {
     return end ? { ...row, answers: end.answers, finished_at: end.finishedAt.toISOString(), results: end.results } : row
   }
 
+  /** A letter written on an answer sheet (#260) counts nowhere while its sheet is left out (#259). */
+  private ofCountedSheet(sheet: SQL): SQL {
+    return sql`NOT EXISTS (SELECT 1 FROM "exam_attempts" x WHERE x."id" = ${sheet} AND x."sheet"->>'leftOut' = 'true')`
+  }
+
   /** Answers name their exam by their task; one whose task is gone stays. */
   private ofExamTask(task: SQL): SQL {
     return sql`NOT EXISTS (SELECT 1 FROM "exam_tasks" x WHERE x."id" = ${task} AND x."exam"::text <> ${this.exam})`
@@ -95,7 +92,7 @@ export class PayloadReadinessEvidence {
       this.rows(sql`SELECT "id", "kind", "part", "attempt_number", "outside_test_id", "day", "finished_at", "created_at", "form_tasks", "results", "asked", "answers", "name", "schreiben", "sprechen", "sheet",
           (SELECT t."same_as" FROM "exam_outside_tests" t WHERE t."id" = "exam_attempts"."outside_test_id") AS "source_of_test"
         FROM "exam_attempts" WHERE ${own} AND ${this.attemptsOfExams} AND "kind" IN ('items', 'mock', 'paper', 'lid', 'sheet') AND ${this.orEnded(sql`("finished_at" IS NOT NULL OR "kind" = 'paper')`)} ORDER BY "day", "created_at", "id"`),
-      this.rows(sql`SELECT "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
+      this.rows(sql`SELECT "sheet_id", "text", "mock_id", "round", "version", "state", "verdict", "person_points", "handed_in_at" FROM "exam_submissions"
         WHERE ${own} AND "handed_in_at" IS NOT NULL AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."mock_id", a."round", a."verdict", a."handed_in_at", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL ORDER BY a."handed_in_at", a."id"`),
@@ -108,7 +105,13 @@ export class PayloadReadinessEvidence {
     /** Each result with when it came, to put a day's results in the order of the clock. */
     const timed: { at: string; each: Evidence }[] = []
     const mocksWithLetter = new Set<number>()
+    /** The letters of answer sheets count with their sheet. */
+    const sheetLetters = new Map<number, SheetLetter>()
     for (const row of letters) {
+      if (row.sheet_id !== null) {
+        sheetLetters.set(Number(row.sheet_id), sheetLetterOf(row))
+        continue
+      }
       const points = letterPoints(row)
       if (points === null) continue
       if (row.mock_id !== null) mocksWithLetter.add(Number(row.mock_id))
@@ -136,7 +139,7 @@ export class PayloadReadinessEvidence {
     const triedFirst = firstTries(
       attempts
         .filter((row) => sheets.has(Number(row.id)))
-        .map((row) => ({ finishedAt: new Date(row.finished_at as string), id: Number(row.id), parts: sheets.get(Number(row.id))!.parts, source: String(row.source_of_test) })),
+        .map((row) => ({ finishedAt: new Date(row.finished_at as string), id: Number(row.id), parts: triedOn(sheets.get(Number(row.id))!.parts, sheetLetters.get(Number(row.id))?.written === true), source: String(row.source_of_test) })),
     )
 
     const papersSeen = new Set<string>()
@@ -168,12 +171,16 @@ export class PayloadReadinessEvidence {
         const sheet = sheets.get(Number(row.id))!
         if (sheet.leftOut) continue
         const results = record(row.results) as Record<string, boolean>
-        const fresh = scoreOf(triedFirst.get(Number(row.id))!, results).areas
+        const tried = triedFirst.get(Number(row.id))!
+        const fresh = scoreOf(teileOf(tried), results).areas
         for (const whole of scoreOf(sheet.parts, results).areas) {
           const counted = fresh.find(({ area }) => area === whole.area)
           const { area, right, total } = counted ?? whole
           timed.push({ at, each: { area, day: storedDayOf(row.day), first: counted !== undefined, kind: 'sheet', max: total, points: right } })
         }
+        // Its letter (#260), in Schreiben's own points.
+        const points = sheetLetters.get(Number(row.id))?.points ?? null
+        if (points !== null) timed.push({ at, each: { area: 'schreiben', day: storedDayOf(row.day), first: tried.includes('schreiben'), kind: 'sheet', max: levelAreaPoints.schreiben.max, points } })
       } else if (row.kind === 'lid') {
         const asked = Array.isArray(row.asked) ? row.asked : []
         const [given, keys] = [record(row.answers), record(row.results)]
@@ -219,8 +226,8 @@ export class PayloadReadinessEvidence {
     const [letterTopics, letters, answers, attempts, cards] = await Promise.all([
       this.rows(sql`SELECT g."name", g."slug" FROM "exam_submissions" s CROSS JOIN LATERAL jsonb_array_elements(COALESCE(s."correction_topics", '[]'::jsonb)) AS t(topic)
         JOIN "grammar_topics" g ON jsonb_typeof(t.topic) = 'number' AND g."id" = (t.topic)::int
-        WHERE s.${own} AND ${this.ofExamTask(sql`s."task_id"`)} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
-      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
+        WHERE s.${own} AND ${this.ofExamTask(sql`s."task_id"`)} AND ${this.ofCountedSheet(sql`s."sheet_id"`)} AND s."handed_in_at" >= ${from} AND ${published} ORDER BY s."handed_in_at", s."id"`),
+      this.rows(sql`SELECT "state", "verdict", "person_points" FROM "exam_submissions" WHERE ${own} AND ${this.ofExamTask(sql`"exam_submissions"."task_id"`)} AND ${this.ofCountedSheet(sql`"exam_submissions"."sheet_id"`)} AND "handed_in_at" >= ${from} ORDER BY "handed_in_at", "id"`),
       this.rows(sql`SELECT a."verdict", t."part" FROM "exam_speaking_answers" a JOIN "exam_tasks" t ON t."id" = a."task_id"
         WHERE a.${own} AND t."exam"::text = ${this.exam} AND a."state" = 'done' AND a."verdict" IS NOT NULL AND a."handed_in_at" >= ${from} ORDER BY a."handed_in_at", a."id"`),
       this.rows(sql`SELECT "id", "kind", "task_id", "form_tasks", "results", "finished_at" FROM "exam_attempts"

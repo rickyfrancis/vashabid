@@ -75,6 +75,22 @@ function HowTo() {
   )
 }
 
+/** A page of the sheet: an area of questions, or Schreiben. */
+export type SheetPage = SheetArea | 'schreiben'
+
+/** The pages a sheet of these parts has, in the exam's order. */
+export function pagesOf(parts: readonly SheetPart[], hasLetter: boolean): SheetPage[] {
+  const areas: SheetPage[] = sheetAreas.filter((area) => parts.some((part) => part.startsWith(`${area}-`)))
+  return hasLetter ? [...areas, 'schreiben'] : areas
+}
+
+/** Schreiben on a sheet (#260): the page as it is written on, what stands above it, such as the task, and as it prints. */
+export interface Writing {
+  above?: ReactNode
+  page: ReactNode
+  printed?: ReactNode
+}
+
 /** What is on a sheet. */
 interface Sheet {
   /** Left out, with `number`, for a sheet that is nobody's: the key of a prepared test (#261). Then it has no head. */
@@ -86,6 +102,7 @@ interface Sheet {
   questions?: readonly SheetQuestion[]
   row: (question: SheetQuestion) => ReactNode
   signedAt: null | string
+  writing?: Writing
 }
 
 const signatureOf = ({ header, signedAt }: Sheet) =>
@@ -109,32 +126,27 @@ function Head({ sheet, signLine }: { sheet: Sheet & { header: SheetHeader & { da
 /** The questions of one area of a sheet. */
 function Questions({ area, parts, questions = questionsOf(parts), row }: Pick<Sheet, 'parts' | 'questions' | 'row'> & { area: SheetArea }) {
   return (
-    <>
-      <h2 className="as-section">{german.written}</h2>
-      <div className="as-grid">
-        <h3>{german.areas[area]}</h3>
-        <div className="as-cols">
-          {parts.filter((part) => part.startsWith(`${area}-`)).map((part) => {
-            const own = questions.filter((question) => question.part === part)
-            const size = paired.includes(part) ? 2 : 1
-            return (
-              <section className="as-teil" data-kind={own[0].kind} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
-                <h4>Teil {own[0].teil}</h4>
-                {Array.from({ length: Math.ceil(own.length / size) }, (_, at) => (
-                  <div className="as-rows" key={at}>
-                    {own.slice(at * size, (at + 1) * size).map((question) => <Fragment key={question.number}>{row(question)}</Fragment>)}
-                  </div>
-                ))}
-              </section>
-            )
-          })}
-        </div>
+    <div className="as-grid">
+      <h3>{german.areas[area]}</h3>
+      <div className="as-cols">
+        {parts.filter((part) => part.startsWith(`${area}-`)).map((part) => {
+          const own = questions.filter((question) => question.part === part)
+          const size = paired.includes(part) ? 2 : 1
+          return (
+            <section className="as-teil" data-kind={own[0].kind} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
+              <h4>Teil {own[0].teil}</h4>
+              {Array.from({ length: Math.ceil(own.length / size) }, (_, at) => (
+                <div className="as-rows" key={at}>
+                  {own.slice(at * size, (at + 1) * size).map((question) => <Fragment key={question.number}>{row(question)}</Fragment>)}
+                </div>
+              ))}
+            </section>
+          )
+        })}
       </div>
-    </>
+    </div>
   )
 }
-
-const areasOf = (parts: readonly SheetPart[]) => sheetAreas.filter((area) => parts.some((part) => part.startsWith(`${area}-`)))
 
 /** The paper itself, with the bar of its title. */
 function Leaf({ children, look }: { children: ReactNode; look: SheetLook }) {
@@ -150,18 +162,19 @@ function Leaf({ children, look }: { children: ReactNode; look: SheetLook }) {
 }
 
 /**
- * The whole sheet as it is printed (#261): a page for each area, the first with the head in full. Nothing on it is for
- * tapping.
+ * The whole sheet as it is printed (#261): a page for each area and for Schreiben, the first with the head in full. The
+ * page of Schreiben has the head's fields again, as on the screen. Nothing on it is for tapping.
  */
 export function PrintedPaper(sheet: Sheet) {
-  const { header, look, number } = sheet
+  const { header, look, number, writing } = sheet
   return (
     <Leaf look={look}>
-      {areasOf(sheet.parts).map((area, at) => (
-        <div className="as-body as-page" key={area}>
-          {at === 0 && header && number ? <Head sheet={{ ...sheet, header, number }} /> : null}
-          <Questions area={area} parts={sheet.parts} questions={sheet.questions} row={sheet.row} />
-          {at > 0 ? <HowTo /> : null}
+      {pagesOf(sheet.parts, Boolean(writing)).map((page, at) => (
+        <div className="as-body as-page" data-page={page} key={page}>
+          {!header || !number ? null : at === 0 ? <Head sheet={{ ...sheet, header, number }} /> : page === 'schreiben' ? <Who header={header} number={number} /> : null}
+          <h2 className="as-section">{german.written}</h2>
+          {page === 'schreiben' ? writing?.printed : <Questions area={page} parts={sheet.parts} questions={sheet.questions} row={sheet.row} />}
+          {at > 0 && page !== 'schreiben' ? <HowTo /> : null}
         </div>
       ))}
     </Leaf>
@@ -172,14 +185,16 @@ export function PrintedPaper(sheet: Sheet) {
  * The sheet on the screen: its head, and the questions of the parts that were picked, one area at a time. The signature
  * is a tap on the line, which folds the head to one line.
  */
-export function Paper({ onSign, ...sheet }: Sheet & {
+export function Paper({ onPage, onSign, ...sheet }: Sheet & {
+  /** Told of the page that is turned to; the first is in view before. */
+  onPage?: (page: SheetPage) => void
   /** Where the sheet can still be signed. */
   onSign?: () => void
 }) {
-  const { header, look, number, parts, questions, row, signedAt } = sheet
-  const areas = areasOf(parts)
+  const { header, look, number, parts, questions, row, signedAt, writing } = sheet
+  const pages = pagesOf(parts, Boolean(writing))
   const hasPrinted = useHasPrinted()
-  const [chosen, setChosen] = useState<null | SheetArea>(null)
+  const [chosen, setChosen] = useState<null | SheetPage>(null)
   const [unfolded, setUnfolded] = useState(false)
   const unfold = useRef<HTMLButtonElement>(null)
   const line = useRef<HTMLButtonElement>(null)
@@ -198,21 +213,24 @@ export function Paper({ onSign, ...sheet }: Sheet & {
     hasSigned.current = true
     onSign?.()
   }
-  const area = chosen ?? areas[0]
-  const isFirst = area === areas[0]
+  const page = chosen ?? pages[0]
+  const isFirst = page === pages[0]
+  // The page of Schreiben has the head's fields again, as the exam's sheet has on each of its pages.
+  const hasHead = header !== undefined && number !== undefined && (isFirst || page === 'schreiben')
 
   return (
     <>
-      {areas.length > 1 ? (
+      {pages.length > 1 ? (
         <div className="as-tabs" lang="de">
-          {areas.map((each) => (
-            <button aria-pressed={each === area} key={each} onClick={() => setChosen(each)} type="button">{german.areas[each]}</button>
+          {pages.map((each) => (
+            <button aria-pressed={each === page} key={each} onClick={() => { setChosen(each); onPage?.(each) }} type="button">{each === 'schreiben' ? german.writingPage : german.areas[each]}</button>
           ))}
         </div>
       ) : null}
+      {page === 'schreiben' ? writing?.above : null}
       <Leaf look={look}>
         <div className="as-body">
-          {!isFirst || !header || !number ? null : signedAt !== null && !unfolded ? (
+          {!hasHead ? null : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
                 <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
@@ -220,14 +238,17 @@ export function Paper({ onSign, ...sheet }: Sheet & {
               </span>
               <button className="as-link" onClick={() => setUnfolded(true)} ref={unfold} type="button">{german.showHead}</button>
             </div>
+          ) : !isFirst ? (
+            <Who header={header} number={number} />
           ) : (
             <Head
               sheet={{ ...sheet, header, number }}
               signLine={signedAt === null && onSign ? <button aria-label={german.sign} className="as-sign" onClick={sign} ref={line} type="button">&nbsp;</button> : undefined}
             />
           )}
-          <Questions area={area} parts={parts} questions={questions} row={row} />
-          {!isFirst && header ? <HowTo /> : null}
+          <h2 className="as-section">{german.written}</h2>
+          {page === 'schreiben' ? writing?.page : <Questions area={page} parts={parts} questions={questions} row={row} />}
+          {!isFirst && page !== 'schreiben' && header ? <HowTo /> : null}
         </div>
       </Leaf>
       {hasPrinted && header ? (

@@ -12,11 +12,13 @@ import { useOwnPolicy } from '../../use-own-policy'
 import { discardSheet, videoTitleOf } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
+import type { LetterTaskText } from '../letter-task'
 import { sourceOf } from '../source'
 import { sheetAreas, sheetParts, type SheetPart } from '../table'
 import type { ListedTest, OpenSheet, PreparedOffer, SheetDetails, SheetStartPage, SheetTest, StartField } from '../types'
 import { EmptySheet } from './empty-sheet'
 import { LocationTown } from './location-town'
+import { LetterFields } from './letter-fields'
 import { longDay } from './long-day'
 import { PreparedList } from './prepared-list'
 import { SheetLink } from './sheet-link'
@@ -25,6 +27,9 @@ import { useIsReady } from './use-is-ready'
 
 /** A test that is to be done again, with the parts it had. */
 export interface Repeat {
+  /** The last sheet had Schreiben, with these tasks (#260). */
+  letter?: true
+  letterTasks?: LetterTaskText[]
   parts: SheetPart[]
   test: SheetTest
 }
@@ -59,7 +64,7 @@ export function StartScreen({ again, page }: { again?: Repeat; page: SheetStartP
         <Earlier
           onRepeat={(test) => {
             chosen.current = true
-            setRepeat({ parts: test.last.parts, test: test.test })
+            setRepeat({ letter: test.last.letter, letterTasks: test.letterTasks, parts: test.last.parts, test: test.test })
           }}
           tests={page.tests}
         />
@@ -81,7 +86,7 @@ function OpenSheets({ sheets }: { sheets: OpenSheet[] }) {
   )
 }
 
-function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet }) {
+function OpenRow({ sheet: { handedIn, id, letter, parts, test } }: { sheet: OpenSheet }) {
   const t = useTranslations('ExamSheets.open')
   const router = useRouter()
   const [isAsking, setIsAsking] = useState(false)
@@ -115,7 +120,7 @@ function OpenRow({ sheet: { handedIn, id, parts, test } }: { sheet: OpenSheet })
       <Card className="space-y-3 p-4">
         <p className="min-w-0">
           <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{test.name}</span>
-          <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
+          <span className="block text-sm text-muted" lang="de">{partsSummary(parts, letter)}</span>
         </p>
         {isAsking ? (
           <div className="space-y-2">
@@ -152,8 +157,10 @@ function Earlier({ onRepeat, tests }: { onRepeat: (test: ListedTest) => void; te
             <Card className="space-y-3 p-4">
               <p>
                 <span className="block text-lg font-semibold text-foreground [overflow-wrap:anywhere]">{each.test.name}</span>
-                <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts)}</span>
-                <span className="block text-sm text-muted">{t('last', { date: longDay(each.last.day, locale), right: each.last.right, total: each.last.total })}</span>
+                <span className="block text-sm text-muted" lang="de">{partsSummary(each.last.parts, each.last.letter)}</span>
+                <span className="block text-sm text-muted">
+                  {each.last.total > 0 ? t('last', { date: longDay(each.last.day, locale), right: each.last.right, total: each.last.total }) : t('lastLetter', { date: longDay(each.last.day, locale) })}
+                </span>
               </p>
               <div className="flex flex-wrap gap-2">
                 {each.test.unlisted ? null : <Button aria-label={t('repeatName', { name: each.test.name })} onClick={() => onRepeat(each)} size="lg" variant="secondary">{t('repeat')}</Button>}
@@ -181,6 +188,8 @@ export function TextField({ error, hint, id, label, ...props }: InputHTMLAttribu
 
 const detailFields = ['surname', 'firstName', 'birthDate', 'centre'] as const
 
+const emptyTask = (): LetterTaskText => ({ points: ['', '', '', ''], situation: '' })
+
 function StartForm({ details, onOther, prepared, repeat }: { details: SheetStartPage['details']; onOther: () => void; prepared: PreparedOffer[]; repeat: null | Repeat }) {
   const t = useTranslations('ExamSheets.form')
   const offer = useTranslations('ExamSheets.prepared')
@@ -191,6 +200,10 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
   /** The video of the link that is entered now; an answer about another is dropped. */
   const video = useRef<null | string>(null)
   const [parts, setParts] = useState<SheetPart[]>(repeat?.parts ?? [])
+  const [hasLetter, setHasLetter] = useState(Boolean(repeat?.letter))
+  const [tasks, setTasks] = useState<LetterTaskText[]>(() => repeat?.letterTasks ?? [emptyTask()])
+  const [clock, setClock] = useState(false)
+  const canClock = hasLetter || parts.some((part) => part.startsWith('lesen-'))
   const [head, setHead] = useState(details)
   const [isHeadShown, setIsHeadShown] = useState(() => detailFields.some((field) => !details[field]))
   const { begin, isStarting, result } = useBeginSheet()
@@ -201,9 +214,12 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
   const errorOf = (field: StartField) =>
     errors[field] ? t(`invalid.${field}`, { max: field === 'name' || field === 'centre' || field === 'town' || field === 'surname' || field === 'firstName' ? maxLengths[field] : 0 }) : undefined
 
+  /** What is ticked, as it is sent: the Teile, the letter tasks of Schreiben and the clock. */
+  const picked = () => ({ ...(clock && canClock ? { clock: true } : {}), ...(hasLetter ? { letter: tasks } : {}), parts })
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    const input = repeat ? { ...head, parts, test: repeat.test.id } : { ...head, entry, name: name.text, parts }
+    const input = repeat ? { ...head, ...picked(), test: repeat.test.id } : { ...head, ...picked(), entry, name: name.text }
     begin(input)
   }
 
@@ -240,6 +256,9 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
     if (link) changeEntry(link)
     const typed = written('name')
     if (typed) setName({ isSuggested: false, text: typed })
+    const ticked = (box: string) => (document.getElementById(`${id}-${box}`) as HTMLInputElement | null)?.checked
+    setHasLetter((current) => ticked('letter') ?? current)
+    setClock((current) => ticked('clock') ?? current)
     for (const field of [...detailFields, 'town'] as const) {
       const value = written(field)
       if (value !== undefined && value !== head[field]) set(field, value)
@@ -296,6 +315,28 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
             <Area area={area} chosen={parts} errorId={errors.parts && index === 0 ? `${id}-parts-error` : undefined} key={area} onChoose={choose} />
           ))}
           {errors.parts ? <p className="text-sm font-semibold text-error dark:text-accent-300" id={`${id}-parts-error`} role="alert">{t('invalid.parts')}</p> : null}
+          <fieldset className="rounded-xl border border-border px-3 py-1">
+            <legend className="px-1 font-semibold text-foreground" lang="de">Schreiben</legend>
+            <label className={boxLabel}>
+              <input checked={hasLetter} className={box} id={`${id}-letter`} onChange={(event) => setHasLetter(event.target.checked)} type="checkbox" />
+              {t('letter.pick')}
+            </label>
+            {/* A repeat's tasks stand here already: what was typed into them before the page is ready would be lost. */}
+            {hasLetter ? (
+              <fieldset className="min-w-0" disabled={!isReady} role="presentation">
+                <LetterFields error={errors.letter ? t('invalid.letter') : undefined} id={`${id}-task`} onChange={setTasks} tasks={tasks} />
+              </fieldset>
+            ) : null}
+          </fieldset>
+          {canClock ? (
+            <div>
+              <label className={boxLabel}>
+                <input aria-describedby={`${id}-clock-hint`} checked={clock} className={box} id={`${id}-clock`} onChange={(event) => setClock(event.target.checked)} type="checkbox" />
+                {t('clock')}
+              </label>
+              <p className="text-sm text-muted" id={`${id}-clock-hint`}>{t('clockHint')}</p>
+            </div>
+          ) : null}
         </div>
 
         <fieldset className="space-y-3">

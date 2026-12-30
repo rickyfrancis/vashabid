@@ -31,6 +31,8 @@ export function SheetScreen({ view }: { view: SheetView }) {
   const [look, setLook] = useState<SheetLook>(view.look)
   /** How often the check was not ended because the key had changed under it. */
   const [sentBack, setSentBack] = useState(0)
+  /** How often a hand-in was not taken, as a box of Schreiben was missing (#260). */
+  const [anew, setAnew] = useState(0)
   const videoId = view.test.source === 'youtube' ? view.test.videoId : null
   const player = useVideoPlayer(videoId)
   useOwnPolicy(videoId ? showsVideoOn : null)
@@ -74,7 +76,7 @@ export function SheetScreen({ view }: { view: SheetView }) {
       <SheetIsOpen value={isOpen}>
         <div className="as-app" data-video={videoId ? '' : undefined}>
           {videoId ? <SheetVideo address={view.test.address} player={player} /> : null}
-          {view.state === 'answering' ? <AnsweringSheet look={look} moment={player.moment} view={view} /> : null}
+          {view.state === 'answering' ? <AnsweringSheet key={anew} look={look} moment={player.moment} onAnew={() => setAnew((count) => count + 1)} view={view} wasRefused={anew > 0} /> : null}
           {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
           {view.state === 'checking' ? (
             <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />

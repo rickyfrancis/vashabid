@@ -81,7 +81,7 @@ function ContinueCard({ to: { answered, area, href, part, sheet, total } }: { to
           <p className="ed-continue-title" lang={part ? 'de' : undefined}>{sheet ? sheet.name : part ? examParts[part].label : t('mockExam')}</p>
         </div>
       </div>
-      {sheet ? <p lang="de">{partsSummary(sheet.parts)}</p> : <p>{part ? t('continuePart', { part: p(`parts.${part}`) }) : t('continueMock')}</p>}
+      {sheet ? <p lang="de">{partsSummary(sheet.parts, sheet.letter)}</p> : <p>{part ? t('continuePart', { part: p(`parts.${part}`) }) : t('continueMock')}</p>}
       {total > 0 ? (
         <>
           <SegmentedProgress done={answered} label={t('answered', { answered, total })} total={total} />

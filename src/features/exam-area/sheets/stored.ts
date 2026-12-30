@@ -1,5 +1,7 @@
 import type { AnsweredAt, KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, KeyEntry, Said, SheetAnswers } from './check'
+import { clockedParts, type Clocks } from './clock'
+import { letterChoices, parseLetterTasks } from './letter-task'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
 import type { Mark } from './pen'
@@ -42,11 +44,30 @@ const record = (value: unknown): Record<string, unknown> => (typeof value === 'o
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 const moment = (value: unknown) => (typeof value === 'string' ? value : null)
 
+/** The clocks as stored; undefined for a sheet without them. */
+function parseClocks(value: unknown): Clocks | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  return Object.fromEntries(
+    clockedParts.flatMap((part) => {
+      const { endsAt, startedAt } = record(record(value)[part])
+      return typeof endsAt === 'string' && typeof startedAt === 'string' ? [[part, { endsAt, startedAt }]] : []
+    }),
+  )
+}
+
+function parseSheetLetter(value: unknown): SheetData['letter'] {
+  const { chosen, tasks } = record(value)
+  const read = parseLetterTasks(tasks)
+  return read ? { chosen: letterChoices.find((choice) => choice === chosen) ?? null, tasks: read } : undefined
+}
+
 export function parseSheet(json: unknown): SheetData {
   const stored = record(json)
   const header = record(stored.header)
   return {
     ...(stored as Partial<SheetData>),
+    clocks: parseClocks(stored.clocks),
+    letter: parseSheetLetter(stored.letter),
     filled: record(stored.filled) as SheetData['filled'],
     handedInAt: moment(stored.handedInAt),
     leftOut: stored.leftOut === true,

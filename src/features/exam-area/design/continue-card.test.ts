@@ -56,6 +56,10 @@ describe('Continue with an open answer sheet (#259): the latest begun comes firs
     expect(continueOf({ listening: none, mock: null, reading: none, sheet: { ...sheet, parts: ['hoeren-1', 'lesen-4'] } })!.area).toBeNull()
   })
 
+  test('says that it has Schreiben (#260)', () => {
+    expect(continueOf({ listening: none, mock: null, reading: none, sheet: { ...sheet, letter: true, parts: [] } })!.sheet).toMatchObject({ letter: true, parts: [] })
+  })
+
   test('is the sheet where it was begun after the open task, else the task', () => {
     expect(continueOf({ listening: none, mock: null, reading: read(8), sheet })!.href).toBe('/exams/dtz-b1/practise/sheets/9')
     expect(continueOf({ listening: none, mock: null, reading: read(10), sheet })!.href).toBe('/exams/dtz-b1/practise/reading/attempt/10')

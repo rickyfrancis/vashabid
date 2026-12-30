@@ -7,9 +7,14 @@ import type { ActingLearner } from '@/features/learning/repository'
 import { kindOf } from '@/lib/error-kind'
 import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
+import { emptyPlan } from '../writing/letter'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
+import { forgetTaskOf } from './forget-task'
+import { beginClock, clockedPartsOf, isLocked, type ClockedPart, type Clocks } from './clock'
 import { pointsOf, regrade, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
+import { sheetLetterOf, type SheetLetter } from '../writing/letter-points'
 import type { Start, StartTest } from './input'
+import { letterChoices, parseLetterTasks, type LetterChoice, type LetterTaskText } from './letter-task'
 import type { SheetLook } from './looks'
 import type { Mark } from './pen'
 import { reasonsOfWrong, type Reason } from './reasons'
@@ -21,6 +26,8 @@ import type { SheetData, SheetTest } from './types'
 /** A test as the server has it, with its key: never for a page as it is. */
 export interface StoredTest extends SheetTest {
   key: AnswerKey
+  /** The letter tasks that were pasted for it (#260). */
+  letterTasks: LetterTaskText[] | null
   parts: SheetPart[]
 }
 
@@ -54,12 +61,13 @@ async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
 }
 
 const sheetColumns = sql`a."id", a."day", a."finished_at", a."attempt_number", a."answers", a."answered_at", a."results", a."sheet", t."same_as",
-  t."id" AS "test_id", t."learner_id" AS "test_learner", t."name", t."source", t."address", t."video_id", t."parts", t."answer_key"`
+  t."id" AS "test_id", t."learner_id" AS "test_learner", t."name", t."source", t."address", t."video_id", t."parts", t."answer_key", t."letter_tasks"`
 
 const testOf = (row: Record<string, unknown>): StoredTest => ({
   address: String(row.address),
   id: Number(row.test_id),
   key: parseKey(row.answer_key),
+  letterTasks: parseLetterTasks(row.letter_tasks),
   name: String(row.name),
   parts: parseParts(row.parts),
   prepared: row.test_learner === null,
@@ -86,7 +94,7 @@ const toSheet = (row: Record<string, unknown>): StoredSheet => ({
  * statement names the learner: another's sheet or test is not there. Tests an admin prepared have no learner.
  */
 export class PayloadSheets {
-  private readonly learnerId: number
+  readonly learnerId: number
 
   constructor(
     learner: ActingLearner,
@@ -111,6 +119,13 @@ export class PayloadSheets {
 
   /** This learner's sheets at this exam. */
   private own = () => sql`a."learner_id" = ${this.learnerId} AND a."exam" = ${this.exam} AND a."kind" = 'sheet'`
+
+  /** The letters of the learner's handed-in sheets (#260), by sheet. */
+  async findLetters(): Promise<Map<number, SheetLetter>> {
+    const rows = await this.rows(sql`SELECT "sheet_id", "text", "state", "verdict", "person_points" FROM "exam_submissions"
+      WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IS NOT NULL AND "handed_in_at" IS NOT NULL`)
+    return new Map(rows.map((row) => [Number(row.sheet_id), sheetLetterOf(row)]))
+  }
 
   async findAll(): Promise<StoredSheet[]> {
     const rows = await this.rows(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} ORDER BY a."id"`)
@@ -152,27 +167,47 @@ export class PayloadSheets {
    * Begins a sheet of these parts of a test, unless an open one of the same is there: that one goes on. Of two requests
    * at once one begins. Null when the test is not there.
    */
-  async begin({ header, parts, test }: Start, { day, look, now }: { day: Day; look: SheetData['look']; now: Date }): Promise<null | { kind: 'begun' | 'open'; sheet: number }> {
+  async begin(
+    { clock, header, letter, parts, test }: Start,
+    { day, look, now }: { day: Day; look: SheetData['look']; now: Date },
+  ): Promise<null | { kind: 'begun' | 'open'; sheet: number }> {
     return this.transaction(async (tx) => {
       const locked = await this.lockTest(tx, test)
       if (!locked) return null
       const { rows: open } = await tx.execute(sql`
         SELECT a."id" FROM "exam_attempts" a
         WHERE ${this.own()} AND a."outside_test_id" = ${locked.id} AND a."finished_at" IS NULL AND a."sheet"->'parts' = ${JSON.stringify(parts)}::jsonb
+          AND a."sheet"->'letter'->'tasks' IS NOT DISTINCT FROM ${letter ? JSON.stringify(letter) : null}::jsonb
+          AND (a."sheet"->'clocks' IS NOT NULL) = ${Boolean(clock)}::boolean
         ORDER BY a."id" LIMIT 1
       `)
       if (open[0]) return { kind: 'open' as const, sheet: Number(open[0].id) }
-      const sheet: SheetData = { filled: {}, handedInAt: null, header, look, parts, said: {}, saidAt: {}, signedAt: null, unsure: [] }
+      const sheet: SheetData = {
+        ...(clock ? { clocks: {} } : {}),
+        ...(letter ? { letter: { chosen: null, tasks: letter } } : {}),
+        filled: {}, handedInAt: null, header, look, parts, said: {}, saidAt: {}, signedAt: null, unsure: [],
+      }
       const at = now.toISOString()
       const { rows } = await tx.execute(sql`
         INSERT INTO "exam_attempts" ("learner_id", "exam", "kind", "outside_test_id", "day", "started_at", "attempt_number", "answers", "answered_at", "sheet", "updated_at", "created_at")
         VALUES (${this.learnerId}, ${this.exam}, 'sheet', ${locked.id}, ${storedDay(day)}::timestamptz, ${at}::timestamptz, 1, '{}'::jsonb, '{}'::jsonb, ${JSON.stringify(sheet)}::jsonb, now(), now())
         RETURNING "id"
       `)
+      const id = Number(rows[0].id)
+      if (letter) {
+        // The letter is kept as every letter is (#260): a submission, which has the sheet and the task in place of an exam task.
+        await tx.execute(sql`
+          INSERT INTO "exam_submissions" ("learner_id", "sheet_id", "sheet_task", "round", "version", "mode", "state", "plan", "text", "revision", "updated_at", "created_at")
+          VALUES (${this.learnerId}, ${id}, ${letter.length === 1 ? JSON.stringify(letter[0]) : null}::jsonb, 1, 1, 'exam', 'draft',
+            ${JSON.stringify(emptyPlan())}::jsonb, '', ${crypto.randomUUID()}, now(), now())
+        `)
+        // A prepared test has no learner: nothing of it changes.
+        await tx.execute(sql`UPDATE "exam_outside_tests" SET "letter_tasks" = ${JSON.stringify(letter)}::jsonb WHERE "id" = ${locked.id} AND "learner_id" = ${this.learnerId}`)
+      }
       // What the test covers is what any of its sheets did.
       const covered = [...new Set([...locked.parts, ...parts])]
       await tx.execute(sql`UPDATE "exam_outside_tests" SET "parts" = ${JSON.stringify(covered)}::jsonb, "updated_at" = now() WHERE "id" = ${locked.id} AND "learner_id" = ${this.learnerId}`)
-      return { kind: 'begun' as const, sheet: Number(rows[0].id) }
+      return { kind: 'begun' as const, sheet: id }
     })
   }
 
@@ -224,6 +259,35 @@ export class PayloadSheets {
     })
   }
 
+  /** Begins the clock of a part (#260), if the sheet has clocks and the part; the clocks as they are then. */
+  beginClock(id: number, part: ClockedPart, now: Date, factor: number): Promise<null | Clocks> {
+    return this.whileLocked(id, async (tx, { finishedAt, sheet }) => {
+      if (!sheet.clocks || finishedAt || sheet.handedInAt || !clockedPartsOf(sheet.parts, Boolean(sheet.letter)).includes(part)) return null
+      const clocks = beginClock(sheet.clocks, part, now, factor)
+      if (clocks !== sheet.clocks) await this.writeSheet(tx, id, { clocks })
+      return clocks
+    })
+  }
+
+  /**
+   * Crosses the box A or B of Schreiben (#260), until the hand-in; the letter's text stays. Once the time of Schreiben is
+   * over a box can still be crossed where none is, as that says what was written, but not changed.
+   */
+  async chooseTask(id: number, choice: LetterChoice, now: Date): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx, { finishedAt, sheet }) => {
+      const task = sheet.letter?.tasks[letterChoices.indexOf(choice)]
+      if (!sheet.letter || !task || finishedAt || sheet.handedInAt) return false
+      if (sheet.letter.chosen !== null && sheet.letter.chosen !== choice && isLocked(sheet.clocks, 'schreiben', now)) return false
+      const { rows } = await tx.execute(sql`
+        UPDATE "exam_submissions" SET "sheet_task" = ${JSON.stringify(task)}::jsonb
+        WHERE "learner_id" = ${this.learnerId} AND "sheet_id" = ${id} AND "state" = 'draft' RETURNING "id"
+      `)
+      if (rows.length === 0) return false
+      await this.writeSheet(tx, id, { letter: { chosen: choice, tasks: sheet.letter.tasks } })
+      return true
+    })) === true
+  }
+
   async sign(id: number, now: Date): Promise<boolean> {
     return (await this.whileLocked(id, async (tx, sheet) => {
       if (!sheet.sheet.signedAt && !sheet.finishedAt) await this.writeSheet(tx, id, { signedAt: now.toISOString() })
@@ -270,6 +334,10 @@ export class PayloadSheets {
       const test = Number(found[0].outside_test_id)
       // As where a sheet is begun: the test first, so that no sheet of it begins while it is removed.
       await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${test} FOR UPDATE`)
+      // The letter goes with the sheet (#260): first, as deleting the sheet would only take its number off the letter.
+      const open = sql`SELECT a."id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL FOR UPDATE`
+      await tx.execute(sql`DELETE FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IN (${open})`)
+      if ((await tx.execute(open)).rows[0]) await tx.execute(forgetTaskOf(id))
       const { rows } = await tx.execute(sql`DELETE FROM "exam_attempts" AS a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL RETURNING a."id"`)
       if (!rows[0]) return false
       await tx.execute(sql`

@@ -299,6 +299,11 @@ describe('an open answer sheet on Today (#259)', () => {
     expect(within(card).getByRole('link', { name: 'Go on' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')
   })
 
+  test('names Schreiben where it has it (#260)', () => {
+    show({ continueTo: { ...sheet, sheet: { ...sheet.sheet, letter: true } } })
+    expect(within(screen.getByRole('region', { name: 'Unfinished' })).getByText('Hören 1, 2 · Schreiben')).toBeVisible()
+  })
+
   test('says to check it where it is handed in', () => {
     show({ continueTo: { ...sheet, sheet: { ...sheet.sheet, handedIn: true } } })
     expect(screen.getByRole('link', { name: 'Check it' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')

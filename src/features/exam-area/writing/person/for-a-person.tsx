@@ -21,11 +21,18 @@ const signed = (number: number) => (number > 0 ? `+${number}` : String(number))
  * For a letter that is handed in (#157): the points a person gave it beside the AI's grade, a sheet to give to a person,
  * and a form to enter their points.
  */
-export function ForAPerson({ account, letter, onView, task }: { account: number; letter: LetterView; onView: (view: null | WritingView) => void; task: WritingView['task'] }) {
+export function ForAPerson({ account, canGive = true, letter, onView, task }: {
+  account: number
+  /** Not where it is not known what the letter answers, as a sheet's with no box A or B crossed (#260). */
+  canGive?: boolean
+  letter: LetterView
+  onView: (view: null | WritingView) => void
+  task: WritingView['task']
+}) {
   return (
     <div className="space-y-3">
       {letter.personPoints ? <PersonPoints points={letter.personPoints} /> : null}
-      <GiveToPerson letter={letter} task={task} />
+      {canGive ? <GiveToPerson letter={letter} task={task} /> : null}
       <EnterPoints account={account} letter={letter} onView={onView} task={task.id} />
     </div>
   )
