@@ -153,8 +153,10 @@ export class PayloadReadinessEvidence {
           }
         }
       } else if (row.kind === 'sheet') {
-        // A finished answer sheet (#259): Hören and Lesen each by their own questions.
-        for (const { area, right, total } of scoreOf(parseSheet(row.sheet).parts, record(row.results) as Record<string, boolean>).areas) {
+        // A finished answer sheet (#259): Hören and Lesen each by their own questions. One left out says nothing.
+        const sheet = parseSheet(row.sheet)
+        if (sheet.leftOut) continue
+        for (const { area, right, total } of scoreOf(sheet.parts, record(row.results) as Record<string, boolean>).areas) {
           timed.push({ at, each: { area, day: storedDayOf(row.day), first, kind: 'sheet', max: total, points: right } })
         }
       } else if (row.kind === 'lid') {

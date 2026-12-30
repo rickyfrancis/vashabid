@@ -150,6 +150,11 @@ export class SheetService {
     })
   }
 
+  /** Leaves a finished sheet out of everything that counts (#259), or takes it back. Its try stays what it was. */
+  async setLeftOut(id: unknown, leftOut: unknown): Promise<boolean> {
+    return isId(id) && typeof leftOut === 'boolean' && this.sheets.setLeftOut(id, leftOut)
+  }
+
   async sign(id: unknown, now: Date): Promise<boolean> {
     return isId(id) ? this.sheets.sign(id, now) : false
   }
@@ -178,7 +183,8 @@ export class SheetService {
     const key = keyOf(test.key, sheet.parts)
     if (!stored.finishedAt) return { ...base, key, said: { answeredAt: sheet.saidAt, answers: sheet.said }, state: 'checking' }
     const results = stored.results ?? resultsOf(sheet.parts, stored.answers, test.key, statementsOf(sheet.said))
-    return { ...base, attemptNumber: stored.attemptNumber, key, results, said: statementsOf(sheet.said), score: scoreOf(sheet.parts, results), state: 'finished' }
+    const score = scoreOf(sheet.parts, results)
+    return { ...base, attemptNumber: stored.attemptNumber, key, leftOut: sheet.leftOut === true, results, said: statementsOf(sheet.said), score, state: 'finished' }
   }
 }
 

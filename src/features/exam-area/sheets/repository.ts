@@ -221,6 +221,15 @@ export class PayloadSheets {
     })) === true
   }
 
+  /** Whether a finished sheet counts (#259); false where there is no such sheet. */
+  async setLeftOut(id: number, leftOut: boolean): Promise<boolean> {
+    return (await this.whileLocked(id, async (tx, sheet) => {
+      if (!sheet.finishedAt) return false
+      await this.writeSheet(tx, id, { leftOut })
+      return true
+    })) === true
+  }
+
   /**
    * Throws away a sheet that is not finished. A test of the learner's that no sheet is left of goes with it, since only
    * the thrown sheet had begun it. False when there is no such sheet.

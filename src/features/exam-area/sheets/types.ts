@@ -39,9 +39,11 @@ export interface SheetData {
   unsure: number[]
   /** Seconds into the video when each number was answered (#257); none for one answered with the player not running. */
   videoAt?: Record<string, number>
-  /** Later steps: the reasons of mistakes, the clocks, and a sheet left out of the count. */
+  /** A later step: the clocks. */
   clocks?: Record<string, { endedAt?: string; startedAt: string }>
+  /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
+  /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
   reasons?: Record<string, string>
 }
 
@@ -74,7 +76,7 @@ interface SheetBase {
 export type SheetView =
   | (SheetBase & { hasKey: boolean; state: 'answering' })
   | (SheetBase & { key: AnswerKey; said: KeptAnswers<null | Statement>; state: 'checking' })
-  | (SheetBase & { attemptNumber: number; key: AnswerKey; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
+  | (SheetBase & { attemptNumber: number; key: AnswerKey; leftOut: boolean; results: Record<string, boolean>; said: Said; score: SheetScore; state: 'finished' })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =

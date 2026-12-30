@@ -48,6 +48,7 @@ export function parseSheet(json: unknown): SheetData {
     ...(stored as Partial<SheetData>),
     filled: record(stored.filled) as SheetData['filled'],
     handedInAt: moment(stored.handedInAt),
+    leftOut: stored.leftOut === true,
     header: Object.fromEntries((['birthDate', 'centre', 'firstName', 'surname', 'town'] as const).map((field) => [field, text(header[field])])) as unknown as SheetHeader,
     look: isSheetLook(stored.look) ? stored.look : 'teal',
     parts: partsOf(stored.parts),

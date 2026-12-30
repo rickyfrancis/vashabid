@@ -76,4 +76,33 @@ describe.skipIf(!process.env.DATABASE_URL)('results of answer sheets (real Postg
       { area: 'lesen', day: '2026-06-01', first: true, kind: 'sheet', max: 3, points: 2 },
     ])
   })
+
+  test('a repeat is shown and does not count', async () => {
+    await done(learner, ['hoeren-1'], { 1: 'a' })
+    await done(learner, ['hoeren-1'], { 1: 'a' }, {}, { now: at('02') })
+    expect((await evidence(learner)).map(({ day, first }) => `${day} ${first}`)).toEqual(['2026-06-01 true', '2026-06-02 false'])
+  })
+
+  test('a sheet left out counts nowhere until it is taken back, and only its learner can say so', async () => {
+    const first = await done(learner, ['hoeren-1'], { 1: 'a' })
+    const second = await done(learner, ['hoeren-1'], { 1: 'a' }, {}, { now: at('02') })
+    expect(await serviceOf(other).setLeftOut(first, true)).toBe(false)
+    expect(await evidence(learner)).toHaveLength(2)
+
+    expect(await serviceOf(learner).setLeftOut(first, true)).toBe(true)
+    // The repeat does not become the first try.
+    expect((await evidence(learner)).map(({ day, first: counts }) => `${day} ${counts}`)).toEqual(['2026-06-02 false'])
+    expect(await serviceOf(learner).view(first)).toMatchObject({ attemptNumber: 1, leftOut: true })
+    expect(await serviceOf(learner).view(second)).toMatchObject({ attemptNumber: 2, leftOut: false })
+
+    expect(await serviceOf(learner).setLeftOut(first, false)).toBe(true)
+    expect(await evidence(learner)).toHaveLength(2)
+  })
+
+  test('only a finished sheet can be left out', async () => {
+    const open = await begin(learner, ['hoeren-1'])
+    expect(await serviceOf(learner).setLeftOut(open, true)).toBe(false)
+    await serviceOf(learner).handIn(open, {}, at('01'))
+    for (const nonsense of ['yes', 1, null]) expect(await serviceOf(learner).setLeftOut(open, nonsense)).toBe(false)
+  })
 })
