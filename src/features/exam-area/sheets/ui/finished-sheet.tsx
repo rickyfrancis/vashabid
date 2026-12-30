@@ -44,6 +44,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const markOf = (number: number) => view.marks.answers[number] ?? unmarked
   const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
 
+  /** Says something else than the page shows. */
+  const isChange = (number: number, { right, wrong }: Said[string]) => right !== shown(number).right || wrong !== shown(number).wrong
+
   const row = (question: SheetQuestion) => {
     const { number } = question
     const mark = markOf(number)
@@ -55,6 +58,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
     const change = (next: { right: null | string; wrong: boolean }) => setChanges((current) => ({ ...current, [number]: next }))
     return (
       <JudgedRow
+        follows={changes?.[number] !== undefined && isChange(number, changes[number])}
         knownWrong={prepared ? entry : undefined}
         mark={mark}
         onRight={changes && !(prepared && entry && 'right' in entry) ? (letter) => change({ right: letter, wrong: true }) : undefined}
@@ -71,7 +75,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const save = () =>
     startSaving(async () => {
       // Only what differs from what this page shows: it may be older than the key, and nothing else was said.
-      const said = Object.entries(changes ?? {}).filter(([number, { right, wrong }]) => right !== shown(Number(number)).right || wrong !== shown(Number(number)).wrong)
+      const said = Object.entries(changes ?? {}).filter(([number, statement]) => isChange(Number(number), statement))
       // With the right letter shown: what the key has learned since is not taken back by this page.
       const withShown = said.map(([number, statement]) => [number, { ...statement, showed: shown(Number(number)).right }])
       const kept = await correctSheet(view.id, Object.fromEntries(withShown)).catch(() => false)

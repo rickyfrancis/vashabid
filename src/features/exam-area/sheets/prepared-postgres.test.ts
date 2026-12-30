@@ -158,6 +158,8 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
   /** The key as `prepare` made the test, with another. */
   const rekey = (id: number, key: Record<number, string>) => prepared.save(id, { entry: link(), key, name: 'Prepared 1', parts: ['hoeren-1'] })
 
+  const rekey2 = (id: number, parts: string[], key: Record<number, string>) => prepared.save(id, { entry: link(), key, name: 'Prepared 1', parts })
+
   test('a corrected key takes the reason from an answer that is right now, and changing it back does not bring it back', async () => {
     const id = await prepare({ key: { 1: 'b', 2: 'b' } })
     const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'a' })
@@ -185,6 +187,24 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
 
     expect(await serviceOf(learner).correct(sheet, { 2: { right: null, wrong: false } })).toBe(true)
     expect((await viewOf(learner, sheet)).results[2]).toBe(true)
+  })
+
+  test('an entry taken out of the key leaves no right box of richtig and falsch either, and a learner’s own word on one stays', async () => {
+    const key = { 10: 'richtig' }
+    const id = await prepare({ key, parts: ['hoeren-3'] })
+    // 12 has no entry: it is this learner's to say.
+    const crossedRight = await done(learner, id, ['hoeren-3'], { 10: 'richtig', 12: 'richtig' }, { 12: { right: null, wrong: true } })
+    const crossedWrong = await done(other, id, ['hoeren-3'], { 10: 'falsch' })
+    expect((await viewOf(other, crossedWrong)).key[10]).toEqual({ right: 'richtig' })
+
+    await rekey2(id, ['hoeren-3'], {})
+    for (const [account, sheet] of [[learner, crossedRight], [other, crossedWrong]] as const) {
+      const view = await viewOf(account, sheet)
+      expect(view.key).not.toHaveProperty('10')
+      expect(view.results[10]).toBe(false)
+      expect(view.said[10]).toEqual({ right: null, wrong: true })
+    }
+    expect((await viewOf(learner, crossedRight)).said[12]).toEqual({ right: 'falsch', wrong: true })
   })
 
   /** Holds the row of a sheet on a connection of its own, until let go. */

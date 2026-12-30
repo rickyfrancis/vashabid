@@ -58,6 +58,7 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
     const isKnown = entry !== undefined && 'right' in entry
     return (
       <JudgedRow
+        follows={verdict.asked}
         knownWrong={entry}
         mark={markOf(number)}
         onRight={isKnown || isEnding ? undefined : (letter) => answer(number, letter === null && !verdict.asked ? null : { right: letter, wrong: true })}

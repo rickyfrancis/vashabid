@@ -394,6 +394,58 @@ describe('a finished answer sheet (#256)', () => {
   })
 })
 
+describe('a richtig or falsch question of a finished sheet (#261)', () => {
+  const finished: Finished = {
+    ...base,
+    allReasons: [],
+    attemptNumber: 1,
+    firstParts: ['hoeren-3'],
+    leftOut: false,
+    reasons: {},
+    key: {},
+    marks: { answeredAt: { 10: 1, 12: 1 }, answers: { 10: { answer: 'richtig', filled: [], unsure: false }, 12: { answer: 'falsch', filled: [], unsure: false } } },
+    parts: ['hoeren-3'],
+    results: { 10: false, 12: false },
+    // As `endCheck` keeps what the key decided: nothing confirmed, whatever was crossed.
+    said: { 10: { right: null, wrong: true }, 12: { right: null, wrong: true } },
+    score: { areas: [{ area: 'hoeren', right: 0, total: 8 }], level: null, right: 0, teile: [{ area: 'hoeren', right: 0, teil: 3, total: 8 }], total: 8 },
+    state: 'finished',
+    test: { ...base.test, prepared: true },
+  }
+  const line = (number: number) => screen.getByText(`Question ${number}`).closest('li')
+
+  test('outlines no box, and names none, where the key has lost its entry', async () => {
+    await show(finished)
+    expect(within(screen.getByRole('region', { name: 'Antwortbogen' })).queryAllByRole('radio', { name: /richtige Antwort/ })).toEqual([])
+    for (const number of [10, 12]) expect(line(number)).not.toHaveTextContent('right:')
+  })
+
+  test('outlines the other box where the key or the learner’s own word says so', async () => {
+    await show({ ...finished, key: { 10: { right: 'falsch' } }, said: { 10: { right: null, wrong: true }, 12: { right: 'richtig', wrong: true } } })
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch, richtige Antwort')
+    expect(boxOf(12, 'richtig')).toHaveAccessibleName('richtig, richtige Antwort')
+    expect(line(10)).toHaveTextContent('right: falsch')
+    expect(line(12)).toHaveTextContent('right: richtig')
+  })
+
+  test('lets the other box follow a change in the open correction, and not a cross tapped off and on again', async () => {
+    await show({ ...finished, results: { 10: false, 12: true }, said: { 10: { right: null, wrong: true } } })
+    await tap(button('Correct the check'))
+    await tap(boxOf(10, 'richtig'))
+    await tap(boxOf(10, 'richtig'))
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch')
+
+    await tap(boxOf(12, 'falsch'))
+    expect(boxOf(12, 'richtig')).toHaveAccessibleName('richtig, richtige Antwort')
+
+    // Or the learner says it of the one the key has lost.
+    await tap(boxOf(10, 'falsch'))
+    expect(boxOf(10, 'falsch')).toHaveAccessibleName('falsch, richtige Antwort')
+    await tap(button('Save corrections'))
+    expect(correctSheet).toHaveBeenCalledWith(127, { 10: { right: 'falsch', showed: null, wrong: true }, 12: { right: null, showed: null, wrong: true } })
+  })
+})
+
 describe('what a finished sheet’s score says about mistakes (#259)', () => {
   const finished: Finished = {
     ...base,

@@ -67,6 +67,17 @@ describe('a check that ends', () => {
     expect(checkedNow(['hoeren-3'], { 10: 'richtig' }, {}, { 10: wrong() }).key[10]).toEqual({ right: 'falsch' })
   })
 
+  test('keeps with a richtig or falsch answer said to be wrong that the other is right, for where no key holds it', () => {
+    const parts = ['hoeren-3'] as const
+    const checked = endCheck(parts, { 10: 'richtig' }, {}, { 10: wrong() }, [10])!
+    expect(checked.said[10]).toEqual(wrong('falsch'))
+    expect(checked.key).toEqual({ 10: { right: 'falsch' } })
+
+    // In a correction too; what a correction writes into the key is as before.
+    const corrected = correctCheck(parts, { 10: 'richtig' }, {}, {}, { 10: { ...wrong(), showed: null } })
+    expect(corrected).toEqual({ key: { 10: { right: 'falsch' } }, said: { 10: wrong('falsch') } })
+  })
+
   test('asks nothing about what the key decides, and leaves it as it is', () => {
     const before: AnswerKey = { 1: { right: 'b' }, 2: { wrong: ['b'] } }
     const { key, said } = checkedNow(parts, answers, before, {})
@@ -338,6 +349,8 @@ describe('over random sheets, checks and corrections of one test', () => {
     return !entry ? null : 'right' in entry ? entry.right === letter : entry.wrong.includes(letter) ? false : null
   }
   const keyRight = (entry: AnswerKey[string] | undefined) => (entry && 'right' in entry ? entry.right : null)
+  /** Of richtig and falsch, to call the answer wrong is to name the other: the sheet keeps it as a letter it named. */
+  const otherNamed = (number: number, answer: null | string) => (number === 10 && answer ? lettersOf(number).find((each) => each !== answer)! : null)
 
   test('holds', { timeout: 60_000 }, () => {
     const seen = { confirmedByAnOlderPage: 0, correctionsFromAnOlderPage: 0, ended: 0, sentBack: 0 }
@@ -428,6 +441,7 @@ describe('over random sheets, checks and corrections of one test', () => {
                 sheet.named[number] = statement.right
                 word(number, statement.right, true, draft!.at)
               }
+              if (statement?.wrong && keyRight(before[number]) === null && otherNamed(number, answer)) sheet.named[number] = otherNamed(number, answer)!
             }
           }
         } else if (move === 'look' && finished.length > 0) {
@@ -472,7 +486,7 @@ describe('over random sheets, checks and corrections of one test', () => {
             if (statement.right) {
               sheet.named[number] = statement.right
               word(number, statement.right, true, step)
-            }
+            } else if (statement.wrong && otherNamed(number, answer)) sheet.named[number] = otherNamed(number, answer)!
           }
         } else continue
 
