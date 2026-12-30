@@ -45,6 +45,8 @@ export async function register() {
   keepGrading(() => gradingRunner(speakingDesk).work())
   const { readingDesk } = await import('@/features/exam-area/writing/handwriting/reader')
   keepGrading(() => gradingRunner(readingDesk).work())
+  const { studyDesk } = await import('@/features/exam-area/study/check/desk')
+  keepGrading(() => gradingRunner(studyDesk).work())
   const { transcriptionRunner } = await import('@/features/exam-area/speaking/practice/transcriber')
   keepGrading(() => transcriptionRunner().work())
   // The partner's turns of conversations with the AI (#155) that a server left waiting, or whose lease ran out.

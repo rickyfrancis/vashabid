@@ -13,6 +13,8 @@ import { LetterReader } from '../letter-reader'
 vi.mock('@/features/i18n/navigation', () => ({
   Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
 }))
+// Its own tests are in ../check: here nothing has been checked, and AI is not available.
+vi.mock('../check/requests', () => ({ readChecks: vi.fn(async () => ({ attempts: [], offer: { kind: 'unavailable' } })) }))
 vi.mock('../study-actions', () => ({ practisePhrase: vi.fn(async () => 'due'), setStudied: vi.fn(async () => 'studied') }))
 
 const source = fixtureStudySource()
@@ -284,7 +286,7 @@ describe('write', () => {
     expect(box()).toHaveValue('Sehr geehrte Damen und Herren')
     expect(within(screen.getByRole('group', { name: 'Points to cover' })).getAllByRole('checkbox')[0]).toBeChecked()
     expect(screen.getByText('5 words')).toBeVisible()
-    expect(screen.getByText(/stays on this device only/)).toBeVisible()
+    expect(screen.getByText(/stays on this device\. It is only sent when you have it checked/)).toBeVisible()
 
     // Another letter has its own draft.
     expect(localStorage.getItem('study-draft:7:kurs')).toBeNull()
@@ -292,7 +294,7 @@ describe('write', () => {
     await click(screen.getByRole('button', { name: 'Clear my text' }))
     expect(box()).toHaveValue('')
     expect(localStorage.getItem(draftKey)).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('Your text is cleared.')
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent('Your text is cleared.')
   })
 
   test('shows a text kept before the study pages moved (#206): its name is the account and the letter, no address', async () => {
@@ -355,13 +357,13 @@ describe('write', () => {
       await type(box(), 'Sehr geehrte Damen')
       await click(screen.getByRole('button', { name: 'Clear my text' }))
       expect(box()).toHaveValue('')
-      expect(screen.getByRole('status')).toHaveTextContent('Your text is cleared. You can undo this.')
+      expect(screen.getAllByRole('status')[0]).toHaveTextContent('Your text is cleared. You can undo this.')
       await act(async () => { vi.advanceTimersByTime(120_000) })
       await click(screen.getByRole('button', { name: 'Undo' }))
       expect(box()).toHaveValue('Sehr geehrte Damen')
       expect(JSON.parse(localStorage.getItem(draftKey)!).text).toBe('Sehr geehrte Damen')
       expect(document.activeElement).toBe(box())
-      expect(screen.getByRole('status')).toHaveTextContent('Your text is back.')
+      expect(screen.getAllByRole('status')[0]).toHaveTextContent('Your text is back.')
 
       await click(screen.getByRole('button', { name: 'Clear my text' }))
       await type(box(), 'Neu')

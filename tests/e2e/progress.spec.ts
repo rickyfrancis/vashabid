@@ -63,7 +63,7 @@ test('a learner with some reviews sees every figure, and today’s snapshot is k
   await expect(page.getByRole('heading', { level: 1, name: 'Your progress' })).toBeVisible()
 
   // Vocabulary by learning stage: two words learning (answered once), one known.
-  const vocabulary = page.getByRole('region', { name: 'Vocabulary' })
+  const vocabulary = page.getByRole('region', { exact: true, name: 'Vocabulary' })
   await expect(vocabulary.getByTestId('progress-words-total')).toHaveText('3words in your vocabulary')
   await expect(vocabulary.getByTestId('progress-words-learning')).toHaveText('Learning2')
   await expect(vocabulary.getByTestId('progress-words-learnt')).toHaveText('Learnt0')
@@ -137,5 +137,6 @@ test('a learner with coverage tracking off is told how to switch it on', async (
   const coverage = page.getByRole('region', { name: 'Coverage' })
   await expect(coverage.getByTestId('progress-coverage-off')).toBeVisible()
   await expect(coverage.getByRole('link', { name: 'Learning options' })).toHaveAttribute('href', '/en/settings')
-  await expect(page.getByRole('region', { name: 'Vocabulary' })).toBeVisible()
+  // Exact: until the browser has measured it, the table inside is a region too, and its name holds the word.
+  await expect(page.getByRole('region', { exact: true, name: 'Vocabulary' })).toBeVisible()
 })

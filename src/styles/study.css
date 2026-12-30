@@ -177,6 +177,31 @@ html[data-study-language="de"] .study-language input[value="de"] + span { backgr
 /* Her text beside the letter; stacked under 600 px. */
 .study-write-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 600px) { .study-write-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+
+/*
+  A letter checked by AI (#264). A mistake has a wavy red line and its number, what is right is underlined and bold: never
+  a colour alone. The number is a link of its own, tall enough for a finger in lines that stand apart.
+*/
+.study-check, .study-check-result, .study-check-earlier { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.study-check-points { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.study-check-points strong { font-size: 1.5em; font-variant-numeric: tabular-nums; }
+.study-check-german { color: var(--color-fg-muted); }
+.study-letter .study-write-yours:has(.study-check-mistake) { line-height: 2.2; }
+.study-check-mistake { background: var(--color-danger-soft); color: var(--color-fg); text-decoration: underline wavy 1.5px var(--color-danger); text-underline-offset: 4px; border-radius: 3px; padding-inline: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.study-check-number { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-start: 4px; padding-inline: 4px; border-radius: 999px; background: var(--color-fg); color: var(--color-ds-surface); font: 700 13px / 1 var(--font-ui); text-decoration: none; vertical-align: middle; }
+.study-letter a.study-check-number:focus-visible, .study-check-more > summary:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.study-check-better { text-decoration: underline 2px var(--color-ds-success); text-underline-offset: 4px; font-weight: 650; }
+.study-check-list { display: grid; gap: 16px; list-style: none; padding: 0; margin: 0; }
+.study-check-list li { display: grid; gap: 4px; min-width: 0; padding: 4px 0 12px; border-bottom: 1px solid var(--color-border-subtle); scroll-margin-top: 80px; }
+.study-check-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.study-check-list li:target { outline: 2px solid var(--color-primary); outline-offset: 5px; border-radius: 4px; }
+.study-check-pair { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.study-check-pair > .study-check-number { margin: 0; }
+.study-check-pair > span:not(.study-check-number) { min-width: 0; }
+.study-check-last { white-space: nowrap; }
+.study-check-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 650; }
+.study-check-more > summary::after { content: ''; margin-inline-start: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.study-check-more[open] > summary::after { transform: rotate(-135deg); }
 .study-mode textarea { min-height: 12em; }
 .study-mode-head { font: 650 15px / 1.35 var(--font-ui); color: var(--color-fg-muted); overflow-wrap: anywhere; }
 .study-mode-signature { font-weight: 600; }
