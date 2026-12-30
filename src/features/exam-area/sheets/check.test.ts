@@ -466,7 +466,9 @@ describe('over random sheets, checks and corrections of one test', () => {
             delete sheet.named[number]
             if (!statement.wrong) sheet.confirmed.add(number)
             else sheet.confirmed.delete(number)
-            if (answer) word(number, answer, !statement.wrong, step)
+            // The page had its cross already, so taking off a letter that the key has since replaced says nothing new.
+            const isOlder = takenOff !== null && keyRight(before[number]) !== null && keyRight(before[number]) !== takenOff
+            if (answer && !isOlder) word(number, answer, !statement.wrong, step)
             if (statement.right) {
               sheet.named[number] = statement.right
               word(number, statement.right, true, step)
@@ -535,6 +537,18 @@ describe('a correction from a result page that is older than the key (#256)', ()
     expect(page[1]).toEqual(wrong('c'))
     sheets.correct(older, { 1: wrong() }, page)
     expect([sheets.key()[1], sheets.results(third)[1]]).toEqual([{ right: 'b' }, true])
+  })
+
+  test('does not make the answer wrong when the letter taken off has been replaced by the answer itself', () => {
+    const sheets = sheetsOfOneTest(['hoeren-1'])
+    const older = sheets.check({ 1: 'a' }, { 1: wrong('b') })
+    const page = sheets.shown(older)
+    const second = sheets.check({ 1: 'a' })
+    sheets.correct(second, { 1: right() })
+    // The old page still has its cross and b as the right letter; b is taken off there.
+    sheets.correct(older, { 1: wrong() }, page)
+    expect(sheets.key()[1]).toEqual({ right: 'a' })
+    expect([sheets.results(older)[1], sheets.results(second)[1]]).toEqual([true, true])
   })
 
   test('still takes back the letter the page showed where the key has it', () => {

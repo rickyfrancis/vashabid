@@ -183,9 +183,12 @@ export function correctCheck(parts: readonly SheetPart[], answers: SheetAnswers,
     if (statement.wrong === shown.wrong && (!statement.wrong || statement.right === shown.right)) continue
     const { showed, ...now } = statement
     changed[number] = now
-    // "Wrong, and no right letter" from a page that did not show the letter the key has: that one was not taken back.
+    // "Wrong, and no right letter" from a page that did not show the letter the key has: that one was not taken back. Where
+    // the key's letter is the answer itself, the page is older if it showed a letter; if it showed none, it showed the
+    // answer as right, and the cross is new.
     const entry = key[number]
-    const isOlder = now.wrong && !now.right && showed !== undefined && entry !== undefined && 'right' in entry && entry.right !== answers[number] && entry.right !== showed
+    const known = entry && 'right' in entry ? entry.right : null
+    const isOlder = now.wrong && !now.right && showed !== undefined && known !== null && known !== showed && (showed !== null || known !== answers[number])
     if (!isOlder) taught[number] = now
   }
   return { key: teach(key, answers, taught), said: { ...said, ...changed } }
