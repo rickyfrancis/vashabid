@@ -3798,7 +3798,8 @@
       "question": "Throw this sheet away? Its answers are lost.",
       "yes": "Yes, throw it away",
       "no": "No, keep it",
-      "failed": "That did not work. Please try again."
+      "failed": "That did not work. Please try again.",
+      "unfinished": "Unfinished answer sheet"
     },
     "earlier": {
       "title": "Done before",

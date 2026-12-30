@@ -132,7 +132,7 @@ function TeilChart({ label, points }: { label: string; points: TeilPoint[] }) {
       <text className="fill-muted text-[10px]" textAnchor="end" x={WIDTH - 2} y={y(B1 / max) - 3}>B1</text>
       {points.length > 1 ? <polyline fill="none" points={points.map(({ right, total }, index) => `${x(index)},${y(right / total)}`).join(' ')} stroke="currentColor" strokeWidth={2} /> : null}
       {points.map(({ day, right, sheet, total }, index) => (
-        <circle cx={x(index)} cy={y(right / total)} fill="currentColor" key={sheet} r={4} stroke="var(--color-surface, white)" strokeWidth={1}>
+        <circle cx={x(index)} cy={y(right / total)} fill="currentColor" key={sheet} r={4} stroke="var(--surface)" strokeWidth={2}>
           <title>{`${dayOf(day)}: ${t('points', { right, total })}`}</title>
         </circle>
       ))}

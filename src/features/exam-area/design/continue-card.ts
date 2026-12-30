@@ -1,5 +1,7 @@
 import type { ExamPart } from '@/features/exam/parts'
 import { examPath } from '@/features/exams/paths'
+import type { SheetPart } from '../sheets/table'
+import type { OpenSheet } from '../sheets/types'
 
 /** The area a part belongs to, for the colour of its card. */
 export type ContinueArea = 'hoeren' | 'lesen'
@@ -12,8 +14,10 @@ export interface Continue {
   answered: number
   area: ContinueArea | null
   href: string
-  /** Null for a mock exam, which has all parts. */
+  /** Null for a mock exam, which has all parts, and for an answer sheet, which names its own. */
   part: NamedPart | null
+  /** An open answer sheet of a test from outside (#259). */
+  sheet?: { handedIn: boolean; name: string; parts: readonly SheetPart[] }
   total: number
 }
 
@@ -22,15 +26,27 @@ type Open = { open: readonly { answered: number; attempt: number; part: ExamPart
 // Reading and listening attempts are never of the letter.
 const named = (part: ExamPart) => part as NamedPart
 
+/** A sheet of one area has that area's colour; one of both has none. */
+const areaOf = (parts: readonly SheetPart[]): ContinueArea | null => {
+  const [area, other] = new Set(parts.map((part): ContinueArea => (part.startsWith('hoeren') ? 'hoeren' : 'lesen')))
+  return other ? null : (area ?? null)
+}
+
 /**
  * The unfinished task Today offers first (#174): a mock exam that is open, else an open reading attempt, else a listening
- * one. Writing and speaking keep their drafts on their own pages and are in the plan.
+ * one. An open answer sheet (#259) comes before such a task where it was begun later: both are rows of one table, so the
+ * higher id is the later. Writing and speaking keep their drafts on their own pages and are in the plan.
  */
-export function continueOf({ listening, mock, reading }: { listening: Open; mock: null | number; reading: Open }): Continue | null {
+export function continueOf({ listening, mock, reading, sheet }: { listening: Open; mock: null | number; reading: Open; sheet?: OpenSheet }): Continue | null {
   if (mock !== null) return { answered: 0, area: null, href: examPath('dtz-b1', 'mock', mock), part: null, total: 0 }
   const [read] = reading.open
-  if (read) return { answered: read.answered, area: 'lesen', href: examPath('dtz-b1', 'practise', 'reading', 'attempt', read.attempt), part: named(read.part), total: read.total }
   const [heard] = listening.open
-  if (heard) return { answered: heard.answered, area: 'hoeren', href: examPath('dtz-b1', 'practise', 'listening', 'attempt', heard.attempt), part: named(heard.part), total: heard.total }
-  return null
+  const task = read ?? heard
+  if (sheet && (!task || sheet.id > task.attempt)) {
+    const { handedIn, id, parts, test } = sheet
+    return { answered: 0, area: areaOf(parts), href: examPath('dtz-b1', 'practise', 'sheets', id), part: null, sheet: { handedIn, name: test.name, parts }, total: 0 }
+  }
+  if (!task) return null
+  const [area, page] = read ? (['lesen', 'reading'] as const) : (['hoeren', 'listening'] as const)
+  return { answered: task.answered, area, href: examPath('dtz-b1', 'practise', page, 'attempt', task.attempt), part: named(task.part), total: task.total }
 }

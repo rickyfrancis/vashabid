@@ -259,3 +259,27 @@ describe('the weekly email in the exam settings (#161)', () => {
     expect(screen.getByText(/goes only to a confirmed email address\. Confirm yours with the link we sent you/)).toBeInTheDocument()
   })
 })
+
+describe('an open answer sheet on the page Today (#259)', () => {
+  const sheet = { handedIn: false, id: 9, parts: ['lesen-1' as const], test: { address: 'Musterbuch', id: 1, name: 'Modelltest 3', prepared: false, source: 'book' as const, videoId: null } }
+  const page = (given: null | typeof sheet) => (
+    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+      <TodayPageContent sheet={given} startPage={{ chosen: 'dtz-b1', granted: ['dtz-b1'] }} today={today} />
+    </NextIntlClientProvider>
+  )
+
+  test('stands above the plan; without one the page is as it was', () => {
+    const { container, rerender } = render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="UTC">
+        <TodayPageContent startPage={{ chosen: 'dtz-b1', granted: ['dtz-b1'] }} today={today} />
+      </NextIntlClientProvider>,
+    )
+    const without = container.innerHTML.replace(/_r_\w+_/g, 'id')
+    rerender(page(null))
+    expect(container.innerHTML.replace(/_r_\w+_/g, 'id')).toBe(without)
+    rerender(page(sheet))
+    const card = screen.getByRole('region', { name: 'Unfinished answer sheet' })
+    expect(within(card).getByText('Modelltest 3')).toBeVisible()
+    expect(within(card).getByRole('link', { name: 'Go on: Modelltest 3' })).toHaveAttribute('href', '/en/exams/dtz-b1/practise/sheets/9')
+  })
+})
