@@ -418,6 +418,12 @@ describe('what a finished sheet’s score says about mistakes (#259)', () => {
   const chip = (number: number, name: string) => within(why(number)).getByRole('button', { name })
   const counts = () => within(screen.getByRole('table', { name: 'How often each reason came up' })).getAllByRole('row').map((row) => row.textContent)
 
+  test('says so where the first sheet of a test counts nowhere, its Teile having been done under another (#261)', async () => {
+    await show({ ...finished, attemptNumber: 1, firstParts: [] })
+    expect(screen.getByText('Repeat, not counted')).toBeInTheDocument()
+    expect(screen.queryByText('Attempt 1 of this test')).not.toBeInTheDocument()
+  })
+
   test('says which Teile count where only some were done before, and nothing of it once left out', async () => {
     await show({ ...finished, attemptNumber: 2, firstParts: ['lesen-4'] })
     const counted = () => screen.queryByText((_, element) => element?.tagName === 'P' && element.textContent!.startsWith('Counted:'))

@@ -34,6 +34,8 @@ export interface StoredSheet {
   id: number
   results: Record<string, boolean> | null
   sheet: SheetData
+  /** The video or address its test is of, which tests of the same source share (#261). */
+  source: string
   test: StoredTest
 }
 
@@ -51,7 +53,7 @@ async function withoutAnswers<T>(work: Promise<T>): Promise<T> {
   }
 }
 
-const sheetColumns = sql`a."id", a."day", a."finished_at", a."attempt_number", a."answers", a."answered_at", a."results", a."sheet",
+const sheetColumns = sql`a."id", a."day", a."finished_at", a."attempt_number", a."answers", a."answered_at", a."results", a."sheet", t."same_as",
   t."id" AS "test_id", t."learner_id" AS "test_learner", t."name", t."source", t."address", t."video_id", t."parts", t."answer_key"`
 
 const testOf = (row: Record<string, unknown>): StoredTest => ({
@@ -75,6 +77,7 @@ const toSheet = (row: Record<string, unknown>): StoredSheet => ({
   id: Number(row.id),
   results: (row.results ?? null) as Record<string, boolean> | null,
   sheet: parseSheet(row.sheet),
+  source: String(row.same_as),
   test: testOf(row),
 })
 

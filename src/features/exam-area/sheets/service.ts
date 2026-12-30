@@ -31,7 +31,7 @@ const openOf = (sheets: readonly StoredSheet[]): OpenSheet[] =>
     .map(({ id, sheet, test }) => ({ handedIn: sheet.handedInAt !== null, id, parts: sheet.parts, test: testOf(test) }))
 
 /** Which Teile of each of these finished sheets were first tries (#259). */
-const firstTriesOf = (finished: readonly StoredSheet[]) => firstTries(finished.map(({ finishedAt, id, sheet, test }) => ({ finishedAt: finishedAt!, id, parts: sheet.parts, test: test.id })))
+const firstTriesOf = (finished: readonly StoredSheet[]) => firstTries(finished.map(({ finishedAt, id, sheet, source }) => ({ finishedAt: finishedAt!, id, parts: sheet.parts, source })))
 
 /**
  * The answer sheet for tests from outside the site (#256). Everything the browser sends is checked here, and nothing of

@@ -100,7 +100,8 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
       <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
       {view.keyCorrectedAt ? <p className="font-semibold">{t('score.keyCorrected', { date: longDay(siteDay(new Date(view.keyCorrectedAt)), locale) })}</p> : null}
       {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
-      {view.firstParts.length === 0 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {/* The first sheet of a test can count nowhere too: its Teile were done under another test of the same video (#261). */}
+      {view.firstParts.length === 0 ? <p className="text-muted">{view.attemptNumber > 1 ? t('score.attempt', { number: view.attemptNumber }) : t('results.repeat')}</p> : null}
       {view.firstParts.length > 0 && view.firstParts.length < view.parts.length && !about.leftOut ? (
         <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts) })}</p>
       ) : null}
