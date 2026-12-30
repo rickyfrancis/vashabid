@@ -4,7 +4,8 @@ import { examSession } from '@/features/account-features/require-feature.server'
 import { kindOf } from '@/lib/error-kind'
 import { privateJson } from '@/lib/private-json'
 import type { AttemptReply } from '../item-tasks/types'
-import { bodyOf } from '../page-requests'
+import type { WritingRequest } from '../writing/types'
+import { answerPageRequest, bodyOf } from '../page-requests'
 import type { Statement } from './check'
 import type { Mark } from './pen'
 import { sheetServiceFor, type SheetService } from './service'
@@ -60,3 +61,15 @@ export const answerSheetCheck = (request: Request, sheet: string): Promise<Respo
     const state = await service.finish(id, answers, asked, now)
     return state ? { kind: 'result', result: { state } } : { kind: 'gone' }
   })
+
+type LetterAnswers = { [What in 'read' | 'save']: (service: SheetService, asked: Extract<WritingRequest, { what: What }>) => Promise<unknown> }
+
+/** The letter of a sheet (#260): read and kept while its Schreiben is open. The sheet hands it in. */
+export const answerSheetLetter = (request: Request, sheet: string): Promise<Response> => {
+  const id = Number(sheet)
+  const answers: LetterAnswers = {
+    read: (service) => service.letterView(id, new Date()),
+    save: (service, { sent }) => service.saveLetter(id, sent, new Date()),
+  }
+  return answerPageRequest(request, { answers, page: 'the letter of an answer sheet', serviceFor: (user) => sheetServiceFor(user) })
+}

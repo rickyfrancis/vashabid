@@ -3836,7 +3836,8 @@
         "firstName": "{max, number} characters at most.",
         "birthDate": "Enter a date in the past, or leave it empty.",
         "centre": "{max, number} characters at most.",
-        "town": "{max, number} characters at most."
+        "town": "{max, number} characters at most.",
+        "letter": "Give each task its situation and all four points."
       },
       "failed": "That did not work. Please try again.",
       "gone": "This test is not there any more."

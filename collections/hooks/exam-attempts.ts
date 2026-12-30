@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, PayloadRequest } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeOperationHook, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
 
 const notLid = (req: PayloadRequest, id?: number | string) =>
@@ -25,4 +25,12 @@ export const deriveLidExam: CollectionBeforeOperationHook = ({ args, operation, 
 export const keepLidExam: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
   if ((data.kind ?? originalDoc?.kind) === 'lid' && data.exam !== undefined && data.exam !== 'lid') throw notLid(req, originalDoc?.id)
   return data
+}
+
+/**
+ * The letter of an answer sheet (#260), with the task that was pasted for it, is the sheet's own: it goes when the sheet
+ * does. The database would only take the sheet's number off it.
+ */
+export const removeSheetLetter: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({ collection: 'exam-submissions', overrideAccess: true, req, where: { sheet: { equals: id } } })
 }

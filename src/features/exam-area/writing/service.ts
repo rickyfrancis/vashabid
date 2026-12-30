@@ -39,7 +39,7 @@ import type {
   WritingView,
 } from './types'
 
-type Writer = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
+export type Writer = Pick<SessionUser, 'accountStatus' | 'features' | 'id'>
 
 interface Options {
   ai?: AiService
@@ -203,6 +203,35 @@ export class WritingService {
     if (isId(letter) && Number.isInteger(correction) && Number(correction) >= 0) await this.mistakes.takeBack(mistakeSource(letter, Number(correction)))
   }
 
+  /**
+   * The letter of an answer sheet (#260) with what the pages of writing show of a letter. It has no exam task: `task` is
+   * the one that was pasted, with the number 0. Null when the sheet has no letter of the learner's.
+   */
+  async openOfSheet(sheet: number): Promise<null | WritingView> {
+    const letter = await this.submissions.findOfSheet(sheet)
+    if (!letter) return null
+    const { choices, practiceOf } = await this.practice([letter])
+    const first = toLetterView(letter, practiceOf)
+    return {
+      comparison: null,
+      earlier: [],
+      first,
+      isRetired: false,
+      mode: letter.mode,
+      model: null,
+      second: null,
+      secondsLeft: null,
+      task: { id: 0, points: letter.sheetTask?.points ?? [], situation: letter.sheetTask?.situation ?? '', topic: 'wohnen' },
+      topics: first?.practice.some(({ choosable }) => choosable) ? choices.map(({ id, name }) => ({ id, name })) : [],
+    }
+  }
+
+  /** The view of the letter of a sheet by its own number, for the pages of writing: there it has the task 0. */
+  async openSheetLetter(letter: unknown): Promise<null | WritingView> {
+    const found = isId(letter) ? await this.submissions.findOne(letter) : null
+    return found?.sheet ? this.openOfSheet(found.sheet) : null
+  }
+
   async begin(id: unknown, mode: unknown): Promise<void> {
     if (!submissionModes.includes(mode as SubmissionMode)) return
     const found = await this.task(id)
@@ -213,14 +242,17 @@ export class WritingService {
     if (isId(id)) await this.submissions.beginSecond(id, newRevision())
   }
 
-  /** Keeps a draft. `mock`: the mock exam whose letter it is (#151); practice never writes the letter of a mock. */
-  async save(value: unknown, { mock = null }: { mock?: null | number } = {}): Promise<SaveResult> {
+  /**
+   * Keeps a draft. `mock`: the mock exam whose letter it is (#151); `sheet`: the answer sheet (#260). Practice never
+   * writes the letter of either.
+   */
+  async save(value: unknown, { mock = null, sheet = null }: { mock?: null | number; sheet?: null | number } = {}): Promise<SaveResult> {
     const sent = parseSent(value)
     // The page checks the same, so the text came from a page of another version of the site. It must not be lost.
     if (!sent) return { kind: 'not-taken' }
-    if (await this.submissions.save(sent, undefined, mock)) return { kind: 'saved' }
+    if (await this.submissions.save(sent, undefined, mock, sheet)) return { kind: 'saved' }
     const stored = await this.submissions.findOne(sent.id)
-    return { kind: stored?.state === 'draft' && stored.mock === mock ? 'other-copy' : 'closed' }
+    return { kind: stored?.state === 'draft' && stored.mock === mock && stored.sheet === sheet ? 'other-copy' : 'closed' }
   }
 
   /** Ends the writing. The letter waits for its grade, or is kept with the reason why there is none. */
@@ -228,8 +260,8 @@ export class WritingService {
     const sent = parseSent(value)
     if (!sent) return { kind: 'not-taken' }
     const stored = await this.submissions.findOne(sent.id)
-    // The letter of a mock is handed in by the mock alone, which holds its deadline (#151).
-    if (!stored || stored.mock !== null) return { kind: 'closed' }
+    // The letter of a mock is handed in by the mock alone, which holds its deadline (#151); a sheet's by its sheet (#260).
+    if (!stored || stored.mock !== null || stored.sheet !== null) return { kind: 'closed' }
     if (stored.version === 2 && (await this.isUnchanged(stored, sent.letter.text))) return { kind: 'unchanged' }
 
     const handedIn = await this.next(sent.letter.text)
@@ -303,10 +335,10 @@ export class WritingService {
   async sheet(letter: unknown): Promise<null | LetterSheet> {
     const submission = isId(letter) ? await this.submissions.findOne(letter) : null
     if (!submission || !isDealtWith(submission)) return null
-    const found = await this.task(submission.task, { retired: true })
+    const found = submission.sheetTask ?? (await this.task(submission.task, { retired: true }))?.task
     if (!found) return null
     const grade = gradeFor(submission)
-    return { grade, task: { points: found.task.points, situation: found.task.situation ?? '' }, text: submission.text }
+    return { grade, task: { points: found.points, situation: found.situation ?? '' }, text: submission.text }
   }
 
   /** The learner types the letter from their pages (review 1): the page keeps the editor for it. */
@@ -340,15 +372,15 @@ export class WritingService {
   }
 
   /**
-   * Hands in a draft as it is stored, when the time of a mock exam's Schreiben (#151) is over or it ended: what was not
-   * saved by then does not count. It waits for its grade, or is kept with the reason why there is none.
+   * Hands in a draft as it is stored, when the time of a mock exam's Schreiben (#151) is over or it ended, or when an
+   * answer sheet is handed in (#260): what was not saved by then does not count. It waits for its grade, or is kept with the reason why there is none.
    */
   async handInStored(id: number): Promise<void> {
     const stored = await this.submissions.findOne(id)
     if (stored?.state !== 'draft') return
     const handedIn = await this.next(stored.text)
     const sent = { base: stored.revision, id, letter: { plan: stored.plan, text: stored.text }, revision: stored.revision }
-    if ((await this.submissions.save(sent, handedIn, stored.mock)) && handedIn.state === 'waiting') this.gradeSoon()
+    if ((await this.submissions.save(sent, handedIn, stored.mock, stored.sheet)) && handedIn.state === 'waiting') this.gradeSoon()
   }
 
   /**

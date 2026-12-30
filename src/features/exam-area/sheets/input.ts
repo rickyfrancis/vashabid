@@ -1,6 +1,8 @@
 import type { Day } from '../days'
 import type { Changes } from '../item-tasks/rules'
 import { cleanStatement, type Statement, type Correction } from './check'
+import { clockedPartsOf } from './clock'
+import { parseLetterTasks, type LetterTaskText } from './letter-task'
 import { cleanMark, type Mark } from './pen'
 import { sourceOf, type TestSource } from './source'
 import { acceptedLetters, questionsOf, sheetParts, type SheetPart } from './table'
@@ -12,7 +14,11 @@ export const maxLengths = { centre: 100, firstName: 60, name: 120, surname: 60, 
 export type StartTest = { id: number } | (TestSource & { name: string })
 
 export interface Start {
+  /** Whether the sheet has the exam clock (#260). */
+  clock: boolean
   header: SheetHeader
+  /** The letter tasks of Schreiben (#260), A and perhaps B; null where the sheet has no Schreiben. */
+  letter: LetterTaskText[] | null
   parts: SheetPart[]
   test: StartTest
 }
@@ -74,7 +80,10 @@ export function partsOf(sent: unknown): SheetPart[] {
   return sheetParts.filter((part) => sent.includes(part))
 }
 
-/** What the start page sends, checked: a test (`test`, its id, or `entry` and `name`), the parts and the head. */
+/**
+ * What the start page sends, checked: a test (`test`, its id, or `entry` and `name`), the parts of Hören and Lesen, the
+ * letter tasks of Schreiben, whether the clock runs, and the head.
+ */
 export function parseStart(sent: unknown, today: Day): { errors: Partial<Record<StartField, true>> } | { start: Start } {
   const input = (typeof sent === 'object' && sent !== null ? sent : {}) as Record<string, unknown>
   const errors: Partial<Record<StartField, true>> = {}
@@ -90,7 +99,11 @@ export function parseStart(sent: unknown, today: Day): { errors: Partial<Record<
   if (header.birthDate !== '' && !isBirthDate(header.birthDate, today)) errors.birthDate = true
 
   const parts = partsOf(input.parts)
-  if (parts.length === 0) errors.parts = true
+  const hasLetter = input.letter !== undefined && input.letter !== null
+  const letter = hasLetter ? parseLetterTasks(input.letter) : null
+  if (hasLetter && !letter) errors.letter = true
+  // Schreiben alone is a sheet; anything sent as parts that is none is not.
+  if (parts.length === 0 && (!hasLetter || (Array.isArray(input.parts) && input.parts.length > 0))) errors.parts = true
 
   let test: null | StartTest = null
   if (input.test !== undefined) {
@@ -105,5 +118,6 @@ export function parseStart(sent: unknown, today: Day): { errors: Partial<Record<
   }
 
   if (Object.keys(errors).length > 0 || !test) return { errors }
-  return { start: { header, parts, test } }
+  const clock = input.clock === true && clockedPartsOf(parts, letter !== null).length > 0
+  return { start: { clock, header, letter, parts, test } }
 }
