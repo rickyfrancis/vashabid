@@ -32,7 +32,7 @@ export function EmptySheet({ head, parts }: { head: SheetHeader; parts: readonly
 
   return (
     <>
-      <Button className="w-full" disabled={!isReady} onClick={print} variant="ghost">
+      <Button className="w-full transition-colors" disabled={!isReady} onClick={print} variant="ghost">
         <Printer aria-hidden="true" size={18} />
         {t('empty')}
       </Button>

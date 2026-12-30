@@ -35,7 +35,7 @@ function PreparedRow({ details, prepared: { parts, test } }: { details: SheetSta
           <span className="block break-words text-lg font-semibold text-foreground">{test.name}</span>
           <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
         </p>
-        <Button aria-label={t('beginName', { name: test.name })} disabled={!isReady || isStarting} onClick={() => begin({ ...details, parts, test: test.id })} size="lg">
+        <Button aria-label={t('beginName', { name: test.name })} className="transition-colors" disabled={!isReady || isStarting} onClick={() => begin({ ...details, parts, test: test.id })} size="lg">
           {isStarting ? form('starting') : t('begin')}
         </Button>
         {result && result.kind !== 'video' ? (
