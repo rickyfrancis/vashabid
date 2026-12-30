@@ -7,11 +7,12 @@ import { siteDay } from '../days'
 import { mockClock } from '../mock/clock.server'
 import { PayloadExamProfiles } from '../profile-repository'
 import { isTooShort } from '../writing/letter'
+import type { SheetLetter } from '../writing/letter-points'
 import { writingServiceFor, type Writer, type WritingService } from '../writing/service'
 import type { SaveResult } from '../writing/types'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
 import { clockedParts, clockedPartsOf, clockMsLeft, isLocked, splitByClock } from './clock'
-import { firstTries } from './first-tries'
+import { firstTries, teileOf, triedOn } from './first-tries'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
 import { letterChoices } from './letter-task'
 import { isSheetLook } from './looks'
@@ -47,7 +48,8 @@ function clocksLeft({ clocks, letter, parts }: SheetData, now: Date): { clocks?:
 }
 
 /** Which Teile of each of these finished sheets were first tries (#259). */
-const firstTriesOf = (finished: readonly StoredSheet[]) => firstTries(finished.map(({ finishedAt, id, sheet, test }) => ({ finishedAt: finishedAt!, id, parts: sheet.parts, test: test.id })))
+const firstTriesOf = (finished: readonly StoredSheet[], letters: ReadonlyMap<number, SheetLetter>) =>
+  firstTries(finished.map(({ finishedAt, id, sheet, test }) => ({ finishedAt: finishedAt!, id, parts: triedOn(sheet.parts, letters.get(id)?.written === true), test: test.id })))
 
 /**
  * The answer sheet for tests from outside the site (#256). Everything the browser sends is checked here, and nothing of
@@ -79,13 +81,17 @@ export class SheetService {
 
   /** The finished sheets for the Results page (#259), and how the Teile went over time. */
   async results(): Promise<SheetResults> {
-    const finished = (await this.sheets.findAll()).filter((sheet) => sheet.finishedAt)
-    const triedFirst = firstTriesOf(finished)
-    const counted = finished.map(({ day, id, results, sheet }) => ({ day, firstParts: triedFirst.get(id)!, id, leftOut: sheet.leftOut === true, results: results ?? {} }))
+    const [all, letters] = await Promise.all([this.sheets.findAll(), this.sheets.findLetters()])
+    const finished = all.filter((sheet) => sheet.finishedAt)
+    const triedFirst = firstTriesOf(finished, letters)
+    const counted = finished.map(({ day, id, results, sheet }) => ({ day, firstParts: teileOf(triedFirst.get(id)!), id, leftOut: sheet.leftOut === true, results: results ?? {} }))
     const sheets = finished
       .map(({ day, id, results, sheet, test }) => {
         const { right, total } = scoreOf(sheet.parts, results ?? {})
-        return { day, firstParts: triedFirst.get(id)!, id, leftOut: sheet.leftOut === true, parts: sheet.parts, right, test: testOf(test), total }
+        const tried = triedFirst.get(id)!
+        const letter = letters.get(id)
+        const schreiben = letter?.written ? { first: tried.includes('schreiben'), points: letter.points } : null
+        return { day, firstParts: teileOf(tried), id, leftOut: sheet.leftOut === true, letter: Boolean(sheet.letter), parts: sheet.parts, right, schreiben, test: testOf(test), total }
       })
       .sort((one, other) => other.day.localeCompare(one.day) || other.id - one.id)
     return { sheets, teile: teileOverTime(counted) }
@@ -118,7 +124,8 @@ export class SheetService {
     const stored = isId(id) ? await this.sheets.find(id) : null
     if (!stored) return null
     // The reasons of the other sheets are only for a finished one's score.
-    return this.viewOf(stored, now, stored.finishedAt ? await this.sheets.findAll() : [])
+    const [all, letters] = stored.finishedAt ? await Promise.all([this.sheets.findAll(), this.sheets.findLetters()]) : [[], new Map<number, SheetLetter>()]
+    return this.viewOf(stored, now, all, letters)
   }
 
   /** Keeps marks as they are made. With none it tells what is kept. */
@@ -283,7 +290,7 @@ export class SheetService {
     return { writing: { account: this.sheets.learnerId, chosen, letter: view.first, offer, tasks, topics: view.topics } }
   }
 
-  private async viewOf(stored: StoredSheet, now: Date, all: readonly StoredSheet[]): Promise<SheetView> {
+  private async viewOf(stored: StoredSheet, now: Date, all: readonly StoredSheet[], letters: ReadonlyMap<number, SheetLetter>): Promise<SheetView> {
     const { sheet, test } = stored
     const base = {
       ...clocksLeft(sheet, now),
@@ -305,9 +312,10 @@ export class SheetService {
     const score = scoreOf(sheet.parts, results)
     const finished = all.filter((each) => each.finishedAt)
     const allReasons = countReasons(finished.filter((each) => !each.sheet.leftOut).map((each) => each.sheet.reasons ?? {}))
-    const firstParts = firstTriesOf(finished).get(stored.id)!
+    const tried = firstTriesOf(finished, letters).get(stored.id)!
+    const schreibenFirst = letters.get(stored.id)?.written ? tried.includes('schreiben') : null
     const reasons = sheet.reasons ?? {}
-    return { ...base, allReasons, attemptNumber: stored.attemptNumber, firstParts, key, leftOut: sheet.leftOut === true, reasons, results, said: statementsOf(sheet.said), score, state: 'finished' }
+    return { ...base, allReasons, attemptNumber: stored.attemptNumber, firstParts: teileOf(tried), key, leftOut: sheet.leftOut === true, reasons, results, said: statementsOf(sheet.said), schreibenFirst, score, state: 'finished' }
   }
 }
 

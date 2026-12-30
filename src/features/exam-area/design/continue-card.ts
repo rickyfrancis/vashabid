@@ -17,7 +17,7 @@ export interface Continue {
   /** Null for a mock exam, which has all parts, and for an answer sheet, which names its own. */
   part: NamedPart | null
   /** An open answer sheet of a test from outside (#259). */
-  sheet?: { handedIn: boolean; name: string; parts: readonly SheetPart[] }
+  sheet?: { handedIn: boolean; letter?: boolean; name: string; parts: readonly SheetPart[] }
   total: number
 }
 
@@ -43,8 +43,8 @@ export function continueOf({ listening, mock, reading, sheet }: { listening: Ope
   const [heard] = listening.open
   const task = read ?? heard
   if (sheet && [...reading.open, ...listening.open].every(({ attempt }) => sheet.id > attempt)) {
-    const { handedIn, id, parts, test } = sheet
-    return { answered: 0, area: areaOf(parts), href: examPath('dtz-b1', 'practise', 'sheets', id), part: null, sheet: { handedIn, name: test.name, parts }, total: 0 }
+    const { handedIn, id, letter, parts, test } = sheet
+    return { answered: 0, area: areaOf(parts), href: examPath('dtz-b1', 'practise', 'sheets', id), part: null, sheet: { handedIn, ...(letter ? { letter } : {}), name: test.name, parts }, total: 0 }
   }
   if (!task) return null
   const [area, page] = read ? (['lesen', 'reading'] as const) : (['hoeren', 'listening'] as const)

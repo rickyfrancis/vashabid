@@ -117,6 +117,8 @@ export type SheetView =
       reasons: Reasons
       results: Record<string, boolean>
       said: Said
+      /** Whether its letter was a first try (#260); null where none was written. */
+      schreibenFirst?: boolean | null
       score: SheetScore
       state: 'finished'
     })
@@ -168,8 +170,12 @@ export interface ListedSheet {
   id: number
   /** The learner has left it out of everything that counts. */
   leftOut: boolean
+  /** Schreiben was picked for it (#260). */
+  letter?: boolean
   parts: SheetPart[]
   right: number
+  /** Its letter, where one was written: whether that was a first try, and its points of 20 once it has any. */
+  schreiben?: null | { first: boolean; points: null | number }
   test: SheetTest
   total: number
 }

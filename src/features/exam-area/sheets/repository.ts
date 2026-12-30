@@ -12,6 +12,7 @@ import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '..
 import { forgetTaskOf } from './forget-task'
 import { beginClock, clockedPartsOf, isLocked, type ClockedPart, type Clocks } from './clock'
 import { regrade, scoreOf, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
+import { sheetLetterOf, type SheetLetter } from '../writing/letter-points'
 import type { Start, StartTest } from './input'
 import { letterChoices, parseLetterTasks, type LetterChoice, type LetterTaskText } from './letter-task'
 import type { SheetLook } from './looks'
@@ -114,6 +115,13 @@ export class PayloadSheets {
 
   /** This learner's sheets at this exam. */
   private own = () => sql`a."learner_id" = ${this.learnerId} AND a."exam" = ${this.exam} AND a."kind" = 'sheet'`
+
+  /** The letters of the learner's handed-in sheets (#260), by sheet. */
+  async findLetters(): Promise<Map<number, SheetLetter>> {
+    const rows = await this.rows(sql`SELECT "sheet_id", "text", "state", "verdict", "person_points" FROM "exam_submissions"
+      WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IS NOT NULL AND "handed_in_at" IS NOT NULL`)
+    return new Map(rows.map((row) => [Number(row.sheet_id), sheetLetterOf(row)]))
+  }
 
   async findAll(): Promise<StoredSheet[]> {
     const rows = await this.rows(sql`SELECT ${sheetColumns} FROM "exam_attempts" a JOIN "exam_outside_tests" t ON t."id" = a."outside_test_id" WHERE ${this.own()} ORDER BY a."id"`)

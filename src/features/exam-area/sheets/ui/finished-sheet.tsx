@@ -16,6 +16,7 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
+import { toldOfTries } from '../first-tries'
 import { partsSummary } from '../parts-summary'
 import { LetterDetails, LetterScore, useLetterResult } from './letter-result'
 import { Paper } from './paper'
@@ -41,6 +42,10 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const [isSaving, startSaving] = useTransition()
   const result = useLetterResult(view.id, view.writing)
   const about = useSaidAbout(view)
+  const { grade, personPoints } = result.letter ?? {}
+  // A letter too short to be read counts for nothing, unless a person gave it points.
+  const hasPoints = Boolean(personPoints ?? (grade && grade.zero !== 'too-short'))
+  const { isLetterCounted, told } = toldOfTries(view.parts, view.firstParts, view.schreibenFirst ?? null, hasPoints)
 
   const markOf = (number: number) => view.marks.answers[number] ?? unmarked
   const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
@@ -105,9 +110,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
           {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
         </>
       ) : null}
-      {view.firstParts.length === 0 && view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
-      {view.firstParts.length > 0 && view.firstParts.length < view.parts.length && !about.leftOut ? (
-        <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts) })}</p>
+      {told === 'repeat' ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {told === 'partly' && !about.leftOut ? (
+        <p className="text-muted">{t.rich('score.counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(view.firstParts, isLetterCounted) })}</p>
       ) : null}
       {total > 0 ? (
         <>

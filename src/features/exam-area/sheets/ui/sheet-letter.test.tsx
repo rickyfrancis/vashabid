@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
@@ -517,5 +518,63 @@ describe('under a finished sheet’s letter (#260)', () => {
     const card = screen.getByRole('region', { name: 'May an AI grade your letter?' })
     expect(card).toHaveTextContent('What is sent: your letter and the task.')
     expect(card).not.toHaveTextContent('photo')
+  })
+})
+
+describe('what counted of a finished sheet with Schreiben (#259, #260)', () => {
+  const graded: Partial<LetterView> = { grade: { corrections: [], criteria: [], level: 'B1', points: 16, zero: null } as never, state: 'done' }
+  const sheet = (more: Partial<Finished>, changed: Partial<LetterView> = graded) =>
+    ({ ...finished(changed), attemptNumber: 2, firstParts: [], parts: ['hoeren-1'], score: { areas: [], level: null, right: 3, teile: [], total: 4 }, ...more }) as Finished
+  const counted = () => screen.queryByText(/^Counted:/)?.textContent ?? null
+  const attempt = () => screen.queryByText('Attempt 2 of this test')
+
+  test.each<[string, Partial<Finished>, string]>([
+    ['the letter is a first try beside repeats', { schreibenFirst: true }, 'Counted: Schreiben. The rest was done before.'],
+    ['the letter alone is a repeat', { firstParts: ['hoeren-1'], schreibenFirst: false }, 'Counted: Hören 1. The rest was done before.'],
+  ])('is named where %s', async (_when, more, words) => {
+    await show(sheet(more))
+    expect(counted()).toBe(words)
+    expect(attempt()).not.toBeInTheDocument()
+  })
+
+  test('is nothing where all of it was done before, which the number of the attempt says', async () => {
+    await show(sheet({ schreibenFirst: false }))
+    expect(counted()).toBeNull()
+    expect(attempt()).toBeInTheDocument()
+  })
+
+  test.each<[string, Partial<LetterView>]>([
+    ['has no grade', { failure: 'no-consent', state: 'failed' }],
+    ['was too short to be read', { grade: { corrections: [], criteria: [], level: 'below-A2', points: 0, zero: 'too-short' } as never, state: 'done' }],
+  ])('is not claimed for a first letter that %s', async (_how, changed) => {
+    await show(sheet({ schreibenFirst: true }, changed))
+    expect(counted()).toBeNull()
+    expect(attempt()).not.toBeInTheDocument()
+  })
+
+  test('is not spoken of where all is a first try', async () => {
+    await show(sheet({ firstParts: ['hoeren-1'], schreibenFirst: true }))
+    expect(counted()).toBeNull()
+    expect(attempt()).not.toBeInTheDocument()
+  })
+})
+
+describe('Schreiben before the page is ready (#257, #260)', () => {
+  test('takes no tap and no typing on the lines, the boxes A and B or the clock', async () => {
+    const view: Answering = { ...answering, clocks: { schreiben: null } }
+    const screenOf = () => (
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+        <SheetScreen view={view} />
+      </NextIntlClientProvider>
+    )
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf())
+    expect(lines()).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'A' })).toBeDisabled()
+    expect(button(/^Start the clock: Schreiben/)).toBeDisabled()
+    render(screenOf(), { container, hydrate: true })
+    await act(async () => {})
+    expect(lines()).toBeEnabled()
+    expect(button(/^Start the clock: Schreiben/)).toBeEnabled()
   })
 })

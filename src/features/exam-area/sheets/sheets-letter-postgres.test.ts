@@ -85,9 +85,9 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     const { letter } = await writingOfSheet(id, now)
     return sheetsOf(learner).saveLetter(id, { base: letter.revision, id: letter.id, letter: { plan, text: written }, revision }, now)
   }
-  async function graded(id: number, answer = verdict('B1')) {
+  async function graded(id: number, answer = verdict('B1'), now = morning) {
     provider.next = { outcome: 'answered', text: answer }
-    expect(await sheetsOf(learner).handIn(id, {}, morning)).toBe('finished')
+    expect(await sheetsOf(learner).handIn(id, {}, now)).toBe('finished')
     await runner().work()
   }
 
@@ -307,17 +307,113 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     })
   })
 
-  describe('elsewhere on the site, a letter of a sheet', () => {
-    test('is not counted by readiness, which knows only letters of exam tasks so far', async () => {
+  describe('how the letter of a sheet counts, in readiness and on Results (#259, #260)', () => {
+    const readinessOf = async () => {
       const { PayloadReadinessEvidence } = await import('../readiness/evidence-repository')
-      const id = await begin()
-      await write(id)
-      await graded(id, verdict('A2', [correction]))
-      const evidence = new PayloadReadinessEvidence(learner, async () => payload)
-      expect(await evidence.evidence()).toEqual([])
-      expect(await evidence.mistakes(new Date('2026-01-01T00:00:00Z'))).toMatchObject({ criteria: [], topics: [] })
+      return new PayloadReadinessEvidence(learner, async () => payload)
+    }
+    const evidence = async () => (await readinessOf()).evidence()
+    const since = new Date('2026-01-01T00:00:00Z')
+    const rows = async () => Object.fromEntries((await sheetsOf(learner).results()).sheets.map((row) => [row.id, row]))
+    const of20 = (points: number, first = true) => ({ area: 'schreiben', day: '2026-06-01', first, kind: 'sheet', max: 20, points })
+    /** A finished sheet with a written and graded letter. */
+    async function done(more: Record<string, unknown> = {}, now = morning, level = 'B1') {
+      const id = await begin(more, now)
+      await write(id, text, now, `w-${now.getTime()}`)
+      provider.next = { outcome: 'answered', text: verdict(level) }
+      // A sheet with questions and no key is checked before it is finished.
+      if ((await sheetsOf(learner).handIn(id, {}, now)) === 'checking') await sheetsOf(learner).finish(id, {}, [1, 2, 3, 4], now)
+      await runner().work()
+      return id
+    }
+
+    test('as a letter does: the first try of the test, with its points beside Hören and Lesen', async () => {
+      const id = await done({ parts: ['hoeren-1'] })
+      expect((await evidence()).filter(({ area }) => area === 'schreiben')).toEqual([of20(16)])
+      expect((await rows())[id]).toMatchObject({ firstParts: ['hoeren-1'], letter: true, schreiben: { first: true, points: 16 }, total: 4 })
+      expect(await view(id)).toMatchObject({ firstParts: ['hoeren-1'], schreibenFirst: true, state: 'finished' })
     })
 
+    test('a later sheet of the same test with a letter is a repeat, shown and not counted', async () => {
+      const first = await done()
+      const second = await done({}, at('11:00:00'), 'A2')
+      expect((await evidence()).map(({ first: counts }) => counts)).toEqual([true, false])
+      expect((await rows())[second].schreiben).toMatchObject({ first: false })
+      expect(await view(second)).toMatchObject({ schreibenFirst: false })
+      expect(await view(first)).toMatchObject({ schreibenFirst: true })
+    })
+
+    test('a sheet on which nothing was written is no try: the next letter is the first', async () => {
+      const empty = await begin({ parts: ['hoeren-1'] })
+      await sheetsOf(learner).handIn(empty, {}, morning)
+      // Handed in without a key, so checked first.
+      await sheetsOf(learner).finish(empty, {}, [1, 2, 3, 4], morning)
+      expect((await rows())[empty]).toMatchObject({ schreiben: null })
+      expect(await view(empty)).toMatchObject({ schreibenFirst: null })
+      const id = await done({}, at('11:00:00'))
+      expect((await evidence()).filter(({ area }) => area === 'schreiben')).toEqual([of20(16)])
+      expect((await rows())[id].schreiben).toEqual({ first: true, points: 16 })
+    })
+
+    test('gives nothing without a grade, or when it is too short to be read', async () => {
+      await ai.giveConsent(learner, 'fake')
+      const short = await begin()
+      await write(short, 'Guten Tag, ich komme.')
+      await graded(short)
+      expect(await evidence()).toEqual([])
+      expect((await rows())[short].schreiben).toEqual({ first: true, points: null })
+
+      const ungraded = await begin({ name: 'Modelltest 2' })
+      await write(ungraded, text, morning, 'w-2')
+      expect(await sheetsOf(learner, []).handIn(ungraded, {}, morning)).toBe('finished')
+      expect(await evidence()).toEqual([])
+      expect((await rows())[ungraded].schreiben).toEqual({ first: true, points: null })
+    })
+
+    test('a person’s points count in place of the AI’s, and also where there was no AI', async () => {
+      const id = await done()
+      const { letter } = await writingOfSheet(id)
+      await writingOf(learner).enterPoints(letter.id, points)
+      expect(await evidence()).toEqual([of20(12)])
+
+      const alone = await begin({ name: 'Modelltest 2' })
+      await write(alone, text, morning, 'w-2')
+      await sheetsOf(learner, []).handIn(alone, {}, morning)
+      await writingOf(learner, []).enterPoints((await writingOfSheet(alone)).letter.id, points)
+      expect(await evidence()).toEqual([of20(12), of20(12)])
+    })
+
+    test('counts nowhere while its sheet is left out, mistakes included, and again once taken back', async () => {
+      const id = await done({}, morning, 'A2')
+      const counted = async () => ({ criteria: (await (await readinessOf()).mistakes(since)).criteria.length, evidence: (await evidence()).length })
+      expect(await counted()).toEqual({ criteria: 4, evidence: 1 })
+      await sheetsOf(learner).setLeftOut(id, true)
+      expect(await counted()).toEqual({ criteria: 0, evidence: 0 })
+      expect((await rows())[id]).toMatchObject({ leftOut: true })
+      await sheetsOf(learner).setLeftOut(id, false)
+      expect(await counted()).toEqual({ criteria: 4, evidence: 1 })
+    })
+
+    test('has its corrections’ grammar topics among the mistakes that come back, unless left out', async () => {
+      const paragraph = { children: [{ detail: 0, format: 0, mode: 'normal', style: '', text: 'Explained.', type: 'text', version: 1 }], direction: null, format: '', indent: 0, type: 'paragraph', version: 1 }
+      const explained = { root: { children: [paragraph], direction: null, format: '', indent: 0, type: 'root', version: 1 } }
+      const topic = await payload.create({
+        collection: 'grammar-topics',
+        data: { _status: 'published', cefrLevel: 'A2', english: { explanations: [{ explanation: explained }] }, englishTitle: 'Wortstellung', importKey: `order-${number}`, lifecycleStatus: 'active', name: 'Wortstellung', order: number, slug: `order-${number}`, summary: 'Explained.' } as never,
+        draft: false,
+      })
+      const id = await done()
+      await (payload.db as unknown as { drizzle: { execute(query: unknown): Promise<unknown> } }).drizzle.execute(
+        sql`UPDATE "exam_submissions" SET "correction_topics" = ${JSON.stringify([topic.id])}::jsonb WHERE "learner_id" = ${learner.id}`,
+      )
+      const topics = async () => (await (await readinessOf()).mistakes(since)).topics.map(({ source, topic: found }) => `${source} ${found.name}`)
+      expect(await topics()).toEqual(['letter Wortstellung'])
+      await sheetsOf(learner).setLeftOut(id, true)
+      expect(await topics()).toEqual([])
+    })
+  })
+
+  describe('elsewhere on the site, a letter of a sheet', () => {
     test('counts as a letter of the week only where something was written', async () => {
       const [{ WeeklyEmails }, { PayloadExamProfiles }] = await Promise.all([import('../weekly/weekly-emails'), import('../profile-repository')])
       const writer = await createAccount(payload, `Weekly writer ${number}`, { addressConfirmed: true, exams: ['dtz-b1'], uiLocale: 'en' })

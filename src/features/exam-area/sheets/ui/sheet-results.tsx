@@ -7,6 +7,7 @@ import { levelAreaPoints } from '@/features/exam/scoring'
 import { examPath } from '@/features/exams/paths'
 import { Link } from '@/features/i18n/navigation'
 import { ENOUGH_OF_TEIL, weakestOf, type TeilOverTime, type TeilPoint } from '../over-time'
+import { toldOfTries } from '../first-tries'
 import { partsSummary } from '../parts-summary'
 import type { SheetPart } from '../table'
 import type { ListedSheet, SheetResults } from '../types'
@@ -53,38 +54,47 @@ export function SheetResultsSection({ results: { sheets, teile }, tasks }: { res
           </ul>
         </Card>
       </section>
-      <section aria-labelledby={overId} className="space-y-3">
-        <div>
-          <h2 className="font-display text-2xl font-semibold text-foreground" id={overId}>{t('overTimeTitle')}</h2>
-          <p className="mt-1 leading-7 text-muted">{t('overTimeIntro')}</p>
-        </div>
-        <Weakest tasks={tasks} teile={teile} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {teile.map((teil) => <TeilCard key={teil.part} names={names} teil={teil} />)}
-        </div>
-      </section>
+      {/* Of Hören and Lesen: nothing where only letters are done. */}
+      {teile.length > 0 ? (
+        <section aria-labelledby={overId} className="space-y-3">
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-foreground" id={overId}>{t('overTimeTitle')}</h2>
+            <p className="mt-1 leading-7 text-muted">{t('overTimeIntro')}</p>
+          </div>
+          <Weakest tasks={tasks} teile={teile} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {teile.map((teil) => <TeilCard key={teil.part} names={names} teil={teil} />)}
+          </div>
+        </section>
+      ) : null}
     </>
   )
 }
 
-function SheetRow({ sheet: { day, firstParts, id, leftOut, parts, right, test, total } }: { sheet: ListedSheet }) {
+function SheetRow({ sheet: { day, firstParts, id, leftOut, letter, parts, right, schreiben, test, total } }: { sheet: ListedSheet }) {
   const t = useTranslations('ExamSheets.results')
+  const score = useTranslations('ExamSheets.score')
   const dayOf = useDay()
-  // Done before in part: the Teile that count are named, under the rest, where a long row of them has room.
-  const isPartly = !leftOut && firstParts.length > 0 && firstParts.length < parts.length
+  const points = schreiben?.points ?? null
+  const { isLetterCounted, told } = toldOfTries(parts, firstParts, schreiben?.first ?? null, points !== null)
+  // Done before in part: what counts is named, under the rest, where a long row of it has room.
+  const isPartly = !leftOut && told === 'partly'
+  const status = leftOut ? 'leftOut' : told === 'partly' ? null : told
   return (
     <li>
       <SheetLink className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3" href={examPath('dtz-b1', 'practise', 'sheets', id)}>
         <span className="min-w-0">
           <span className="block font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">{test.name}</span>
           <span className="block text-sm text-muted">
-            {dayOf(day)} · <span lang="de">{partsSummary(parts)}</span>
+            {dayOf(day)} · <span lang="de">{partsSummary(parts, letter)}</span>
           </span>
-          {isPartly ? <span className="block text-sm text-foreground">{t.rich('counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(firstParts) })}</span> : null}
+          {isPartly ? <span className="block text-sm text-foreground">{t.rich('counted', { de: (chunks) => <span lang="de">{chunks}</span>, parts: partsSummary(firstParts, isLetterCounted) })}</span> : null}
         </span>
         <span className="text-right">
-          <span className="block tabular-nums">{t('points', { right, total })}</span>
-          {isPartly ? null : <span className="block text-sm text-muted">{t(leftOut ? 'leftOut' : firstParts.length > 0 ? 'first' : 'repeat')}</span>}
+          {/* Schreiben's points stand beside those of Hören and Lesen and are never added to them. */}
+          {total > 0 ? <span className="block tabular-nums">{t('points', { right, total })}</span> : null}
+          {points === null ? null : <span className="block tabular-nums">{score('writing', { max: levelAreaPoints.schreiben.max, points })}</span>}
+          {status ? <span className="block text-sm text-muted">{t(status)}</span> : null}
         </span>
       </SheetLink>
     </li>
