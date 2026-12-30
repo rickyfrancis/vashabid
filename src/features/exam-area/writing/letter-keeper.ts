@@ -326,7 +326,8 @@ export class LetterKeeper {
     }
     // What the server has needs keeping nowhere.
     this.found().filter(({ letter }) => isSameLetter(letter, theirs.letter)).forEach((kept) => letterBackup.drop(kept, kept.revision))
-    const others = this.found().filter((kept) => kept.window !== this.place.window && !isAmong(this.builtOn, kept.revision))
+    // Not what this page was made from, but what it goes on with: taken over and not saved yet, that is among them (#260).
+    const others = this.found().filter((kept) => kept.window !== this.place.window && (kept.revision === this.revision || !isAmong(this.builtOn, kept.revision)))
 
     if (this.isOwn(this.revision) && !this.isConfirmed) {
       // Typed here before the page went away for a while: it stays, whatever is newer elsewhere.
@@ -427,12 +428,13 @@ export class LetterKeeper {
   }
 
   /**
-   * Nothing of this text, or of what it was made from, has to be kept here any more. `spare`: the revision of a text that
-   * stays all the same unless it is this very one.
+   * Nothing of this text, or of what it was made from, has to be kept here any more. What the page goes on with stays
+   * where it is another text: taken over, it is among what this one was made from, and kept where the earlier page left
+   * it (#260). That is so where the letter closes, and where it was taken while a save was on its way.
    */
-  private settle(letter: Letter, spare?: string): void {
+  private settle(letter: Letter): void {
     for (const kept of letterBackup.find(this.place.account, { id: this.place.id })) {
-      if (isSameLetter(kept.letter, letter) || (kept.revision !== spare && isAmong(this.builtOn, kept.revision))) letterBackup.drop(kept, kept.revision)
+      if (isSameLetter(kept.letter, letter) || (kept.revision !== this.revision && isAmong(this.builtOn, kept.revision))) letterBackup.drop(kept, kept.revision)
     }
   }
 
@@ -455,9 +457,7 @@ export class LetterKeeper {
   /** What was typed here stays in this browser unless it is what was handed in; the page shows it. */
   private close(view: null | WritingView): void {
     const now = this.letterIn(view)
-    // A text taken over from another page is one this page goes on from, and is kept where that page left it: it stays too
-    // where the server never had it (#260).
-    if (now) this.settle(letterOf(now), this.revision)
+    if (now) this.settle(letterOf(now))
     this.update({ status: 'closed' })
     if (!this.isStopped) this.server.closed(view)
   }
