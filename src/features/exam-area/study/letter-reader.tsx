@@ -259,7 +259,7 @@ export function LetterReader({ account, letters, random, studied, tools, view }:
       <ModeSwitch mode={mode} onChange={(next) => { if (next === 'write') drafts.reload(); setMode(next) }} />
       {mode === 'variants' ? <VariantsMode letter={letter} /> : null}
       {mode === 'assemble' ? <AssembleMode letter={letter} random={random ?? Math.random} /> : null}
-      {mode === 'write' ? <WriteMode drafts={drafts} letter={letter} /> : null}
+      {mode === 'write' ? <WriteMode account={account} drafts={drafts} letter={letter} /> : null}
 
       <div className="study-controls" hidden={!reading}>
         <SegmentedControl

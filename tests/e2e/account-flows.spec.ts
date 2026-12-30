@@ -218,6 +218,8 @@ test.describe('with the frame area on', () => {
         const page = await context.newPage()
         await page.goto(at('/en/login'))
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        // The page comes in a hidden part first and is shown a moment later; before that its links have no size.
+        await expect(page.locator('.flow-card')).toBeVisible()
         // What the page shows, beside an element painted with the theme's tokens directly.
         const seen = await page.evaluate((wide) => {
           const style = (element: Element) => getComputedStyle(element)

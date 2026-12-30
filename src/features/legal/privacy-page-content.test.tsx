@@ -240,6 +240,7 @@ describe('the account data in the privacy policy', () => {
     'exam-outside-tests': /the tests from outside this site that you did on an answer sheet, each with its link or book name, its name and the right answers you marked/,
     'exam-dictations': /the sentences of listening tasks you wrote down as dictation, with what was right/,
     'exam-study-marks': /the study letters you marked as studied/,
+    'exam-study-attempts': /the letters you wrote after a study letter and had checked by AI, with their corrections and points/,
     'ai-consents': /when you agreed that your texts and pictures go to an AI provider and when you withdrew that/,
     'ai-usage': /for each request its day, its purpose, the provider and its AI model, its size, its cost and how it ended, but never its content/,
     'exam-handwritings': /what the AI read in them/,
