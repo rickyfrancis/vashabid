@@ -13,12 +13,10 @@ const isWritten = (kept: unknown): kept is Written =>
   typeof kept === 'object' && kept !== null && 'text' in kept && typeof kept.text === 'string' && 'ticks' in kept && Array.isArray(kept.ticks)
 const written = ({ text, ticks }: Written): Written => ({ text, ticks: emptyDraft().ticks.map((_, index) => ticks[index] === true) })
 
-/** How many texts are kept aside for a letter. */
-const ASIDE = 5
 /** The box with another text; what was in it, if anything, is set aside. */
 export function withAside(draft: Draft, next: Written, earlier: Written[] = draft.earlier ?? []): Draft {
   const all = draft.text.trim() === '' ? earlier : [...earlier, written(draft)]
-  return { ...written(next), ...(all.length > 0 && { earlier: all.slice(-ASIDE) }) }
+  return { ...written(next), ...(all.length > 0 && { earlier: all }) }
 }
 /** The latest text that was set aside, back in the box, in exchange for what is there. */
 export function withEarlier(draft: Draft): Draft {

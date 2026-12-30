@@ -21,6 +21,8 @@ instructions say that other ideas and another order are fine.
   now also takes desks whose rows have no exam task (`withoutTask`).
 - The draft stays on the device as before. Only pressing the button sends it, under a name (`take`) that makes a request
   sent twice one attempt. The same text is not checked twice.
+- Writing again sets a text that was not checked aside, with the draft on the device (`earlier` in `modes/draft.ts`), until
+  the learner clears it.
 - One additive migration.
 
 ## Tests

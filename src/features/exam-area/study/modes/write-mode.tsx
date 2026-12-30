@@ -64,10 +64,12 @@ export function WriteMode({ account, drafts, letter }: { account: number | strin
   const box = () => root.current?.querySelector('textarea')
   /** Empties the box, and offers what was in it back. */
   const empties = () => {
-    if (!empty) setUndo(draft)
+    // Texts that were set aside go too.
+    const isNothing = empty && !draft.earlier
+    if (!isNothing) setUndo(draft)
     clear()
     setComparing(false)
-    setSaid(empty ? t('writeCleared') : t('writeClearedUndo'))
+    setSaid(isNothing ? t('writeCleared') : t('writeClearedUndo'))
   }
   /** An empty box for the next version. A text that was not checked is set aside: only this device has it. */
   const beginsAnew = (checked: string) => {

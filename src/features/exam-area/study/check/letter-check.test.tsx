@@ -285,6 +285,18 @@ describe('the corrected letter', () => {
     expect(button('Get my earlier text back')).toBeVisible()
   })
 
+  test('clearing an empty box takes the texts set aside with it, and that can be undone', async () => {
+    requests.readChecks.mockResolvedValue(view([done(1)]))
+    await write()
+    await type(`${text} Noch ein Satz.`)
+    await click(button('Write it again from the start'))
+    await click(button('Clear my text'))
+    expect(localStorage.getItem('study-draft:7:heizung')).toBeNull()
+    await click(button('Undo'))
+    await click(button('Get my earlier text back'))
+    expect(box()).toHaveValue(`${text} Noch ein Satz.`)
+  })
+
   test('a text cleared by hand can still be undone after the checked one was taken to improve', async () => {
     requests.readChecks.mockResolvedValue(view([done(1)]))
     await write()
