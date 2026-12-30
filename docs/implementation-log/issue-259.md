@@ -47,6 +47,8 @@ Terms: `GLOSSARY.md` (Answer sheet); how results count: ADR 0014.
 - A test that imports a module which loads the Payload config at the top talks to the development database, not to the
   one `realPayload` makes. Import such modules in `beforeAll`, after it.
 - `fieldset disabled` disables all it holds, and CSS by class keeps working when a `div` becomes one.
+- A `Button` has `transition` and dims when disabled, so enabling it at hydration fades it in on every load, and axe,
+  run in that moment, finds too little contrast. The sheet's buttons and Start take no transition of their opacity.
 
 ## Known follow-ups
 
