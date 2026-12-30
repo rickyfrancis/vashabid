@@ -26,9 +26,9 @@ describe('the towns of a GeoNames dump', () => {
   })
 
   it('have their German names', () => {
-    const names = ['Munich', 'Nuremberg', 'Meissen', 'Ibbenbueren', 'Gross Meckelsen', 'Grossenbrode', 'Dusslingen', 'Zschadrass', 'Coesfeld', 'Aue']
+    const names = ['Munich', 'Nuremberg', 'Meissen', 'Ibbenbueren', 'Gross Meckelsen', 'Grossenbrode', 'Dusslingen', 'Zschadrass', 'Heppenheim an der Bergstrasse', 'Coesfeld', 'Aue']
     const dump = names.map((name) => line(name, '50', '10', 'PPL', 'DE', '1')).join('\n')
 
-    expect(townsOf(dump).map(([name]) => name)).toEqual(['München', 'Nürnberg', 'Meißen', 'Ibbenbüren', 'Groß Meckelsen', 'Großenbrode', 'Dußlingen', 'Zschadraß', 'Coesfeld', 'Aue'])
+    expect(townsOf(dump).map(([name]) => name)).toEqual(['München', 'Nürnberg', 'Meißen', 'Ibbenbüren', 'Groß Meckelsen', 'Großenbrode', 'Dußlingen', 'Zschadraß', 'Heppenheim an der Bergstraße', 'Coesfeld', 'Aue'])
   })
 })

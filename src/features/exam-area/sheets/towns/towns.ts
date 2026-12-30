@@ -20,6 +20,7 @@ const isWithin = (value: unknown, most: number): value is number => typeof value
  * The town a position is in, as nearly as a list of points says it (#257). A large city reaches far from its one point,
  * so a town's distance counts for less the more people live there: a quarter of Berlin is Berlin, and Potsdam stays
  * Potsdam. Null where no town is within 25 km, or for what is no position.
+ * Known limit: some outer quarters get a neighbouring town (Bad Godesberg: Königswinter; Vegesack: Lemwerder).
  */
 export function nearestTown(latitude: unknown, longitude: unknown, towns: Town[] = list.towns as Town[]): null | string {
   if (!isWithin(latitude, 90) || !isWithin(longitude, 180)) return null

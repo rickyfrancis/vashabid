@@ -9,6 +9,7 @@ const german: Record<string, string> = {
   Dusslingen: 'Dußlingen',
   'Gross Meckelsen': 'Groß Meckelsen',
   Grossenbrode: 'Großenbrode',
+  'Heppenheim an der Bergstrasse': 'Heppenheim an der Bergstraße',
   Ibbenbueren: 'Ibbenbüren',
   Meissen: 'Meißen',
   Munich: 'München',
