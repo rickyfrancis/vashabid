@@ -210,4 +210,6 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 @container as-paper (max-width: 620px) {
   .as-lines { height: 560px; padding: 0 8px; }
 }
+.as-clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: center; }
+.as-clocks button { height: 100%; }
 .as-clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

@@ -80,5 +80,11 @@ function Clock({ left, onBegin, part }: { left: null | number; onBegin: () => Pr
 }
 
 export function SheetClocks({ left, onBegin }: { left: ClocksLeft; onBegin: (part: ClockedPart) => Promise<boolean> }) {
-  return clockedParts.map((part) => (left[part] === undefined ? null : <Clock key={part} left={left[part]} onBegin={() => onBegin(part)} part={part} />))
+  const parts = clockedParts.filter((part) => left[part] !== undefined)
+  // Side by side, so that the dock of a phone leaves the sheet its room.
+  return parts.length === 0 ? null : (
+    <div className="as-clocks">
+      {parts.map((part) => <Clock key={part} left={left[part] ?? null} onBegin={() => onBegin(part)} part={part} />)}
+    </div>
+  )
 }
