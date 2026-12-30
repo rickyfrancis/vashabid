@@ -41,7 +41,7 @@ export function MockScreen({ look, offer, view }: { look: SheetLook; offer: Grad
   useOwnAudioPolicy()
   const heading = useArrival<HTMLHeadingElement>()
   return (
-    <div className="space-y-4">
+    <div className="as-mock space-y-4">
       <div className="space-y-2">
         <p className="text-sm font-semibold text-muted" lang="de">{view.form.title}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground focus:outline-none" lang="de" ref={heading} tabIndex={-1}>

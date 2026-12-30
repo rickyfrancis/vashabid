@@ -556,7 +556,8 @@ _Avoid_: mock exam (that is an attempt at a form), test set, paper
 **Mock exam**:
 An attempt at an exam form under exam conditions: the written exam (Hören, Lesen, Schreiben) in one sitting, each
 **section** on a clock the server holds, with no way back to an ended one, and no right answers until the written exam
-is closed. It may also be done on the printed answer sheet, its marks typed in afterwards. Sprechen follows, with a
+is closed. It may also be done on the printed answer sheet, its marks typed in afterwards, in a list or on the **answer
+sheet**. On the screen the answer sheet can be asked for as a second view of the same answers. Sprechen follows, with a
 partner, or **alone**: parts 1 and 2 recorded once each and graded by AI, which never gives Sprechen's points, as part 3
 and pronunciation need somebody else. The first mock of a form tells how ready one is; a later one is a **repeat**.
 _Avoid_: practice exam (an exam form, or one on paper whose points are entered), test run
@@ -635,8 +636,11 @@ video or page written another way is the same test.
 _Avoid_: external exam, exam form, exam task
 
 **Prepared test**:
-An outside test an admin has entered for all learners, with a key that no learner can change. Its right answers reach a
-page only after the hand-in.
+An outside test an admin has entered for all learners, with a key that no learner can change: its link or book, name and
+*Teile*, and the right letters, marked on the answer sheet, as many as are known. Learners begin it with one tap from the
+start page, and one who enters its link is offered it. Its right answers reach a page only after the hand-in; a changed
+key scores its finished sheets again, with a note on them. Taken from the list, it gets no new sheets, and the sheets it
+has stay.
 _Avoid_: official test, template
 
 **Exam attempt**:
