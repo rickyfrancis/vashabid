@@ -125,6 +125,7 @@ export function Paper({ header, look, number, onPage, onSign, parts, row, signed
   const teile = parts.filter((part) => part.startsWith(`${area}-`))
   const isFirst = area === areas[0]
   const fullName = [header.firstName, header.surname].filter(Boolean).join(' ')
+  const surnameFirst = [header.surname, header.firstName].filter(Boolean).join(', ')
   const signature = signedAt === null ? '' : [germanDay(siteDay(new Date(signedAt))), fullName].filter(Boolean).join(', ')
 
   return (
@@ -147,8 +148,8 @@ export function Paper({ header, look, number, onPage, onSign, parts, row, signed
           {!isFirst && area !== 'schreiben' ? null : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
-                <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
-                {[`Nr. ${number}`, germanDay(header.day), header.town].filter(Boolean).map((text) => ` · ${text}`)}
+                {surnameFirst ? <><b>{surnameFirst}</b> · </> : null}
+                {[`Nr. ${number}`, germanDay(header.day), header.town].filter(Boolean).join(' · ')}
               </span>
               <button className="as-link" onClick={() => setUnfolded(true)} ref={unfold} type="button">{german.showHead}</button>
             </div>

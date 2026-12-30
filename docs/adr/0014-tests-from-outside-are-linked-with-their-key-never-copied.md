@@ -38,8 +38,9 @@ copies nothing: no one but the learner puts a task in, and no model letter is ma
   finished, which a correction keeps. We can't judge a test from outside, so the learner can: a sheet they **leave out**
   counts nowhere, though its *Teile* were still tried.
 - The **letter** of a sheet counts for *Schreiben* in the same way (#260): with its points of 20, a person's before the
-  AI's, at its first try, which is the first written letter on a finished sheet of that test. An empty, ungraded or too
-  short letter gives nothing. A sheet left out takes its letter with it, also out of the mistakes that come back.
+  AI's, at its first try, which is the first written letter on a finished sheet of that test: written on the lines, or on
+  paper and given a person's points. An empty, ungraded or too short letter without them gives nothing. A sheet left out
+  takes its letter with it, also out of the mistakes that come back.
 
 ## Considered Options
 

@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
+import bnMessages from '../../../../../messages/bn.json'
 import enMessages from '../../../../../messages/en.json'
 import { letterBackup } from '../../writing/letter-backup'
 import type { LetterView } from '../../writing/types'
@@ -316,7 +317,7 @@ describe('words of a sheet’s letter that did not reach it (#260)', () => {
     expect(screen.queryByText('Until then your text stays in this browser.')).not.toBeInTheDocument()
     await handInTwice()
     expect(ends()).toEqual([])
-    expect(alerts()).toContain('Not everything you typed reached the sheet')
+    expect(alerts()).toContain('Not everything you typed is on the sheet')
     await tap(button('Yes, hand in'))
     expect(ends()).toHaveLength(1)
   })
@@ -340,6 +341,29 @@ describe('words of a sheet’s letter that did not reach it (#260)', () => {
     expect(unsent()).not.toBeInTheDocument()
     await handInTwice()
     expect(ends()).toHaveLength(1)
+  })
+
+  test('are shown also where this page had taken them over from the one before, and typed nothing itself (#260 review 2)', async () => {
+    letterBackup.keep({ account: 7, id: 41, window: '00000000000000aa' }, { base: 'r0', builtOn: {}, letter: { plan: emptyPlan, text: written }, revision: '00000000000000aa-1', task: 0 })
+    let isReached = false
+    letterReply = (body) => {
+      if (body.what === 'save') {
+        if (!isReached) throw new TypeError('offline')
+        return { kind: 'closed' }
+      }
+      return { first: isReached ? older : letter, second: null }
+    }
+    vi.useFakeTimers()
+    await show(oneTask)
+    expect(lines()).toHaveValue(written)
+    isReached = true
+    await wait(6_000)
+    expect(lines()).toHaveValue(older.text)
+    expect(unsent()).toHaveTextContent(written)
+    expect(unsent()).toHaveTextContent('it is not the text that was handed in')
+    await handInTwice()
+    expect(ends()).toEqual([])
+    expect(alerts()).toContain('Not everything you typed is on the sheet')
   })
 
   const handedIn = { ...writing, chosen: 'a' as const, letter: older, tasks: [taskA] }
@@ -503,6 +527,27 @@ describe('the head on the page of Schreiben (#260)', () => {
     await tap(button('Unterschreiben'))
     expect(signSheet).toHaveBeenCalledWith(127)
     expect(screen.queryByText('Testbogennummer:')).not.toBeInTheDocument()
+  })
+})
+
+describe('the folded head where no name was typed (#260 review 2)', () => {
+  test('joins only what is there', async () => {
+    await show({ ...answering, header: { ...base.header, firstName: '', surname: '' }, parts: ['hoeren-1'], signedAt: '2026-06-01T10:00:00.000Z' })
+    expect(button('Ganzen Kopf zeigen').previousElementSibling?.textContent).toBe('Nr. 0000127 · 01.06.2026')
+  })
+})
+
+describe('points that the learner entered, in Bangla (#260 review 2)', () => {
+  test('are said to be entered by them, not to be written by hand', async () => {
+    const personPoints = { ai: null, criteria: grade.criteria.map(({ criterion }) => ({ ai: null, criterion, difference: null, note: '', points: 3 })), level: 'A2' as const, points: 12, role: 'teacher' as const }
+    render(
+      <NextIntlClientProvider locale="bn" messages={bnMessages} timeZone="Europe/Berlin">
+        <SheetScreen view={finished({ personPoints })} />
+      </NextIntlClientProvider>,
+    )
+    await act(async () => {})
+    expect(document.body).toHaveTextContent('পয়েন্টগুলো আপনি নিজে লিখেছেন।')
+    expect(document.body).not.toHaveTextContent('হাতে লেখা হয়েছে')
   })
 })
 

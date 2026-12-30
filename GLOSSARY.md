@@ -631,8 +631,8 @@ the hand-in it is graded as a letter is, or has a person's points; its points of
 *Lesen* and are never added to them. On a finished sheet each wrong answer can be
 given one **reason** by its learner (unknown word, too fast, fell for a trap, misread, guessed), and the sheet can be
 **left out** where the test was bad: it then counts nowhere. A *Teil* on it is a **first try** where no sheet of the same
-test finished before it had that *Teil*, and its letter where none of them had a written one; only first tries count for
-readiness.
+test finished before it had that *Teil*, and its letter where none of them had a written one (on the lines, or on paper
+with a person's points); only first tries count for readiness.
 _Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
 
 **Exam clock**:
