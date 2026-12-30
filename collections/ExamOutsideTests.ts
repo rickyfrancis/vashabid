@@ -4,7 +4,7 @@ import { sourceKinds } from '../src/features/exam-area/sheets/source'
 import { isAdmin } from '../src/lib/payload/access'
 import { examField } from './exam-field'
 import { learnerField } from './grammar-path-fields'
-import { deriveTestSource, keepTestWithSheets, regradeSheetsOfPreparedTest } from './hooks/exam-outside-tests'
+import { deriveTestSource, keepTestWithSheets, regradeSheetsOfPreparedTest, takeTestInTurn } from './hooks/exam-outside-tests'
 
 /**
  * A test from outside the site that answer sheets are done of (#256): a link or a book, with the answer key the site has
@@ -40,6 +40,7 @@ export const ExamOutsideTests: CollectionConfig = {
   hooks: {
     afterChange: [regradeSheetsOfPreparedTest],
     beforeDelete: [keepTestWithSheets],
+    beforeOperation: [takeTestInTurn],
     beforeValidate: [deriveTestSource],
   },
   // The same test once for each learner; prepared ones have no learner, and Postgres takes no two empty values for the same.

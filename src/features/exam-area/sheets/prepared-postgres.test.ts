@@ -207,11 +207,11 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
     expect((await viewOf(learner, crossedRight)).said[12]).toEqual({ right: 'falsch', wrong: true })
   })
 
-  /** Holds the row of a sheet on a connection of its own, until let go. */
-  async function holding(sheet: number): Promise<() => Promise<void>> {
+  /** Holds the row of a sheet, or of a test, on a connection of its own, until let go. */
+  async function holding(row: number, table: 'exam_attempts' | 'exam_outside_tests' = 'exam_attempts'): Promise<() => Promise<void>> {
     const client = await (payload.db as unknown as { pool: { connect(): Promise<{ query(text: string, values?: unknown[]): Promise<unknown>; release(): void }> } }).pool.connect()
     await client.query('BEGIN')
-    await client.query('SELECT 1 FROM "exam_attempts" WHERE "id" = $1 FOR UPDATE', [sheet])
+    await client.query(`SELECT 1 FROM "${table}" WHERE "id" = $1 FOR UPDATE`, [row])
     return async () => {
       await client.query('COMMIT')
       client.release()
@@ -276,6 +276,38 @@ describe.skipIf(!process.env.DATABASE_URL)('prepared tests (real Postgres)', () 
     const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a', 2: 'a' })
     await duringKeyChange(held, () => rekey(id, { 1: 'a', 2: 'b' }), () => serviceOf(learner).setReason(sheet, 2, 'trap'))
     expect((await viewOf(learner, sheet)).reasons).toEqual({ 2: 'trap' })
+  })
+
+  describe('two saves of one test at once', () => {
+    /** A save in the admin area: only what it names. */
+    const inAdmin = (id: number, data: Record<string, unknown>) => payload.update({ collection: 'exam-outside-tests', data: data as never, id, overrideAccess: true })
+    const saves = {
+      'the page of the exam area': { key: (id: number) => rekey(id, { 1: 'a' }), unlist: (id: number) => prepared.setListed(id, false) },
+      'the admin area': { key: (id: number) => inAdmin(id, { answerKey: { 1: { right: 'a' } } }), unlist: (id: number) => inAdmin(id, { parts: { parts: ['hoeren-1'], unlisted: true } }) },
+    }
+
+    test.each(Object.entries(saves))('a new key, and then "take from the list" while the sheets are scored, on %s: both stay', async (_, save) => {
+      const id = await prepare({ key: { 1: 'b' } })
+      const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a' })
+      await duringKeyChange(sheet, () => save.key(id), () => save.unlist(id))
+      expect(await prepared.find(id)).toMatchObject({ key: { 1: { right: 'a' } }, unlisted: true })
+      expect((await viewOf(learner, sheet)).results[1]).toBe(true)
+    })
+
+    test.each(Object.entries(saves))('"take from the list", and then a new key before that is saved, on %s: both stay', async (_, save) => {
+      const id = await prepare({ key: { 1: 'b' } })
+      const sheet = await done(learner, id, ['hoeren-1'], { 1: 'a' })
+      // The first stops where it writes the test.
+      const release = await holding(id, 'exam_outside_tests')
+      const unlisting = save.unlist(id)
+      await waiting(1)
+      const keying = save.key(id)
+      await waiting(2)
+      await release()
+      await Promise.all([unlisting, keying])
+      expect(await prepared.find(id)).toMatchObject({ key: { 1: { right: 'a' } }, unlisted: true })
+      expect((await viewOf(learner, sheet)).results[1]).toBe(true)
+    })
   })
 
   describe('through the actions of the page', () => {

@@ -1,10 +1,10 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
-import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook, CollectionBeforeValidateHook } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeDeleteHook, CollectionBeforeOperationHook, CollectionBeforeValidateHook } from 'payload'
 
-import { regradeSheets } from '../../src/features/exam-area/sheets/key-change'
+import { regradeSheets, testSaves } from '../../src/features/exam-area/sheets/key-change'
 import { sourceOf } from '../../src/features/exam-area/sheets/source'
 import { parseKey } from '../../src/features/exam-area/sheets/stored'
-import { transactionOf } from '../../src/lib/worter-import/conflict-lock'
+import { lockDocumentInRequest, transactionOf } from '../../src/lib/worter-import/conflict-lock'
 import { refuse } from './refuse'
 
 /**
@@ -18,6 +18,12 @@ export const deriveTestSource: CollectionBeforeValidateHook = ({ data, originalD
   const source = sourceOf(address, String(update.name ?? originalDoc?.name ?? ''))
   if (!source) refuse('The address must be an http(s) link or the name of a book.')
   return { ...update, ...source }
+}
+
+/** An update waits for any other before Payload reads the test: see `testSaves`. */
+export const takeTestInTurn: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation === 'update') await lockDocumentInRequest(req.payload, req, testSaves)
+  return args
 }
 
 /**

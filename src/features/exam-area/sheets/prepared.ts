@@ -1,11 +1,13 @@
 import 'server-only'
 
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import type { ExamKey } from '@/features/exams/registry'
 import { getPayloadClient } from '@/lib/payload/getPayload'
+import { withDocumentLock } from '@/lib/worter-import/conflict-lock'
 import type { AnswerKey } from './check'
 import { isId, maxLengths, partsOf } from './input'
+import { testSaves } from './key-change'
 import { sourceOf } from './source'
 import { parseKey, parseTestParts, storedTestParts } from './stored'
 import { acceptedLetters, questionsOf, type SheetPart } from './table'
@@ -53,13 +55,22 @@ export class PreparedTests {
     private readonly exam: ExamKey = 'dtz-b1',
   ) {}
 
-  private async documents(where: Record<string, unknown> = {}) {
+  /**
+   * Does this while no other save of a test goes on, so that what it reads of a test is still so when it writes. All it
+   * reads and writes has to pass the request on.
+   */
+  private async inTurn<T>(work: (req: PayloadRequest | undefined) => Promise<T>): Promise<T> {
+    return withDocumentLock(await this.payload(), testSaves, work)
+  }
+
+  private async documents(where: Record<string, unknown> = {}, req?: PayloadRequest) {
     const payload = await this.payload()
     const { docs } = await payload.find({
       collection: 'exam-outside-tests',
       depth: 0,
       overrideAccess: true,
       pagination: false,
+      req,
       sort: 'id',
       where: { and: [{ exam: { equals: this.exam } }, { learner: { exists: false } }, where as never] },
     })
@@ -79,18 +90,20 @@ export class PreparedTests {
     return tests.sort((one, other) => one.name.localeCompare(other.name, 'de', { numeric: true }))
   }
 
-  async find(id: unknown): Promise<null | PreparedTest> {
-    const [doc] = isId(id) ? await this.documents({ id: { equals: id } }) : []
+  async find(id: unknown, req?: PayloadRequest): Promise<null | PreparedTest> {
+    const [doc] = isId(id) ? await this.documents({ id: { equals: id } }, req) : []
     return doc ? this.toTest(doc) : null
   }
 
   /** Takes a test from the list, so that no new sheet of it is begun, or puts it back. Nothing is deleted. */
   async setListed(id: unknown, listed: boolean): Promise<boolean> {
-    const test = await this.find(id)
-    if (!test) return false
-    const payload = await this.payload()
-    await payload.update({ collection: 'exam-outside-tests', data: { parts: storedTestParts(test.parts, !listed) } as never, id: test.id, overrideAccess: true })
-    return true
+    return this.inTurn(async (req) => {
+      const test = await this.find(id, req)
+      if (!test) return false
+      const payload = await this.payload()
+      await payload.update({ collection: 'exam-outside-tests', data: { parts: storedTestParts(test.parts, !listed) } as never, id: test.id, overrideAccess: true, req })
+      return true
+    })
   }
 
   /** Prepares a test, or with an id changes one. `input`: `name`, `entry` (link or book), `parts` and `key`, by number. */
@@ -105,17 +118,19 @@ export class PreparedTests {
     if (parts.length === 0) errors.parts = true
     if (!source || Object.keys(errors).length > 0) return { errors, kind: 'invalid' }
 
-    const before = id === null ? null : await this.find(id)
-    if (id !== null && !before) return { kind: 'gone' }
-    const [same] = await this.documents({ sameAs: { equals: source.sameAs } })
-    if (same && Number(same.id) !== id) return { id: Number(same.id), kind: 'exists' }
+    return this.inTurn(async (req) => {
+      const before = id === null ? null : await this.find(id, req)
+      if (id !== null && !before) return { kind: 'gone' as const }
+      const [same] = await this.documents({ sameAs: { equals: source.sameAs } }, req)
+      if (same && Number(same.id) !== id) return { id: Number(same.id), kind: 'exists' as const }
 
-    const payload = await this.payload()
-    const data = { address: source.address, answerKey: markedKey(before?.key ?? {}, parts, sent.key), name, parts: storedTestParts(parts, before?.unlisted ?? false) }
-    const saved = before
-      ? await payload.update({ collection: 'exam-outside-tests', data: data as never, id: before.id, overrideAccess: true })
-      : await payload.create({ collection: 'exam-outside-tests', data: { ...data, exam: this.exam } as never, overrideAccess: true })
-    return { id: Number(saved.id), kind: 'saved' }
+      const payload = await this.payload()
+      const data = { address: source.address, answerKey: markedKey(before?.key ?? {}, parts, sent.key), name, parts: storedTestParts(parts, before?.unlisted ?? false) }
+      const saved = before
+        ? await payload.update({ collection: 'exam-outside-tests', data: data as never, id: before.id, overrideAccess: true, req })
+        : await payload.create({ collection: 'exam-outside-tests', data: { ...data, exam: this.exam } as never, overrideAccess: true, req })
+      return { id: Number(saved.id), kind: 'saved' as const }
+    })
   }
 }
 
