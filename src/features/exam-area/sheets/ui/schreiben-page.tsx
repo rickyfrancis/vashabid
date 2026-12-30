@@ -33,12 +33,14 @@ const move = (event: KeyboardEvent<HTMLSpanElement>) => {
 
 /**
  * The page of Schreiben on the sheet (#260): the box A or B, and the lines. Without `onChoose` the boxes stand as they
- * are, and without `onType` so do the lines.
+ * are, and without `onType` so do the lines. On paper (`isPrinted`) the text is no field: its lines go on as far as
+ * it does, over more pages where it is long (#261).
  */
-export function SchreibenPage({ chosen, isBusy = false, onChoose, onType, tasks, text }: {
+export function SchreibenPage({ chosen, isBusy = false, isPrinted = false, onChoose, onType, tasks, text }: {
   chosen: LetterChoice | null
   /** While nothing can be changed for a moment, or any more. */
   isBusy?: boolean
+  isPrinted?: boolean
   onChoose?: (choice: LetterChoice) => void
   onType?: (text: string) => void
   /** How many there are: one has only the box A, which needs no cross. */
@@ -48,7 +50,7 @@ export function SchreibenPage({ chosen, isBusy = false, onChoose, onType, tasks,
 }) {
   const shown = tasks === 1 ? 'a' : chosen
   return (
-    <div className="as-grid">
+    <div className={isPrinted ? 'as-grid as-writing' : 'as-grid'}>
       <div className="as-sch">
         <h3>{german.writingPage}</h3>
         <span className="as-choice">
@@ -72,7 +74,7 @@ export function SchreibenPage({ chosen, isBusy = false, onChoose, onType, tasks,
           </span>
         </span>
       </div>
-      {text === null ? null : (
+      {isPrinted ? <div className="as-written" lang="de">{text}</div> : text === null ? null : (
         <textarea
           aria-label={german.letter}
           autoCapitalize="sentences"

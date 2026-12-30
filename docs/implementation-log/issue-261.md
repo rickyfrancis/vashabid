@@ -1,6 +1,6 @@
 # Issue 261: prepared tests, print, and the answer sheet for mock exams
 
-Part of #255, on top of #256, #257 and #259.
+Part of #255, on top of #256, #257, #259 and #260.
 
 ## What it does
 
@@ -32,6 +32,15 @@ on the screen can be answered on the sheet, beside the tasks on a computer and i
   id, else the address as compared elsewhere; for a book it takes in the test's name, as all tests of a book share their
   address.
 
+## With Schreiben and the exam clock (#260)
+
+- A prepared test offers no Schreiben of its own. The one tap on the start page begins it without letter or clock; the
+  offer under an entered link takes what is ticked in the form.
+- Paper has no field to scroll: the printed letter is text on ruled lines that go over as many pages as it needs. The
+  tasks, clocks and grade are not printed. An empty sheet has the lines where Schreiben is ticked.
+- A background of a box that breaks across pages is painted on the first page only, unless the box has
+  `box-decoration-break: clone`.
+
 ## Tests
 
 - Postgres: `sheets/prepared-postgres.test.ts` (no key before hand-in, rescoring from both places, who may prepare).
@@ -50,4 +59,4 @@ on the screen can be answered on the sheet, beside the tasks on a computer and i
 
 ## Known follow-ups
 
-- The sheet of a mock has no Schreiben page; #260 builds that page for outside tests.
+- The sheet of a mock has no Schreiben page, as decided: the page #260 builds is for outside tests.

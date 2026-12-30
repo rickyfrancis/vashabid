@@ -88,7 +88,7 @@ export function pagesOf(parts: readonly SheetPart[], hasLetter: boolean): SheetP
 export interface Writing {
   above?: ReactNode
   page: ReactNode
-  printed?: ReactNode
+  printed: ReactNode
 }
 
 /** What is on a sheet. */

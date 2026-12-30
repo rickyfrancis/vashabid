@@ -255,6 +255,16 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   .as-print-only .as-row[data-tone="wrong"] > span:last-child { font-size: 0; }
   .as-print-only .as-miss { display: inline-block; width: 13px; height: 13px; vertical-align: middle; }
   .as-print-only .as-section { font-size: 18px; margin: 0; }
+  /* The letter as it was written, on ruled lines that go on over as many pages as it needs (#260, #261). */
+  .as-print-only .as-body[data-page="schreiben"] { display: block; }
+  .as-print-only .as-body[data-page="schreiben"] > * + * { margin-top: 8px; }
+  .as-print-only .as-grid.as-writing { break-inside: auto; overflow: visible; background: none; }
+  .as-print-only .as-sch { padding: 2px 10px; font-size: 14px; break-after: avoid; }
+  .as-print-only .as-sch h3 { font-size: 15px; }
+  .as-print-only .as-written { min-height: 728px; padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 16px/28px var(--font-geist-sans, Arial), Arial, sans-serif;
+    background: repeating-linear-gradient(transparent 0 27px, #999 27px 28px); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  /* The first page of the paper has the head in full: fewer lines are left on it. */
+  .as-print-only .as-phead + .as-page .as-written { min-height: 476px; }
   .as-print-only .as-grid { break-inside: avoid; }
   .as-print-only .as-grid > h3 { padding: 4px 10px; font-size: 15px; }
   .as-print-only .as-cols { display: flex; }

@@ -11,15 +11,17 @@ import type { SheetHeader } from '../types'
 import { PrintedPaper } from './paper'
 import { PrintCopy } from './print-copy'
 import { QuestionRow } from './question-row'
+import { SchreibenPage } from './schreiben-page'
 import { useIsReady } from './use-is-ready'
 
 const emptyRow = (question: SheetQuestion) => <QuestionRow box={() => ({ disabled: true, state: 'empty' })} onTap={() => {}} question={question} />
 
 /**
- * A sheet with nothing crossed, to print and fill with a pen (#261): the parts that are ticked, or all of them, and the
- * head as it is filled in here. It has no number and no day, which are written by hand.
+ * A sheet with nothing crossed, to print and fill with a pen (#261): the Teile that are ticked and Schreiben where that
+ * is (#260), and the head as it is filled in here. With nothing ticked, all of Hören and Lesen. It has no number and no
+ * day, which are written by hand.
  */
-export function EmptySheet({ head, parts }: { head: SheetHeader; parts: readonly SheetPart[] }) {
+export function EmptySheet({ hasLetter, head, parts }: { hasLetter: boolean; head: SheetHeader; parts: readonly SheetPart[] }) {
   const t = useTranslations('ExamSheets.print')
   const [isAsked, setIsAsked] = useState(false)
   const isReady = useIsReady()
@@ -38,7 +40,15 @@ export function EmptySheet({ head, parts }: { head: SheetHeader; parts: readonly
       </Button>
       {isAsked ? (
         <PrintCopy>
-          <PrintedPaper header={{ ...head, day: '' }} look="teal" number="       " parts={parts.length > 0 ? parts : sheetParts} row={emptyRow} signedAt={null} />
+          <PrintedPaper
+            header={{ ...head, day: '' }}
+            look="teal"
+            number="       "
+            parts={parts.length > 0 || hasLetter ? parts : sheetParts}
+            row={emptyRow}
+            signedAt={null}
+            writing={hasLetter ? { page: null, printed: <SchreibenPage chosen={null} isPrinted tasks={2} text="" /> } : undefined}
+          />
         </PrintCopy>
       ) : null}
     </>

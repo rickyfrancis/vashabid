@@ -226,7 +226,8 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
   /** The prepared test of what is entered: the same video, page, or book and name (#261). */
   const sameAs = repeat ? null : (sourceOf(entry, name.text)?.sameAs ?? null)
   const offered = sameAs === null ? undefined : prepared.find(({ test }) => sourceOf(test.address, test.name)?.sameAs === sameAs)
-  const take = () => offered && begin({ ...head, parts: parts.length > 0 ? parts : offered.parts, test: offered.test.id })
+  // With what is ticked for it (#260): the letter and the clock too. Where no Teil is ticked, the test's own.
+  const take = () => offered && begin({ ...head, ...picked(), parts: parts.length > 0 ? parts : offered.parts, test: offered.test.id })
 
   /** For a link to a video, its title is asked for and put where no name has been typed (#257). */
   function changeEntry(value: string) {
@@ -363,7 +364,7 @@ function StartForm({ details, onOther, prepared, repeat }: { details: SheetStart
         </fieldset>
 
         <Button className="w-full transition-colors" disabled={!isReady || isStarting} size="lg" type="submit">{t(isStarting ? 'starting' : 'start')}</Button>
-        <EmptySheet head={head} parts={parts} />
+        <EmptySheet hasLetter={hasLetter} head={head} parts={parts} />
         {result && result.kind !== 'invalid' && result.kind !== 'video' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(result.kind)}</p> : null}
       </form>
     </Card>

@@ -293,6 +293,8 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
 
   const isOtherAccount = state?.status === 'other-account'
   const isCalm = !state || ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(state.status)
+  // Another account's page shows nothing of the letter.
+  const written = !letter || !state || isOtherAccount || state.status === 'other-copy' ? null : state.status === 'closed' ? (letter.closed?.text ?? state.letter.text) : state.letter.text
   const writing = letter && state ? {
     above: (
       <>
@@ -319,10 +321,10 @@ export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { loo
         onChoose={choose}
         onType={(next) => letter.keeper.change({ ...state.letter, text: next })}
         tasks={tasks.length}
-        // Another account's page shows nothing of the letter.
-        text={isOtherAccount || state.status === 'other-copy' ? null : state.status === 'closed' ? (letter.closed?.text ?? state.letter.text) : state.letter.text}
+        text={written}
       />
     ),
+    printed: <SchreibenPage chosen={chosen} isPrinted tasks={tasks.length} text={written} />,
   } : undefined
 
   return (

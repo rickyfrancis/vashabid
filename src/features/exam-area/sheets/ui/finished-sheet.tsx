@@ -197,6 +197,9 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
     </>
   ) : null
 
+  const page = view.writing && result.letter ? { chosen: view.writing.chosen, tasks: view.writing.tasks.length, text: result.letter.text } : null
+  const writing = view.writing && page ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage {...page} />, printed: <SchreibenPage {...page} isPrinted /> } : undefined
+
   return (
     <SheetLayout dock={dock} info={info}>
       {view.writing && result.letter ? <UnsentWords account={view.writing.account} letter={result.letter} /> : null}
@@ -207,7 +210,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
         parts={view.parts}
         row={row}
         signedAt={view.signedAt}
-        writing={view.writing && result.letter ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage chosen={view.writing.chosen} tasks={view.writing.tasks.length} text={result.letter.text} /> } : undefined}
+        writing={writing}
       />
       {view.writing ? <LetterDetails result={result} writing={view.writing} /> : null}
     </SheetLayout>

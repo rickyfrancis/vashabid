@@ -343,6 +343,17 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       expect(await view(first)).toMatchObject({ schreibenFirst: true })
     })
 
+    test('a video has one first letter, whether its test is the learner’s own or one an admin prepared (#261)', async () => {
+      const address = `https://youtu.be/letterSame${String(number).padStart(1, '0')}`.padEnd('https://youtu.be/'.length + 11, 'x').slice(0, 'https://youtu.be/'.length + 11)
+      const prepared = await payload.create({ collection: 'exam-outside-tests', data: { address, name: 'Vorbereitet', parts: ['hoeren-1'] } as never, overrideAccess: true })
+      const own = await done({ entry: address, name: 'Eigener' })
+      const second = await done({ test: prepared.id }, at('11:00:00'), 'A2')
+      expect((await evidence()).map(({ first }) => first)).toEqual([true, false])
+      expect((await rows())[own].schreiben).toMatchObject({ first: true })
+      expect((await rows())[second].schreiben).toMatchObject({ first: false })
+      expect(await view(second)).toMatchObject({ schreibenFirst: false })
+    })
+
     test('a sheet on which nothing was written is no try: the next letter is the first', async () => {
       const empty = await begin({ parts: ['hoeren-1'] })
       await sheetsOf(learner).handIn(empty, {}, morning)
@@ -493,6 +504,35 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       expect((await sheetsOf(learner).startPage()).tests).toMatchObject([{ letterTasks: [taskA], test: { id: prepared.id } }])
       // Nothing of it is kept on the test that others see.
       expect((await payload.findByID({ collection: 'exam-outside-tests', id: prepared.id })).letterTasks ?? null).toBeNull()
+    })
+  })
+
+  describe('a key that an admin changes (#261)', () => {
+    test('scores the sheets again and touches neither their letter nor their clock', async () => {
+      const prepared = await payload.create({ collection: 'exam-outside-tests', data: { address: 'Buch mit Schlüssel', answerKey: { 21: { right: 'a' } }, name: `Schlüssel ${number}`, parts: ['lesen-1'] } as never, overrideAccess: true })
+      const more = { clock: true, parts: ['lesen-1'], test: prepared.id }
+      const done = await begin(more)
+      await sheetsOf(learner).beginClock(done, 'lesen', morning)
+      await write(done)
+      await sheetsOf(learner).handIn(done, { 21: { answer: { answer: 'a', filled: [], unsure: false }, at: morning.getTime() } }, morning)
+      await sheetsOf(learner).finish(done, {}, [22, 23, 24, 25], morning)
+      // And one that is still written on, its clock running.
+      const open = await begin(more, morning, other)
+      await sheetsOf(other).beginClock(open, 'lesen', morning)
+      const stored = async () => ({
+        letters: (await payload.find({ collection: 'exam-submissions', depth: 0, pagination: false, sort: 'id', where: { learner: { in: [learner.id, other.id] } } })).docs,
+        sheets: await Promise.all([done, open].map(async (id) => {
+          const { sheet } = await payload.findByID({ collection: 'exam-attempts', depth: 0, id }) as unknown as { sheet: { clocks: unknown; letter: unknown } }
+          return { clocks: sheet.clocks, letter: sheet.letter }
+        })),
+      })
+      const before = await stored()
+      expect(await view(done)).toMatchObject({ results: { 21: true } })
+
+      await payload.update({ collection: 'exam-outside-tests', data: { answerKey: { 21: { right: 'b' } } } as never, id: prepared.id, overrideAccess: true })
+
+      expect(await view(done)).toMatchObject({ results: { 21: false }, state: 'finished', writing: { letter: { text } } })
+      expect(await stored()).toEqual(before)
     })
   })
 

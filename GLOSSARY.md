@@ -632,8 +632,8 @@ the hand-in it is graded as a letter is, or has a person's points; its points of
 *Lesen* and are never added to them. On a finished sheet each wrong answer can be
 given one **reason** by its learner (unknown word, too fast, fell for a trap, misread, guessed), and the sheet can be
 **left out** where the test was bad: it then counts nowhere. A *Teil* on it is a **first try** where no sheet of the same
-test finished before it had that *Teil*, and its letter where none of them had a written one; only first tries count for
-readiness.
+test (the learner's own of a video, or the prepared one of it) finished before it had that *Teil*, and its letter where
+none of them had a written one; only first tries count for readiness.
 _Avoid_: answer paper, form (an exam form is something else), mock exam (that is of an exam form)
 
 **Exam clock**:
@@ -654,7 +654,8 @@ An outside test an admin has entered for all learners, with a key that no learne
 *Teile*, and the right letters, marked on the answer sheet, as many as are known. Learners begin it with one tap from the
 start page, and one who enters its link is offered it. Its right answers reach a page only after the hand-in; a changed
 key scores its finished sheets again, with a note on them. Taken from the list, it gets no new sheets, and the sheets it
-has stay.
+has stay. It is of *Hören* and *Lesen* only; a learner who takes it from the form, with its link, has the letter and the
+exam clock they ticked there, and the letter task stays on their own sheet.
 _Avoid_: official test, template
 
 **Exam attempt**:
