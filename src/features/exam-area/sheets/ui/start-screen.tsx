@@ -10,6 +10,7 @@ import { examPath } from '@/features/exams/paths'
 import { asksLocationOn } from '@/lib/security-headers'
 import { useFirstMistake } from '../../form-field'
 import { useOwnPolicy } from '../../use-own-policy'
+import { letterBackup } from '../../writing/letter-backup'
 import { discardSheet, startSheet, videoTitleOf, type StartReply } from '../actions'
 import { maxLengths } from '../input'
 import { partsSummary } from '../parts-summary'
@@ -106,7 +107,10 @@ function OpenRow({ sheet: { handedIn, id, letter, parts, test } }: { sheet: Open
     start(async () => {
       const gone = await discardSheet(id).catch(() => false)
       setHasFailed(!gone)
-      if (gone) router.refresh()
+      if (!gone) return
+      // What this browser kept of its letter goes too: no page would show it again (#260).
+      if (typeof gone === 'object') for (const kept of letterBackup.find(gone.account, { id: gone.letter })) letterBackup.drop(kept, kept.revision)
+      router.refresh()
     })
 
   return (

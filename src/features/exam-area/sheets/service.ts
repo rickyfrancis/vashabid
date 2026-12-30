@@ -22,7 +22,7 @@ import { countReasons, isReasonFor } from './reasons'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { ClocksLeft, ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetData, SheetLetterView, SheetResults, SheetStartPage, SheetTest, SheetView, SheetWriting, StartResult } from './types'
+import type { ClocksLeft, ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetData, SheetLetterView, SheetResults, SheetStartPage, SheetTest, SheetView, SheetWriting, StartResult, ThrownLetter } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -115,7 +115,7 @@ export class SheetService {
   }
 
   /** Throws away a sheet that is not finished. */
-  async discard(id: unknown): Promise<boolean> {
+  async discard(id: unknown): Promise<boolean | ThrownLetter> {
     return isId(id) && this.sheets.discard(id)
   }
 

@@ -360,7 +360,7 @@ describe('words of a sheet’s letter that did not reach it (#260)', () => {
     await wait(6_000)
     expect(lines()).toHaveValue(older.text)
     expect(unsent()).toHaveTextContent(written)
-    expect(unsent()).toHaveTextContent('it is not the text that was handed in')
+    expect(unsent()).toHaveTextContent('it is not the text on the sheet')
     await handInTwice()
     expect(ends()).toEqual([])
     expect(alerts()).toContain('Not everything you typed is on the sheet')
@@ -548,6 +548,29 @@ describe('points that the learner entered, in Bangla (#260 review 2)', () => {
     await act(async () => {})
     expect(document.body).toHaveTextContent('পয়েন্টগুলো আপনি নিজে লিখেছেন।')
     expect(document.body).not.toHaveTextContent('হাতে লেখা হয়েছে')
+  })
+})
+
+describe('points a person gave a letter that no AI read (#260 review 3)', () => {
+  const tooShort = { ...grade, level: 'below-A2' as const, points: 0, zero: 'too-short' as const }
+  const personPoints = { ai: null, criteria: grade.criteria.map(({ criterion }) => ({ ai: null, criterion, difference: null, note: '', points: 3 })), level: 'A2' as const, points: 12, role: 'teacher' as const }
+
+  test('stand with no estimate of an AI', async () => {
+    await show(finished({ grade: tooShort, personPoints, text: '' }))
+    expect(screen.getByText('Schreiben: 12 of 20 points')).toBeInTheDocument()
+    expect(screen.queryByText(/The AI’s estimate/)).not.toBeInTheDocument()
+  })
+
+  test('has the page ask the server what counts, once they are saved', async () => {
+    const fetched = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      String(url).endsWith('/writing/requests') ? Response.json({ kind: 'saved', view: { first: { ...letter, grade: tooShort, personPoints, state: 'done' }, second: null, topics: [] } }) : fetched(url, init))
+    await show(finished({ grade: tooShort, text: '' }))
+    for (const points of screen.getAllByRole('combobox', { name: /^Points for/ })) fireEvent.change(points, { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Teacher' }))
+    expect(refresh).not.toHaveBeenCalled()
+    await tap(button('Save the points'))
+    expect(refresh).toHaveBeenCalledOnce()
   })
 })
 

@@ -80,3 +80,11 @@
   readiness and Results read no letter for it.
 - **The box A or B is asked for on the text that is handed in**: `handInStored` puts the question to each text it reads.
 
+## Third review
+
+- **The page's own taken-over text** also stays when the page comes back out of the browser's history, and when it was
+  taken while a save was on its way. Every place that goes by `builtOn` asks whether this is what the page goes on with.
+- **No estimate of an AI** beside a person's points for a letter too short to be read, on a sheet and on the site.
+- **A thrown sheet's kept texts** go from the browser that throws it away. In another browser they stay up to 30 days, as
+  any kept text does: finding them would take the server's list of every sheet's letter on the start page.
+

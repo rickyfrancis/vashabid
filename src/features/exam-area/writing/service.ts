@@ -450,7 +450,8 @@ export function toLetterView(
     failure: state === 'failed' ? failure : null,
     grade,
     handwriting: handwriting ? toHandwritingView(handwriting) : null,
-    personPoints: submission.personPoints && personPointsView(submission.personPoints, grade),
+    // Beside them no estimate of an AI for a letter too short to be read: none was asked for one (#260).
+    personPoints: submission.personPoints && personPointsView(submission.personPoints, grade?.zero === 'too-short' ? null : grade),
     id,
     plan,
     practice: practiceOf(submission),

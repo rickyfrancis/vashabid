@@ -21,7 +21,7 @@ import { reasonsOfWrong, type Reason } from './reasons'
 import type { SourceKind } from './source'
 import { marksOf, parseKey, parseParts, parseSheet, statementsOf, storedMarks } from './stored'
 import { sheetQuestions, type SheetPart } from './table'
-import type { SheetData, SheetTest } from './types'
+import type { SheetData, SheetTest, ThrownLetter } from './types'
 
 /** A test as the server has it, with its key: never for a page as it is. */
 export interface StoredTest extends SheetTest {
@@ -309,9 +309,9 @@ export class PayloadSheets {
 
   /**
    * Throws away a sheet that is not finished. A test of the learner's that no sheet is left of goes with it, since only
-   * the thrown sheet had begun it. False when there is no such sheet.
+   * the thrown sheet had begun it. False when there is no such sheet; its letter where one went with it (#260).
    */
-  discard(id: number): Promise<boolean> {
+  discard(id: number): Promise<boolean | ThrownLetter> {
     return this.transaction(async (tx) => {
       const { rows: found } = await tx.execute(sql`SELECT a."outside_test_id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id}`)
       if (!found[0]) return false
@@ -320,7 +320,7 @@ export class PayloadSheets {
       await tx.execute(sql`SELECT "id" FROM "exam_outside_tests" WHERE "id" = ${test} FOR UPDATE`)
       // The letter goes with the sheet (#260): first, as deleting the sheet would only take its number off the letter.
       const open = sql`SELECT a."id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL FOR UPDATE`
-      await tx.execute(sql`DELETE FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IN (${open})`)
+      const { rows: letters } = await tx.execute(sql`DELETE FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IN (${open}) RETURNING "id"`)
       if ((await tx.execute(open)).rows[0]) await tx.execute(forgetTaskOf(id))
       const { rows } = await tx.execute(sql`DELETE FROM "exam_attempts" AS a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL RETURNING a."id"`)
       if (!rows[0]) return false
@@ -328,7 +328,7 @@ export class PayloadSheets {
         DELETE FROM "exam_outside_tests" WHERE "id" = ${test} AND "learner_id" = ${this.learnerId}
           AND NOT EXISTS (SELECT 1 FROM "exam_attempts" WHERE "outside_test_id" = ${test})
       `)
-      return true
+      return letters[0] ? { account: this.learnerId, letter: Number(letters[0].id) } : true
     })
   }
 

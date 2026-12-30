@@ -4005,8 +4005,8 @@
       "why": "What for: to grade the letter and to suggest corrections."
     },
     "notSent": {
-      "here": "You typed this here, but it is not the text that was handed in. This browser can't keep it: copy what you want to keep before you leave.",
-      "intro": "You typed this here, but it is not the text that was handed in. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it."
+      "here": "You typed this here, but it is not the text on the sheet. This browser can't keep it: copy what you want to keep before you leave.",
+      "intro": "You typed this here, but it is not the text on the sheet. It is only in this browser. Copy what you want to keep: it goes when you delete it, or when you open this site more than {days, number} days after you last changed it."
     },
     "results": {
       "title": "Answer sheets",

@@ -11,7 +11,7 @@ import { oncePerProcess, SlidingWindowRateLimiter } from '@/lib/rate-limit'
 import { sheetServiceFor, type SheetService } from './service'
 import { isVideoId } from './source'
 import { nearestTown } from './towns/towns'
-import type { ClocksLeft, StartResult } from './types'
+import type { ClocksLeft, StartResult, ThrownLetter } from './types'
 import { videoTitle } from './video/title'
 
 /** Far more videos than a learner enters in an hour; it limits what a script can make this site ask of YouTube. */
@@ -91,8 +91,8 @@ export async function setSheetLeftOut(id: number, leftOut: boolean): Promise<boo
   return countsAnew(await withService('A sheet could not be left out', false, (service) => service.setLeftOut(id, leftOut)))
 }
 
-export async function discardSheet(id: number): Promise<boolean> {
-  return withService('An answer sheet could not be thrown away', false, (service) => service.discard(id))
+export async function discardSheet(id: number): Promise<boolean | ThrownLetter> {
+  return withService<boolean | ThrownLetter>('An answer sheet could not be thrown away', false, (service) => service.discard(id))
 }
 
 /** The title of a YouTube video, to suggest as the test's name (#257); null where there is none to suggest. */

@@ -147,6 +147,12 @@ export interface ListedTest {
   test: SheetTest
 }
 
+/** The letter of a sheet that was thrown away (#260): which, so that the browser drops what it kept of it. */
+export interface ThrownLetter {
+  account: number
+  letter: number
+}
+
 export interface OpenSheet {
   handedIn: boolean
   id: number

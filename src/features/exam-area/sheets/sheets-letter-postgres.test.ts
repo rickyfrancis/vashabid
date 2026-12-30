@@ -255,7 +255,9 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     test('goes with a thrown sheet, with a deleted attempt and with the account', async () => {
       const thrown = await begin()
       await write(thrown)
-      expect(await sheetsOf(learner).discard(thrown)).toBe(true)
+      const { id } = (await writingOfSheet(thrown)).letter
+      // Which letter it was, so that the browser can drop what it kept of it (#260 review 3).
+      expect(await sheetsOf(learner).discard(thrown)).toEqual({ account: learner.id, letter: id })
       expect(await letters()).toEqual([])
       expect(await tests()).toEqual([])
 
@@ -274,7 +276,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const first = await begin({ parts: ['hoeren-1'] })
       // A sheet of the same test without a letter.
       await begin({ letter: null, parts: ['hoeren-2'] })
-      expect(await sheetsOf(learner).discard(first)).toBe(true)
+      expect(await sheetsOf(learner).discard(first)).toEqual({ account: learner.id, letter: expect.any(Number) })
       expect(await tasksKept()).toEqual([null])
 
       const kept = await begin({ letter: [taskA], parts: ['hoeren-1'] })
@@ -282,7 +284,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       await payload.delete({ collection: 'exam-attempts', id: later, overrideAccess: true })
       // The task of the sheet that is left.
       expect(await tasksKept()).toEqual([[taskA]])
-      expect(await sheetsOf(learner).discard(kept)).toBe(true)
+      expect(await sheetsOf(learner).discard(kept)).toEqual({ account: learner.id, letter: expect.any(Number) })
       expect(await tasksKept()).toEqual([null])
     })
 
