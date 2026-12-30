@@ -84,6 +84,9 @@ interface SheetBase {
 export type ClocksLeft = Partial<Record<ClockedPart, null | number>>
 
 /** The letter of a sheet (#260): the pasted tasks, the box A or B, and the letter as the pages of writing have it. */
+/** The letter of a sheet as the page that keeps it reads it: with the box that stands, A or B. */
+export type SheetLetterView = WritingView & { chosen: LetterChoice | null }
+
 export interface SheetWriting {
   /** Whose letter it is, as the page's requests name it. */
   account: number

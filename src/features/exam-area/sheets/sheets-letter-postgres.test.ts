@@ -21,6 +21,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
   let sheetsOf: (account: TestAccount, features?: 'ai'[]) => SheetService
   let writingOf: (account: TestAccount, features?: 'ai'[]) => WritingService
   let runner: () => GradingRunner
+  let sheetServiceOf: typeof import('./service').sheetServiceFor
   let makeAi: () => AiService
   let learner: TestAccount
   let other: TestAccount
@@ -39,6 +40,7 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     ])
     const getPayload = async () => payload
     makeAi = () => new Service({ getPayload, limits: { dailyRequests: 200, dailyUsd: 2, monthlyUsd: 1_000 }, provider })
+    sheetServiceOf = sheetServiceFor
     sheetsOf = (account, features = ['ai']) => sheetServiceFor({ accountStatus: 'active', features, id: account.id }, getPayload, { ai, gradeSoon })
     writingOf = (account, features = ['ai']) => writingServiceFor({ accountStatus: 'active', features, id: account.id }, { ai, gradeSoon, payload: getPayload })
     runner = () => new Runner({ ai, payload: getPayload })
@@ -337,6 +339,67 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
     })
   })
 
+  describe('a save that lands during the hand-in (#260 review)', () => {
+    /** The learner's sheets, where another device saves while the hand-in asks for the consent. */
+    const squeezed = (save: () => Promise<unknown>, times: number) => {
+      let left = times
+      const squeezing = Object.assign(Object.create(ai) as AiService, {
+        consent: async (account: Parameters<AiService['consent']>[0]) => {
+          if (left > 0) {
+            left -= 1
+            await save()
+          }
+          return ai.consent(account)
+        },
+      })
+      return sheetServiceOf({ accountStatus: 'active', features: ['ai'], id: learner.id }, async () => payload, { ai: squeezing, gradeSoon })
+    }
+
+    test('is handed in with the letter', async () => {
+      const id = await begin()
+      await write(id)
+      const service = squeezed(() => write(id, `${text} Noch ein Satz.`, morning, 'w-2'), 1)
+      expect(await service.handIn(id, {}, morning)).toBe('finished')
+      expect(await letters()).toMatchObject([{ state: 'waiting', text: `${text} Noch ein Satz.` }])
+    })
+
+    test('again and again: the sheet stays open, and the hand-in says that it did not work', async () => {
+      const id = await begin()
+      await write(id)
+      let number = 1
+      const service = squeezed(() => write(id, `${text} ${(number += 1)}`, morning, `w-${number}`), 20)
+      await expect(service.handIn(id, {}, morning)).rejects.toThrow()
+      expect(await view(id)).toMatchObject({ state: 'answering' })
+      expect(await letters()).toMatchObject([{ state: 'draft' }])
+    })
+  })
+
+  describe('what the review asked for (#260)', () => {
+    test('a sheet with the exam clock is another one than the same without', async () => {
+      const without = await begin({ parts: ['lesen-1'] })
+      const timed = await begin({ clock: true, parts: ['lesen-1'] })
+      expect(timed).not.toBe(without)
+      expect((await view(timed)).clocks).toBeDefined()
+      expect(await begin({ clock: true, parts: ['lesen-1'] })).toBe(timed)
+      expect(await begin({ parts: ['lesen-1'] })).toBe(without)
+    })
+
+    test('the page that keeps the letter reads which box stands', async () => {
+      const id = await begin({ letter: [taskA, taskB] })
+      await sheetsOf(learner).chooseTask(id, 'b', morning)
+      expect(await sheetsOf(learner).letterView(id, morning)).toMatchObject({ chosen: 'b' })
+    })
+
+    test('a repeat of a prepared test has the tasks of the learner’s own last sheet', async () => {
+      const prepared = await payload.create({ collection: 'exam-outside-tests', data: { address: 'Vorbereitetes Buch', name: 'Vorbereitet 1', parts: [] } as never, overrideAccess: true })
+      const id = await begin({ test: prepared.id })
+      expect(await sheetsOf(learner).handIn(id, {}, morning)).toBe('finished')
+      expect((await sheetsOf(learner).startPage()).tests).toMatchObject([{ letterTasks: [taskA], test: { id: prepared.id } }])
+      // Nothing of it is kept on the test that others see.
+      expect((await payload.findByID({ collection: 'exam-outside-tests', id: prepared.id })).letterTasks ?? null).toBeNull()
+    })
+  })
+
   describe('the exam clock', () => {
     const marks = (when: Date, answers: Record<number, string>) =>
       Object.fromEntries(Object.entries(answers).map(([number, answer]) => [number, { answer: { answer, filled: [], unsure: false }, at: when.getTime() }]))
@@ -375,8 +438,9 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       const handedIn = await view(id, at('11:00:00'))
       expect(handedIn.marks.answers).toMatchObject({ 1: { answer: 'b' }, 2: { answer: 'c' }, 21: { answer: 'a' } })
       expect(handedIn.marks.answers).not.toHaveProperty('23')
-      // And it is scored as any other.
-      expect(await service.finish(id, {}, [1, 2, 21], at('11:05:00'))).toBeTruthy()
+      // And it is scored as any other: what was crossed and left right counts, an empty number is wrong.
+      expect(await service.finish(id, {}, [1, 2, 21], at('11:05:00'))).toBe('finished')
+      expect(await view(id, at('11:05:00'))).toMatchObject({ score: { right: 3, total: 9 }, state: 'finished' })
     })
 
     test('locks Schreiben at its end: a text on its way is taken, a later one is not, and the rest goes on', async () => {

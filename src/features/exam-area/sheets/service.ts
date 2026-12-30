@@ -8,7 +8,7 @@ import { mockClock } from '../mock/clock.server'
 import { PayloadExamProfiles } from '../profile-repository'
 import { isTooShort } from '../writing/letter'
 import { writingServiceFor, type Writer, type WritingService } from '../writing/service'
-import type { SaveResult, WritingView } from '../writing/types'
+import type { SaveResult } from '../writing/types'
 import { attemptNumberFor, correctCheck, endCheck, resultsOf, scoreOf, type AnswerKey } from './check'
 import { clockedParts, clockedPartsOf, clockMsLeft, isLocked, splitByClock } from './clock'
 import { cleanMarkChanges, cleanSaid, cleanSaidChanges, isId, parseStart } from './input'
@@ -18,7 +18,7 @@ import type { Mark } from './pen'
 import { PayloadSheets, type StoredSheet } from './repository'
 import { marksOf, statementsOf } from './stored'
 import { questionsOf, type SheetPart } from './table'
-import type { ClocksLeft, ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetData, SheetStartPage, SheetTest, SheetView, SheetWriting, StartResult } from './types'
+import type { ClocksLeft, ListedTest, OpenSheet, SavedMarks, SavedSaid, SheetData, SheetLetterView, SheetStartPage, SheetTest, SheetView, SheetWriting, StartResult } from './types'
 
 export const sheetNumber = (id: number) => String(id).padStart(7, '0')
 
@@ -80,7 +80,9 @@ export class SheetService {
     for (const { day, id, results, sheet, test } of finished) {
       if (tests.has(test.id)) continue
       const { right, total } = scoreOf(sheet.parts, results ?? {})
-      const tasks = test.letterTasks ? { letterTasks: test.letterTasks } : {}
+      // A prepared test keeps nobody's tasks: a repeat has those of the learner's own last sheet.
+      const pasted = test.letterTasks ?? sheet.letter?.tasks
+      const tasks = pasted ? { letterTasks: pasted } : {}
       tests.set(test.id, { last: { day, ...hasLetter(sheet), parts: sheet.parts, right, sheet: id, total }, ...tasks, test: testOf(test) })
     }
     return { details: { birthDate, centre, firstName, surname, town }, open: openOf(sheets), tests: [...tests.values()] }
@@ -142,12 +144,13 @@ export class SheetService {
    * The letter of a sheet as the page that keeps it reads it (#260). One whose time is over is no draft any more, though
    * it is handed in only with the sheet. Null when there is none.
    */
-  async letterView(id: unknown, now: Date): Promise<null | WritingView> {
+  async letterView(id: unknown, now: Date): Promise<null | SheetLetterView> {
     const stored = isId(id) ? await this.sheets.find(id) : null
     const view = stored?.sheet.letter ? await this.writing.openOfSheet(stored.id) : null
-    if (!stored || !view?.first || view.first.state !== 'draft') return view
+    if (!stored?.sheet.letter || !view) return null
+    const { chosen } = stored.sheet.letter
     const isOver = stored.sheet.handedInAt !== null || isLocked(stored.sheet.clocks, 'schreiben', now)
-    return isOver ? { ...view, first: { ...view.first, state: 'waiting' } } : view
+    return isOver && view.first?.state === 'draft' ? { ...view, chosen, first: { ...view.first, state: 'waiting' } } : { ...view, chosen }
   }
 
   /**
@@ -168,7 +171,10 @@ export class SheetService {
         return 'choose'
       }
       // The letter first: should the sheet's own hand-in fail, the learner hands in again.
-      if (written) await this.writing.handInStored(written.id)
+      if (written && !(await this.writing.handInStored(written.id))) {
+        await this.sheets.save(stored.id, taken)
+        throw new Error('The letter of an answer sheet changed during every try to hand it in')
+      }
     }
     const state = await this.sheets.handIn(stored.id, taken, now)
     const known = questionsOf(parts).every(({ number }) => 'right' in (stored.test.key[number] ?? {}))

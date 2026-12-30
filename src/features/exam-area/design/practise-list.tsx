@@ -256,8 +256,8 @@ function AnswerSheetEntry({ open }: { open: OpenSheet[] }) {
     <section aria-labelledby="ed-sheets" className="ed-stack">
       <h2 className="ds-t-section" id="ed-sheets">{t('title')}</h2>
       <ul className="ds-list">
-        {open.map(({ handedIn, id, parts, test }) =>
-          row(examPath('dtz-b1', 'practise', 'sheets', id), t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name }), <span lang="de">{partsSummary(parts)}</span>),
+        {open.map(({ handedIn, id, letter, parts, test }) =>
+          row(examPath('dtz-b1', 'practise', 'sheets', id), t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name }), <span lang="de">{partsSummary(parts, letter)}</span>),
         )}
         {row(examPath('dtz-b1', 'practise', 'sheets'), t('cardLink'), t('cardText'))}
       </ul>

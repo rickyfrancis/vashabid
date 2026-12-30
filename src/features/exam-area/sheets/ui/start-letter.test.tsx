@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../../messages/en.json'
 import type { SheetStartPage } from '../types'
+import { AnswerSheetCard } from './practise-card'
 import { StartScreen, type Repeat } from './start-screen'
 
 const { startSheet } = vi.hoisted(() => ({ startSheet: vi.fn() }))
@@ -101,5 +102,14 @@ describe('starting an answer sheet with Schreiben and the exam clock (#260)', ()
     expect(screen.getByLabelText('Point 4, task A')).toHaveValue('Wann Sie Zeit haben')
     await start()
     expect(sent()).toMatchObject({ letter: [task], test: 7 })
+  })
+
+  test('has Schreiben among the open sheets on Practise', () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+        <AnswerSheetCard open={[{ handedIn: false, id: 12, letter: true, parts: [], test: book }]} />
+      </NextIntlClientProvider>,
+    )
+    expect(screen.getByText('Schreiben')).toBeInTheDocument()
   })
 })

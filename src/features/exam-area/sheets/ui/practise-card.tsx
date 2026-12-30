@@ -19,11 +19,11 @@ export function AnswerSheetCard({ open }: { open: OpenSheet[] }) {
       </div>
       {open.length > 0 ? (
         <ul className="divide-y divide-border">
-          {open.map(({ handedIn, id, parts, test }) => (
+          {open.map(({ handedIn, id, letter, parts, test }) => (
             <li className="flex min-h-14 items-center justify-between gap-3 py-2" key={id}>
               <span className="min-w-0">
                 <span className="block break-words font-semibold text-foreground">{test.name}</span>
-                <span className="block text-sm text-muted" lang="de">{partsSummary(parts)}</span>
+                <span className="block text-sm text-muted" lang="de">{partsSummary(parts, letter)}</span>
               </span>
               <SheetLink aria-label={t(handedIn ? 'open.checkName' : 'open.goOnName', { name: test.name })} className={buttonStyles({ className: 'shrink-0', size: 'lg' })} href={examPath('dtz-b1', 'practise', 'sheets', id)}>
                 {t(handedIn ? 'open.check' : 'open.goOn')}

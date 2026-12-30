@@ -153,6 +153,7 @@ export class PayloadSheets {
         SELECT a."id" FROM "exam_attempts" a
         WHERE ${this.own()} AND a."outside_test_id" = ${locked.id} AND a."finished_at" IS NULL AND a."sheet"->'parts' = ${JSON.stringify(parts)}::jsonb
           AND a."sheet"->'letter'->'tasks' IS NOT DISTINCT FROM ${letter ? JSON.stringify(letter) : null}::jsonb
+          AND (a."sheet"->'clocks' IS NOT NULL) = ${Boolean(clock)}::boolean
         ORDER BY a."id" LIMIT 1
       `)
       if (open[0]) return { kind: 'open' as const, sheet: Number(open[0].id) }
