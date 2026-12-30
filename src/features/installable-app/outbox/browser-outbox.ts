@@ -1,5 +1,6 @@
 import { sendSpokenRecording, type SpokenSendFailure } from '@/features/exam-area/speaking/practice/send'
 import type { RecordingKind } from '@/features/exam-area/speaking/practice/states'
+import { sheetLetterConnection } from '@/features/exam-area/sheets/ui/save'
 import { mockConnection, readWriting, saveLetter } from '@/features/exam-area/writing/requests'
 import { sendKeptLetter } from '@/features/exam-area/writing/send-kept-letter'
 import type { SentLetter } from '@/features/exam-area/writing/types'
@@ -34,12 +35,19 @@ export interface LetterPayload {
   account: number
   id: number
   mock?: number
+  /** The answer sheet whose letter it is (#260); then `task` is 0. */
+  sheet?: number
   task: number
 }
 
 export async function sendLetterItem({ payload }: OutboxItem): Promise<SendResult> {
-  const { account, id, mock, task } = payload as LetterPayload
-  const connection = mock ? mockConnection(account, mock, task) : { handIn: () => Promise.reject(), load: () => readWriting(account, task), save: (sent: SentLetter) => saveLetter(account, sent) }
+  const { account, id, mock, sheet, task } = payload as LetterPayload
+  const handIn = () => Promise.reject()
+  const connection = sheet
+    ? { handIn, ...sheetLetterConnection(account, sheet) }
+    : mock
+      ? mockConnection(account, mock, task)
+      : { handIn, load: () => readWriting(account, task), save: (sent: SentLetter) => saveLetter(account, sent) }
   return sendKeptLetter({ account, id, task }, connection)
 }
 

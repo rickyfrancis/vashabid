@@ -326,7 +326,8 @@ export class LetterKeeper {
     }
     // What the server has needs keeping nowhere.
     this.found().filter(({ letter }) => isSameLetter(letter, theirs.letter)).forEach((kept) => letterBackup.drop(kept, kept.revision))
-    const others = this.found().filter((kept) => kept.window !== this.place.window && !isAmong(this.builtOn, kept.revision))
+    // Not what this page was made from, but what it goes on with: taken over and not saved yet, that is among them (#260).
+    const others = this.found().filter((kept) => kept.window !== this.place.window && (kept.revision === this.revision || !isAmong(this.builtOn, kept.revision)))
 
     if (this.isOwn(this.revision) && !this.isConfirmed) {
       // Typed here before the page went away for a while: it stays, whatever is newer elsewhere.
@@ -426,10 +427,14 @@ export class LetterKeeper {
     this.schedule(PAUSE)
   }
 
-  /** Nothing of this text, or of what it was made from, has to be kept here any more. */
+  /**
+   * Nothing of this text, or of what it was made from, has to be kept here any more. What the page goes on with stays
+   * where it is another text: taken over, it is among what this one was made from, and kept where the earlier page left
+   * it (#260). That is so where the letter closes, and where it was taken while a save was on its way.
+   */
   private settle(letter: Letter): void {
     for (const kept of letterBackup.find(this.place.account, { id: this.place.id })) {
-      if (isSameLetter(kept.letter, letter) || isAmong(this.builtOn, kept.revision)) letterBackup.drop(kept, kept.revision)
+      if (isSameLetter(kept.letter, letter) || (kept.revision !== this.revision && isAmong(this.builtOn, kept.revision))) letterBackup.drop(kept, kept.revision)
     }
   }
 
@@ -464,6 +469,18 @@ export class LetterKeeper {
   private draftIn(view: null | WritingView): null | OtherText {
     const now = this.letterIn(view)
     return now?.state === 'draft' ? { at: now.savedAt, from: 'server', letter: letterOf(now), revision: now.revision } : null
+  }
+
+  /**
+   * Has what is typed saved now, as before an answer sheet is handed in, which hands in the stored letter (#260). False
+   * when the server does not have it. A closed letter takes no more, so it is true then: words that stayed behind are in
+   * the browser's own copy.
+   */
+  async flush(): Promise<boolean> {
+    while (this.running) await this.running
+    if (!this.isConfirmed) await this.goOn()
+    while (this.running) await this.running
+    return this.state.status === 'closed' || (this.isConfirmed && this.state.status !== 'other-copy')
   }
 
   /** Hands the letter in as it is now. Throws what `handIn` throws; the letter then goes on being saved. */

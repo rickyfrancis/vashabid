@@ -45,7 +45,8 @@ function Frame({ children, isNew }: { children: ReactNode; isNew: boolean }) {
 export async function sheetsPage({ user }: Session, again: string | string[] | undefined) {
   const service = sheetServiceFor(user)
   const [page, view, isNew] = await Promise.all([service.startPage(), typeof again === 'string' && /^\d{1,10}$/.test(again) ? service.view(Number(again)) : null, newDesign('exam', user)])
-  const repeat: Repeat | undefined = view ? { parts: view.parts, test: view.test } : undefined
+  const written = view?.writing ? { letter: true as const, letterTasks: view.writing.tasks } : {}
+  const repeat: Repeat | undefined = view ? { ...written, parts: view.parts, test: view.test } : undefined
   return (
     <Frame isNew={isNew}>
       <StartScreen again={repeat} page={page} />

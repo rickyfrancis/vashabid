@@ -26,7 +26,7 @@ export interface Claimed {
   id: number
   learner: number
   lease: string
-  /** Null for work that has no exam task (`withoutTask`). */
+  /** Null for the letter of an answer sheet (#260), which has no exam task, and for work of a table without one (`withoutTask`). */
   task: null | number
 }
 
@@ -57,11 +57,12 @@ export const letterDesk: GradingDesk = {
   table: 'exam_submissions',
   version: GRADING_VERSION,
   async verdict({ id, task }, { ai, objection, payload }) {
-    const found = task === null ? null : await new ExamService(payload).getTaskWithAnswers(task, { retired: true })
-    const { rows } = await databaseOf(await payload()).execute(sql`SELECT "text" FROM "exam_submissions" WHERE "id" = ${id}`)
-    if (!found || !rows[0]) return { kind: 'failed' }
-    const { points, situation } = found.task
-    return gradeLetter(ai, { account: { id: 0 }, objection, task: { points, situation: situation ?? '' }, text: String(rows[0].text) })
+    const { rows } = await databaseOf(await payload()).execute(sql`SELECT "text", "sheet_task" FROM "exam_submissions" WHERE "id" = ${id}`)
+    const [row] = rows as { sheet_task: null | { points: string[]; situation: string }; text: null | string }[]
+    // The letter of a sheet (#260) is graded by the task that was pasted for it.
+    const found = task === null ? row?.sheet_task : (await new ExamService(payload).getTaskWithAnswers(task, { retired: true }))?.task
+    if (!found || !row) return { kind: 'failed' }
+    return gradeLetter(ai, { account: { id: 0 }, objection, task: { points: found.points, situation: found.situation ?? '' }, text: String(row.text) })
   },
   cleared: sql`"correction_topics" = NULL,`,
   /**

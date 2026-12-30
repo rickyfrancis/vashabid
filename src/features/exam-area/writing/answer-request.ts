@@ -12,6 +12,9 @@ import { examPath } from '@/features/exams/paths'
 
 type Answers = { [What in WritingRequest['what']]: (service: WritingService, asked: Extract<WritingRequest, { what: What }>, user: SessionUser) => Promise<unknown> }
 
+/** What a page shows after something was done with a letter: its task's letters, or the one of an answer sheet (#260). */
+const after = (service: WritingService, task: number, letter: number) => (task === 0 ? service.openSheetLetter(letter) : service.open(task))
+
 /** What the page of a letter can ask for. The service checks everything it gets. */
 const answers: Answers = {
   /** The learner agrees that their texts go to the provider the page named. */
@@ -34,7 +37,7 @@ const answers: Answers = {
   },
   'grade-again': async (service, { letter, task }) => {
     await service.gradeAgain(letter)
-    return service.open(task)
+    return after(service, task, letter)
   },
   /** The grade is not waited for. */
   'hand-in': async (service, { sent, task }, user) => {
@@ -46,14 +49,14 @@ const answers: Answers = {
   /** A correction becomes a card (#147), or gets the topic the learner chose. */
   practise: async (service, { correction, letter, task, topic }) => {
     await service.practise(letter, correction, topic)
-    return service.open(task)
+    return after(service, task, letter)
   },
   // While a grade is on its way, this is the page asking for it (#147).
   read: (service, { task }) => service.open(task, { whileGrading: 'skip-practice' }),
   /** A person's points for a handed-in letter (#157). */
   'person-points': async (service, { entered, letter, task }) => ({
     kind: (await service.enterPoints(letter, entered)) ? 'saved' : 'not-taken',
-    view: await service.open(task),
+    view: await after(service, task, letter),
   }),
   /** The learner types the letter from their pages (review 1). */
   'type-itself': async (service, { letter, task }) => {
@@ -72,7 +75,7 @@ const answers: Answers = {
   save: (service, { sent }) => service.save(sent),
   'take-back': async (service, { correction, letter, task }) => {
     await service.takeBack(letter, correction)
-    return service.open(task)
+    return after(service, task, letter)
   },
 }
 

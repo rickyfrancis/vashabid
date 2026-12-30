@@ -1,6 +1,9 @@
 import type { Day } from '../days'
+import type { GradingOffer, LetterView, WritingView } from '../writing/types'
 import type { KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, Said, SheetScore, Statement } from './check'
+import type { ClockedPart, Clocks } from './clock'
+import type { LetterChoice, LetterTaskText } from './letter-task'
 import type { SheetLook } from './looks'
 import type { TeilOverTime } from './over-time'
 import type { ReasonCount, Reasons } from './reasons'
@@ -41,8 +44,10 @@ export interface SheetData {
   unsure: number[]
   /** Seconds into the video when each number was answered (#257); none for one answered with the player not running. */
   videoAt?: Record<string, number>
-  /** A later step: the clocks. */
-  clocks?: Record<string, { endedAt?: string; startedAt: string }>
+  /** Set where the sheet has the exam clock (#260): the parts that are begun, by the server's clock. */
+  clocks?: Clocks
+  /** Schreiben (#260): the letter tasks as they were pasted, and the box A or B. The letter itself is a submission. */
+  letter?: { chosen: LetterChoice | null; tasks: LetterTaskText[] }
   /** The learner does not want this finished sheet counted (#259). */
   leftOut?: boolean
   /** Why a wrong answer of the finished sheet was wrong, by number, as the learner says (#259). */
@@ -72,6 +77,29 @@ interface SheetBase {
   parts: SheetPart[]
   signedAt: null | string
   test: SheetTest
+  /** What is left of each part that has a clock, null where it is not begun; only of a sheet with the exam clock (#260). */
+  clocks?: ClocksLeft
+  /** Schreiben (#260), where the sheet has it. */
+  writing?: SheetWriting
+}
+
+/** Milliseconds left of each part of a sheet that has a clock; null where it is not begun. */
+export type ClocksLeft = Partial<Record<ClockedPart, null | number>>
+
+/** The letter of a sheet (#260): the pasted tasks, the box A or B, and the letter as the pages of writing have it. */
+/** The letter of a sheet as the page that keeps it reads it: with the box that stands, A or B. */
+export type SheetLetterView = WritingView & { chosen: LetterChoice | null }
+
+export interface SheetWriting {
+  /** Whose letter it is, as the page's requests name it. */
+  account: number
+  chosen: LetterChoice | null
+  letter: LetterView
+  /** Whether it can be graded; asked about only once the sheet is handed in. */
+  offer: GradingOffer
+  tasks: LetterTaskText[]
+  /** The topics a correction can be about; empty when none may get one. */
+  topics: WritingView['topics']
 }
 
 /** A sheet as its page gets it. Before the hand-in nothing of the key is in it, only whether there is one. */
@@ -89,13 +117,15 @@ export type SheetView =
       reasons: Reasons
       results: Record<string, boolean>
       said: Said
+      /** Whether its letter was a first try (#260); null where none was written. */
+      schreibenFirst?: boolean | null
       score: SheetScore
       state: 'finished'
     })
 
 /** What became of marks that were sent. `finished`: the sheet was handed in, from this window or another. */
 export type SavedMarks =
-  | (KeptAnswers<Mark> & { kind: 'open'; msLeft: null; now: number })
+  | (KeptAnswers<Mark> & { clocks?: ClocksLeft; kind: 'open'; msLeft: null; now: number })
   | { kind: 'finished' | 'gone' }
 
 /** What became of statements of the check that were sent. `finished`: the check is over, or has not begun. */
@@ -103,21 +133,31 @@ export type SavedSaid =
   | (KeptAnswers<null | Statement> & { kind: 'open'; msLeft: null; now: number })
   | { kind: 'finished' | 'gone' }
 
-/** What handing in and ending the check are answered with: what the sheet is now. */
+/** What handing in and ending the check are answered with: what the sheet is now. `choose`: cross A or B first (#260). */
 export interface SheetResult {
-  state: 'checking' | 'finished'
+  state: 'checking' | 'choose' | 'finished'
 }
 
 /** A test done before. */
 export interface ListedTest {
   /** The finished sheet of the test that was finished last: its points and the parts it had. */
-  last: { day: Day; parts: SheetPart[]; right: number; sheet: number; total: number }
+  last: { day: Day; letter?: true; parts: SheetPart[]; right: number; sheet: number; total: number }
+  /** The letter tasks that were pasted for the test (#260), for a repeat. */
+  letterTasks?: LetterTaskText[]
   test: SheetTest
+}
+
+/** The letter of a sheet that was thrown away (#260): which, so that the browser drops what it kept of it. */
+export interface ThrownLetter {
+  account: number
+  letter: number
 }
 
 export interface OpenSheet {
   handedIn: boolean
   id: number
+  /** It has Schreiben (#260). */
+  letter?: true
   parts: SheetPart[]
   test: SheetTest
 }
@@ -136,8 +176,12 @@ export interface ListedSheet {
   id: number
   /** The learner has left it out of everything that counts. */
   leftOut: boolean
+  /** Schreiben was picked for it (#260). */
+  letter?: boolean
   parts: SheetPart[]
   right: number
+  /** Its letter, where one was written: whether that was a first try, and its points of 20 once it has any. */
+  schreiben?: null | { first: boolean; points: null | number }
   test: SheetTest
   total: number
 }
@@ -149,7 +193,7 @@ export interface SheetResults {
   teile: TeilOverTime[]
 }
 
-export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'name' | 'parts' | 'surname' | 'town'
+export type StartField = 'birthDate' | 'centre' | 'entry' | 'firstName' | 'letter' | 'name' | 'parts' | 'surname' | 'town'
 
 export type StartResult =
   | { errors: Partial<Record<StartField, true>>; kind: 'invalid' }

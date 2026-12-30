@@ -226,8 +226,14 @@ export function scoreOf(parts: readonly SheetPart[], results: Record<string, boo
 
 /**
  * Which try a sheet is of its test: 1 where no earlier finished sheet of the learner shares a Teil, else one more than
- * the highest among those that do. So Hören today and Lesen tomorrow from one test are both first tries.
+ * the highest among those that do. So Hören today and Lesen tomorrow from one test are both first tries. Schreiben
+ * (`letter`, #260) is shared as a Teil is.
  */
-export function attemptNumberFor(parts: readonly SheetPart[], earlier: readonly { attemptNumber: number; parts: readonly SheetPart[] }[]): number {
-  return 1 + Math.max(0, ...earlier.filter((sheet) => sheet.parts.some((part) => parts.includes(part))).map(({ attemptNumber }) => attemptNumber))
+export function attemptNumberFor(
+  parts: readonly SheetPart[],
+  earlier: readonly { attemptNumber: number; letter?: boolean; parts: readonly SheetPart[] }[],
+  letter = false,
+): number {
+  const shares = (sheet: (typeof earlier)[number]) => (letter && sheet.letter === true) || sheet.parts.some((part) => parts.includes(part))
+  return 1 + Math.max(0, ...earlier.filter(shares).map(({ attemptNumber }) => attemptNumber))
 }

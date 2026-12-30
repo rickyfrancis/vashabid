@@ -42,7 +42,11 @@ export function SheetLayout({ children, dock, info }: { children: ReactNode; doc
         <fieldset className="as-info min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground" disabled={disabled} role="presentation">{info}</fieldset>
         {dock ? <fieldset className="as-dock min-w-0 space-y-2 text-foreground" disabled={disabled} role="presentation">{dock}</fieldset> : null}
       </div>
-      <fieldset className="as-main min-w-0" disabled={disabled} role="presentation">{children}</fieldset>
+      <fieldset className="as-main min-w-0" disabled={disabled} role="presentation">
+        {/* What comes and goes in the column does so in here, never in the fieldset itself: there Chromium can leave the
+            paper, a container of queries, with nothing laid out in it (#260). */}
+        <div className="as-column">{children}</div>
+      </fieldset>
     </>
   )
 }

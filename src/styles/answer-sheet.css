@@ -47,7 +47,8 @@
 .as-app { display: flex; flex-direction: column; gap: 12px; }
 .as-side { display: contents; }
 .as-info { order: 1; }
-.as-main { order: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-bottom: 8px; }
+.as-main { order: 2; padding-bottom: 8px; }
+.as-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 /* Always there while the sheet is open, so that nothing appears over a box and nothing moves. */
 .as-dock { order: 3; position: sticky; bottom: 0; z-index: 4; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--border-strong); }
@@ -194,6 +195,26 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 .as-track { height: 16px; border-radius: 4px; background: var(--surface-muted); border: 1px solid var(--border); position: relative; }
 .as-track i { display: block; height: 100%; border-radius: 3px; background: var(--foreground-muted); }
 .as-track b { position: absolute; top: -5px; bottom: -5px; left: 73.3%; width: 2px; background: var(--foreground); }
+
+/* Schreiben (#260): the task above the sheet, the box A or B and the ruled lines. */
+.as-tasks { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.as-sch { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding: 6px 12px; border-bottom: 1px solid var(--as-line); font-size: 18px; }
+.as-sch h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.as-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #fff; border: 1px solid var(--as-line); padding: 0 10px; }
+.as-abox { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 56px; padding: 0 8px; border: 0; border-radius: 6px; background: none; }
+.as-paper .as-abox:disabled { cursor: default; opacity: .55; }
+.as-paper .as-abox[aria-checked="true"]:disabled { opacity: 1; }
+.as-abox svg { width: 24px; height: 24px; }
+.as-lines { display: block; width: 100%; height: 720px; border: 0; padding: 0 12px; resize: vertical; color: var(--as-pen); font: 20px/40px var(--font-geist-sans, Arial), Arial, sans-serif;
+  background: repeating-linear-gradient(#fff 0 36px, var(--as-zone) 36px 40px); background-attachment: local; }
+.as-lines:focus-visible { outline: 3px solid #b86e00; outline-offset: -3px; }
+@container as-paper (max-width: 620px) {
+  .as-lines { height: 560px; padding: 0 8px; }
+}
+.as-clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: center; }
+.as-clocks button { height: 100%; }
+.as-clock { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
 /* Why an answer was wrong (#259): one of a few, as chips. The chosen one is turned about, which needs no colour. */
 .as-chip { min-height: 40px; padding: 0 14px; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 14px; }
 .as-chip[aria-pressed="true"] { background: var(--foreground); color: var(--surface); border-color: var(--foreground); font-weight: 700; }
