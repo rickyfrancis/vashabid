@@ -1,6 +1,6 @@
 # Issue 261: prepared tests, print, and the answer sheet for mock exams
 
-Part of #255, on top of #256 and #257.
+Part of #255, on top of #256, #257 and #259.
 
 ## What it does
 
@@ -25,7 +25,12 @@ on the screen can be answered on the sheet, beside the tasks on a computer and i
   `m-<number>` fields to the same action.
 - **Mock on the screen** (`mock/with-answer-sheet.tsx`): the sheet calls the same `answer` of `useAttempt` as the tasks
   do, in both players. The tasks stay on the page while the sheet is shown, so recordings, clocks and saving are
-  untouched.
+  untouched. In the player of the new design a text and its questions stand under each other while the sheet is there:
+  beside each other they were three thin columns.
+- **First tries** (`sheets/first-tries.ts`, from #259): a learner's own sheet of a video and the prepared test of the
+  same video are two tests with two ids, so the rule groups them by their source, the `same_as` column. That is the video
+  id, else the address as compared elsewhere; for a book it takes in the test's name, as all tests of a book share their
+  address.
 
 ## Tests
 
