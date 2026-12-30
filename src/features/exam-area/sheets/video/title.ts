@@ -23,9 +23,12 @@ async function shortText(response: Response): Promise<null | string> {
   }
 }
 
-/** One line of plain text, as long as a test's name may be, with no character cut in two. */
+/**
+ * One line of plain text, as long as a test's name may be, with no character cut in two. Invisible characters go without
+ * leaving a gap, but not the two joiners, which Bangla and other scripts need to write a letter.
+ */
 function asName(title: string): string {
-  const line = title.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()
+  const line = title.replace(/(?![\u200c\u200d])\p{Cf}/gu, '').replace(/[\p{Cc}\s]+/gu, ' ').trim()
   let name = ''
   for (const character of line) {
     if (name.length + character.length > maxLengths.name) break

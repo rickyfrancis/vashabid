@@ -34,6 +34,14 @@ describe('a video’s title', () => {
     expect(await videoTitle(VIDEO, titled(`${'x'.repeat(119)}🎧 und mehr`))).toBe('x'.repeat(119))
   })
 
+  it('is not damaged by invisible characters: the joiners of Bangla stay, the others go and leave no gap', async () => {
+    // Ra, a zero width joiner, virama, ya: without the joiner it is another letter.
+    const rank = 'র\u200d্যাংক'
+    expect(await videoTitle(VIDEO, titled(`${rank} क\u200cष`))).toBe(`${rank} क\u200cष`)
+    // A soft hyphen, a mark of direction, a zero width space and a byte order mark.
+    expect(await videoTitle(VIDEO, titled('\ufeffHör\u00adverstehen\u200e \u200bB1'))).toBe('Hörverstehen B1')
+  })
+
   it.each([
     ['an answer that is not a success', answering('{"title":"x"}', { status: 404 })],
     ['what is no JSON', answering('<html>')],
