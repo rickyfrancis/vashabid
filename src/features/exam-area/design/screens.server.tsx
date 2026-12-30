@@ -35,7 +35,7 @@ export async function newToday(session: Session) {
   const { user } = session
   // What is overdue is shown as handed in and stored once the page is on screen (#221); so also on Practise and Progress.
   const rehearsal = await overdueAsShown(user)
-  const [today, areas, reading, listening, { open }, practised, preferences] = await Promise.all([
+  const [today, areas, reading, listening, { open }, practised, preferences, [sheet]] = await Promise.all([
     todayServiceFor(session).today(now),
     areasOf(user, now, getPayloadClient, rehearsal),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(now),
@@ -43,11 +43,12 @@ export async function newToday(session: Session) {
     mockServiceFor(user, { rehearsal }).forms(now),
     new PayloadExamProfiles(user).practised(),
     getDesignPreferences(),
+    sheetServiceFor(user).openSheets(),
   ])
   return (
     <>
       <OnScreen plan={sealPlan(session, today.toKeep)} snapshot />
-      <TodayScreen continueTo={continueOf({ listening, mock: open, reading })} preferences={preferences} readiness={areas} startPage={startChoiceOf(user)} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
+      <TodayScreen continueTo={continueOf({ listening, mock: open, reading, sheet })} preferences={preferences} readiness={areas} startPage={startChoiceOf(user)} today={today} week={weekMinutes({ ...practised, [today.day]: minutesDone(today) }, today.day)} />
     </>
   )
 }
@@ -86,7 +87,7 @@ export async function newProgress(session: Session) {
   const now = new Date()
   const day = siteDay(now)
   const rehearsal = await overdueAsShown(user)
-  const [papers, mocks, reading, listening, speaking, letters, { areas, mistakes }, practised, settings] = await Promise.all([
+  const [papers, mocks, reading, listening, speaking, letters, { areas, mistakes }, practised, settings, sheets] = await Promise.all([
     new PayloadExamAttempts(user).findPapers(),
     mockServiceFor(user, { rehearsal }).results(now),
     readingServiceFor(user, getPayloadClient, rehearsal).items.overview(now),
@@ -96,6 +97,7 @@ export async function newProgress(session: Session) {
     readinessOf(user, now, rehearsal),
     new PayloadExamProfiles(user).practised(),
     settingsFor(session),
+    sheetServiceFor(user).results(),
   ])
-  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mistakes={mistakes} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} speaking={speaking} today={day} week={weekMinutes(practised, day)} />
+  return <ProgressScreen areas={areas} letters={letters} listening={listening.firstTry} mistakes={mistakes} mocks={mocks} papers={papers} reading={reading.firstTry} settings={settings} sheets={{ results: sheets, tasks: [...listening.tasks, ...reading.tasks] }} speaking={speaking} today={day} week={weekMinutes(practised, day)} />
 }

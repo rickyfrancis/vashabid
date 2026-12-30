@@ -403,4 +403,35 @@ describe('what is typed or ticked before the page is ready (#257)', () => {
     await tap(screen.getByRole('button', { name: 'Start' }))
     expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1'], test: 5 }), 'en')
   })
+
+  test('keeps a Teil that stays ticked when “All of” its area was unticked too', async () => {
+    await showLate(() => {
+      tickBox('Hören', 'All of Hören').checked = false
+      for (const teil of [/^Teil 2/, /^Teil 3/, /^Teil 4/]) tickBox('Hören', teil).checked = false
+    }, full, { parts: ['hoeren-1', 'hoeren-2', 'hoeren-3', 'hoeren-4', 'lesen-1'], test: youtube })
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1', 'lesen-1'] }), 'en')
+  })
+
+  test('takes boxes the browser has put back as they stand', async () => {
+    // As after a reload of a repeat of all of Hören with Teil 2 unticked: React had unticked “All of” with it.
+    await showLate(() => {
+      tickBox('Hören', 'All of Hören').checked = false
+      tickBox('Hören', /^Teil 2/).checked = false
+    }, full, { parts: ['hoeren-1', 'hoeren-2', 'hoeren-3', 'hoeren-4'], test: youtube })
+    await tap(screen.getByRole('button', { name: 'Start' }))
+    expect(startSheet).toHaveBeenCalledWith(expect.objectContaining({ parts: ['hoeren-1', 'hoeren-3', 'hoeren-4'] }), 'en')
+  })
 })
+
+describe('“Start” before the page is ready (#257)', () => {
+  test('does nothing, so that nothing typed is lost with a page loaded anew, and works once it is', async () => {
+    const container = document.body.appendChild(document.createElement('div'))
+    container.innerHTML = renderToString(screenOf(empty))
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    render(screenOf(empty), { container, hydrate: true })
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
+  })
+})
+

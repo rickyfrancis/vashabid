@@ -14,6 +14,8 @@ import type { FrequentMistakes } from '../readiness/mistakes'
 import type { AreaReadiness } from '../readiness/readiness'
 import { MistakesSection, ReadinessGap, ReadinessLines, ReadinessRule } from '../readiness/readiness-section'
 import { FirstTry, SpeakingProgress, WritingResults } from '../results/results-page-content'
+import { SheetResultsSection, type PracticeTasks } from '../sheets/ui/sheet-results'
+import type { SheetResults } from '../sheets/types'
 import type { SpeakingResults } from '../speaking/practice/progress'
 import { readingParts } from '../reading/types'
 import { MockCard } from '../results/mock-card'
@@ -30,7 +32,7 @@ import { WeekChart } from './week-chart'
  * Progress in the new design (#174): readiness over time per area, the minutes of the week and the results of mock
  * exams and practice exams on paper. The numbers are those of the Results page.
  */
-export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks = [], papers, reading, settings, speaking, today, week }: {
+export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks = [], papers, reading, settings, sheets, speaking, today, week }: {
   areas: readonly AreaReadiness[]
   letters?: ListedWritingTask[]
   listening: ItemTaskOverview['firstTry']
@@ -39,6 +41,7 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
   papers: StoredPaper[]
   reading: ItemTaskOverview['firstTry']
   settings?: ReactNode
+  sheets?: { results: SheetResults; tasks: PracticeTasks }
   speaking: SpeakingResults
   today: Day
   week: readonly WeekDay[]
@@ -77,6 +80,7 @@ export function ProgressScreen({ areas, letters = [], listening, mistakes, mocks
         </section>
   
         <PointsOverTime mocks={mocks} papers={papers} />
+        {sheets ? <SheetResultsSection {...sheets} /> : null}
         <FirstTry parts={readingParts} results={reading} title="firstTryTitle" />
         <FirstTry parts={listeningParts} results={listening} title="listeningFirstTryTitle" />
         <WritingResults letters={letters} />

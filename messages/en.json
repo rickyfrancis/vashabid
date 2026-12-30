@@ -1859,8 +1859,8 @@
       },
       "notEnough": "Not enough data yet.",
       "rule": {
-        "hoeren": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
-        "lesen": "Readiness needs at least {count, number} items done at first try, in practice or in mock exams. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "hoeren": "Readiness needs at least {count, number} items done at first try, in practice, in mock exams or on answer sheets. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
+        "lesen": "Readiness needs at least {count, number} items done at first try, in practice, in mock exams or on answer sheets. Practice exams on paper do not count here: they give <de>Hören</de> and <de>Lesen</de> as one sum.",
         "schreiben": "Readiness needs at least {count, number} results: graded letters, mock exams or practice exams on paper.",
         "sprechen": "Readiness needs at least {count, number} results: graded spoken parts, mock exams or practice exams on paper.",
         "lid": "Readiness needs at least one test."
@@ -1894,7 +1894,8 @@
         "paper": "Practice exam on paper",
         "letter": "Letter",
         "speaking": "Spoken part",
-        "lid-test": "Test"
+        "lid-test": "Test",
+        "sheet": "Answer sheet"
       },
       "repeat": "Repeat, not counted",
       "mistakesTitle": "Mistakes that come back",
@@ -3797,7 +3798,8 @@
       "question": "Throw this sheet away? Its answers are lost.",
       "yes": "Yes, throw it away",
       "no": "No, keep it",
-      "failed": "That did not work. Please try again."
+      "failed": "That did not work. Please try again.",
+      "unfinished": "Unfinished answer sheet"
     },
     "earlier": {
       "title": "Done before",
@@ -3902,7 +3904,28 @@
       "correct": "Correct the check",
       "all": "All sheets",
       "replay": "Replay from {time}",
-      "replayName": "Replay from {time}, question {number, number}"
+      "replayName": "Replay from {time}, question {number, number}",
+      "why": "Why was question {number, number} wrong?",
+      "reasons": {
+        "unknown-word": "Unknown word",
+        "too-fast": "Too fast",
+        "trap": "Fell for a trap",
+        "misread": "Misread",
+        "guessed": "Guessed"
+      },
+      "reasonsTitle": "How often each reason came up",
+      "reason": "Reason",
+      "thisSheet": "This sheet",
+      "allSheets": "All sheets",
+      "leftOutColumn": "Sheets left out are not in this column.",
+      "sureWrong": "Sure, but wrong: {numbers}.",
+      "notKept": "That was not saved. Please try again.",
+      "notSure": "We could not tell if that was saved.",
+      "leaveOut": "Leave this sheet out",
+      "leaveOutHint": "If this test was bad, with unclear sound or wrong solutions for example, leave it out: it then counts nowhere.",
+      "countAgain": "Count it again",
+      "leftOut": "Left out: this sheet counts nowhere.",
+      "counted": "Counted: <de>{parts}</de>. The rest was done before."
     },
     "correcting": {
       "title": "Correct the check",
@@ -3932,6 +3955,30 @@
       "denied": "Your location is not allowed here. Type your town.",
       "failed": "Your location could not be found. Type your town.",
       "none": "No town near you was found. Type your town."
+    },
+    "results": {
+      "title": "Answer sheets",
+      "intro": "Tests from outside the site that you have checked. The first try of each part counts for your readiness.",
+      "points": "{right, number} of {total, number} right",
+      "first": "First try",
+      "repeat": "Repeat, not counted",
+      "leftOut": "Left out, counts nowhere",
+      "overTimeTitle": "Each part over time",
+      "overTimeIntro": "The share of right answers on your answer sheets, first tries only. The line is B1: 73 %.",
+      "weakest": "Weakest of late: <de>{part}</de>",
+      "basedOn": "{right, number} of {total, number} right ({percent, number} %), based on {total, number} questions.",
+      "practise": "Practise {part}",
+      "noWeak": "Every part with enough answers is at the B1 line or above.",
+      "noneEnough": "Not enough answers yet to name your weakest part: it takes {count, number} questions of a part.",
+      "ofLate": "Of late: {right, number} of {total, number} right ({percent, number} %)",
+      "notEnough": "Not enough yet: it takes {count, number} questions of this part.",
+      "chart": "{part}: {count, plural, one {# first try} other {# first tries}}, the latest {percent, number} % right. The B1 line is at 73 %.",
+      "table": "All results",
+      "day": "Day",
+      "test": "Test",
+      "result": "Result",
+      "resultOf": "{right, number} of {total, number} ({percent, number} %)",
+      "counted": "Counted: <de>{parts}</de>"
     }
   }
 }

@@ -3,6 +3,7 @@ import type { AnswerKey, KeyEntry, Said, SheetAnswers } from './check'
 import { isSheetLook } from './looks'
 import { partsOf } from './input'
 import type { Mark } from './pen'
+import { parseReasons } from './reasons'
 import { acceptedLetters, sheetParts, type SheetPart } from './table'
 import type { SheetData, SheetHeader } from './types'
 
@@ -48,9 +49,11 @@ export function parseSheet(json: unknown): SheetData {
     ...(stored as Partial<SheetData>),
     filled: record(stored.filled) as SheetData['filled'],
     handedInAt: moment(stored.handedInAt),
+    leftOut: stored.leftOut === true,
     header: Object.fromEntries((['birthDate', 'centre', 'firstName', 'surname', 'town'] as const).map((field) => [field, text(header[field])])) as unknown as SheetHeader,
     look: isSheetLook(stored.look) ? stored.look : 'teal',
     parts: partsOf(stored.parts),
+    reasons: parseReasons(stored.reasons),
     said: record(stored.said) as SheetData['said'],
     saidAt: record(stored.saidAt) as SheetData['saidAt'],
     signedAt: moment(stored.signedAt),

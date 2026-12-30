@@ -17,7 +17,7 @@ export interface Evidence {
   day: Day
   /** Whether the learner had not seen the task or the form before. */
   first: boolean
-  kind: 'letter' | 'lid-test' | 'mock' | 'paper' | 'practice' | 'speaking'
+  kind: 'letter' | 'lid-test' | 'mock' | 'paper' | 'practice' | 'sheet' | 'speaking'
   /** Out of `max`: items right, or points (a person's where they exist). */
   max: number
   points: number

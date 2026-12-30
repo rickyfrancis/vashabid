@@ -22,8 +22,12 @@ copied or kept.
   correct, and correcting it scores every sheet of that test again.
 - The same video or page written another way has to be recognised, or a repeat would not know its key.
 - A test that is gone from the other site leaves its sheets and scores, and nothing to read.
-- A sheet's score is no measure of readiness in this step: the test may have been seen before, and we can't judge it.
-  How its results count comes with a later step of #255.
+- A sheet counts for readiness as the site's own tasks do (#259), its *Hören* and *Lesen* each by their own questions, at
+  the **first try** of each *Teil*: no sheet of the same test finished before had that *Teil*. So a sheet can count in
+  part, such as the whole test after its first *Teil* alone. An area with a new *Teil* counts by the questions of its new
+  *Teile*; an area with none is a repeat, shown and not counted. This is worked out when read, from when each sheet was
+  finished, which a correction keeps. We can't judge a test from outside, so the learner can: a sheet they **leave out**
+  counts nowhere, though its *Teile* were still tried.
 
 ## Considered Options
 
