@@ -28,7 +28,6 @@ export function MarksForm({ look, sheet }: { look: SheetLook; sheet: MockSheet }
   // here, before a render can put the old values back (#257).
   useLayoutEffect(() => {
     const chosen = Array.from(form.current?.querySelectorAll('select') ?? [], (select) => [select.name.slice('m-'.length), select.value] as const).filter(([, value]) => value !== '')
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- what the lists hold is known only once the page runs there
     if (chosen.length > 0) setMarks(Object.fromEntries(chosen))
   }, [])
   const mark = (number: number, choice: null | string) => setMarks((before) => ({ ...before, [number]: choice ?? '' }))

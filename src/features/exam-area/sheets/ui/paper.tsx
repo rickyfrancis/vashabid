@@ -68,7 +68,9 @@ function HowTo() {
           ))}
         </span>
       </div>
-      {german.correct} <Box state="filled" /> {german.correctThen} <Box state="crossed" />
+      {german.correct} <Box state="filled" />{' '}
+      {/* On paper a line of its own: on one line the last box fell onto the next by itself (#261). */}
+      <span className="as-then">{german.correctThen} <Box state="crossed" /></span>
     </div>
   )
 }

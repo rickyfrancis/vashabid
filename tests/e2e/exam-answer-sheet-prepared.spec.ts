@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 
 /** Tests from outside that an admin prepares (#261), on a narrow phone. Everything typed here is invented. */
 const password = 'a-long-enough-password'
@@ -70,6 +70,16 @@ test('an admin prepares a test, a learner does it, and a corrected key is noted 
   await main(admin).getByRole('link', { name: 'Prepare tests' }).click()
   await expect(admin).toHaveURL(/\/practise\/sheets\/prepare$/)
   await looksRight(admin)
+  // On a wide screen the way back and the heading begin where the form does.
+  await admin.setViewportSize({ height: 1080, width: 1920 })
+  for (const theme of ['coded', 'quiet', 'quiet-blue', 'native']) {
+    await admin.evaluate((chosen) => (document.documentElement.dataset.theme = chosen), theme)
+    const left = async (part: Locator) => (await part.boundingBox())!.x
+    const form = await left(main(admin).getByRole('region', { name: 'New test' }))
+    expect(await left(main(admin).getByRole('heading', { level: 1 })), theme).toBeCloseTo(form, 0)
+    expect(await left(main(admin).getByRole('link', { name: 'All sheets' })), theme).toBeCloseTo(form, 0)
+  }
+  await admin.setViewportSize(phone)
   await main(admin).getByLabel('Link or name of the book').fill(link)
   await main(admin).getByLabel('Name of the test').fill(name)
   await main(admin).getByRole('group', { name: 'Hören' }).getByRole('checkbox', { name: /^Teil 1/ }).check()

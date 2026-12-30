@@ -91,7 +91,8 @@ export function PrepareScreen({ look, tests }: { look: SheetLook; tests: Prepare
 
   return (
     <div className="as-screen">
-      <div className="as-bar">
+      {/* Above the form it begins where the form does; above the sheet it has the sheet's width. */}
+      <div className={isMarking ? 'as-bar' : 'as-bar mx-auto w-full max-w-2xl'}>
         <div className="as-bar-title">
           <SheetLink className="as-back gap-1 font-semibold text-foreground underline underline-offset-4" href={examPath('dtz-b1', 'practise', 'sheets')}>
             <ChevronLeft aria-hidden="true" size={18} />

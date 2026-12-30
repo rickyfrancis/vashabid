@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 
 /** The answer sheet on paper (#261): A4, a page for each page of the sheet, and nothing of the site around it. */
 const password = 'a-long-enough-password'
@@ -90,4 +90,87 @@ test('a sheet of Hören alone is one page', async ({ browser, page }) => {
   await main(page).getByRole('button', { name: 'Start' }).click()
   await expect(main(page).getByRole('region', { name: 'Antwortbogen' })).toBeVisible()
   expect(await printOut(page)).toEqual({ a4: true, pages: 1 })
+})
+
+/** A sheet of a book with these areas, ticked and begun on the start page. */
+async function beginBook(page: Page, ...areas: string[]) {
+  await page.goto('/en/exams/dtz-b1/practise/sheets')
+  await main(page).getByLabel('Link or name of the book').fill('Musterbuch')
+  await main(page).getByLabel('Name of the test').fill(`Print ${Date.now()}`)
+  for (const area of areas) await main(page).getByRole('checkbox', { name: `All of ${area}` }).check()
+  await main(page).getByRole('button', { name: 'Start' }).click()
+  await expect(page).toHaveURL(/\/practise\/sheets\/\d+$/)
+  return main(page).getByRole('region', { name: 'Antwortbogen' })
+}
+
+/** The sheet as it goes to paper, laid out as wide as an A4 page holds between its margins. */
+async function asPaper(page: Page) {
+  // Told once the page is ready: before that nobody listens.
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+    await expect(printed(page)).toHaveCount(1, { timeout: 500 })
+  }).toPass()
+  await page.setViewportSize({ height: 1000, width: 726 })
+  await page.emulateMedia({ media: 'print' })
+}
+
+test('a finished sheet shows on paper which answers were wrong, without colour', async ({ browser, page }) => {
+  test.setTimeout(150_000)
+  await signedIn(browser, page)
+  const paper = await beginBook(page, 'Hören')
+  const box = (number: number, letter: string) => paper.locator(`[data-box="${number}-${letter}"]`)
+  // 1 wrong with its right letter known, 5 wrong without one, 2 left empty, 3 right.
+  for (const [number, letter] of [[1, 'a'], [3, 'a'], [5, 'c']] as const) await box(number, letter).click()
+  await main(page).getByRole('button', { name: 'Hand in and check' }).click()
+  await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
+  await expect(main(page).getByRole('button', { name: 'Show my score' })).toBeVisible()
+  await box(1, 'a').click()
+  await box(1, 'c').click()
+  await box(5, 'c').click()
+  await main(page).getByRole('button', { name: 'Show my score' }).click()
+  await expect(main(page).getByRole('button', { name: 'Correct the check' })).toBeVisible()
+
+  const signs = (area: Locator, number: number) => area.locator('.as-row', { has: page.locator(`[data-box^="${number}-"]`) }).locator('[data-sign="wrong"]')
+  // On the screen the row's colour and its name say it, as before.
+  for (const number of [1, 2, 5]) await expect(signs(paper, number).filter({ visible: true })).toHaveCount(0)
+
+  await page.pdf({ path: 'test-results/print-finished.pdf', preferCSSPageSize: true })
+  await page.emulateMedia({ media: 'print' })
+  for (const number of [1, 2, 5]) await expect(signs(printed(page), number)).toBeVisible()
+  await expect(signs(printed(page), 3).filter({ visible: true })).toHaveCount(0)
+})
+
+test('the line about correcting does not leave its box alone on a line', async ({ browser, page }) => {
+  await signedIn(browser, page)
+  await beginBook(page, 'Hören')
+  await asPaper(page)
+  const apart = await printed(page)
+    .locator('.as-how')
+    .first()
+    .evaluate((how) => {
+      const words = [...how.querySelectorAll('*'), how].flatMap((each) => [...each.childNodes]).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.includes('und kreuzen'))!
+      const range = document.createRange()
+      const at = words.textContent!.indexOf('und kreuzen')
+      range.setStart(words, at)
+      range.setEnd(words, at + 3)
+      const text = range.getBoundingClientRect()
+      // The last drawing of the box is the crossed one at the end of the line about correcting.
+      const boxes = how.querySelectorAll('svg')
+      const last = boxes[boxes.length - 1].getBoundingClientRect()
+      return Math.abs(text.top + text.height / 2 - (last.top + last.height / 2))
+    })
+  expect(apart).toBeLessThan(10)
+})
+
+test('a sheet of Lesen alone with the longest names is still one page', async ({ browser, page }) => {
+  await signedIn(browser, page)
+  await page.goto('/en/exams/dtz-b1/practise/sheets')
+  // As long as each field takes, in the widest letter.
+  await main(page).getByLabel('Name', { exact: true }).fill('W'.repeat(60))
+  await main(page).getByLabel('First name').fill('W'.repeat(60))
+  await main(page).getByLabel('Test centre').fill('W'.repeat(100))
+  await main(page).getByLabel('Town', { exact: true }).fill('W'.repeat(100))
+  const paper = await beginBook(page, 'Lesen')
+  await paper.getByRole('button', { name: 'Unterschreiben' }).click()
+  expect(await printOut(page, 'test-results/print-lesen-long.pdf')).toEqual({ a4: true, pages: 1 })
 })

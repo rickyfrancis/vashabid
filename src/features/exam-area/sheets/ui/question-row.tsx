@@ -71,7 +71,11 @@ export function QuestionRow({ box, flag, onTap, question, tone }: {
           {number}
         </button>
       ) : (
-        <span aria-hidden="true">{number}</span>
+        <span aria-hidden="true">
+          {number}
+          {/* On paper only, where no colour says it (#261): a stroke through the number's place. */}
+          {tone === 'wrong' ? <svg className="as-miss" data-sign="wrong" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" /></svg> : null}
+        </span>
       )}
     </div>
   )

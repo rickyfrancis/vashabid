@@ -233,3 +233,30 @@ test('in the player of the new design, a text and its questions stand under each
   await hasNoAxeViolations(page)
   await page.context().close()
 })
+
+for (const [design, role] of [['today’s player', 'learner'], ['the player of the new design', 'admin']] as const) {
+  test(`in ${design}, the switch between tasks and sheet stays clear of a phone’s home indicator`, async ({ browser }) => {
+    test.slow()
+    const page = await signIn(browser, role)
+    await page.goto('/en/exams/dtz-b1/mock')
+    const card = page.getByRole('region', { name: `Kurzer Probesatz ${formNumber}` })
+    await card.getByRole('button', { name: `Begin practice exam ${formNumber}` }).click()
+    await card.getByRole('button', { name: 'Yes, begin' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Hören' })).toBeVisible()
+    await page.getByRole('switch', { name: 'Answer sheet' }).click()
+    // Short, so that the sheet scrolls under the switch.
+    await page.setViewportSize({ height: 420, width: 360 })
+    // The indicator of a phone, which Chromium has none of: the sites' own name for its height.
+    await page.evaluate(() => [document.documentElement, ...document.querySelectorAll<HTMLElement>('.ds-root')].forEach((each) => each.style.setProperty('--safe-bottom', '34px')))
+    // The sheet's head near the top, its end far below the foot of the screen.
+    await page.getByRole('region', { name: 'Antwortbogen' }).evaluate((sheet) => window.scrollBy(0, sheet.getBoundingClientRect().top - 120))
+    const views = page.getByRole('group', { name: 'View' })
+    const button = (await views.getByRole('button', { name: 'Tasks' }).boundingBox())!
+    const bar = page.locator('.ds-pl-answerbar')
+    const floor = role === 'admin' ? (await bar.boundingBox())!.y : 420 - 34
+    expect(button.y + button.height).toBeLessThanOrEqual(floor + 0.5)
+    // And it is at the foot, not somewhere up the page.
+    expect(button.y + button.height).toBeGreaterThan(floor - 24)
+    await page.context().close()
+  })
+}

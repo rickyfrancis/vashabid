@@ -209,6 +209,8 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   each page of the sheet, in black on white, so that no colour is needed to read it.
 */
 .as-print-only { display: none; }
+/* On the screen a wrong answer's row is coloured, and its name says so. */
+.as-miss { display: none; }
 @media print {
   html:has(.as-print-only), body:has(> .as-print-only) { height: auto !important; min-height: 0 !important; background: #fff !important; }
   body:has(> .as-print-only) > :not(.as-print-only) { display: none !important; }
@@ -227,6 +229,10 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   .as-print-only .as-sign { min-height: 30px; }
   .as-print-only .as-how { font-size: 12px; }
   .as-print-only .as-how > div { padding: 3px 0; margin: 3px 0; }
+  .as-print-only .as-then { display: block; }
+  /* A wrong answer has a cross where its right-hand number stood, with or without a right letter to show. */
+  .as-print-only .as-row[data-tone="wrong"] > span:last-child { font-size: 0; }
+  .as-print-only .as-miss { display: inline-block; width: 13px; height: 13px; vertical-align: middle; }
   .as-print-only .as-section { font-size: 18px; margin: 0; }
   .as-print-only .as-grid { break-inside: avoid; }
   .as-print-only .as-grid > h3 { padding: 4px 10px; font-size: 15px; }
@@ -254,10 +260,10 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
 .as-beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .as-beside-switch { justify-content: flex-start; font-weight: 600; }
 .as-beside-tasks, .as-beside-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-content: start; }
-.as-beside-views { position: sticky; bottom: 0; z-index: 20; justify-content: center; padding: 8px; background: var(--surface); border-top: 1px solid var(--border-strong); }
+.as-beside-views { position: sticky; bottom: 0; z-index: 20; justify-content: center; padding: 8px 8px calc(8px + var(--safe-bottom, env(safe-area-inset-bottom, 0px))); background: var(--surface); border-top: 1px solid var(--border-strong); }
 .as-beside-views button { flex: 1; max-width: 220px; }
-/* The player of the new design has its answer bar there. */
-.ds-pl .as-beside-views { bottom: var(--actionbar-h); }
+/* The player of the new design has its answer bar there, which keeps clear of the home indicator itself. */
+.ds-pl .as-beside-views { bottom: calc(var(--actionbar-h) + var(--safe-bottom, 0px)); padding-bottom: 8px; }
 /* On a phone the switch has the foot of the screen while the sheet is asked for, as the dock of a sheet has. */
 @media (max-width: 639px) {
   body:has(.as-beside-views) :is([data-exam-nav], .ds-tabbar) { display: none; }
@@ -272,7 +278,7 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   .as-mock:has(.as-beside[data-on]) { margin-inline: calc(50% - min(660px, 50vw - 24px)); }
   .as-beside[data-on] > .as-beside-switch { grid-column: 1 / -1; }
   .as-beside[data-on] > .as-beside-sheet { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; }
-  .ds-pl .as-beside[data-on] > .as-beside-sheet { top: calc(var(--pbar-h) + 16px); max-height: calc(100dvh - var(--pbar-h) - var(--actionbar-h) - 32px); }
+  .ds-pl .as-beside[data-on] > .as-beside-sheet { top: calc(var(--pbar-h) + 16px); max-height: calc(100dvh - var(--pbar-h) - var(--actionbar-h) - var(--safe-bottom, 0px) - 32px); }
   /* The player's text and questions beside each other would be three thin columns: with the sheet there, one under the other. */
   .ds-pl .as-beside[data-on] .ds-pl-split { grid-template-columns: minmax(0, 1fr); }
   .ds-pl .as-beside[data-on] .ds-pl-split > .ds-pl-pane { padding-inline: 0; }
