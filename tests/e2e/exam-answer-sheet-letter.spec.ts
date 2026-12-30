@@ -257,3 +257,77 @@ test('the exam clock goes on through a reload and on another device, and locks i
   await looksRight(page)
   await page.context().close()
 })
+
+const switchNewDesign = (browser: Browser, on: boolean) =>
+  asAdmin(browser, async (request) => expect((await request.post('/api/globals/design-preview', { data: { exam: on, frame: on, players: on } })).ok()).toBe(true))
+
+test.describe('in the new design', () => {
+  test.beforeAll(({ browser }) => switchNewDesign(browser, true))
+  test.afterAll(({ browser }) => switchNewDesign(browser, false))
+
+  test('the letter, the clocks and the grade in four themes, light and dark: no axe violation, nothing sticks out', async ({ browser }) => {
+    test.setTimeout(600_000)
+    const page = await device(browser, await account(browser, ['ai', 'dtz-b1']))
+    const { user } = (await (await page.request.get('/api/users/me')).json()) as { user: { id: number } }
+
+    /** Looks at the state that `open` brings up, on a small phone and a computer. */
+    async function everywhere(open: () => Promise<unknown>) {
+      for (const theme of ['coded', 'quiet', 'quiet-blue', 'native']) {
+        for (const colorMode of ['light', 'dark']) {
+          expect((await page.request.patch(`/api/users/${user.id}`, { data: { colorMode, theme } })).ok()).toBe(true)
+          for (const viewport of [phone, { height: 1080, width: 1920 }]) {
+            await page.setViewportSize(viewport)
+            await open()
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+            await looksRight(page)
+          }
+        }
+      }
+    }
+
+    await everywhere(async () => {
+      await newSheet(page)
+      await main(page).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
+      await main(page).getByRole('button', { name: 'Add task B' }).click()
+    })
+
+    await newSheet(page)
+    await main(page).getByRole('checkbox', { name: 'Write the letter on the sheet' }).check()
+    await pasteTask(page, 'A', tasks[0])
+    await main(page).getByRole('button', { name: 'Add task B' }).click()
+    await pasteTask(page, 'B', tasks[1])
+    await main(page).getByRole('group', { name: 'Lesen' }).getByRole('checkbox', { name: /^Teil 4/ }).check()
+    await main(page).getByRole('checkbox', { name: 'Exam clock' }).check()
+    const sheet = await start(page)
+    const open = async () => {
+      await page.goto(sheet)
+      await turnTo(page, '3 Schreiben')
+    }
+    await turnTo(page, '3 Schreiben')
+    await letter(page).fill(written)
+    await saved(page)
+
+    // The clocks still to start, and what is said where the box is missing.
+    await everywhere(async () => {
+      await open()
+      await main(page).getByRole('button', { name: 'Hand in and check' }).click()
+      await said(page, 'First cross A or B on the Schreiben page: which task did you write?')
+    })
+
+    await main(page).getByRole('radio', { name: 'A' }).click()
+    await main(page).getByRole('button', { name: /^Start the clock: Lesen/ }).click()
+    await main(page).getByRole('button', { name: /^Start the clock: Schreiben/ }).click()
+    await said(page, 'Schreiben: the time is up. Your letter stays as it is.')
+    await said(page, 'Lesen: the time is up. Its boxes are locked.')
+    await everywhere(open)
+
+    await open()
+    await main(page).getByRole('button', { name: 'Hand in and check' }).click()
+    await main(page).getByRole('button', { name: 'Yes, hand in' }).click()
+    await main(page).getByRole('button', { name: 'Show my score' }).click()
+    await main(page).getByRole('button', { name: 'Yes, have it graded by AI' }).click()
+    await said(page, 'Schreiben: 8 of 20 points')
+    await everywhere(open)
+    await page.context().close()
+  })
+})

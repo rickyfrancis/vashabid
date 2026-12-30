@@ -33,7 +33,8 @@
 - Real-Postgres tests of the whole way on the server: two devices, a repeat, consent, grading with the fake provider,
   person points, clocks, deletion.
 - Component tests of the sheet's Schreiben page, the clocks, the finished sheet and the start page.
-- `exam-answer-sheet-letter.spec.ts`: a phone, a stand-in for the AI's provider and shortened clocks.
+- `exam-answer-sheet-letter.spec.ts`: a phone, a stand-in for the AI's provider and shortened clocks, and the new states in
+  four themes, light and dark, with axe.
 
 ## What can be learned
 
