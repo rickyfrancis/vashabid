@@ -72,6 +72,7 @@ beforeEach(() => {
   }))
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   delete window.YT
@@ -174,13 +175,13 @@ describe('the video of a YouTube test on its sheet (#257)', () => {
   })
 
   test.each([
-    [100, 'This video is not on YouTube any more.'],
-    [101, 'YouTube does not let this video play here.'],
-    [150, 'YouTube does not let this video play here.'],
-    [2, 'This video can’t play here.'],
-    [5, 'This video can’t play here.'],
-    [153, 'This video can’t play here.'],
-  ])('says why it can’t play (error %i) and offers it on YouTube; the sheet goes on', async (code, message) => {
+    [100, 'This video is not on YouTube any more.', false],
+    [101, 'YouTube does not let this video play here.', false],
+    [150, 'YouTube does not let this video play here.', false],
+    [2, 'This video can’t play here.', true],
+    [5, 'This video can’t play here.', true],
+    [153, 'This video can’t play here.', true],
+  ])('says why it can’t play (error %i) and offers it on YouTube; the sheet goes on', async (code, message, canRetry) => {
     await show(answering)
     await start()
     player().time = 40
@@ -188,7 +189,7 @@ describe('the video of a YouTube test on its sheet (#257)', () => {
 
     expect(screen.getByRole('status', { name: 'Video' })).toHaveTextContent(message)
     expect(screen.getByRole('link', { name: /Open it on YouTube/ })).toHaveAttribute('href', base.test.address)
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' }) !== null).toBe(canRetry)
     expect(player().destroyed).toBe(true)
     await tap(boxOf(1, 'a'))
     expect(sent['1'].answer).toEqual({ answer: 'a', filled: [], unsure: false })
@@ -210,6 +211,50 @@ describe('the video of a YouTube test on its sheet (#257)', () => {
     await loaderArrives()
     await player().ready()
     expect(player().playVideo).toHaveBeenCalled()
+  })
+
+  test('tries again after an error in the middle, from the last moment the video is known to have stood at', async () => {
+    await show(answering)
+    await start()
+    player().time = 95.8
+    await tap(boxOf(1, 'a'))
+    // Where the player still says where it was when it fails, that is where it goes on.
+    player().time = 130.4
+    await player().fail(5)
+    await tap(screen.getByRole('button', { name: 'Try again' }))
+    expect(FakePlayer.made).toHaveLength(2)
+    expect(player().options.playerVars).toMatchObject({ start: 130 })
+    await player().ready()
+    expect(player().seekTo.mock.calls).toEqual([[130, true]])
+
+    // Where it says nothing any more, the moment of the last answer is the last one known.
+    player().time = 200
+    await tap(boxOf(2, 'b'))
+    player().time = 0
+    await player().fail(5)
+    await tap(screen.getByRole('button', { name: 'Try again' }))
+    await player().ready()
+    expect(player().seekTo.mock.calls).toEqual([[200, true]])
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  test('keeps the focus on the video when the button tapped goes away, and announces that it is loading', async () => {
+    await show(answering)
+    const button = screen.getByRole('button', { name: 'Play the video' })
+    button.focus()
+    await tap(button)
+    const video = screen.getByRole('group', { name: 'Video' })
+    expect(video).toHaveFocus()
+    expect(screen.getByRole('status', { name: 'Video' })).toHaveTextContent('Loading the video…')
+
+    await loaderArrives()
+    await player().ready()
+    expect(screen.getByRole('status', { name: 'Video' })).toHaveTextContent('')
+    await player().fail(5)
+    const again = screen.getByRole('button', { name: 'Try again' })
+    again.focus()
+    await tap(again)
+    expect(video).toHaveFocus()
   })
 
   test('gives up on a player that does not get ready', async () => {
@@ -269,6 +314,19 @@ describe('replay after the hand-in (#257)', () => {
     expect(FakePlayer.made).toHaveLength(1)
     expect(player().seekTo).toHaveBeenLastCalledWith(260, true)
     expect(player().playVideo).toHaveBeenCalledTimes(2)
+  })
+
+  test.each([[false, 'smooth'], [true, 'auto']])('brings a video that is out of view back for a replay, gliding only where motion is welcome (reduced: %s)', async (isReduced, behavior) => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: isReduced && query === '(prefers-reduced-motion: reduce)' })))
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: -100, top: -400 } as DOMRect)
+    await show(finished)
+    await tap(replay(2))
+    expect(scrolled).toHaveBeenCalledWith({ behavior, block: 'nearest' })
+    // The loader arrives all the same: what is still loading would be waited for by the next test.
+    await loaderArrives()
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 
   test('plays from the moment tapped last while the player is still loading', async () => {

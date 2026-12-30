@@ -31,6 +31,8 @@ export function useVideoPlayer(videoId: null | string): VideoPlayer {
   const isReady = useRef(false)
   /** Where to begin, asked for before the player was ready. */
   const from = useRef<null | number>(null)
+  /** The latest moment the video is known to have stood at: where another try goes on. */
+  const last = useRef<null | number>(null)
   /** Counts the loads: what an earlier one still says is not heard. */
   const load = useRef(0)
   const isLoading = useRef(false)
@@ -49,6 +51,11 @@ export function useVideoPlayer(videoId: null | string): VideoPlayer {
   }
 
   function fail(why: VideoProblem) {
+    try {
+      // A player that has failed may say 0: then what was known before stands.
+      const at = isReady.current && player.current ? Math.floor(player.current.getCurrentTime()) : 0
+      if (at > 0) last.current = at
+    } catch {}
     remove()
     setProblem(why)
     setStage('failed')
@@ -105,16 +112,23 @@ export function useVideoPlayer(videoId: null | string): VideoPlayer {
     box,
     moment() {
       try {
-        return isReady.current && player.current && running.includes(player.current.getPlayerState()) ? Math.floor(player.current.getCurrentTime()) : null
+        if (!isReady.current || !player.current || !running.includes(player.current.getPlayerState())) return null
+        last.current = Math.floor(player.current.getCurrentTime())
+        return last.current
       } catch {
         return null
       }
     },
-    play: () => void begin(),
+    play() {
+      from.current ??= last.current
+      void begin()
+    },
     playFrom(seconds) {
+      last.current = seconds
       // In view already where it stays at the top; where it is not, the page goes to it.
       const shown = box.current?.getBoundingClientRect()
-      if (shown && (shown.top < 0 || shown.bottom > window.innerHeight)) box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      const isStill = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (shown && (shown.top < 0 || shown.bottom > window.innerHeight)) box.current?.scrollIntoView({ behavior: isStill ? 'auto' : 'smooth', block: 'nearest' })
       if (isReady.current && player.current) {
         player.current.seekTo(seconds, true)
         player.current.playVideo()
