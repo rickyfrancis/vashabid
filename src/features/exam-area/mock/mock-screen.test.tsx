@@ -134,7 +134,7 @@ const show = (view: MockSectionView, locale: 'bn' | 'en' = 'en') =>
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/en/exams/dtz-b1/practise">Practise</a>
       <LanguageSwitcher />
-      <Screen offer={{ kind: 'unavailable' } as never} view={view} />
+      <Screen look="grey" offer={{ kind: 'unavailable' } as never} view={view} />
     </NextIntlClientProvider>,
   )
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
@@ -416,5 +416,65 @@ describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)(
       expect(screen.getByRole('button', { name: 'টাস্ক A লিখুন' })).toBeInTheDocument()
       expect(screen.getByRole('timer')).toHaveAccessibleName('Schreiben-এ বাকি সময়')
     })
+  })
+})
+
+/** The answer sheet beside the tasks (#261): another view of the same answers, only as an option. */
+describe.each([['today', MockScreen], ['the new design', MockPlayer]] as const)('the answer sheet of a mock exam, %s', (_design, screenOfDesign) => {
+  beforeEach(() => {
+    Screen = screenOfDesign
+  })
+  const onSheet = () => screen.getByRole('switch', { name: 'Answer sheet' })
+  const paper = () => screen.getByRole('region', { name: 'Antwortbogen' })
+  const box = (number: number, letter: string) => within(within(paper()).getByRole('radiogroup', { name: `Frage ${number}` })).getByRole('radio', { name: letter })
+  const sent = () => told.flatMap(({ answers }) => Object.entries(answers as Record<string, { answer: null | string }>).map(([item, { answer }]) => `${item}:${answer}`))
+
+  test('is not there until it is asked for', () => {
+    show(lesen)
+    expect(onSheet()).not.toBeChecked()
+    expect(screen.queryByRole('region', { name: 'Antwortbogen' })).not.toBeInTheDocument()
+  })
+
+  test('has the items of the open section alone, with what is answered, in the look of the profile', () => {
+    show(lesen)
+    fireEvent.click(onSheet())
+    expect(paper()).toHaveAttribute('data-look', 'grey')
+    expect(within(paper()).getAllByRole('radiogroup').map((each) => each.getAttribute('aria-label'))).toEqual(['Frage 21'])
+    expect(box(21, 'b')).toBeChecked()
+    expect(within(paper()).queryByRole('button', { name: '2 Lesen' })).not.toBeInTheDocument()
+  })
+
+  test('a mark on the sheet is the answer of the task, saved as one is, and the other way round', async () => {
+    show(lesen)
+    fireEvent.click(onSheet())
+    fireEvent.click(box(21, 'c'))
+    await wait(5_000)
+    expect(sent()).toContain('21:c')
+    expect(screen.getByRole('radio', { name: /Im Flur/ })).toBeChecked()
+    expect(told.at(-1)).toMatchObject({ section: 'lesen' })
+
+    fireEvent.click(screen.getByRole('radio', { name: /Im Keller/ }))
+    expect(box(21, 'a')).toBeChecked()
+    fireEvent.click(box(21, 'a'))
+    await wait(5_000)
+    expect(sent().at(-1)).toBe('21:null')
+    expect(screen.getByRole('radio', { name: /Im Keller/ })).not.toBeChecked()
+  })
+
+  test('on a narrow screen one of the two is shown, and both stay on the page', () => {
+    show(hoeren)
+    fireEvent.click(onSheet())
+    const view = screen.getByRole('group', { name: 'View' })
+    expect(within(view).getByRole('button', { name: 'Answer sheet' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(view).getByRole('button', { name: 'Tasks' }))
+    expect(within(view).getByRole('button', { name: 'Tasks' })).toHaveAttribute('aria-pressed', 'true')
+    expect(paper()).toBeInTheDocument()
+    expect(screen.getAllByRole('radio', { name: /Morgen\./ })).toHaveLength(1)
+    expect(screen.getByRole('region', { name: 'Recordings' })).toBeInTheDocument()
+  })
+
+  test('Schreiben has no sheet', () => {
+    show(schreiben)
+    expect(screen.queryByRole('switch', { name: 'Answer sheet' })).not.toBeInTheDocument()
   })
 })

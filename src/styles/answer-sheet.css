@@ -237,3 +237,28 @@ html:has(.as-dock) { scroll-padding-bottom: 180px; }
   .as-print-only .as-flag { min-height: 32px; }
   .as-print-only .as-flag[aria-pressed="true"] { background: none; }
 }
+
+/*
+  The sheet beside the tasks of a mock exam (#261), as an option. Both stay on the page; a narrow screen shows one of them,
+  with a switch between the two along its foot.
+*/
+.as-beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.as-beside-switch { justify-content: flex-start; font-weight: 600; }
+.as-beside-tasks, .as-beside-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; align-content: start; }
+.as-beside-views { position: sticky; bottom: 0; z-index: 20; justify-content: center; padding: 8px; background: var(--surface); border-top: 1px solid var(--border-strong); }
+.as-beside-views button { flex: 1; max-width: 220px; }
+/* The player of the new design has its answer bar there. */
+.ds-pl .as-beside-views { bottom: var(--actionbar-h); }
+@media (max-width: 1099px) {
+  .as-beside[data-on][data-shown="sheet"] > .as-beside-tasks,
+  .as-beside[data-shown="tasks"] > .as-beside-sheet { display: none; }
+}
+@media (min-width: 1100px) {
+  .as-beside[data-on] { grid-template-columns: minmax(0, 1fr) minmax(430px, 540px); align-items: start; }
+  /* In the narrow column of a page the two take the room the screen has. */
+  .as-beside[data-on]:not(.ds-pl *) { margin-inline: calc(50% - min(660px, 50vw - 24px)); }
+  .as-beside[data-on] > .as-beside-switch { grid-column: 1 / -1; }
+  .as-beside[data-on] > .as-beside-sheet { position: sticky; top: 72px; max-height: calc(100dvh - 88px); overflow-y: auto; }
+  .ds-pl .as-beside[data-on] > .as-beside-sheet { top: calc(var(--pbar-h) + 16px); max-height: calc(100dvh - var(--pbar-h) - var(--actionbar-h) - 32px); }
+  .as-beside-views { display: none; }
+}

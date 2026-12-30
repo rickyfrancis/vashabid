@@ -16,6 +16,7 @@ import { GapField, type MatchTargets } from '../item-tasks/item-fields'
 import { letterOf } from '../item-tasks/rules'
 import type { AttemptReply } from '../item-tasks/types'
 import { useAttempt } from '../item-tasks/use-attempt'
+import type { SheetLook } from '../sheets/looks'
 import { ExamControls, ExamRoom } from '../listening/recording-controls'
 import { useOwnAudioPolicy } from '../listening/use-own-audio-policy'
 import { AnswerBar, AttemptSaveState } from '../player/answer-bar'
@@ -31,17 +32,18 @@ import { ForgetHoeren, forgetPlayed, useRecordings, useSchreiben, type Hoeren, t
 import { sectionNames } from './names'
 import { mockSections, type MockSection } from './rules'
 import type { MockSectionView, MockTask } from './types'
+import { WithAnswerSheet } from './with-answer-sheet'
 import { examPath } from '@/features/exams/paths'
 
 const WAY_OUT = examPath('dtz-b1')
 
 /** The same open section as `MockScreen`, in the player of the new design (#177). */
-export function MockPlayer({ offer, view }: { offer: GradingOffer; view: MockSectionView }) {
+export function MockPlayer({ look, offer, view }: { look: SheetLook; offer: GradingOffer; view: MockSectionView }) {
   useOwnAudioPolicy()
   return (
     <>
       {view.section === 'hoeren' ? null : <ForgetHoeren mock={view.id} />}
-      {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} view={view} />}
+      {view.section === 'schreiben' ? <SchreibenSection key={view.id} offer={offer} view={view} /> : <ItemsSection key={`${view.id}-${view.section}`} look={look} view={view} />}
     </>
   )
 }
@@ -69,7 +71,7 @@ function Steps({ section }: { section: MockSection }) {
 }
 
 /** Hören or Lesen: every item of the section, answered in any order until it ends. */
-function ItemsSection({ view }: { view: ItemSection }) {
+function ItemsSection({ look, view }: { look: SheetLook; view: ItemSection }) {
   const t = useTranslations('ExamItems')
   const locale = useLocale()
   const router = useRouter()
@@ -116,7 +118,9 @@ function ItemsSection({ view }: { view: ItemSection }) {
         <p className="ds-t-meta" lang="de">{view.form.title}</p>
         <Steps section={view.section} />
         {view.section === 'hoeren' ? <Recordings onRefused={setIsWaiting} view={view} /> : null}
-        {view.tasks.map((task) => <Task field={field} key={task.id} task={task} />)}
+        <WithAnswerSheet answers={answers} disabled={isLocked} look={look} onAnswer={answer} tasks={view.tasks}>
+          {view.tasks.map((task) => <Task field={field} key={task.id} task={task} />)}
+        </WithAnswerSheet>
       </div>
     </PlayerFrame>
   )

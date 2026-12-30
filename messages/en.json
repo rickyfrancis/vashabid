@@ -2808,7 +2808,12 @@
       "open": "Do Sprechen",
       "openIntro": "With a partner: about 16 minutes for two people at one device, parts 1, 2 and 3 in order without time to prepare, then the partner gives the points. Alone: you record parts 1 and 2, and an AI grades them."
     },
-    "whileOpen": "While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes."
+    "whileOpen": "While it is open, answer keys, typing in marks and the questions of this practice exam wait until it closes.",
+    "sheet": {
+      "switch": "Answer sheet",
+      "tasks": "Tasks",
+      "view": "View"
+    }
   },
   "ExamDictation": {
     "metadataTitle": "Dictation",

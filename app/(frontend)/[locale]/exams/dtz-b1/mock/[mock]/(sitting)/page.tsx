@@ -12,6 +12,7 @@ import { newDesign } from '@/features/design/rollout.server'
 import { MockPlayer } from '@/features/exam-area/mock/mock-player'
 import { MockResultPlayer } from '@/features/exam-area/mock/mock-result-player'
 import { sectionNames } from '@/features/exam-area/mock/names'
+import { PayloadExamProfiles } from '@/features/exam-area/profile-repository'
 import type { Locale } from '@/features/i18n/types'
 
 /** Never shown from the client cache (#190): an exercise, a clock or a hand-in, whose state has moved on. */
@@ -45,12 +46,13 @@ export default async function MockPage({ params }: MockPageProps) {
     )
   }
   const offer = view.section === 'schreiben' ? await writingServiceFor(user).offer() : ({ kind: 'unavailable' } as const)
+  const { look } = await new PayloadExamProfiles(user).findSheetSettings()
   if (isNew) {
-    return <MockPlayer key={view.section} offer={offer} view={view} />
+    return <MockPlayer key={view.section} look={look} offer={offer} view={view} />
   }
   return (
     <PageContainer className="py-5 sm:py-8" size="narrow">
-      <MockScreen key={view.section} offer={offer} view={view} />
+      <MockScreen key={view.section} look={look} offer={offer} view={view} />
     </PageContainer>
   )
 }
