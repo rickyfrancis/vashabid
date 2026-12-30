@@ -426,10 +426,13 @@ export class LetterKeeper {
     this.schedule(PAUSE)
   }
 
-  /** Nothing of this text, or of what it was made from, has to be kept here any more. */
-  private settle(letter: Letter): void {
+  /**
+   * Nothing of this text, or of what it was made from, has to be kept here any more. `spare`: the revision of a text that
+   * stays all the same unless it is this very one.
+   */
+  private settle(letter: Letter, spare?: string): void {
     for (const kept of letterBackup.find(this.place.account, { id: this.place.id })) {
-      if (isSameLetter(kept.letter, letter) || isAmong(this.builtOn, kept.revision)) letterBackup.drop(kept, kept.revision)
+      if (isSameLetter(kept.letter, letter) || (kept.revision !== spare && isAmong(this.builtOn, kept.revision))) letterBackup.drop(kept, kept.revision)
     }
   }
 
@@ -452,7 +455,9 @@ export class LetterKeeper {
   /** What was typed here stays in this browser unless it is what was handed in; the page shows it. */
   private close(view: null | WritingView): void {
     const now = this.letterIn(view)
-    if (now) this.settle(letterOf(now))
+    // A text taken over from another page is one this page goes on from, and is kept where that page left it: it stays too
+    // where the server never had it (#260).
+    if (now) this.settle(letterOf(now), this.revision)
     this.update({ status: 'closed' })
     if (!this.isStopped) this.server.closed(view)
   }
