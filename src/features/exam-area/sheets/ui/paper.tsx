@@ -80,6 +80,8 @@ interface Sheet {
   look: SheetLook
   number?: string
   parts: readonly SheetPart[]
+  /** The questions, where they are not the exam's own of these Teile: those of a mock exam of a shorter form (#261). */
+  questions?: readonly SheetQuestion[]
   row: (question: SheetQuestion) => ReactNode
   signedAt: null | string
 }
@@ -103,8 +105,7 @@ function Head({ sheet, signLine }: { sheet: Sheet & { header: SheetHeader & { da
 }
 
 /** The questions of one area of a sheet. */
-function Questions({ area, parts, row }: Pick<Sheet, 'parts' | 'row'> & { area: SheetArea }) {
-  const questions = questionsOf(parts)
+function Questions({ area, parts, questions = questionsOf(parts), row }: Pick<Sheet, 'parts' | 'questions' | 'row'> & { area: SheetArea }) {
   return (
     <>
       <h2 className="as-section">{german.written}</h2>
@@ -157,7 +158,7 @@ export function PrintedPaper(sheet: Sheet) {
       {areasOf(sheet.parts).map((area, at) => (
         <div className="as-body as-page" key={area}>
           {at === 0 && header && number ? <Head sheet={{ ...sheet, header, number }} /> : null}
-          <Questions area={area} parts={sheet.parts} row={sheet.row} />
+          <Questions area={area} parts={sheet.parts} questions={sheet.questions} row={sheet.row} />
           {at > 0 ? <HowTo /> : null}
         </div>
       ))}
@@ -173,7 +174,7 @@ export function Paper({ onSign, ...sheet }: Sheet & {
   /** Where the sheet can still be signed. */
   onSign?: () => void
 }) {
-  const { header, look, number, parts, row, signedAt } = sheet
+  const { header, look, number, parts, questions, row, signedAt } = sheet
   const areas = areasOf(parts)
   const hasPrinted = useHasPrinted()
   const [chosen, setChosen] = useState<null | SheetArea>(null)
@@ -223,7 +224,7 @@ export function Paper({ onSign, ...sheet }: Sheet & {
               signLine={signedAt === null && onSign ? <button aria-label={german.sign} className="as-sign" onClick={sign} ref={line} type="button">&nbsp;</button> : undefined}
             />
           )}
-          <Questions area={area} parts={parts} row={row} />
+          <Questions area={area} parts={parts} questions={questions} row={row} />
           {!isFirst && header ? <HowTo /> : null}
         </div>
       </Leaf>
