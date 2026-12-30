@@ -1,5 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionBeforeOperationHook, PayloadRequest } from 'payload'
 import { ValidationError } from 'payload'
+import { forgetTaskOf } from '../../src/features/exam-area/sheets/forget-task'
+import { transactionOf } from '../../src/lib/worter-import/conflict-lock'
 
 const notLid = (req: PayloadRequest, id?: number | string) =>
   new ValidationError({
@@ -32,5 +34,7 @@ export const keepLidExam: CollectionBeforeChangeHook = ({ data, originalDoc, req
  * does. The database would only take the sheet's number off it.
  */
 export const removeSheetLetter: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const database = await transactionOf(req.payload, req)
+  if (database) await database.execute(forgetTaskOf(Number(id)))
   await req.payload.delete({ collection: 'exam-submissions', overrideAccess: true, req, where: { sheet: { equals: id } } })
 }

@@ -9,6 +9,7 @@ import { getPayloadClient } from '@/lib/payload/getPayload'
 import { storedDay, type Day } from '../days'
 import { emptyPlan } from '../writing/letter'
 import { withChanges, type AnsweredAt, type Changes, type KeptAnswers } from '../item-tasks/rules'
+import { forgetTaskOf } from './forget-task'
 import { beginClock, clockedPartsOf, isLocked, type ClockedPart, type Clocks } from './clock'
 import { regrade, scoreOf, standingSaid, type AnswerKey, type SheetAnswers, type Statement } from './check'
 import type { Start, StartTest } from './input'
@@ -289,6 +290,7 @@ export class PayloadSheets {
       // The letter goes with the sheet (#260): first, as deleting the sheet would only take its number off the letter.
       const open = sql`SELECT a."id" FROM "exam_attempts" a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL FOR UPDATE`
       await tx.execute(sql`DELETE FROM "exam_submissions" WHERE "learner_id" = ${this.learnerId} AND "sheet_id" IN (${open})`)
+      if ((await tx.execute(open)).rows[0]) await tx.execute(forgetTaskOf(id))
       const { rows } = await tx.execute(sql`DELETE FROM "exam_attempts" AS a WHERE ${this.own()} AND a."id" = ${id} AND a."finished_at" IS NULL RETURNING a."id"`)
       if (!rows[0]) return false
       await tx.execute(sql`

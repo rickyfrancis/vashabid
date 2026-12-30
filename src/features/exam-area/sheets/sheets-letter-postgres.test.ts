@@ -267,6 +267,23 @@ describe.skipIf(!process.env.DATABASE_URL)('answer sheets with Schreiben (real P
       expect(await tests()).toEqual([])
     })
 
+    test('goes with its sheet also where other sheets of the test stay', async () => {
+      const tasksKept = async () => (await tests()).map((each) => each.letterTasks ?? null)
+      const first = await begin({ parts: ['hoeren-1'] })
+      // A sheet of the same test without a letter.
+      await begin({ letter: null, parts: ['hoeren-2'] })
+      expect(await sheetsOf(learner).discard(first)).toBe(true)
+      expect(await tasksKept()).toEqual([null])
+
+      const kept = await begin({ letter: [taskA], parts: ['hoeren-1'] })
+      const later = await begin({ letter: [taskB], parts: ['hoeren-3'] })
+      await payload.delete({ collection: 'exam-attempts', id: later, overrideAccess: true })
+      // The task of the sheet that is left.
+      expect(await tasksKept()).toEqual([[taskA]])
+      expect(await sheetsOf(learner).discard(kept)).toBe(true)
+      expect(await tasksKept()).toEqual([null])
+    })
+
     test('is there again for a repeat, with the test’s tasks, and counts as a second try', async () => {
       const first = await begin({ letter: [taskA, taskB] })
       await sheetsOf(learner).handIn(first, {}, morning)
