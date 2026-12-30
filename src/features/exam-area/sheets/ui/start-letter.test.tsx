@@ -1,0 +1,105 @@
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { act, fireEvent, render, screen, within } from '@/test/render'
+import enMessages from '../../../../../messages/en.json'
+import type { SheetStartPage } from '../types'
+import { StartScreen, type Repeat } from './start-screen'
+
+const { startSheet } = vi.hoisted(() => ({ startSheet: vi.fn() }))
+vi.mock('../actions', () => ({ discardSheet: vi.fn(), startSheet, townAt: vi.fn(), videoTitleOf: vi.fn(async () => null) }))
+vi.mock('@/features/i18n/navigation', () => ({
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={String(href)} {...props}>{children}</a>,
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
+
+const task = { points: ['Warum Sie schreiben', 'Seit wann', 'Was Sie vorschlagen', 'Wann Sie Zeit haben'], situation: 'Ihre Heizung ist kaputt.' }
+const book = { address: 'Musterbuch', id: 6, name: 'Test 4', prepared: false, source: 'book' as const, videoId: null }
+const empty: SheetStartPage = { details: { birthDate: '', centre: '', firstName: '', surname: '', town: '' }, open: [], tests: [] }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  startSheet.mockResolvedValue({ kind: 'failed' })
+})
+
+async function show(page: SheetStartPage = empty, again?: Repeat) {
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages} timeZone="Europe/Berlin">
+      <StartScreen again={again} page={page} />
+    </NextIntlClientProvider>,
+  )
+  await act(async () => {})
+}
+const tap = (element: HTMLElement) => act(async () => void fireEvent.click(element))
+const type = (label: string, value: string) => act(async () => void fireEvent.change(screen.getByLabelText(label), { target: { value } }))
+const checkbox = (name: string) => screen.getByRole('checkbox', { name })
+const start = () => tap(screen.getByRole('button', { name: 'Start' }))
+const sent = () => startSheet.mock.calls.at(-1)![0]
+
+async function fillTask(letter: 'A' | 'B') {
+  await type(`Situation, task ${letter}`, task.situation)
+  for (const [index, point] of task.points.entries()) await type(`Point ${index + 1}, task ${letter}`, point)
+}
+
+describe('starting an answer sheet with Schreiben and the exam clock (#260)', () => {
+  test('asks for the letter task only where the letter is written on the sheet: A, and B if the test has it', async () => {
+    await show()
+    expect(screen.queryByLabelText('Situation, task A')).not.toBeInTheDocument()
+    await tap(checkbox('Write the letter on the sheet'))
+    await fillTask('A')
+    expect(screen.queryByLabelText('Situation, task B')).not.toBeInTheDocument()
+    await start()
+    expect(sent()).toMatchObject({ letter: [task], parts: [] })
+    await tap(screen.getByRole('button', { name: 'Add task B' }))
+    await fillTask('B')
+    await start()
+    expect(sent().letter).toEqual([task, task])
+    await tap(screen.getByRole('button', { name: 'Remove task B' }))
+    await start()
+    expect(sent().letter).toEqual([task])
+    await tap(checkbox('Write the letter on the sheet'))
+    await start()
+    expect(sent()).not.toHaveProperty('letter')
+  })
+
+  test('offers the exam clock, off by default, where there is something it runs for', async () => {
+    await show()
+    const clock = () => screen.queryByRole('checkbox', { name: 'Exam clock' })
+    expect(clock()).not.toBeInTheDocument()
+    await tap(within(screen.getByRole('group', { name: 'Hören' })).getByRole('checkbox', { name: /Teil 1/ }))
+    expect(clock()).not.toBeInTheDocument()
+    await tap(within(screen.getByRole('group', { name: 'Lesen' })).getByRole('checkbox', { name: /Teil 1/ }))
+    expect(clock()).not.toBeChecked()
+    await start()
+    expect(sent()).not.toHaveProperty('clock')
+    await tap(clock()!)
+    await start()
+    expect(sent()).toMatchObject({ clock: true })
+  })
+
+  test('says what is missing of a task, and takes the learner to it', async () => {
+    startSheet.mockResolvedValue({ errors: { letter: true }, kind: 'invalid' })
+    await show()
+    await tap(checkbox('Write the letter on the sheet'))
+    await type('Situation, task A', task.situation)
+    await start()
+    expect(screen.getByRole('alert')).toHaveTextContent('Give each task its situation and all four points.')
+    expect(screen.getByLabelText('Point 1, task A')).toHaveFocus()
+    expect(screen.getByLabelText('Situation, task A')).not.toHaveAttribute('aria-invalid')
+  })
+
+  test('has the tasks again for a repeat, and says Schreiben where a sheet had it', async () => {
+    await show({
+      ...empty,
+      open: [{ handedIn: false, id: 12, letter: true, parts: ['lesen-1'], test: book }],
+      tests: [{ last: { day: '2026-06-03', letter: true, parts: [], right: 0, sheet: 10, total: 0 }, letterTasks: [task], test: { ...book, id: 7, name: 'Test 5' } }],
+    })
+    expect(screen.getByText('Lesen 1 · Schreiben')).toBeInTheDocument()
+    expect(screen.getByText('Last time: Schreiben, on June 3, 2026')).toBeInTheDocument()
+    await tap(screen.getByRole('button', { name: 'Do it again: Test 5' }))
+    expect(checkbox('Write the letter on the sheet')).toBeChecked()
+    expect(screen.getByLabelText('Point 4, task A')).toHaveValue('Wann Sie Zeit haben')
+    await start()
+    expect(sent()).toMatchObject({ letter: [task], test: 7 })
+  })
+})
