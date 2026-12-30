@@ -52,7 +52,7 @@ export function isPassageOf(letter: string): (quote: string) => boolean {
   }
 }
 
-const explained = z.object({
+export const explained = z.object({
   english: z.string().trim().min(1).describe('In plain English, one or two sentences.'),
   german: z.string().trim().min(1).describe('The same in very simple German (A2).'),
 })

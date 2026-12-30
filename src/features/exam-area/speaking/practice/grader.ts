@@ -62,6 +62,7 @@ export const speakingDesk: GradingDesk = {
   table: 'exam_speaking_answers',
   version: SPEAKING_GRADING_VERSION,
   async verdict({ id, task: taskId }, { ai, objection, payload }) {
+    if (taskId === null) return { kind: 'failed' }
     const found = await new ExamService(payload).getTaskWithAnswers(taskId, { retired: true })
     if (found?.task.part === 'sprechen-3') {
       // A conversation with the AI partner (#155): the turns that were said, both sides', in order.

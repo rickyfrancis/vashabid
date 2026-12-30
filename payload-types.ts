@@ -76,6 +76,7 @@ export interface Config {
     'exercise-results': ExerciseResult;
     'grammar-done-marks': GrammarDoneMark;
     'exam-study-marks': ExamStudyMark;
+    'exam-study-attempts': ExamStudyAttempt;
     'read-marks': ReadMark;
     'progress-snapshots': ProgressSnapshot;
     'shadowed-sentences': ShadowedSentence;
@@ -139,6 +140,7 @@ export interface Config {
     'exercise-results': ExerciseResultsSelect<false> | ExerciseResultsSelect<true>;
     'grammar-done-marks': GrammarDoneMarksSelect<false> | GrammarDoneMarksSelect<true>;
     'exam-study-marks': ExamStudyMarksSelect<false> | ExamStudyMarksSelect<true>;
+    'exam-study-attempts': ExamStudyAttemptsSelect<false> | ExamStudyAttemptsSelect<true>;
     'read-marks': ReadMarksSelect<false> | ReadMarksSelect<true>;
     'progress-snapshots': ProgressSnapshotsSelect<false> | ProgressSnapshotsSelect<true>;
     'shadowed-sentences': ShadowedSentencesSelect<false> | ShadowedSentencesSelect<true>;
@@ -2420,6 +2422,50 @@ export interface ExamStudyMark {
    */
   learner: number | User;
   letterKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Letters that learners wrote after a study letter and had checked by AI. Written by the server.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-attempts".
+ */
+export interface ExamStudyAttempt {
+  id: number;
+  /**
+   * The learner this belongs to. Set from the request.
+   */
+  learner: number | User;
+  letterKey: string;
+  state: 'waiting' | 'running' | 'done' | 'failed';
+  text: string;
+  /**
+   * The level of each criterion, with quotes, reasons and corrections, what is good and what comes next.
+   */
+  verdict?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Why it was not checked.
+   */
+  failure?: string | null;
+  provider?: string | null;
+  model?: string | null;
+  /**
+   * The version of the instructions for the check.
+   */
+  gradingVersion?: string | null;
+  take: string;
+  lease?: string | null;
+  claimedAt?: string | null;
+  leaseUntil?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5410,6 +5456,10 @@ export interface PayloadLockedDocument {
         value: number | ExamStudyMark;
       } | null)
     | ({
+        relationTo: 'exam-study-attempts';
+        value: number | ExamStudyAttempt;
+      } | null)
+    | ({
         relationTo: 'read-marks';
         value: number | ReadMark;
       } | null)
@@ -5869,6 +5919,27 @@ export interface GrammarDoneMarksSelect<T extends boolean = true> {
 export interface ExamStudyMarksSelect<T extends boolean = true> {
   learner?: T;
   letterKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "exam-study-attempts_select".
+ */
+export interface ExamStudyAttemptsSelect<T extends boolean = true> {
+  learner?: T;
+  letterKey?: T;
+  state?: T;
+  text?: T;
+  verdict?: T;
+  failure?: T;
+  provider?: T;
+  model?: T;
+  gradingVersion?: T;
+  take?: T;
+  lease?: T;
+  claimedAt?: T;
+  leaseUntil?: T;
   updatedAt?: T;
   createdAt?: T;
 }

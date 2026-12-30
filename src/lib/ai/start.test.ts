@@ -14,6 +14,7 @@ vi.mock('@/features/exam-area/writing/handwriting/clean-up', () => ({ cleanUpLet
 // Speaking's grading desk and transcriber load Payload too: slow to load cold, while many tests run at once.
 vi.mock('@/features/exam-area/speaking/practice/grader', () => ({ speakingDesk: {} }))
 vi.mock('@/features/exam-area/writing/handwriting/reader', () => ({ readingDesk: {} }))
+vi.mock('@/features/exam-area/study/check/desk', () => ({ studyDesk: {} }))
 vi.mock('@/features/exam-area/speaking/practice/transcriber', () => ({ transcriptionRunner: vi.fn() }))
 vi.mock('@/features/voice-samples/create-service', () => ({ voiceSampleService: vi.fn() }))
 // The AI partner's turns (#155) load Payload too.
@@ -42,11 +43,11 @@ describe('the AI settings at start', () => {
 
   test.each([
     // Letters, spoken answers (#149), their recordings to write down, the AI partner's turns (#155) and photos of letters
-    // to read (#157).
-    ['a server that starts', 'nodejs', 'phase-production-server', 5],
+    // to read (#157), letters written after a study letter (#264).
+    ['a server that starts', 'nodejs', 'phase-production-server', 6],
     ['a build, which has no database', 'nodejs', 'phase-production-build', 0],
     ['any other runtime', 'edge', 'phase-production-server', 0],
-  ])('work that waits in the background is looked for by %s: %s, %s (#140, #149, #155, #157)', async (_who, runtime, phase, times) => {
+  ])('work that waits in the background is looked for by %s: %s, %s (#140, #149, #155, #157, #264)', async (_who, runtime, phase, times) => {
     keepGrading.mockReset()
     vi.stubEnv('NEXT_RUNTIME', runtime)
     vi.stubEnv('NEXT_PHASE', phase)

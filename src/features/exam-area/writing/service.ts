@@ -3,7 +3,6 @@ import 'server-only'
 import { after } from 'next/server'
 import type { Payload } from 'payload'
 
-import { hasFeature } from '@/features/account-features/features'
 import { practicePool } from '@/features/exam/parts'
 import { ExamService } from '@/features/exam/service'
 import type { ExamTaskWithAnswers } from '@/features/exam/types'
@@ -19,6 +18,7 @@ import { HandwritingRepository, type StoredHandwriting } from './handwriting/rep
 import { compareGrades, gradeOf, tooShortVerdict } from './grade'
 import { emptyPlan, EXAM_MINUTES, isTooShort, parseLetter } from './letter'
 import type { TopicChoice } from './correction-topics'
+import { gradingObstacle, gradingOffer } from './offer'
 import { parsePersonPoints, personPointsView } from './person/points'
 import type { Rehearsal } from '../rehearsal'
 import { findLetterTasks, findTopicChoices, RehearsedSubmissions, SubmissionRepository, type HandedIn, type Submission } from './repository'
@@ -362,11 +362,8 @@ export class WritingService {
     return true
   }
 
-  async offer(): Promise<GradingOffer> {
-    if (!hasFeature(this.writer, 'ai')) return { kind: 'unavailable' }
-    const consent = await this.ai().consent(this.writer)
-    if (consent.kind === 'agreed') return { kind: 'agreed', provider: consent.provider }
-    return consent.kind === 'not-agreed' ? { kind: 'ask', provider: consent.provider } : { kind: 'unavailable' }
+  offer(): Promise<GradingOffer> {
+    return gradingOffer(this.writer, this.ai)
   }
 
   private async next(text: string): Promise<HandedIn> {
@@ -376,10 +373,8 @@ export class WritingService {
   }
 
   /** Why a letter would not be graded now, as far as that is known without asking the provider. */
-  private async obstacle(): Promise<GradingFailure | null> {
-    if (!hasFeature(this.writer, 'ai')) return 'not-allowed'
-    const { kind } = await this.ai().consent(this.writer)
-    return kind === 'agreed' ? null : kind === 'not-agreed' ? 'no-consent' : kind
+  private obstacle(): Promise<GradingFailure | null> {
+    return gradingObstacle(this.writer, this.ai)
   }
 
   private async isUnchanged({ round, task }: Submission, text: string): Promise<boolean> {

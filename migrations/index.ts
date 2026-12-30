@@ -70,6 +70,7 @@ import * as migration_20261226_130421_issue_228_reading_token_links_index from '
 import * as migration_20261227_135103_issue_43_bangla_review from './20261227_135103_issue_43_bangla_review';
 import * as migration_20261227_135104_issue_43_bangla_indexes from './20261227_135104_issue_43_bangla_indexes';
 import * as migration_20261229_183305_issue_256_answer_sheet from './20261229_183305_issue_256_answer_sheet';
+import * as migration_20261230_083930_issue_264_study_attempts from './20261230_083930_issue_264_study_attempts';
 
 export const migrations = [
   {
@@ -430,6 +431,11 @@ export const migrations = [
   {
     up: migration_20261229_183305_issue_256_answer_sheet.up,
     down: migration_20261229_183305_issue_256_answer_sheet.down,
-    name: '20261229_183305_issue_256_answer_sheet'
+    name: '20261229_183305_issue_256_answer_sheet',
+  },
+  {
+    up: migration_20261230_083930_issue_264_study_attempts.up,
+    down: migration_20261230_083930_issue_264_study_attempts.down,
+    name: '20261230_083930_issue_264_study_attempts'
   },
 ];
