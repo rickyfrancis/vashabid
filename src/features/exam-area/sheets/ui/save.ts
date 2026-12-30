@@ -2,9 +2,9 @@ import { examPath } from '@/features/exams/paths'
 import { askServer } from '../../item-tasks/ask-server'
 import type { Changes } from '../../item-tasks/rules'
 import type { AttemptReply } from '../../item-tasks/types'
-import type { SheetResult } from '../types'
+import type { SheetLetterView, SheetResult } from '../types'
 import { askPage } from '../../ask-page'
-import type { SaveResult, SentLetter, WritingView } from '../../writing/types'
+import type { SaveResult, SentLetter } from '../../writing/types'
 
 /** Sends the marks of a sheet, or the statements of its check, to their route. `atEnd` goes with the request that ends it. */
 export const sendTo =
@@ -21,7 +21,7 @@ export function sheetLetterConnection(account: number, sheet: number) {
   const under = examPath('dtz-b1', 'practise', 'sheets')
   const route = `${sheet}/letter`
   return {
-    load: () => askPage<null | WritingView>(route, { account, what: 'read' }, { under }),
+    load: () => askPage<null | SheetLetterView>(route, { account, what: 'read' }, { under }),
     // The last save goes on when the page is left.
     save: (sent: SentLetter) => askPage<SaveResult>(route, { account, sent, what: 'save' } as { account: number; what: string }, { keep: true, under }),
   }

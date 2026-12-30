@@ -8,6 +8,7 @@ import { clockOf } from '../../item-tasks/clock'
 import { clockedParts, clockMinutes, type ClockedPart } from '../clock'
 import type { ClocksLeft } from '../types'
 import { german } from './german'
+import type { SheetPage } from './paper'
 
 const FIVE_MINUTES = 5 * 60_000
 const names: Record<ClockedPart, string> = { lesen: 'Lesen', schreiben: german.writing }
@@ -79,8 +80,9 @@ function Clock({ left, onBegin, part }: { left: null | number; onBegin: () => Pr
   )
 }
 
-export function SheetClocks({ left, onBegin }: { left: ClocksLeft; onBegin: (part: ClockedPart) => Promise<boolean> }) {
-  const parts = clockedParts.filter((part) => left[part] !== undefined)
+/** `page`: the one in view, the only one whose clock can be started; a clock that runs stays on every page. */
+export function SheetClocks({ left, onBegin, page }: { left: ClocksLeft; onBegin: (part: ClockedPart) => Promise<boolean>; page: SheetPage }) {
+  const parts = clockedParts.filter((part) => left[part] !== undefined && (left[part] !== null || part === page))
   // Side by side, so that the dock of a phone leaves the sheet its room.
   return parts.length === 0 ? null : (
     <div className="as-clocks">

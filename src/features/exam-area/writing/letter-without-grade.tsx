@@ -13,9 +13,10 @@ import type { GradingFailure } from './states'
 import type { GradingOffer, WritingView } from './types'
 
 /** Why a letter has no grade and what to do about it; until then the learner checks it themselves. */
-export function LetterWithoutGrade({ account, arrives, failure, letter, offer, onAgreed, onView, reason, task }: {
+export function LetterWithoutGrade({ account, arrives, consentWords, failure, letter, offer, onAgreed, onView, reason, task }: {
   account: number
   arrives: boolean
+  consentWords?: { what: string; why: string }
   failure: GradingFailure
   letter: number
   offer: GradingOffer
@@ -51,6 +52,7 @@ export function LetterWithoutGrade({ account, arrives, failure, letter, offer, o
       {asks ? (
         <ConsentQuestion
           account={account}
+          words={consentWords}
           onAgreed={async () => {
             onAgreed()
             await again()

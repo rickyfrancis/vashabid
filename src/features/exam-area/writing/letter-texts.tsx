@@ -138,7 +138,13 @@ export function NotChosen({ letter, onForget }: { letter: Letter; onForget: () =
 }
 
 /** What was typed in this browser for a letter that is no draft any more, and is not what was handed in. */
-export function NotHandedIn({ account, arrives, view }: { account: number; arrives: boolean; view: WritingView }) {
+export function NotHandedIn({ account, arrives, view, words }: {
+  account: number
+  arrives: boolean
+  view: Pick<WritingView, 'earlier' | 'first' | 'second'> & { task: { id: number } }
+  /** Why it is not there, where "handed in already" is not the reason (#260): the clock of an answer sheet. */
+  words?: { here: string; intro: string }
+}) {
   const t = useTranslations('ExamWriting.texts')
   const [found, setFound] = useState<FoundLetter[]>([])
 
@@ -161,7 +167,7 @@ export function NotHandedIn({ account, arrives, view }: { account: number; arriv
   return found.map((kept) => (
     <Card aria-label={t('notHandedIn')} className="space-y-3 p-5" key={`${kept.id} ${kept.window}`} role="region">
       <PartHeading arrives={arrives}>{t('notHandedIn')}</PartHeading>
-      <p className="leading-7">{kept.isStored ? t('notHandedInIntro', { days: KEPT_DAYS }) : t('notHandedInHere')}</p>
+      <p className="leading-7">{kept.isStored ? (words?.intro ?? t('notHandedInIntro', { days: KEPT_DAYS })) : (words?.here ?? t('notHandedInHere'))}</p>
       <TextTime at={kept.at} letter={kept.letter} />
       <ReadableLetter letter={kept.letter} />
       <Button onClick={() => forget(kept)} size="sm" variant="secondary">{t('delete')}</Button>

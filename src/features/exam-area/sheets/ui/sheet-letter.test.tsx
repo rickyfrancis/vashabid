@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { act, fireEvent, render, screen, within } from '@/test/render'
 import enMessages from '../../../../../messages/en.json'
+import { letterBackup } from '../../writing/letter-backup'
 import type { LetterView } from '../../writing/types'
 import type { SheetView, SheetWriting } from '../types'
 import { SheetScreen } from './sheet-screen'
@@ -270,5 +271,216 @@ describe('a finished answer sheet with Schreiben (#260)', () => {
     expect(screen.getByText('Schreiben: the grade is on its way.')).toBeInTheDocument()
     await wait(6_000)
     expect(screen.getByText('Schreiben: 16 of 20 points')).toBeInTheDocument()
+  })
+})
+
+const emptyPlan = { closing: '', greeting: '', points: ['', '', '', ''] }
+const oneTask: Answering = { ...answering, writing: { ...writing, tasks: [taskA] } }
+const older: LetterView = { ...letter, savedAt: 1, state: 'waiting', text: 'Sehr geehrte Damen und Herren,' }
+const unsent = () => screen.queryByRole('region', { name: 'A text that was not handed in' })
+const handInTwice = async () => {
+  await tap(button('Hand in'))
+  await tap(button('Yes, hand in'))
+}
+const alerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent).join(' ')
+
+describe('words of a sheet’s letter that did not reach it (#260)', () => {
+  test.each([
+    ['the time of Schreiben was over', 'waiting' as const],
+    ['another device handed the sheet in', 'done' as const],
+  ])('are shown to be copied at once where %s, and the hand-in does not pass over them', async (_why, state) => {
+    let isReached = false
+    letterReply = (body) => {
+      if (body.what === 'save') {
+        if (!isReached) throw new TypeError('offline')
+        return { kind: 'closed' }
+      }
+      return { first: isReached ? { ...older, state } : letter, second: null }
+    }
+    vi.useFakeTimers()
+    await show(oneTask)
+    await type(written)
+    await wait(2_000)
+    expect(saves()).toHaveLength(1)
+    expect(unsent()).not.toBeInTheDocument()
+    isReached = true
+    await wait(6_000)
+    expect(unsent()).toHaveTextContent(written)
+    expect(within(unsent()!).getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(lines()).toHaveValue(older.text)
+    expect(screen.queryByText('Until then your text stays in this browser.')).not.toBeInTheDocument()
+    await handInTwice()
+    expect(ends()).toEqual([])
+    expect(alerts()).toContain('Not everything you typed reached the sheet')
+    await tap(button('Yes, hand in'))
+    expect(ends()).toHaveLength(1)
+  })
+
+  test('are not claimed where only the answer to the last save was lost', async () => {
+    let isReached = false
+    letterReply = (body) => {
+      if (body.what === 'save') {
+        if (!isReached) throw new TypeError('lost')
+        return { kind: 'closed' }
+      }
+      return { first: isReached ? { ...older, text: written } : letter, second: null }
+    }
+    vi.useFakeTimers()
+    await show(oneTask)
+    await type(written)
+    await wait(2_000)
+    isReached = true
+    await wait(6_000)
+    expect(lines()).toHaveAttribute('readonly')
+    expect(unsent()).not.toBeInTheDocument()
+    await handInTwice()
+    expect(ends()).toHaveLength(1)
+  })
+
+  const handedIn = { ...writing, chosen: 'a' as const, letter: older, tasks: [taskA] }
+  test.each<[string, SheetView]>([
+    ['answered', oneTask],
+    ['checked', { ...base, key: {}, said: {}, state: 'checking', writing: handedIn } as unknown as SheetView],
+    ['finished', finished({ state: 'waiting', text: older.text }, { tasks: [taskA] })],
+  ])('are still there after a reload of the %s sheet', async (_state, view) => {
+    letterBackup.keep({ account: 7, id: 41, window: '00000000000000aa' }, { base: 'r0', builtOn: {}, letter: { plan: emptyPlan, text: written }, revision: '00000000000000aa-1', task: 0 })
+    letterReply = () => ({ first: older, second: null })
+    await show(view)
+    expect(unsent()).toHaveTextContent(written)
+  })
+})
+
+describe('the box A or B (#260)', () => {
+  test('that could not be saved does not hold up the hand-in of the box that stands', async () => {
+    chooseSheetTask.mockImplementation(async (_id, choice) => choice === 'a')
+    await show(answering)
+    await type(written)
+    await tap(screen.getByRole('radio', { name: 'A' }))
+    await tap(screen.getByRole('radio', { name: 'B' }))
+    expect(alerts()).toContain('Your choice was not saved')
+    expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('aria-checked', 'true')
+    await handInTwice()
+    expect(ends()).toHaveLength(1)
+  })
+
+  test('that fails while the hand-in waits for it is said, and the next hand-in goes through', async () => {
+    let answer: (isKept: boolean) => void = () => {}
+    chooseSheetTask.mockImplementationOnce(async () => true).mockReturnValueOnce(new Promise<boolean>((resolve) => (answer = resolve)))
+    await show(answering)
+    await type(written)
+    await tap(screen.getByRole('radio', { name: 'A' }))
+    await tap(screen.getByRole('radio', { name: 'B' }))
+    await handInTwice()
+    await act(async () => answer(false))
+    expect(ends()).toEqual([])
+    expect(alerts()).toContain('Your choice was not saved')
+    await tap(button('Yes, hand in'))
+    expect(ends()).toHaveLength(1)
+  })
+
+  test('is taken over from the server, also the one another device crossed meanwhile', async () => {
+    let chosen = 'b'
+    letterReply = (body) => (body.what === 'save' ? { kind: 'saved' } : { chosen, first: letter, second: null })
+    await show(answering)
+    expect(screen.getByRole('radio', { name: 'B' })).toHaveAttribute('aria-checked', 'true')
+    await type(written)
+    chosen = 'a'
+    await handInTwice()
+    expect(ends()).toEqual([])
+    expect(screen.getByRole('radio', { name: 'A' })).toHaveAttribute('aria-checked', 'true')
+    expect(alerts()).toContain('Another device crossed the other box')
+    await tap(button('Yes, hand in'))
+    expect(ends()).toHaveLength(1)
+  })
+
+  test('missing where the server says so: the page built anew says why nothing was handed in', async () => {
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const body = JSON.parse(String((init as RequestInit).body)) as Sent['body']
+      if (String(url).endsWith('/letter')) return Response.json(body.what === 'save' ? { kind: 'saved' } : { first: letter, second: null })
+      return Response.json(body.end ? { kind: 'result', result: { state: 'choose' } } : { answeredAt: {}, answers: {}, kind: 'open', msLeft: null, now: Date.now() })
+    })
+    await show(answering)
+    await handInTwice()
+    expect(alerts()).toContain('First cross A or B on the Schreiben page')
+  })
+})
+
+describe('the clocks in the dock (#260)', () => {
+  const view: Answering = { ...answering, clocks: { lesen: null, schreiben: null }, parts: ['hoeren-1', 'lesen-1'] }
+  const starts = () => screen.queryAllByRole('button', { name: /^Start the clock/ }).map((each) => each.textContent)
+
+  test('are offered each on its own page, and a running one stays on every page', async () => {
+    beginSheetClock.mockResolvedValue({ lesen: 45 * 60_000, schreiben: null })
+    clocks = view.clocks
+    await show(view)
+    expect(starts()).toEqual([])
+    await tap(button('3 Schreiben'))
+    expect(starts()).toEqual(['Start the clock: Schreiben, 30 minutes'])
+    await tap(button('2 Lesen'))
+    expect(starts()).toEqual(['Start the clock: Lesen, 45 minutes'])
+    await tap(button(/^Start the clock: Lesen/))
+    await tap(button('1 Hören'))
+    expect(screen.getByRole('timer', { name: 'Lesen: time left' })).toBeInTheDocument()
+    expect(starts()).toEqual([])
+  })
+
+  /** How often the words were put on the page, which is when they are read out. */
+  function counting(words: string) {
+    let times = 0
+    let isThere = false
+    new MutationObserver(() => {
+      const is = Boolean(document.body.textContent?.includes(words))
+      if (is && !isThere) times += 1
+      isThere = is
+    }).observe(document.body, { characterData: true, childList: true, subtree: true })
+    return () => times
+  }
+
+  test('say 5 minutes and the end once, however the pages are turned, and nothing of a time that was short already', async () => {
+    vi.useFakeTimers()
+    clocks = { lesen: 5 * 60_000 + 1_000, schreiben: 60_000 }
+    await show({ ...view, clocks })
+    clocks = undefined
+    const five = counting('Lesen: 5 minutes left.')
+    const over = counting('Lesen: the time is up.')
+    const short = counting('Schreiben: 5 minutes left.')
+    await wait(2_000)
+    for (const page of ['2 Lesen', '1 Hören', '3 Schreiben']) await tap(button(page))
+    await wait(5 * 60_000)
+    for (const page of ['2 Lesen', '1 Hören', '3 Schreiben']) await tap(button(page))
+    expect([five(), over(), short()]).toEqual([1, 1, 0])
+  })
+})
+
+describe('the head on the page of Schreiben (#260)', () => {
+  test('folds once the sheet is signed, as on the first page, and unfolds the same way', async () => {
+    await show({ ...answering, parts: ['hoeren-1'], signedAt: '2026-06-01T10:00:00.000Z' })
+    await tap(button('3 Schreiben'))
+    expect(screen.queryByText('Testbogennummer:')).not.toBeInTheDocument()
+    await tap(button('Ganzen Kopf zeigen'))
+    expect(screen.getByText('Testbogennummer:')).toBeInTheDocument()
+  })
+
+  test('of a sheet with Schreiben alone can be signed, and folds', async () => {
+    signSheet.mockResolvedValue(true)
+    await show(answering)
+    await tap(button('Unterschreiben'))
+    expect(signSheet).toHaveBeenCalledWith(127)
+    expect(screen.queryByText('Testbogennummer:')).not.toBeInTheDocument()
+  })
+})
+
+describe('under a finished sheet’s letter (#260)', () => {
+  test('nothing can be given to a person while no task is chosen', async () => {
+    await show(finished({ failure: 'no-consent', state: 'failed' }, { chosen: null }))
+    expect(screen.queryByText('Give it to a person')).not.toBeInTheDocument()
+    expect(screen.getByText('Enter a person\'s points', { exact: false })).toBeInTheDocument()
+  })
+
+  test('the card that asks for consent speaks of no photos: a sheet has none', async () => {
+    await show(finished({ failure: 'no-consent', state: 'failed' }, { offer: { kind: 'ask', provider: 'fake' } }))
+    const card = screen.getByRole('region', { name: 'May an AI grade your letter?' })
+    expect(card).toHaveTextContent('What is sent: your letter and the task.')
+    expect(card).not.toHaveTextContent('photo')
   })
 })

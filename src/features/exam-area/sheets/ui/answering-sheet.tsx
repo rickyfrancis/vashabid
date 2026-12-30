@@ -19,24 +19,27 @@ import type { SheetLook } from '../looks'
 import { boxState, tapBox, UNDO_MS, unmarked, type Mark } from '../pen'
 import { questionsOf, type SheetQuestion } from '../table'
 import type { ClocksLeft, SheetResult, SheetView } from '../types'
-import { Paper } from './paper'
+import { pagesOf, Paper } from './paper'
 import { QuestionRow } from './question-row'
 import { sendTo } from './save'
 import { LetterTasks, SchreibenPage } from './schreiben-page'
 import { SheetClocks, useSheetClocks } from './sheet-clocks'
 import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
+import { UnsentWords } from './unsent-words'
 import { useSheetLetter } from './use-sheet-letter'
 
 type Answering = Extract<SheetView, { state: 'answering' }>
+/** Why a tap on "Hand in" did not hand in, or a box is not as it was tapped. */
+type Problem = 'choiceChanged' | 'choiceNotSaved' | 'chooseTask' | 'letterNotSaved' | 'wordsNotSent'
 
 const sameMark = (one: Mark, other: Mark) => one.answer === other.answer && one.unsure === other.unsure && one.filled.join() === other.filled.join()
 
 /**
  * Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. `moment`: where the
  * video stands at a tap, kept with the answer (#257). `onAnew`: the server has not handed in, as a letter another device
- * wrote has no box crossed yet (#260).
+ * wrote has no box crossed yet (#260); the page is then built anew, with `wasRefused`, to say so.
  */
-export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook; moment: () => null | number; onAnew: () => void; view: Answering }) {
+export function AnsweringSheet({ look, moment, onAnew, view, wasRefused }: { look: SheetLook; moment: () => null | number; onAnew: () => void; view: Answering; wasRefused: boolean }) {
   const t = useTranslations('ExamSheets')
   const keep = useTranslations('ExamWriting.keep')
   const app = useTranslations('InstallableApp')
@@ -64,12 +67,18 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     onTimed: () => {},
     same: sameMark,
   })
-  const letter = useSheetLetter(view.id, view.writing)
   const [chosen, setChosen] = useState(view.writing?.chosen ?? null)
-  const [problem, setProblem] = useState<'choiceNotSaved' | 'chooseTask' | 'letterNotSaved' | null>(null)
+  const [problem, setProblem] = useState<null | Problem>(wasRefused ? 'chooseTask' : null)
   const [isFlushing, setIsFlushing] = useState(false)
   /** The box on its way to the server: the hand-in waits for it. */
   const choosing = useRef<Promise<boolean>>(Promise.resolve(true))
+  const isChoosing = useRef(false)
+  const hasToldUnsent = useRef(false)
+  // Another device's box is taken over, but not over one that is on its way from here.
+  const letter = useSheetLetter(view.id, view.writing, (choice) => {
+    if (!isChoosing.current) setChosen(choice)
+  })
+  const [page, setPage] = useState(() => pagesOf(view.parts, Boolean(view.writing))[0])
   const tasks = view.writing?.tasks ?? []
   const text = letter?.state.letter.text ?? ''
   const isLesenOver = clocks.isOver('lesen')
@@ -127,8 +136,16 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     const before = chosen
     setChosen(choice)
     setProblem(null)
-    choosing.current = chooseSheetTask(view.id, choice).catch(() => false)
-    if (await choosing.current) return
+    const sent = chooseSheetTask(view.id, choice).catch(() => false)
+    choosing.current = sent
+    isChoosing.current = true
+    const isKept = await sent
+    // A later tap has its own answer.
+    if (choosing.current !== sent) return
+    isChoosing.current = false
+    if (isKept) return
+    // The box is back to the one the server has: the hand-in has nothing to wait for.
+    choosing.current = Promise.resolve(true)
     setChosen(before)
     setProblem('choiceNotSaved')
   }
@@ -146,17 +163,37 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     ask(true)
   }
 
-  // The sheet's hand-in takes the letter as the server has it: what is typed is saved first.
+  /** The sheet's hand-in takes the letter as the server has it: what stands in its way, or null. */
+  async function holdUp({ hasUnsent, keeper, readChosen }: NonNullable<typeof letter>): Promise<null | Problem> {
+    if (!(await choosing.current)) return 'choiceNotSaved'
+    if (!(await keeper.flush())) return 'letterNotSaved'
+    if (tasks.length > 1) {
+      let theirs: LetterChoice | null | undefined
+      try {
+        theirs = await readChosen()
+      } catch {
+        return 'letterNotSaved'
+      }
+      if (theirs !== undefined && theirs !== chosen) {
+        setChosen(theirs)
+        return 'choiceChanged'
+      }
+    }
+    // Said once: the next hand-in goes on without them.
+    if (keeper.current().status === 'closed' && !hasToldUnsent.current && hasUnsent()) {
+      hasToldUnsent.current = true
+      return 'wordsNotSent'
+    }
+    return null
+  }
+
   async function handIn() {
     setProblem(null)
     if (letter) {
       setIsFlushing(true)
-      const isChosen = await choosing.current
-      const isSaved = isChosen && (await letter.keeper.flush())
+      const why = await holdUp(letter)
       setIsFlushing(false)
-      // A box that was not taken has said so already.
-      if (!isChosen) return
-      if (!isSaved) return setProblem('letterNotSaved')
+      if (why) return setProblem(why)
     }
     end()
   }
@@ -207,7 +244,7 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
   const dock = (
     <>
       <p className="sr-only" role="status">{undo?.message ?? ''}</p>
-      <SheetClocks left={clocks.left} onBegin={beginClock} />
+      <SheetClocks left={clocks.left} onBegin={beginClock} page={page} />
       {undo && !isLocked(undo.number) ? (
         <div className="as-dock-line">
           <span aria-hidden="true" className="font-semibold">{undo.message}</span>
@@ -250,7 +287,7 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
         {/* What is wrong with keeping the letter, as on the pages of writing. */}
         <div className="space-y-2 font-semibold text-warning dark:text-accent-300" role="status">
           {isCalm || state.status === 'other-copy' ? null : <p>{keep(state.status)}</p>}
-          {state.isUnsaved && !isCalm && !letter.wasQueued ? <p>{keep(state.isKept ? 'inBrowser' : 'notInBrowser')}</p> : null}
+          {state.isUnsaved && !isCalm && state.status !== 'closed' && !letter.wasQueued ? <p>{keep(state.isKept ? 'inBrowser' : 'notInBrowser')}</p> : null}
           {letter.wasQueued ? <p>{app(state.isUnsaved ? 'outbox.saved' : 'outbox.sent')}</p> : null}
           {['other-account', 'signed-out', 'switched-off', 'unreachable'].includes(state.status) ? (
             <Button onClick={() => letter.keeper.tryNow()} size="sm" variant="secondary">{keep('tryAgain')}</Button>
@@ -270,7 +307,7 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
         onType={(next) => letter.keeper.change({ ...state.letter, text: next })}
         tasks={tasks.length}
         // Another account's page shows nothing of the letter.
-        text={isOtherAccount || state.status === 'other-copy' ? null : state.status === 'closed' ? (letter.closedText ?? state.letter.text) : state.letter.text}
+        text={isOtherAccount || state.status === 'other-copy' ? null : state.status === 'closed' ? (letter.closed?.text ?? state.letter.text) : state.letter.text}
       />
     ),
   } : undefined
@@ -279,7 +316,8 @@ export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook
     <SheetLayout dock={dock} info={info}>
       {/* Only where the browser can not keep it either. */}
       <UnsavedGuard active={Boolean(state?.isUnsaved && !state.isKept)} what="letter" />
-      <Paper header={view.header} look={look} number={view.number} onSign={sign} parts={view.parts} row={row} signedAt={signedAt} writing={writing} />
+      {letter?.closed && view.writing && !isOtherAccount ? <UnsentWords account={view.writing.account} letter={letter.closed} /> : null}
+      <Paper header={view.header} look={look} number={view.number} onPage={setPage} onSign={sign} parts={view.parts} row={row} signedAt={signedAt} writing={writing} />
     </SheetLayout>
   )
 }

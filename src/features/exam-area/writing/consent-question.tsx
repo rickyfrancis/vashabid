@@ -16,7 +16,7 @@ type Known = (typeof known)[number]
  * Asks before the first text goes to the provider of AI: what is sent, to whom, what for and for how long. What it says
  * of the provider is what its own pages say (docs/implementation-log/issue-140.md); the privacy policy says the same.
  */
-export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWriting', onAgreed, onDecline, provider, reads = false }: {
+export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWriting', onAgreed, onDecline, provider, reads = false, words }: {
   account: number
   arrives?: boolean
   /** Whose words: what is sent differs. Each has `consent` and `providers`. */
@@ -26,6 +26,8 @@ export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWri
   provider: string
   /** Asked before photos of a handwritten letter are read: its title and button say so (fix 2). */
   reads?: boolean
+  /** In place of what is sent and what for, where less is (#260): a sheet's letter has no photos. */
+  words?: { what: string; why: string }
 }) {
   const t = useTranslations(namespace)
   const titleId = useId()
@@ -55,9 +57,9 @@ export function ConsentQuestion({ account, arrives = false, namespace = 'ExamWri
     <Card aria-labelledby={titleId} className="space-y-3 p-5" role="region">
       <PartHeading arrives={arrives} id={titleId}>{t(reads ? 'consent.titleReads' : 'consent.title')}</PartHeading>
       <ul className="list-disc space-y-2 pl-5 leading-7">
-        <li>{t('consent.what')}</li>
+        <li>{words?.what ?? t('consent.what')}</li>
         <li>{t('consent.whom', { provider: t(`providers.${provider as Known}`) })}</li>
-        <li>{t('consent.why')}</li>
+        <li>{words?.why ?? t('consent.why')}</li>
         <li>{t(`consent.kept.${provider as Known}`)}</li>
       </ul>
       <p className="leading-7">{t('consent.withdraw')}</p>

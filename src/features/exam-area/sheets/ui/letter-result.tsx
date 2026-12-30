@@ -77,6 +77,7 @@ export function LetterScore({ letter }: { letter: NonNullable<Result['letter']> 
 /** Under the sheet: the grade with its corrections, or why there is none, and what a person can do. */
 export function LetterDetails({ result: { letter, onView, topics }, writing }: { result: Result; writing: SheetWriting }) {
   const t = useTranslations('ExamSheets.grade.reasons')
+  const consent = useTranslations('ExamSheets.consent')
   const titleId = useId()
   if (!letter || (letter.state !== 'done' && letter.state !== 'failed')) return null
   const { account, chosen, offer, tasks } = writing
@@ -94,9 +95,9 @@ export function LetterDetails({ result: { letter, onView, topics }, writing }: {
         </>
       ) : null}
       {letter.state === 'failed' && letter.failure ? (
-        <LetterWithoutGrade account={account} arrives={false} failure={letter.failure} letter={letter.id} offer={offer} onAgreed={() => {}} onView={onView} reason={own ? t(own) : undefined} task={0} />
+        <LetterWithoutGrade account={account} arrives={false} consentWords={{ what: consent('what'), why: consent('why') }} failure={letter.failure} letter={letter.id} offer={offer} onAgreed={() => {}} onView={onView} reason={own ? t(own) : undefined} task={0} />
       ) : null}
-      <ForAPerson account={account} letter={letter} onView={onView} task={{ id: 0, points: task.points, situation: task.situation, topic: 'wohnen' }} />
+      <ForAPerson account={account} canGive={tasks.length === 1 || chosen !== null} letter={letter} onView={onView} task={{ id: 0, points: task.points, situation: task.situation, topic: 'wohnen' }} />
     </section>
   )
 }

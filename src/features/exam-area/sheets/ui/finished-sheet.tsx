@@ -20,6 +20,7 @@ import { LetterDetails, LetterScore, useLetterResult } from './letter-result'
 import { Paper } from './paper'
 import { LetterTasks, SchreibenPage } from './schreiben-page'
 import { SheetLayout, StepHeading } from './sheet-layout'
+import { UnsentWords } from './unsent-words'
 import { SheetLink } from './sheet-link'
 
 type Finished = Extract<SheetView, { state: 'finished' }>
@@ -162,6 +163,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
 
   return (
     <SheetLayout dock={dock} info={info}>
+      {view.writing && result.letter ? <UnsentWords account={view.writing.account} letter={result.letter} /> : null}
       <Paper
         header={view.header}
         look={look}

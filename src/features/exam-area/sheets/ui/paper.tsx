@@ -72,14 +72,26 @@ function HowTo() {
   )
 }
 
+/** A page of the sheet: an area of questions, or Schreiben. */
+export type SheetPage = SheetArea | 'schreiben'
+
+/** The pages a sheet of these parts has, in the exam's order. */
+export function pagesOf(parts: readonly SheetPart[], hasLetter: boolean): SheetPage[] {
+  const questions = questionsOf(parts)
+  const areas: SheetPage[] = sheetAreas.filter((each) => questions.some((question) => question.area === each))
+  return hasLetter ? [...areas, 'schreiben'] : areas
+}
+
 /**
  * The sheet: its head, and the questions of the parts that were picked, one area at a time. The signature is a tap on
  * the line, which folds the head to one line.
  */
-export function Paper({ header, look, number, onSign, parts, row, signedAt, writing }: {
+export function Paper({ header, look, number, onPage, onSign, parts, row, signedAt, writing }: {
   header: SheetHeader & { day: Day }
   look: SheetLook
   number: string
+  /** Told of the page that is turned to; the first is in view before. */
+  onPage?: (page: SheetPage) => void
   /** Where the sheet can still be signed. */
   onSign?: () => void
   parts: readonly SheetPart[]
@@ -89,9 +101,8 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt, writ
   writing?: { above?: ReactNode; page: ReactNode }
 }) {
   const questions = questionsOf(parts)
-  const areas: (SheetArea | 'schreiben')[] = sheetAreas.filter((each) => questions.some((question) => question.area === each))
-  if (writing) areas.push('schreiben')
-  const [chosen, setChosen] = useState<null | SheetArea | 'schreiben'>(null)
+  const areas = pagesOf(parts, Boolean(writing))
+  const [chosen, setChosen] = useState<null | SheetPage>(null)
   const [unfolded, setUnfolded] = useState(false)
   const unfold = useRef<HTMLButtonElement>(null)
   const line = useRef<HTMLButtonElement>(null)
@@ -121,7 +132,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt, writ
       {areas.length > 1 ? (
         <div className="as-tabs" lang="de">
           {areas.map((each) => (
-            <button aria-pressed={each === area} key={each} onClick={() => setChosen(each)} type="button">{each === 'schreiben' ? german.writingPage : german.areas[each]}</button>
+            <button aria-pressed={each === area} key={each} onClick={() => { setChosen(each); onPage?.(each) }} type="button">{each === 'schreiben' ? german.writingPage : german.areas[each]}</button>
           ))}
         </div>
       ) : null}
@@ -133,7 +144,7 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt, writ
         </div>
         <div className="as-body">
           {/* The page of Schreiben has the head's fields again, as the exam's sheet has on each of its pages. */}
-          {!isFirst ? (area === 'schreiben' ? <Who header={header} number={number} /> : null) : signedAt !== null && !unfolded ? (
+          {!isFirst && area !== 'schreiben' ? null : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
                 <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
@@ -141,6 +152,8 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt, writ
               </span>
               <button className="as-link" onClick={() => setUnfolded(true)} ref={unfold} type="button">{german.showHead}</button>
             </div>
+          ) : !isFirst ? (
+            <Who header={header} number={number} />
           ) : (
             <>
               <Who header={header} number={number} />

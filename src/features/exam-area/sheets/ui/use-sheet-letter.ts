@@ -4,7 +4,10 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { useConnected } from '@/features/installable-app/connection'
 import { useOutbox } from '@/features/installable-app/outbox-context'
+import { letterBackup } from '../../writing/letter-backup'
 import { LetterKeeper } from '../../writing/letter-keeper'
+import type { LetterView } from '../../writing/types'
+import type { LetterChoice } from '../letter-task'
 import type { SheetWriting } from '../types'
 import { sheetLetterConnection } from './save'
 
@@ -13,17 +16,23 @@ const none = () => null
 
 /**
  * The letter of a sheet that is answered (#260), kept as every letter of the site is: saved as it is typed, held in this
- * browser while it can't be, and met with what another device saved. Null for a sheet without Schreiben.
+ * browser while it can't be, and met with what another device saved. Null for a sheet without Schreiben. `onChosen`: every
+ * time the letter is read, which box stands on the server.
  */
-export function useSheetLetter(sheet: number, writing: SheetWriting | undefined) {
-  /** The text the server has, once nothing is taken any more. */
-  const [closedText, setClosedText] = useState<null | string>(null)
+export function useSheetLetter(sheet: number, writing: SheetWriting | undefined, onChosen: (choice: LetterChoice | null) => void) {
+  /** The letter as the server has it, once nothing is taken any more. */
+  const [closed, setClosed] = useState<LetterView | null>(null)
+  const [connection] = useState(() => (writing ? sheetLetterConnection(writing.account, sheet) : null))
   const [keeper] = useState(() => {
-    if (!writing) return null
-    const connection = sheetLetterConnection(writing.account, sheet)
+    if (!writing || !connection) return null
     return new LetterKeeper(writing.letter, { account: writing.account, task: 0 }, {
-      closed: (view) => setClosedText(view?.first?.text ?? null),
-      ...connection,
+      closed: (view) => setClosed(view?.first ?? null),
+      load: async () => {
+        const view = await connection.load()
+        if (view?.chosen !== undefined) onChosen(view.chosen)
+        return view
+      },
+      save: connection.save,
     })
   })
   const state = useSyncExternalStore(keeper?.subscribe ?? nothing, keeper?.current ?? none, keeper?.current ?? none)
@@ -46,5 +55,15 @@ export function useSheetLetter(sheet: number, writing: SheetWriting | undefined)
     void inApp.outbox.add({ account: inApp.account, kind: 'text', payload, task: `letter:${letter}` }).then(() => setWasQueued(true), () => {})
   }, [account, inApp, isStuck, letter, sheet])
 
-  return keeper && state ? { closedText, keeper, state, wasQueued } : null
+  if (!keeper || !connection || !state || account === undefined) return null
+  return {
+    closed,
+    /** Whether this browser has words of the letter that the server does not: asked once the letter is closed. */
+    hasUnsent: () => letterBackup.find(account, { id: letter }).length > 0,
+    keeper,
+    /** Which box stands on the server now, as another device may have crossed it. */
+    readChosen: async () => (await connection.load())?.chosen,
+    state,
+    wasQueued,
+  }
 }

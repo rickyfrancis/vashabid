@@ -68,7 +68,7 @@ export function SheetScreen({ view }: { view: SheetView }) {
       <SheetIsOpen value={isOpen}>
         <div className="as-app" data-video={videoId ? '' : undefined}>
           {videoId ? <SheetVideo address={view.test.address} player={player} /> : null}
-          {view.state === 'answering' ? <AnsweringSheet key={anew} look={look} moment={player.moment} onAnew={() => setAnew((count) => count + 1)} view={view} /> : null}
+          {view.state === 'answering' ? <AnsweringSheet key={anew} look={look} moment={player.moment} onAnew={() => setAnew((count) => count + 1)} view={view} wasRefused={anew > 0} /> : null}
           {/* Afresh whenever the key is another: the page keeps nothing of what it showed. */}
           {view.state === 'checking' ? (
             <CheckingSheet hasKeyChanged={sentBack > 0} key={`${sentBack} ${JSON.stringify(view.key)}`} look={look} onKeyChanged={() => setSentBack((count) => count + 1)} view={view} />

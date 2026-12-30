@@ -468,7 +468,8 @@ export class LetterKeeper {
 
   /**
    * Has what is typed saved now, as before an answer sheet is handed in, which hands in the stored letter (#260). False
-   * when the server does not have it.
+   * when the server does not have it. A closed letter takes no more, so it is true then: words that stayed behind are in
+   * the browser's own copy.
    */
   async flush(): Promise<boolean> {
     while (this.running) await this.running
