@@ -13,6 +13,7 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetResult, SheetView } from '../types'
 import { JudgedRow } from './judged-row'
 import { Paper } from './paper'
+import { LetterTasks, SchreibenPage } from './schreiben-page'
 import { sendTo } from './save'
 import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
 
@@ -94,7 +95,7 @@ export function CheckingSheet({ hasKeyChanged, look, onKeyChanged, view }: { has
 
   return (
     <SheetLayout dock={dock} info={info}>
-      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} />
+      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} writing={view.writing ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage chosen={view.writing.chosen} tasks={view.writing.tasks.length} text={view.writing.letter.text} /> } : undefined} />
     </SheetLayout>
   )
 }

@@ -1,5 +1,5 @@
 import type { Day } from '../days'
-import type { LetterView, WritingView } from '../writing/types'
+import type { GradingOffer, LetterView, WritingView } from '../writing/types'
 import type { KeptAnswers } from '../item-tasks/rules'
 import type { AnswerKey, Said, SheetScore, Statement } from './check'
 import type { ClockedPart, Clocks } from './clock'
@@ -85,8 +85,12 @@ export type ClocksLeft = Partial<Record<ClockedPart, null | number>>
 
 /** The letter of a sheet (#260): the pasted tasks, the box A or B, and the letter as the pages of writing have it. */
 export interface SheetWriting {
+  /** Whose letter it is, as the page's requests name it. */
+  account: number
   chosen: LetterChoice | null
   letter: LetterView
+  /** Whether it can be graded; asked about only once the sheet is handed in. */
+  offer: GradingOffer
   tasks: LetterTaskText[]
   /** The topics a correction can be about; empty when none may get one. */
   topics: WritingView['topics']

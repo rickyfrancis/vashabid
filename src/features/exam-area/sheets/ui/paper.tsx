@@ -76,7 +76,7 @@ function HowTo() {
  * The sheet: its head, and the questions of the parts that were picked, one area at a time. The signature is a tap on
  * the line, which folds the head to one line.
  */
-export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
+export function Paper({ header, look, number, onSign, parts, row, signedAt, writing }: {
   header: SheetHeader & { day: Day }
   look: SheetLook
   number: string
@@ -85,10 +85,13 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
   parts: readonly SheetPart[]
   row: (question: SheetQuestion) => ReactNode
   signedAt: null | string
+  /** The page of Schreiben (#260): what stands on the paper, and what is above it, such as the task. */
+  writing?: { above?: ReactNode; page: ReactNode }
 }) {
   const questions = questionsOf(parts)
-  const areas = sheetAreas.filter((each) => questions.some((question) => question.area === each))
-  const [chosen, setChosen] = useState<null | SheetArea>(null)
+  const areas: (SheetArea | 'schreiben')[] = sheetAreas.filter((each) => questions.some((question) => question.area === each))
+  if (writing) areas.push('schreiben')
+  const [chosen, setChosen] = useState<null | SheetArea | 'schreiben'>(null)
   const [unfolded, setUnfolded] = useState(false)
   const unfold = useRef<HTMLButtonElement>(null)
   const line = useRef<HTMLButtonElement>(null)
@@ -118,17 +121,19 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
       {areas.length > 1 ? (
         <div className="as-tabs" lang="de">
           {areas.map((each) => (
-            <button aria-pressed={each === area} key={each} onClick={() => setChosen(each)} type="button">{german.areas[each]}</button>
+            <button aria-pressed={each === area} key={each} onClick={() => setChosen(each)} type="button">{each === 'schreiben' ? german.writingPage : german.areas[each]}</button>
           ))}
         </div>
       ) : null}
+      {area === 'schreiben' ? writing?.above : null}
       <section aria-label={german.sheet} className="as-paper" data-look={look} lang="de">
         <div className="as-phead">
           <b>{german.exam}</b>
           <i>{german.sheet}</i>
         </div>
         <div className="as-body">
-          {!isFirst ? null : signedAt !== null && !unfolded ? (
+          {/* The page of Schreiben has the head's fields again, as the exam's sheet has on each of its pages. */}
+          {!isFirst ? (area === 'schreiben' ? <Who header={header} number={number} /> : null) : signedAt !== null && !unfolded ? (
             <div className="as-fold">
               <span>
                 <b>{[header.surname, header.firstName].filter(Boolean).join(', ')}</b>
@@ -152,26 +157,28 @@ export function Paper({ header, look, number, onSign, parts, row, signedAt }: {
             </>
           )}
           <h2 className="as-section">{german.written}</h2>
-          <div className="as-grid">
-            <h3>{german.areas[area]}</h3>
-            <div className="as-cols">
-              {teile.map((part) => {
-                const own = questions.filter((question) => question.part === part)
-                const size = paired.includes(part) ? 2 : 1
-                return (
-                  <section className="as-teil" data-kind={own[0].kind} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
-                    <h4>Teil {own[0].teil}</h4>
-                    {Array.from({ length: Math.ceil(own.length / size) }, (_, at) => (
-                      <div className="as-rows" key={at}>
-                        {own.slice(at * size, (at + 1) * size).map((question) => <Fragment key={question.number}>{row(question)}</Fragment>)}
-                      </div>
-                    ))}
-                  </section>
-                )
-              })}
+          {area === 'schreiben' ? writing?.page : (
+            <div className="as-grid">
+              <h3>{german.areas[area]}</h3>
+              <div className="as-cols">
+                {teile.map((part) => {
+                  const own = questions.filter((question) => question.part === part)
+                  const size = paired.includes(part) ? 2 : 1
+                  return (
+                    <section className="as-teil" data-kind={own[0].kind} key={part} style={{ flex: `${spans[part]} 1 ${(spans[part] / 12) * 100}%` }}>
+                      <h4>Teil {own[0].teil}</h4>
+                      {Array.from({ length: Math.ceil(own.length / size) }, (_, at) => (
+                        <div className="as-rows" key={at}>
+                          {own.slice(at * size, (at + 1) * size).map((question) => <Fragment key={question.number}>{row(question)}</Fragment>)}
+                        </div>
+                      ))}
+                    </section>
+                  )
+                })}
+              </div>
             </div>
-          </div>
-          {!isFirst ? <HowTo /> : null}
+          )}
+          {!isFirst && area !== 'schreiben' ? <HowTo /> : null}
         </div>
       </section>
     </>

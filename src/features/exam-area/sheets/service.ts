@@ -239,8 +239,10 @@ export class SheetService {
   /** Schreiben of a sheet, as its page shows it. */
   private async writingOf({ id, sheet }: StoredSheet): Promise<{ writing?: SheetWriting }> {
     if (!sheet.letter) return {}
-    const view = await this.writing.openOfSheet(id)
-    return view?.first ? { writing: { chosen: sheet.letter.chosen, letter: view.first, tasks: sheet.letter.tasks, topics: view.topics } } : {}
+    const [view, offer] = await Promise.all([this.writing.openOfSheet(id), sheet.handedInAt ? this.writing.offer() : ({ kind: 'unavailable' } as const)])
+    if (!view?.first) return {}
+    const { chosen, tasks } = sheet.letter
+    return { writing: { account: this.sheets.learnerId, chosen, letter: view.first, offer, tasks, topics: view.topics } }
   }
 
   private async viewOf(stored: StoredSheet, now: Date): Promise<SheetView> {

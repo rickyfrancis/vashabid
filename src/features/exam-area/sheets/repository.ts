@@ -87,7 +87,7 @@ const toSheet = (row: Record<string, unknown>): StoredSheet => ({
  * statement names the learner: another's sheet or test is not there. Tests an admin prepared have no learner.
  */
 export class PayloadSheets {
-  private readonly learnerId: number
+  readonly learnerId: number
 
   constructor(
     learner: ActingLearner,

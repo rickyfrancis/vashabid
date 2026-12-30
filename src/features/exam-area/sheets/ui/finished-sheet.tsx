@@ -16,7 +16,9 @@ import { questionsOf, type SheetQuestion } from '../table'
 import type { SheetView } from '../types'
 import { german } from './german'
 import { JudgedRow } from './judged-row'
+import { LetterDetails, LetterScore, useLetterResult } from './letter-result'
 import { Paper } from './paper'
+import { LetterTasks, SchreibenPage } from './schreiben-page'
 import { SheetLayout, StepHeading } from './sheet-layout'
 import { SheetLink } from './sheet-link'
 
@@ -34,6 +36,7 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const [changes, setChanges] = useState<null | Said>(null)
   const [hasFailed, setHasFailed] = useState(false)
   const [isSaving, startSaving] = useTransition()
+  const result = useLetterResult(view.id, view.writing)
 
   const markOf = (number: number) => view.marks.answers[number] ?? unmarked
   const shown = (number: number) => shownOf(markOf(number).answer, view.results[number], view.key[number], view.said[number])
@@ -84,51 +87,57 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
   const score = (
     <>
       <StepHeading key="score">{t('score.title')}</StepHeading>
-      <p className="as-big">{t('score.of', { right, total })}</p>
-      <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
-      {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
-      {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
-      <div>
-        <h3 className="font-semibold">{t('score.teile')}</h3>
-        {teile.map((each) => (
-          <div className="as-track-line" key={`${each.area}-${each.teil}`}>
-            <span lang="de">{german.areas[each.area].slice(2)} {each.teil}</span>
-            <span aria-hidden="true" className="as-track"><i style={{ width: `${(each.right / each.total) * 100}%` }} /><b /></span>
-            <span className="font-semibold tabular-nums">{format.number(each.right)}/{format.number(each.total)}</span>
+      {/* Of Hören and Lesen; a sheet with Schreiben alone has none. */}
+      {total > 0 ? (
+        <>
+          <p className="as-big">{t('score.of', { right, total })}</p>
+          <p className="leading-7">{t('score.share', { percent: Math.floor((right * 100) / total) })}</p>
+          {level ? <p className="font-semibold">{t('score.level', { level: level === 'below-A2' ? 'below' : level })}</p> : null}
+          {view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+          <div>
+            <h3 className="font-semibold">{t('score.teile')}</h3>
+            {teile.map((each) => (
+              <div className="as-track-line" key={`${each.area}-${each.teil}`}>
+                <span lang="de">{german.areas[each.area].slice(2)} {each.teil}</span>
+                <span aria-hidden="true" className="as-track"><i style={{ width: `${(each.right / each.total) * 100}%` }} /><b /></span>
+                <span className="font-semibold tabular-nums">{format.number(each.right)}/{format.number(each.total)}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div>
-        <h3 className="font-semibold">{t('score.missed')}</h3>
-        {missed.length === 0 ? <p>{t('score.allRight')}</p> : null}
-        <ul className="divide-y divide-border">
-          {missed.map(({ number }) => {
-            const given = markOf(number).answer
-            const known = shown(number).right
-            const from = onReplay ? replayFrom(number, moments) : null
-            return (
-              <li className="py-2" key={number}>
-                <b>{t('score.question', { number })}</b>
-                {' · '}
-                {t('score.you', { letter: given ?? t('score.empty') })}
-                {known ? ` · ${t('score.right', { letter: known })}` : ''}
-                {from === null ? null : (
-                  <div className="pt-1">
-                    <Button aria-label={t('score.replayName', { number, time: clockOf(from) })} onClick={() => onReplay!(from)} variant="secondary">
-                      <Play aria-hidden="true" size={16} />
-                      {t('score.replay', { time: clockOf(from) })}
-                    </Button>
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-      {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
+          <div>
+            <h3 className="font-semibold">{t('score.missed')}</h3>
+            {missed.length === 0 ? <p>{t('score.allRight')}</p> : null}
+            <ul className="divide-y divide-border">
+              {missed.map(({ number }) => {
+                const given = markOf(number).answer
+                const known = shown(number).right
+                const from = onReplay ? replayFrom(number, moments) : null
+                return (
+                  <li className="py-2" key={number}>
+                    <b>{t('score.question', { number })}</b>
+                    {' · '}
+                    {t('score.you', { letter: given ?? t('score.empty') })}
+                    {known ? ` · ${t('score.right', { letter: known })}` : ''}
+                    {from === null ? null : (
+                      <div className="pt-1">
+                        <Button aria-label={t('score.replayName', { number, time: clockOf(from) })} onClick={() => onReplay!(from)} variant="secondary">
+                          <Play aria-hidden="true" size={16} />
+                          {t('score.replay', { time: clockOf(from) })}
+                        </Button>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+          {lucky.length > 0 ? <p>{t('score.unsure', { numbers: lucky.map((number) => format.number(number)).join(', ') })}</p> : null}
+        </>
+      ) : view.attemptNumber > 1 ? <p className="text-muted">{t('score.attempt', { number: view.attemptNumber })}</p> : null}
+      {result.letter ? <LetterScore letter={result.letter} /> : null}
       <div className="grid gap-2">
         <SheetLink className={buttonStyles({ size: 'lg' })} href={`${examPath('dtz-b1', 'practise', 'sheets')}?again=${view.id}`}>{t('score.repeat')}</SheetLink>
-        <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button>
+        {total > 0 ? <Button onClick={() => setChanges({})} size="lg" variant="secondary">{t('score.correct')}</Button> : null}
         <SheetLink className={buttonStyles({ size: 'lg', variant: 'ghost' })} href={examPath('dtz-b1', 'practise', 'sheets')}>{t('score.all')}</SheetLink>
       </div>
     </>
@@ -153,7 +162,16 @@ export function FinishedSheet({ look, onReplay, view }: { look: SheetLook; onRep
 
   return (
     <SheetLayout dock={dock} info={info}>
-      <Paper header={view.header} look={look} number={view.number} parts={view.parts} row={row} signedAt={view.signedAt} />
+      <Paper
+        header={view.header}
+        look={look}
+        number={view.number}
+        parts={view.parts}
+        row={row}
+        signedAt={view.signedAt}
+        writing={view.writing && result.letter ? { above: <LetterTasks tasks={view.writing.tasks} />, page: <SchreibenPage chosen={view.writing.chosen} tasks={view.writing.tasks.length} text={result.letter.text} /> } : undefined}
+      />
+      {view.writing ? <LetterDetails result={result} writing={view.writing} /> : null}
     </SheetLayout>
   )
 }

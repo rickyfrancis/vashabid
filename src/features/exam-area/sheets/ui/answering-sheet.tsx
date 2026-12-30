@@ -5,18 +5,27 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui'
+import { SignInInNewTab } from '@/features/auth/sign-in-in-new-tab'
 import { useRouter } from '@/features/i18n/navigation'
 import { useEndQuestion } from '../../item-tasks/attempt-controls'
 import { useAttempt } from '../../item-tasks/use-attempt'
-import { signSheet } from '../actions'
+import { UnsavedGuard } from '../../player/unsaved-guard'
+import { countWords, isTooShort } from '../../writing/letter'
+import { NotChosen, OfferedText, TwoTexts } from '../../writing/letter-texts'
+import { beginSheetClock, chooseSheetTask, signSheet } from '../actions'
+import type { ClockedPart } from '../clock'
+import type { LetterChoice } from '../letter-task'
 import type { SheetLook } from '../looks'
 import { boxState, tapBox, UNDO_MS, unmarked, type Mark } from '../pen'
 import { questionsOf, type SheetQuestion } from '../table'
-import type { SheetResult, SheetView } from '../types'
+import type { ClocksLeft, SheetResult, SheetView } from '../types'
 import { Paper } from './paper'
 import { QuestionRow } from './question-row'
 import { sendTo } from './save'
+import { LetterTasks, SchreibenPage } from './schreiben-page'
+import { SheetClocks, useSheetClocks } from './sheet-clocks'
 import { Refusal, SaveState, SheetLayout, StepHeading } from './sheet-layout'
+import { useSheetLetter } from './use-sheet-letter'
 
 type Answering = Extract<SheetView, { state: 'answering' }>
 
@@ -24,28 +33,50 @@ const sameMark = (one: Mark, other: Mark) => one.answer === other.answer && one.
 
 /**
  * Answering on the sheet. Every tap is shown at once and sent; nothing here waits for the server. `moment`: where the
- * video stands at a tap, kept with the answer (#257).
+ * video stands at a tap, kept with the answer (#257). `onAnew`: the server has not handed in, as a letter another device
+ * wrote has no box crossed yet (#260).
  */
-export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment: () => null | number; view: Answering }) {
+export function AnsweringSheet({ look, moment, onAnew, view }: { look: SheetLook; moment: () => null | number; onAnew: () => void; view: Answering }) {
   const t = useTranslations('ExamSheets')
+  const keep = useTranslations('ExamWriting.keep')
+  const app = useTranslations('InstallableApp')
   const locale = useLocale()
   const router = useRouter()
   const [signedAt, setSignedAt] = useState(view.signedAt)
   const [isNotSigned, setIsNotSigned] = useState(false)
   /** A box was filled in: the mark as it was, for the few seconds in which that can be taken back. */
   const [undo, setUndo] = useState<null | { before: Mark; letter: string; message: string; number: number }>(null)
+  const clocks = useSheetClocks(view.clocks)
+  const send = sendTo<Mark>(locale, view.id, 'answers')
   const { answer, answers, end, ending, sending } = useAttempt<SheetResult, Mark>({
-    ask: sendTo<Mark>(locale, view.id, 'answers'),
+    // With what is kept, the server says what is left of the clocks.
+    ask: async (changes, isEnd, signal) => {
+      const reply = await send(changes, isEnd, signal)
+      if (reply.kind === 'open') clocks.take((reply as { clocks?: ClocksLeft }).clocks)
+      return reply
+    },
     kept: view.marks,
     msLeft: null,
-    onResult: () => router.refresh(),
+    onResult: ({ state }) => {
+      if (state === 'choose') onAnew()
+      router.refresh()
+    },
     onTimed: () => {},
     same: sameMark,
   })
+  const letter = useSheetLetter(view.id, view.writing)
+  const [chosen, setChosen] = useState(view.writing?.chosen ?? null)
+  const [problem, setProblem] = useState<'choiceNotSaved' | 'chooseTask' | 'letterNotSaved' | null>(null)
+  const [isFlushing, setIsFlushing] = useState(false)
+  const tasks = view.writing?.tasks ?? []
+  const text = letter?.state.letter.text ?? ''
+  const isLesenOver = clocks.isOver('lesen')
+  const isSchreibenOver = clocks.isOver('schreiben')
   const questions = questionsOf(view.parts)
   const total = questions.length
   const answered = questions.filter(({ number }) => answers[number]?.answer).length
-  const isEnding = ending === 'running'
+  const isEnding = ending === 'running' || isFlushing
+  const isLocked = (number: number) => isLesenOver && questions.some((question) => question.number === number && question.area === 'lesen')
   const { ask, asksAboutMissing, button, question } = useEndQuestion({ always: true, answered, isTimeUp: false, total })
 
   useEffect(() => {
@@ -59,7 +90,7 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
   function tap(number: number, letter: string) {
     const before = markOf(number)
     const next = tapBox(number, before, letter, moment())
-    if (!next || isEnding) return
+    if (!next || isEnding || isLocked(number)) return
     answer(number, next)
     const filled = next.filled.find((each) => !before.filled.includes(each))
     if (!filled) return
@@ -89,15 +120,51 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
       })
   }
 
+  async function choose(choice: LetterChoice) {
+    if (isEnding || (isSchreibenOver && chosen !== null)) return
+    const before = chosen
+    setChosen(choice)
+    setProblem(null)
+    if (await chooseSheetTask(view.id, choice).catch(() => false)) return
+    setChosen(before)
+    setProblem('choiceNotSaved')
+  }
+
+  const beginClock = async (part: ClockedPart) => {
+    const left = await beginSheetClock(view.id, part)
+    clocks.take(left ?? undefined)
+    return left !== null
+  }
+
+  /** A written letter of two tasks needs its box before anything is handed in. */
+  function askToHandIn() {
+    if (tasks.length > 1 && chosen === null && !isTooShort(text)) return setProblem('chooseTask')
+    setProblem(null)
+    ask(true)
+  }
+
+  // The sheet's hand-in takes the letter as the server has it: what is typed is saved first.
+  async function handIn() {
+    setProblem(null)
+    if (letter) {
+      setIsFlushing(true)
+      const isSaved = await letter.keeper.flush()
+      setIsFlushing(false)
+      if (!isSaved) return setProblem('letterNotSaved')
+    }
+    end()
+  }
+
   const row = (each: SheetQuestion) => {
     const mark = markOf(each.number)
+    const isShut = isEnding || isLocked(each.number)
     return (
       <QuestionRow
-        box={(letter) => ({ disabled: isEnding || mark.filled.includes(letter), state: boxState(mark, letter) })}
+        box={(letter) => ({ disabled: isShut || mark.filled.includes(letter), state: boxState(mark, letter) })}
         flag={{
           on: mark.unsure,
           toggle: () => {
-            if (!isEnding) answer(each.number, { ...mark, unsure: !mark.unsure })
+            if (!isShut) answer(each.number, { ...mark, unsure: !mark.unsure })
           },
         }}
         onTap={(letter) => tap(each.number, letter)}
@@ -125,10 +192,17 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
     </>
   )
 
+  const state = letter?.state
+  /** Of the marks and the letter, what has to be said. */
+  const letterSending = !state ? 'saved' : state.status === 'saving' || state.status === 'unsaved' ? 'saving' : state.isUnsaved ? 'failed' : 'saved'
+  const kept = sending === 'saved' || letterSending === 'failed' ? letterSending : sending
+  const words = <span className="font-semibold">{total > 0 ? t('answering.progress', { answered, total }) : t('answering.words', { count: countWords(text) })}</span>
+
   const dock = (
     <>
       <p className="sr-only" role="status">{undo?.message ?? ''}</p>
-      {undo ? (
+      <SheetClocks left={clocks.left} onBegin={beginClock} />
+      {undo && !isLocked(undo.number) ? (
         <div className="as-dock-line">
           <span aria-hidden="true" className="font-semibold">{undo.message}</span>
           {/* That a mark is not kept can't wait for the five seconds to be over. */}
@@ -137,8 +211,8 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
         </div>
       ) : (
         <div className="as-dock-line">
-          <span className="font-semibold">{t('answering.progress', { answered, total })}</span>
-          <SaveState sending={sending} />
+          {words}
+          <SaveState sending={kept} />
         </div>
       )}
       <Refusal sending={sending} />
@@ -149,20 +223,57 @@ export function AnsweringSheet({ look, moment, view }: { look: SheetLook; moment
             {t('answering.sure')} {answered < total ? t('answering.empty', { count: total - answered }) : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={isEnding} onClick={end} size="lg">{t(isEnding ? 'answering.handingIn' : 'answering.yes')}</Button>
+            <Button disabled={isEnding} onClick={handIn} size="lg">{t(isEnding ? 'answering.handingIn' : 'answering.yes')}</Button>
             <Button onClick={() => ask(false)} size="lg" variant="secondary">{t('answering.no')}</Button>
           </div>
         </div>
       ) : (
-        <Button className="w-full" onClick={() => ask(true)} ref={button} size="lg">{t('answering.handIn')}</Button>
+        <Button className="w-full" onClick={askToHandIn} ref={button} size="lg">{t(total > 0 ? 'answering.handIn' : 'answering.handInOnly')}</Button>
       )}
+      {problem ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t(`answering.${problem}`)}</p> : null}
       {ending === 'failed' ? <p className="text-sm font-semibold text-error dark:text-accent-300" role="alert">{t('answering.failed')}</p> : null}
     </>
   )
 
+  const isOtherAccount = state?.status === 'other-account'
+  const isCalm = !state || ['handed-in', 'opening', 'saved', 'saving', 'unsaved'].includes(state.status)
+  const writing = letter && state ? {
+    above: (
+      <>
+        <LetterTasks tasks={tasks} />
+        {/* What is wrong with keeping the letter, as on the pages of writing. */}
+        <div className="space-y-2 font-semibold text-warning dark:text-accent-300" role="status">
+          {isCalm || state.status === 'other-copy' ? null : <p>{keep(state.status)}</p>}
+          {state.isUnsaved && !isCalm && !letter.wasQueued ? <p>{keep(state.isKept ? 'inBrowser' : 'notInBrowser')}</p> : null}
+          {letter.wasQueued ? <p>{app(state.isUnsaved ? 'outbox.saved' : 'outbox.sent')}</p> : null}
+          {['other-account', 'signed-out', 'switched-off', 'unreachable'].includes(state.status) ? (
+            <Button onClick={() => letter.keeper.tryNow()} size="sm" variant="secondary">{keep('tryAgain')}</Button>
+          ) : null}
+          {isOtherAccount || state.status === 'signed-out' ? <SignInInNewTab /> : null}
+        </div>
+        {state.offered ? <OfferedText offered={state.offered} onForget={() => letter.keeper.forgetOffered()} onTake={() => letter.keeper.takeOffered()} /> : null}
+        {state.status === 'other-copy' ? <TwoTexts choose={(which) => letter.keeper.choose(which)} state={state} /> : null}
+        {state.notChosen ? <NotChosen letter={state.notChosen} onForget={() => letter.keeper.forgetNotChosen()} /> : null}
+      </>
+    ),
+    page: (
+      <SchreibenPage
+        chosen={chosen}
+        isBusy={!state.isRead || state.status === 'closed' || isEnding || isSchreibenOver}
+        onChoose={choose}
+        onType={(next) => letter.keeper.change({ ...state.letter, text: next })}
+        tasks={tasks.length}
+        // Another account's page shows nothing of the letter.
+        text={isOtherAccount || state.status === 'other-copy' ? null : state.status === 'closed' ? (letter.closedText ?? state.letter.text) : state.letter.text}
+      />
+    ),
+  } : undefined
+
   return (
     <SheetLayout dock={dock} info={info}>
-      <Paper header={view.header} look={look} number={view.number} onSign={sign} parts={view.parts} row={row} signedAt={signedAt} />
+      {/* Only where the browser can not keep it either. */}
+      <UnsavedGuard active={Boolean(state?.isUnsaved && !state.isKept)} what="letter" />
+      <Paper header={view.header} look={look} number={view.number} onSign={sign} parts={view.parts} row={row} signedAt={signedAt} writing={writing} />
     </SheetLayout>
   )
 }

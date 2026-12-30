@@ -466,6 +466,17 @@ export class LetterKeeper {
     return now?.state === 'draft' ? { at: now.savedAt, from: 'server', letter: letterOf(now), revision: now.revision } : null
   }
 
+  /**
+   * Has what is typed saved now, as before an answer sheet is handed in, which hands in the stored letter (#260). False
+   * when the server does not have it.
+   */
+  async flush(): Promise<boolean> {
+    while (this.running) await this.running
+    if (!this.isConfirmed) await this.goOn()
+    while (this.running) await this.running
+    return this.state.status === 'closed' || (this.isConfirmed && this.state.status !== 'other-copy')
+  }
+
   /** Hands the letter in as it is now. Throws what `handIn` throws; the letter then goes on being saved. */
   async send<T extends HandInResult>(handIn: (sent: SentLetter) => Promise<T>): Promise<T | { kind: 'closed' | 'other-copy' }> {
     while (this.running) await this.running
