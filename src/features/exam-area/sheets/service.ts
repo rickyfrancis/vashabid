@@ -194,14 +194,14 @@ export class SheetService {
     const { taken } = splitByClock<Mark>(cleanMarkChanges(changes, parts), stored.sheet.clocks, now)
     if (letter && !stored.sheet.handedInAt && !stored.finishedAt) {
       const written = (await this.writing.openOfSheet(stored.id))?.first
-      if (written && letter.tasks.length > 1 && letter.chosen === null && !isTooShort(written.text)) {
+      // The letter first: should the sheet's own hand-in fail, the learner hands in again. The box is asked for on the
+      // very text that is handed in, which another device may have written on since it was read here.
+      const hasBox = letter.tasks.length === 1 || letter.chosen !== null
+      const handed = written ? await this.writing.handInStored(written.id, (text) => hasBox || isTooShort(text)) : true
+      if (handed !== true) {
         // What was crossed is kept all the same.
         await this.sheets.save(stored.id, taken)
-        return 'choose'
-      }
-      // The letter first: should the sheet's own hand-in fail, the learner hands in again.
-      if (written && !(await this.writing.handInStored(written.id))) {
-        await this.sheets.save(stored.id, taken)
+        if (handed === 'refused') return 'choose'
         throw new Error('The letter of an answer sheet changed during every try to hand it in')
       }
     }

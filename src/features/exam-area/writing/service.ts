@@ -374,13 +374,15 @@ export class WritingService {
   /**
    * Hands in a draft as it is stored, when the time of a mock exam's Schreiben (#151) is over or it ended, or when an
    * answer sheet is handed in (#260): what was not saved by then does not count. It waits for its grade, or is kept with the reason why there is none.
-   * False when it is a draft all the same, as saves kept landing in between.
+   * False when it is a draft all the same, as saves kept landing in between. `mayHandIn` is asked about the very text that
+   * is about to be handed in: where it says no, the letter stays a draft and the answer is `refused`.
    */
-  async handInStored(id: number): Promise<boolean> {
+  async handInStored(id: number, mayHandIn: (text: string) => boolean = () => true): Promise<boolean | 'refused'> {
     // A sheet's saves have no lock: one may land between reading the letter and handing it in (#260).
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const stored = await this.submissions.findOne(id)
       if (stored?.state !== 'draft') return true
+      if (!mayHandIn(stored.text)) return 'refused'
       const handedIn = await this.next(stored.text)
       const sent = { base: stored.revision, id, letter: { plan: stored.plan, text: stored.text }, revision: stored.revision }
       if (await this.submissions.save(sent, handedIn, stored.mock, stored.sheet)) {
