@@ -55,4 +55,14 @@
 
 ## Known follow-ups
 
-- Readiness does not count the letter of an answer sheet yet (#259 owns readiness).
+- The sheet's saves have no lock of their own; the hand-in tries again instead.
+
+## After #259 was merged
+
+- **A sheet's letter counts in Schreiben**, as evidence of the sheet's own kind: its points, a person's before the AI's,
+  `first` where no earlier finished sheet of the test had a written letter. `first-tries.ts` stays the one place that
+  says so: Schreiben goes through it as a Teil does, and only where something was written.
+- **One rule for what is said** (`toldOfTries`): "First try", "Repeat" or "Counted: …" on the score and on Results. A
+  first letter is not named as counted before it has points.
+- **Left out** takes the letter along, also out of "Mistakes that come back". Its criteria and grammar topics are there
+  as those of other letters.
