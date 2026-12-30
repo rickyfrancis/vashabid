@@ -3951,6 +3951,29 @@
       "denied": "Your location is not allowed here. Type your town.",
       "failed": "Your location could not be found. Type your town.",
       "none": "No town near you was found. Type your town."
+    },
+    "results": {
+      "title": "Answer sheets",
+      "intro": "Tests from outside the site that you have checked. The first try of each part counts for your readiness.",
+      "points": "{right, number} of {total, number} right",
+      "first": "First try",
+      "repeat": "Repeat, not counted",
+      "leftOut": "Left out, counts nowhere",
+      "overTimeTitle": "Each part over time",
+      "overTimeIntro": "The share of right answers on your answer sheets, first tries only. The line is B1: 73 %.",
+      "weakest": "Weakest of late: <de>{part}</de>",
+      "basedOn": "{right, number} of {total, number} right ({percent, number} %), based on {total, number} questions.",
+      "practise": "Practise {part}",
+      "noWeak": "Every part with enough answers is at the B1 line or above.",
+      "noneEnough": "Not enough answers yet to name your weakest part: it takes {count, number} questions of a part.",
+      "ofLate": "Of late: {right, number} of {total, number} right ({percent, number} %)",
+      "notEnough": "Not enough yet: it takes {count, number} questions of this part.",
+      "chart": "{part}: {count, plural, one {# first try} other {# first tries}}, the latest {percent, number} % right. The B1 line is at 73 %.",
+      "table": "All results",
+      "day": "Day",
+      "test": "Test",
+      "result": "Result",
+      "resultOf": "{right, number} of {total, number} ({percent, number} %)"
     }
   }
 }
