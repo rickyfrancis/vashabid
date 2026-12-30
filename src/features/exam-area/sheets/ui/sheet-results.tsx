@@ -76,7 +76,7 @@ function SheetRow({ sheet: { day, firstParts, id, leftOut, parts, right, test, t
     <li>
       <SheetLink className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3" href={examPath('dtz-b1', 'practise', 'sheets', id)}>
         <span className="min-w-0">
-          <span className="block break-words font-semibold text-foreground underline underline-offset-4">{test.name}</span>
+          <span className="block font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">{test.name}</span>
           <span className="block text-sm text-muted">
             {dayOf(day)} · <span lang="de">{partsSummary(parts)}</span>
           </span>
@@ -170,7 +170,7 @@ function TeilCard({ names, teil: { ofLate, part, points } }: { names: Map<number
             {points.map(({ day, right, sheet, total }) => (
               <tr key={sheet}>
                 <td className="py-1">{dayOf(day)}</td>
-                <td className="break-words py-1 pl-2">{names.get(sheet)}</td>
+                <td className="py-1 pl-2 [overflow-wrap:anywhere]">{names.get(sheet)}</td>
                 <td className="py-1 pl-2 text-right tabular-nums">{t('resultOf', { percent: percentOf(right, total), right, total })}</td>
               </tr>
             ))}

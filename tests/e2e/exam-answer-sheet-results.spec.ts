@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 
 /**
  * What finished answer sheets say (#259): why answers were wrong, the Results page, readiness, leaving a sheet out, and
@@ -124,7 +124,9 @@ test('a wrong answer gets its reason, the sheets count on Results, and a bad tes
   await page.goto(results)
   await expect(sheetList(page).getByRole('link', { name: new RegExp(`${name} B`) })).toContainText('Left out, counts nowhere')
   await expect(weakest).toHaveCount(0)
-  await expect(readiness.getByText('Not enough data yet.')).toBeVisible()
+  // Readiness has one sheet's answers less. (Eight are too few for a level either way.)
+  await readiness.getByText('All results').click()
+  await expect(readiness.getByRole('cell', { name: 'Answer sheet' })).toHaveCount(1)
   await sheetList(page).getByRole('link', { name: new RegExp(`${name} B`) }).click()
   await expect(page).toHaveURL(second)
   await main(page).getByRole('button', { name: 'Count it again' }).tap()
@@ -154,6 +156,31 @@ async function switchNewDesign(browser: Browser, on: boolean) {
 test.describe('in the new design', () => {
   test.beforeAll(({ browser }) => switchNewDesign(browser, true))
   test.afterAll(({ browser }) => switchNewDesign(browser, false))
+
+  test('a long name without a space stays within the Results cards and the Continue card', async ({ browser, page }) => {
+    test.setTimeout(120_000)
+    await account(browser, page)
+    // As long as a name may be.
+    const name = 'Modelltest'.repeat(12)
+    const beyond = (region: Locator) => region.evaluate((element) => element.scrollWidth - element.clientWidth)
+    await begin(page, name)
+    await looksRight(page)
+    await finish(page, {})
+    await looksRight(page)
+    await page.goto(results)
+    const teil = main(page).getByRole('region', { exact: true, name: 'Hören Teil 1' })
+    await teil.getByText('All results').click()
+    await expect(teil.getByRole('cell', { name })).toBeVisible()
+    expect(await beyond(teil)).toBe(0)
+    await looksRight(page)
+
+    await begin(page, `${name}B`.slice(-120))
+    await page.goto('/en/exams/dtz-b1')
+    const unfinished = main(page).getByRole('region', { name: 'Unfinished' })
+    await expect(unfinished).toBeVisible()
+    expect(await beyond(unfinished)).toBe(0)
+    await looksRight(page)
+  })
 
   test('score, Results and Today in four themes, light and dark: no axe violation, nothing sticks out', async ({ browser, page }) => {
     test.setTimeout(300_000)
