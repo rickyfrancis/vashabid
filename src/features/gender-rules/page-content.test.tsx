@@ -48,6 +48,7 @@ const page: GenderRulesPageViewModel = {
       reliability: 0.993,
     },
   ],
+  tendencies: [{ ...ung, anchor: 'rule-ik', ending: '-ik', examples: ['die Musik'], exceptions: ['der Streik'], listedOnWikipedia: false, note: null, nouns: null, reliability: 0.93 }],
 }
 
 function renderPage(viewModel: GenderRulesPageViewModel = page) {
@@ -64,7 +65,7 @@ describe('GenderRulesPageContent', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Gender rules' })).toBeInTheDocument()
     const rules = screen.getAllByRole('article')
-    expect(rules).toHaveLength(2)
+    expect(rules.map((rule) => rule.id)).toEqual(['rule-ung', 'rule-ist', 'rule-ik'])
     const first = rules[0]
     expect(first).toHaveAttribute('id', 'rule-ung')
     expect(within(first).getByRole('heading', { name: '-ung → die' })).toBeInTheDocument()
@@ -88,9 +89,18 @@ describe('GenderRulesPageContent', () => {
   })
 
   test('says so when there are no gender rules yet', () => {
-    renderPage({ ...page, rules: [] })
+    renderPage({ ...page, rules: [], tendencies: [] })
 
     expect(screen.getByText('No gender rules yet.')).toBeInTheDocument()
     expect(screen.queryAllByRole('article')).toHaveLength(0)
+  })
+
+  test('lists the weaker endings in a section of their own (#280)', () => {
+    renderPage()
+
+    const section = screen.getByRole('region', { name: 'Often, but not always' })
+    expect(within(section).getByRole('heading', { level: 3, name: '-ik → die' })).toBeInTheDocument()
+    expect(within(section).getByText('93%')).toBeInTheDocument()
+    expect(within(section).getByText('der Streik')).toHaveAttribute('lang', 'de')
   })
 })

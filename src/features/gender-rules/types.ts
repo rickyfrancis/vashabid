@@ -22,4 +22,6 @@ export interface GenderRulesPageViewModel {
   /** Where the rules can be compared: Wikipedia's "Grammatical gender in German". */
   referenceUrl: string
   rules: GenderRuleViewModel[]
+  /** The weaker endings (#280), the ones most list words have first. */
+  tendencies: GenderRuleViewModel[]
 }

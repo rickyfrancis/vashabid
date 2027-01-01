@@ -81,6 +81,7 @@ describe('word page: noun forms', () => {
       gender: 'die',
       genderException: false,
       genderRule: null,
+      genderTendency: null,
       genitive: 'Frau',
       pluralForm: 'Frauen',
       pluralIssue: null,
@@ -143,6 +144,19 @@ describe('word page: noun forms', () => {
       genderException: true,
       genderRule: { anchor: 'rule-ment', article: 'das', ending: '-ment' },
     })
+  })
+
+  test.each([
+    ['der Lehrer', 'der', {}, { anchor: 'rule-er', article: 'der', ending: '-er', exception: false }],
+    ['das Auge', 'das', {}, { anchor: 'rule-e', article: 'die', ending: '-e', exception: true }],
+    ['der Tisch', 'der', {}, null],
+    ['die Toilette', 'die', { genderRule: 7 }, null],
+    ['der See', 'der', { allArticles: ['der', 'die'] }, null],
+  ] as const)('the weaker hint of %s, where no gender rule applies (#280)', (headword, gender, noun, tendency) => {
+    const page = service.toDetailPage(word({ gender, headword, noun: { ...noun } as Word['noun'] }), [], [])
+
+    if (tendency) expect(page?.noun?.genderTendency).toMatchObject(tendency)
+    else expect(page?.noun?.genderTendency).toBeNull()
   })
 
   test('loads the noun’s gender rule, and shows none when the rule is not public', async () => {

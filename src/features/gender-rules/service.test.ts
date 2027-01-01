@@ -75,6 +75,16 @@ describe('gender rules overview', () => {
     expect(page.referenceUrl).toBe('https://en.wikipedia.org/wiki/Grammatical_gender_in_German')
   })
 
+  test('adds the weaker endings with their share of our nouns (#280)', async () => {
+    const repository = { findAllPublished: vi.fn().mockResolvedValue([rule()]) }
+
+    const { tendencies } = await new GenderRuleService(repository).getOverviewPage()
+
+    expect(tendencies).toHaveLength(10)
+    expect(tendencies.find(({ ending }) => ending === '-er')).toMatchObject({ anchor: 'rule-er', article: 'der', listWords: 978 })
+    expect(tendencies.find(({ ending }) => ending === '-er')?.reliability).toBeCloseTo(0.78, 2)
+  })
+
   test('leaves out a malformed rule without an ending', async () => {
     const repository = { findAllPublished: vi.fn().mockResolvedValue([rule({ ending: ' ' })]) }
 

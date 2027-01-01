@@ -59,6 +59,7 @@ const detail: WordDetailPageViewModel = {
     gender: 'der',
     genderException: false,
     genderRule: null,
+    genderTendency: null,
     genitive: null,
     pluralForm: 'die Termine',
     pluralIssue: null,

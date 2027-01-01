@@ -30,6 +30,7 @@ const frau: WordDetailNounViewModel = {
   gender: 'die',
   genderException: false,
   genderRule: null,
+  genderTendency: null,
   genitive: 'Frau',
   pluralForm: 'Frauen',
   pluralIssue: null,
@@ -142,6 +143,27 @@ describe('WordFormsSections: nouns', () => {
     expect(screen.getByTestId('noun-gender-rule')).toHaveTextContent(
       'Exception: nouns ending in -ment are usually das, but Moment is der.',
     )
+  })
+
+  test.each([
+    ['der', 'Lehrer', false, 'A hint, not a rule: 78% of our nouns ending in -er are der.'],
+    ['das', 'Zimmer', true, 'Careful: 78% of our nouns ending in -er are der, but Zimmer is das.'],
+  ] as const)('says what a weaker ending hints at for %s %s (#280)', (article, headword, exception, text) => {
+    renderForms(
+      {
+        noun: {
+          ...frau,
+          article,
+          gender: article,
+          genderTendency: { anchor: 'rule-er', article: 'der', ending: '-er', exception, share: 0.781 },
+        },
+      },
+      headword,
+    )
+
+    const note = screen.getByTestId('noun-gender-rule')
+    expect(note).toHaveTextContent(text)
+    expect(within(note).getByRole('link', { name: '-er' })).toHaveAttribute('href', '/gender-rules#rule-er')
   })
 
   test('shows every article of the spelling and plural-only or singular-only nouns', () => {

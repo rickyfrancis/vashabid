@@ -3,6 +3,7 @@ import type { GenderRule } from '@payload-types'
 import { cleanText } from '@/lib/content'
 import { genderRuleAnchor } from './anchor'
 import { GenderRuleRepository } from './repository'
+import { genderTendencies, tendencyShare, type GenderTendency } from './tendencies'
 import type { GenderRuleViewModel, GenderRulesPageViewModel } from './types'
 
 /** The reference Wörter compares its measured rules with. */
@@ -43,6 +44,26 @@ function toRule(rule: GenderRule): GenderRuleViewModel | null {
   }
 }
 
+function tendencyAsRule(tendency: GenderTendency): GenderRuleViewModel {
+  const { article, ending, examples, exceptions, listWordExceptions, listWords } = tendency
+  return {
+    anchor: genderRuleAnchor(ending),
+    article,
+    ending,
+    examples: [...examples],
+    exceptions: [...exceptions],
+    families: null,
+    familyExceptions: null,
+    listedOnWikipedia: false,
+    listWordExceptions,
+    listWords,
+    note: null,
+    nouns: null,
+    reliability: tendencyShare(tendency),
+    typeReliability: null,
+  }
+}
+
 export class GenderRuleService {
   constructor(
     private readonly repository: Pick<GenderRuleRepository, 'findAllPublished'> =
@@ -55,6 +76,7 @@ export class GenderRuleService {
     return {
       referenceUrl: GENDER_RULES_REFERENCE_URL,
       rules: rules.map(toRule).filter((rule) => rule !== null),
+      tendencies: genderTendencies.map(tendencyAsRule),
     }
   }
 }

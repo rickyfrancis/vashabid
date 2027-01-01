@@ -440,6 +440,8 @@
     "genderRuleTitle": "Gender rule",
     "genderRule": "Nouns ending in <rule>{ending}</rule> are {article} ({reliability, number, percent} of them).",
     "genderException": "Exception: nouns ending in <rule>{ending}</rule> are usually {article}, but {headword} is {nounArticle}.",
+    "genderTendency": "A hint, not a rule: {share, number, percent} of our nouns ending in <rule>{ending}</rule> are {article}.",
+    "genderTendencyException": "Careful: {share, number, percent} of our nouns ending in <rule>{ending}</rule> are {article}, but {headword} is {nounArticle}.",
     "noGenderRule": "No ending rule predicts the gender of this noun: learn it with its article.",
     "allGenderRules": "All gender rules",
     "adjectiveTitle": "Comparison and endings",
@@ -513,7 +515,9 @@
     "listedOnWikipedia": "Listed on Wikipedia",
     "referenceLink": "Wikipedia: Grammatical gender in German",
     "emptyTitle": "No gender rules yet.",
-    "emptyDescription": "Gender rules appear here after the next Wörter import."
+    "emptyDescription": "Gender rules appear here after the next Wörter import.",
+    "tendenciesTitle": "Often, but not always",
+    "tendenciesIntro": "These endings only hint at the gender. Use them to guess when you are unsure, and learn the common exceptions."
   },
   "Grammar": {
     "eyebrow": "The pattern workbook",

@@ -41,6 +41,25 @@ test('das Mädchen links to the -chen gender rule it follows; der Moment is an e
   )
 })
 
+test('der Angsthase links to the weaker ending it is an exception to (#280)', async ({ page }) => {
+  await page.goto('/en/words/der-angsthase')
+  await expect(page.getByTestId('noun-gender-rule')).toHaveText(
+    /Careful: 75% of our nouns ending in -e are die, but Angsthase is der\./,
+  )
+  await page.getByTestId('noun-gender-rule').getByRole('link', { name: '-e' }).click()
+  await expect(page).toHaveURL(/\/en\/gender-rules#rule-e$/)
+
+  const section = page.getByRole('region', { name: 'Often, but not always' })
+  await expect(section.getByRole('article')).toHaveCount(10)
+  await expect(section.getByRole('heading', { name: '-e → die' })).toBeVisible()
+
+  await page.setViewportSize({ height: 800, width: 360 })
+  for (const path of ['/en/gender-rules', '/bn/gender-rules', '/bn/words/der-angsthase']) {
+    await page.goto(path)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  }
+})
+
 test('gut shows its comparative, superlative and the three declension tables', async ({ page }) => {
   await page.goto('/en/words/gut')
 
@@ -74,7 +93,7 @@ test("the gender rules overview lists Wörter's rules, in English and Bangla", a
   expect(response?.ok()).toBe(true)
   await expect(page).toHaveTitle('Gender rules — German noun endings | Vashabid')
   await expect(page.getByRole('heading', { level: 1, name: 'Gender rules' })).toBeVisible()
-  await expect(page.getByRole('article')).toHaveCount(30)
+  await expect(page.getByRole('article')).toHaveCount(40)
   await expect(page.getByRole('article').first()).toHaveAttribute('id', 'rule-ung')
   await expect(page.locator('#rule-ung').getByRole('heading', { name: '-ung → die' })).toBeVisible()
 
