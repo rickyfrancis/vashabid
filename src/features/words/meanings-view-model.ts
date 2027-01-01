@@ -1,8 +1,10 @@
-import type { Word } from '@payload-types'
+import type { TopicTag, Word } from '@payload-types'
 
 import { cleanText } from '@/lib/content'
 import type { WordUsageLabel } from './constants'
 import { withoutRelationFields } from './relations-view-model'
+import { toTopicOptions } from './topic-options'
+import type { WordBrowseTopicViewModel } from './types'
 
 /** A synonym or antonym as the word page shows it. */
 export interface WordDetailSynonymViewModel {
@@ -23,6 +25,8 @@ export interface WordDetailMeaningViewModel {
   meaningId: string
   qualifier: null | string
   synonyms: WordDetailSynonymViewModel[]
+  /** The topics of this meaning alone (#235). */
+  topics: WordBrowseTopicViewModel[]
   usageLabels: WordUsageLabel[]
 }
 
@@ -85,11 +89,12 @@ export function shownMeanings(word: Pick<Word, 'meanings'>): StoredMeaning[] {
  * there) counts as word-level, so no synonym is lost. A synonym links to its
  * list word only while that word is published and active (`linkedWords`
  * holds only those) and is not the word itself; otherwise it stays a plain
- * term.
+ * term. A meaning names those of its topics that are published, in their order.
  */
 export function toMeaningsViewModel(
   word: Word,
   linkedWords: readonly LinkedWord[],
+  publishedTopics: readonly TopicTag[],
 ): WordDetailMeaningsViewModel {
   const slugs = new Map(
     linkedWords
@@ -141,6 +146,7 @@ export function toMeaningsViewModel(
         meaningId: meaning.meaningId ?? '',
         qualifier: cleanText(meaning.qualifier),
         synonyms: ofKind(synonyms, 'synonym'),
+        topics: toTopicOptions(meaning.topicTags, publishedTopics),
         usageLabels: [...(meaning.usageLabels ?? [])],
       }
     })
@@ -167,6 +173,8 @@ export const withoutMeaningFields = {
   meanings: false,
   synonyms: false,
   topSynonyms: false,
+  // Its detailed word types (#236) likewise.
+  detailedWordTypes: false,
   // A word's relations (#25): only its page shows them too.
   ...withoutRelationFields,
 } as const

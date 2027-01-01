@@ -1,6 +1,6 @@
 'use client'
 
-import { Library } from 'lucide-react'
+import { Library, Tags } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Badge, Card } from '@/components/ui'
@@ -11,6 +11,7 @@ import type {
   WordDetailMeaningsViewModel,
   WordDetailSynonymViewModel,
 } from './meanings-view-model'
+import type { WordBrowseTopicViewModel } from './types'
 
 function UsageLabelList({
   className,
@@ -28,6 +29,30 @@ function UsageLabelList({
       {labels.map((label) => (
         <li key={label}>
           <Badge tone="accent">{usageLabel(label)}</Badge>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A meaning's own topics (#235), each linked to the words with that topic, like the word's topics at the top. */
+function TopicList({ topics }: { topics: readonly WordBrowseTopicViewModel[] }) {
+  const t = useTranslations('WordMeanings')
+  if (topics.length === 0) return null
+
+  return (
+    <ul aria-label={t('topicsLabel')} className="flex flex-wrap gap-1.5">
+      {topics.map((topic) => (
+        <li key={topic.slug}>
+          <Link
+            className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            href={`/words?topic=${encodeURIComponent(topic.slug)}`}
+          >
+            <Badge className="gap-1.5">
+              <Tags aria-hidden="true" size={12} />
+              {topic.name}
+            </Badge>
+          </Link>
         </li>
       ))}
     </ul>
@@ -83,8 +108,8 @@ function SynonymList({
 
 /**
  * The word page's meanings section: the word's meanings in Wörter's order,
- * each with its usage labels, German definition, English terms and gloss and
- * its synonyms and antonyms; then the word's top and word-level synonyms and antonyms.
+ * each with its usage labels, German definition, English terms and gloss, its
+ * synonyms and antonyms and its topics; then the word's top and word-level synonyms and antonyms.
  */
 export function WordMeanings({ word }: { word: WordDetailMeaningsViewModel }) {
   const t = useTranslations('WordMeanings')
@@ -157,6 +182,7 @@ export function WordMeanings({ word }: { word: WordDetailMeaningsViewModel }) {
                   ) : null}
                   <SynonymList label={t('synonymsLabel')} synonyms={meaning.synonyms} />
                   <SynonymList label={t('antonymsLabel')} synonyms={meaning.antonyms} />
+                  <TopicList topics={meaning.topics} />
                 </div>
               </Card>
             </li>

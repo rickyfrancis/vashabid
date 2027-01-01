@@ -23,6 +23,7 @@ import {
   wordUsageLabelNames,
   wordUsageLabels,
 } from '../src/features/words/constants'
+import { detailedWordTypeNames, detailedWordTypes } from '../src/features/words/detailed-types'
 import { retireOnPublish } from '../src/lib/worter-import/retired-words'
 import { importedWords } from '../src/lib/worter-import/words'
 import { createBanglaReviewHook } from './hooks/bangla-review'
@@ -139,6 +140,17 @@ export const Words: CollectionConfig = {
                 value: wordType,
               })),
               required: true,
+            },
+            {
+              name: 'detailedWordTypes',
+              type: 'select',
+              admin: {
+                description:
+                  'Wörter\'s German word types, where they say more than the word type: everything the word is (während: Subjunktion, Präposition) or its exact type (deshalb: Konjunktionaladverb). Leave empty otherwise.',
+              },
+              hasMany: true,
+              label: 'Detailed word types',
+              options: detailedWordTypes.map((type) => ({ label: detailedWordTypeNames[type], value: type })),
             },
             {
               name: 'duplicateWordWarning',

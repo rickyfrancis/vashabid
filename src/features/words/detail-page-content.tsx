@@ -250,6 +250,7 @@ export function WordDetailPageContent({
 }) {
   const t = useTranslations('WordDetail')
   const wordType = useTranslations('WordTypes')
+  const detailedWordType = useTranslations('DetailedWordTypes')
   const usageLabel = useTranslations('UsageLabels')
   const { supportMode } = useSupportMode()
   const banglaHints = word.support.bangla?.pronunciationHints ?? []
@@ -357,6 +358,14 @@ export function WordDetailPageContent({
                     {wordType(word.wordType)}
                   </dd>
                 </div>
+                {word.detailedWordTypes.length > 0 ? (
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-muted">{t('detailedWordTypesLabel')}</dt>
+                    <dd className="text-right font-semibold text-foreground">
+                      {word.detailedWordTypes.map((type) => detailedWordType(type)).join(', ')}
+                    </dd>
+                  </div>
+                ) : null}
                 <WordFrequencyFacts
                   coverage={word.coverage}
                   frequency={word.frequency}

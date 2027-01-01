@@ -104,6 +104,41 @@ function readTopSynonyms(database: DatabaseSync): TopSynonymRow[] {
     .all() as unknown as TopSynonymRow[]
 }
 
+/**
+ * The kinds of evidence Wörter's topic labels may rest on alone (#235):
+ * Wiktionary's own subject label of the meaning, its superordinate terms, and
+ * Wörter's hand-made map. The others guess from the English entry, a word in
+ * the definition or the last part of a compound (*Dickkopf* → body), and in
+ * the sample about one in seven of those was wrong; they count only when
+ * another kind agrees.
+ */
+const soundTopicEvidence = ['de', 'de-label', 'map']
+
+interface SenseTopicRow {
+  evidence: string
+  sense_id: number
+  topic_id: string
+  votes: number
+}
+
+/** Each sense's topics that are well enough supported, by sense id, in the topics' order. */
+function readSenseTopics(database: DatabaseSync): Map<number, string[]> {
+  const rows = database
+    .prepare(
+      `SELECT sense_topics.sense_id, sense_topics.topic_id, sense_topics.votes, sense_topics.evidence
+       FROM sense_topics JOIN topics ON topics.id = sense_topics.topic_id
+       ORDER BY sense_topics.sense_id, topics.sort, topics.id`,
+    )
+    .all() as unknown as SenseTopicRow[]
+  const topics = new Map<number, string[]>()
+  for (const row of rows) {
+    const kinds = stringList(row.evidence, 'topic evidence').map((entry) => entry.split(':')[0])
+    if (row.votes < 2 && !kinds.some((kind) => soundTopicEvidence.includes(kind))) continue
+    topics.set(row.sense_id, [...(topics.get(row.sense_id) ?? []), row.topic_id])
+  }
+  return topics
+}
+
 function toKind(kind: string, what: string): SynonymKind {
   if (kind !== 'synonym' && kind !== 'antonym') {
     throw new Error(`Unknown Wörter synonym kind "${kind}" for ${what}`)
@@ -150,6 +185,7 @@ export function readWordMeanings(
   try {
     const sensesByWord = groupByWord(readSenses(database))
     const synonymsByWord = groupByWord(readSynonyms(database))
+    const topicsBySense = readSenseTopics(database)
     const topByWord = new Map(readTopSynonyms(database).map((row) => [row.word_id, row]))
     const byWord = new Map<number, Required<PreparedWordMeanings>>()
 
@@ -178,6 +214,7 @@ export function readWordMeanings(
           homograph: sense.homograph ?? null,
           meaningId: meaningIds[index],
           qualifier: cleanText(sense.qualifier),
+          ...(topicsBySense.has(sense.id) ? { topics: topicsBySense.get(sense.id) } : {}),
           usageLabels: toUsageLabels(sense.usage, what),
         }),
       )

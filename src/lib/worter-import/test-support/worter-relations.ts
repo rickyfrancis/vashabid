@@ -47,6 +47,12 @@ export const RELATION_TABLES = [
   sense_id INTEGER REFERENCES senses(id), source TEXT NOT NULL, evidence TEXT NOT NULL,
   PRIMARY KEY (word_id, topic_id)
 )`,
+  // A meaning's topics (#235).
+  `CREATE TABLE sense_topics (
+  sense_id INTEGER NOT NULL REFERENCES senses(id), word_id INTEGER NOT NULL REFERENCES words(id),
+  topic_id TEXT NOT NULL REFERENCES topics(id), votes INTEGER NOT NULL, evidence TEXT NOT NULL,
+  PRIMARY KEY (sense_id, topic_id)
+)`,
 ] as const
 
 /** A row of Wörter's `collocations`: one word that goes with the word. */
@@ -189,11 +195,22 @@ export interface WorterWordTopicRow {
   word_id: number
 }
 
+/** A row of Wörter's `sense_topics`: one topic of a meaning (#235). */
+export interface WorterSenseTopicRow {
+  /** A JSON list, each entry a kind and what it found (`de:Sportart`). */
+  evidence: string
+  sense_id: number
+  topic_id: string
+  votes: number
+  word_id: number
+}
+
 export interface WorterRelationTables {
   collocations?: readonly WorterCollocationRow[]
   compound_parts?: readonly WorterCompoundPartRow[]
   fixed_prepositions?: readonly WorterFixedPrepositionRow[]
   topics?: readonly WorterTopicRow[]
+  sense_topics?: readonly WorterSenseTopicRow[]
   word_compounds?: readonly WorterCompoundRow[]
   word_family?: readonly WorterFamilyRow[]
   word_topics?: readonly WorterWordTopicRow[]
@@ -204,6 +221,7 @@ export const relationRowDefaults: Record<keyof WorterRelationTables, object> = {
   collocations: { count: 3, example_source: 'tatoeba', score: 10, source: 'tatoeba', weak: 0 },
   compound_parts: { aligned: 1, sources: '["wikt-de"]' },
   fixed_prepositions: { confidence: 'dictionary', count: 1, object_count: 0, sources: '["worter"]' },
+  sense_topics: {},
   topics: { words: 0, words_1_50: 0 },
   word_compounds: { common: 1, sources: '["wikt-de"]' },
   word_family: { conversion: 0, distance: 1, shown: 1, sources: '["wikt-de"]', support: 'wiktionary' },

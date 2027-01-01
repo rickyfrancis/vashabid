@@ -22,6 +22,7 @@ import type { PreparedPhrase } from './phrases'
 import type { PreparedSource } from './sources'
 import type { PreparedWordMainPhrase } from './main-phrases'
 import type { PreparedWordPronunciation } from './pronunciation'
+import type { PreparedDetailedWordTypes } from './detailed-word-types'
 import type { ScoreAgreement } from './token-links'
 
 /**
@@ -111,7 +112,8 @@ export interface PreparedWord
     PreparedWordMeanings,
     PreparedWordRelations,
     PreparedWordMainPhrase,
-    PreparedWordPronunciation {
+    PreparedWordPronunciation,
+    PreparedDetailedWordTypes {
   /** A verb's forms and valency (#21), in their own module. */
   verb?: PreparedVerbForms
   batch: number

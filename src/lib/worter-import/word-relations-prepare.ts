@@ -90,8 +90,18 @@ interface FamilyRow {
   word_id: number
 }
 
-/** The columns prepare reads from Wörter's `word_compounds`, only the common ones (`common = 1`). */
+/**
+ * A word without a common compound (#237) keeps its most frequent rare ones:
+ * this many, and only those seen this often per million words in Wörter's
+ * spoken or its news German. 0.1 is two occurrences; the many seen once or
+ * never are mostly curiosities.
+ */
+const MAX_RARE_COMPOUNDS = 5
+const MIN_RARE_COMPOUND_PER_MILLION = 0.1
+
+/** The columns prepare reads from Wörter's `word_compounds`. */
 interface CompoundRow {
+  common: number
   compound_lemma: string
   compound_pos: string
   compound_word_id: null | number
@@ -261,6 +271,29 @@ function toWordPart(row: WordPartRow, words: WordsByWorterID): PreparedWordPart 
   }
 }
 
+/**
+ * The compounds a word shows, in Wörter's order (the most frequent first):
+ * the common ones, or its few most frequent when it has only rare ones.
+ */
+function readCompounds(database: DatabaseSync): CompoundRow[] {
+  const rows = database
+    .prepare(
+      `SELECT word_id, compound_lemma, compound_pos, compound_word_id, position, linking, common
+       FROM word_compounds
+       WHERE common = 1 OR max(coalesce(sub_pm, 0), coalesce(news_pm, 0)) >= ?
+       ORDER BY word_id, sort`,
+    )
+    .all(MIN_RARE_COMPOUND_PER_MILLION) as unknown as CompoundRow[]
+  const withCommon = new Set(rows.filter((row) => row.common === 1).map((row) => row.word_id))
+  const rareShown = new Map<number, number>()
+  return rows.filter((row) => {
+    if (withCommon.has(row.word_id)) return row.common === 1
+    const shown = rareShown.get(row.word_id) ?? 0
+    rareShown.set(row.word_id, shown + 1)
+    return shown < MAX_RARE_COMPOUNDS
+  })
+}
+
 /** Rows grouped by Wörter's word id, in the order read. */
 function byWord<TRow extends { word_id: number }, TValue>(
   rows: readonly TRow[],
@@ -318,15 +351,7 @@ export function readWordRelations(
         .all() as unknown as FamilyRow[],
       (row) => toFamilyMember(row, words),
     )
-    const compounds = byWord(
-      database
-        .prepare(
-          `SELECT word_id, compound_lemma, compound_pos, compound_word_id, position, linking
-           FROM word_compounds WHERE common = 1 ORDER BY word_id, sort`,
-        )
-        .all() as unknown as CompoundRow[],
-      (row) => toCompound(row, words),
-    )
+    const compounds = byWord(readCompounds(database), (row) => toCompound(row, words))
     const parts = byWord(
       database
         .prepare(

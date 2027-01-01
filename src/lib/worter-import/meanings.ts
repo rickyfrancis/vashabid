@@ -1,4 +1,6 @@
 import type { WordUsageLabel } from '@/features/words/constants'
+import type { ImportReferences } from './imported-collection'
+import { relationshipID, topicTagID } from './word-relations'
 
 /**
  * A word's meanings as the Wörter import writes them: one per Wörter sense,
@@ -13,6 +15,8 @@ export interface PreparedMeaning {
   /** Fixed across reorders, rewrites and Wörter versions. */
   meaningId: string
   qualifier: null | string
+  /** Import keys (Wörter's topic ids) of the meaning's topic tags, in the topics' order; absent without one (#235). */
+  topics?: string[]
   usageLabels: WordUsageLabel[]
 }
 
@@ -72,7 +76,10 @@ function topSynonymData(synonym: PreparedTopSynonym) {
 }
 
 /** The meaning fields of a word as the Wörter import writes them. */
-export function meaningFieldsData(word: PreparedWordMeanings) {
+export function meaningFieldsData(
+  word: PreparedWordMeanings & { importKey: string },
+  references: ImportReferences,
+) {
   return {
     meanings: (word.meanings ?? []).map((meaning) => ({
       definitionGerman: meaning.definitionGerman,
@@ -81,6 +88,7 @@ export function meaningFieldsData(word: PreparedWordMeanings) {
       homograph: meaning.homograph,
       meaningId: meaning.meaningId,
       qualifier: meaning.qualifier,
+      topicTags: (meaning.topics ?? []).map((topic) => topicTagID(word, topic, references)),
       usageLabels: [...meaning.usageLabels],
     })),
     synonyms: (word.synonyms ?? []).map(synonymData),
@@ -94,6 +102,12 @@ function rows(value: unknown): Data[] {
 
 function labels(row: Data): unknown[] {
   return Array.isArray(row.usageLabels) ? row.usageLabels : []
+}
+
+/** A meaning's topics, only where it has some: a fingerprint stored before #235 still matches a meaning without. */
+function topicValues(meaning: Data): Data {
+  const topicTags = Array.isArray(meaning.topicTags) ? meaning.topicTags.map(relationshipID) : []
+  return topicTags.length > 0 ? { topicTags } : {}
 }
 
 function synonymValues(row: Data) {
@@ -122,6 +136,7 @@ export function importedMeaningValues(source: Data): Data {
       homograph: meaning.homograph ?? null,
       meaningId: meaning.meaningId ?? null,
       qualifier: meaning.qualifier ?? null,
+      ...topicValues(meaning),
       usageLabels: labels(meaning),
     })),
     synonyms: rows(source.synonyms).map(synonymValues),

@@ -2,6 +2,7 @@ import type { Word } from '@payload-types'
 import type { CefrLevel } from '@/lib/payload/fields'
 import type { SituationType } from '@/features/scenarios/constants'
 import type { WordType, WordUsageLabel } from './constants'
+import type { DetailedWordType } from './detailed-types'
 import type { WordDetailMeaningsViewModel } from './meanings-view-model'
 import type { WordDetailRelationsViewModel } from './relations-view-model'
 import type { WordDetailFormsViewModel } from './forms-view-model'
@@ -134,6 +135,8 @@ export interface WordDetailPageViewModel
   cefrLevel: CefrLevel
   /** Coverage up to the word (percent); null without Wörter figures. */
   coverage: CoverageViewModel | null
+  /** Everything the word is, or its exact type (#236); empty where the word type says it all. */
+  detailedWordTypes: DetailedWordType[]
   /** Null for a word written in Vashabid. */
   frequency: WordFrequencyViewModel | null
   grammar: WordDetailGrammarViewModel[]

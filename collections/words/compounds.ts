@@ -3,12 +3,12 @@ import type { Field } from 'payload'
 import { compoundPositions } from '../../src/lib/worter-import/word-relations'
 import { listWordField, textField, wordTypeField } from './relation-fields'
 
-/** The common compounds that contain a word (#25): Angst → Angsthase. */
+/** The common compounds that contain a word (#25): Angst → Angsthase; the most frequent rare ones where it has no common one (#237). */
 export const compoundsField: Field = {
   name: 'compounds',
   type: 'array',
   admin: {
-    description: "Common compounds that contain this word, in Wörter's order.",
+    description: "Common compounds that contain this word, in Wörter's order; for a word without any, its few most frequent ones.",
     initCollapsed: true,
   },
   fields: [

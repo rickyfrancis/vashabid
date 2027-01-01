@@ -344,6 +344,45 @@ describe('prepare: compounds and how the word is built', () => {
     ])
   })
 
+  describe('a word with only rare compounds (#237)', () => {
+    const rare = (compound_lemma: string, sort: number, figures: { common?: number; news_pm?: number; sub_pm?: number }) => ({
+      common: 0,
+      compound_lemma,
+      compound_pos: 'noun',
+      position: 'last',
+      sort,
+      word_id: 232,
+      ...figures,
+    })
+    const compoundsOf = (word_compounds: ReturnType<typeof rare>[]) =>
+      preparedWord([angst], { word_compounds }, 'Angst|noun').compounds?.map((compound) => compound.lemma)
+
+    test("gets its five most frequent, in Wörter's order", () => {
+      const seven = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((name, index) => rare(`${name}angst`, index, { news_pm: 0.45 - index * 0.05 }))
+
+      expect(compoundsOf(seven)).toEqual(['Aangst', 'Bangst', 'Cangst', 'Dangst', 'Eangst'])
+    })
+
+    test('leaves out those seen less than 0.1 times per million words in both spoken and news German', () => {
+      expect(
+        compoundsOf([
+          rare('Kriegsangst', 0, { news_pm: 0.1, sub_pm: 0 }),
+          rare('Versagensangst', 1, { news_pm: 0, sub_pm: 0.12 }),
+          rare('Höllenangst', 2, { news_pm: 0.06, sub_pm: 0.06 }),
+          rare('Heidenangst', 3, {}),
+        ]),
+      ).toEqual(['Kriegsangst', 'Versagensangst'])
+    })
+
+    test('has no compounds when all of them are rarer', () => {
+      expect(compoundsOf([rare('Heidenangst', 0, { news_pm: 0.05 })])).toBeUndefined()
+    })
+
+    test('a word with one common compound keeps to the common ones', () => {
+      expect(compoundsOf([rare('Todesangst', 0, { common: 1, news_pm: 0.6 }), rare('Kriegsangst', 1, { news_pm: 0.4 })])).toEqual(['Todesangst'])
+    })
+  })
+
   test("lists the word's parts in order: compound parts, prefixes, suffixes and linking elements, with the part's list word", () => {
     const prepared = preparedWord([angst, hase, angsthase], {
       compound_parts: [

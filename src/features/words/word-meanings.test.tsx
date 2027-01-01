@@ -28,6 +28,7 @@ const machen: WordDetailMeaningsViewModel = {
         { flagged: false, slug: 'tun', term: 'tun', usageLabels: [] },
         { flagged: true, slug: null, term: 'werkeln', usageLabels: ['colloquial'] },
       ],
+      topics: [{ name: 'Arbeit & Beruf', slug: 'arbeit-und-beruf' }],
       usageLabels: [],
     },
     {
@@ -39,6 +40,7 @@ const machen: WordDetailMeaningsViewModel = {
       meaningId: 'aaaaaaaaaaaaaaa2',
       qualifier: 'of a child',
       synonyms: [],
+      topics: [],
       usageLabels: ['euphemistic', 'colloquial'],
     },
   ],
@@ -83,6 +85,15 @@ describe('WordMeanings', () => {
     ])
     expect(within(items[1]).getByText('of a child')).toBeVisible()
     expect(within(items[1]).getByText('koten oder urinieren')).toBeVisible()
+  })
+
+  test("links a meaning's topics to the words with that topic, and shows none where there is none", () => {
+    renderMeanings()
+
+    const items = screen.getAllByRole('listitem', { name: /^Meaning \d/ })
+    const topics = within(items[0]).getByRole('list', { name: 'Topics of this meaning' })
+    expect(within(topics).getByRole('link', { name: 'Arbeit & Beruf' })).toHaveAttribute('href', '/words?topic=arbeit-und-beruf')
+    expect(within(items[1]).queryByRole('list', { name: 'Topics of this meaning' })).not.toBeInTheDocument()
   })
 
   test('links synonyms that are list words to their pages and shows the others as plain terms', () => {

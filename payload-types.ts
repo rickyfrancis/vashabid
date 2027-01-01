@@ -458,6 +458,53 @@ export interface Word {
     | 'preposition-contraction'
     | 'particle';
   /**
+   * Wörter's German word types, where they say more than the word type: everything the word is (während: Subjunktion, Präposition) or its exact type (deshalb: Konjunktionaladverb). Leave empty otherwise.
+   */
+  detailedWordTypes?:
+    | (
+        | 'substantiv'
+        | 'verb'
+        | 'hilfsverb'
+        | 'adjektiv'
+        | 'adverb'
+        | 'interrogativadverb'
+        | 'konjunktionaladverb'
+        | 'lokaladverb'
+        | 'modaladverb'
+        | 'pronominaladverb'
+        | 'temporaladverb'
+        | 'praeposition'
+        | 'postposition'
+        | 'kontraktion'
+        | 'konjunktion'
+        | 'subjunktion'
+        | 'interjektion'
+        | 'grussformel'
+        | 'onomatopoetikum'
+        | 'artikel'
+        | 'pronomen'
+        | 'demonstrativpronomen'
+        | 'indefinitpronomen'
+        | 'interrogativpronomen'
+        | 'personalpronomen'
+        | 'possessivpronomen'
+        | 'reflexivpronomen'
+        | 'relativpronomen'
+        | 'reziprokpronomen'
+        | 'numerale'
+        | 'wiederholungszahlwort'
+        | 'zahlklassifikator'
+        | 'partikel'
+        | 'abtoenungspartikel'
+        | 'antwortpartikel'
+        | 'fokuspartikel'
+        | 'gradpartikel'
+        | 'modalpartikel'
+        | 'negationspartikel'
+        | 'vergleichspartikel'
+      )[]
+    | null;
+  /**
    * Choose the earliest CEFR level at which this word should be introduced.
    */
   cefrLevel: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
@@ -760,6 +807,10 @@ export interface Word {
               | 'regional-gdr'
             )[]
           | null;
+        /**
+         * The topics of this meaning alone. They don't count as the word's topics, which are on the Relationships tab.
+         */
+        topicTags?: (number | TopicTag)[] | null;
         id?: string | null;
       }[]
     | null;
@@ -1133,7 +1184,7 @@ export interface Word {
       }[]
     | null;
   /**
-   * Common compounds that contain this word, in Wörter's order.
+   * Common compounds that contain this word, in Wörter's order; for a word without any, its few most frequent ones.
    */
   compounds?:
     | {
@@ -6317,6 +6368,7 @@ export interface WordsSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   wordType?: T;
+  detailedWordTypes?: T;
   cefrLevel?: T;
   cefrEstimated?: T;
   gender?: T;
@@ -6427,6 +6479,7 @@ export interface WordsSelect<T extends boolean = true> {
             };
         englishGloss?: T;
         usageLabels?: T;
+        topicTags?: T;
         id?: T;
       };
   synonyms?:
