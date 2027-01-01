@@ -9,7 +9,8 @@ import { RelatedWord, RelationSection } from './relation-section'
 import type { WordDetailCompoundViewModel } from './relations-view-model'
 
 /**
- * The common compounds that contain the word, linked when list words, grouped
+ * The compounds that contain the word (the common ones, or its few most
+ * frequent where it has none, #237), linked when list words, grouped
  * by where the word stands in them: at the end (the compound is a kind of the
  * word), at the start, and the rest. Wörter's order within a group.
  */
