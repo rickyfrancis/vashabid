@@ -306,7 +306,10 @@ test.describe('in the browser', () => {
     await page.getByRole('searchbox', { name: 'Search German vocabulary' }).fill('Mann')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/en\/search\?/)
-    await page.getByRole('combobox', { name: /Interface language/ }).selectOption('bn')
+    const language = page.getByRole('combobox', { name: /Interface language/ })
+    // The search loads a whole page. Until React has taken over the menu, a choice shows in it but changes nothing.
+    await expect.poll(() => language.evaluate((menu) => Object.keys(menu).some((key) => key.startsWith('__reactProps$')))).toBe(true)
+    await language.selectOption('bn')
     await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
 
     expect(errors).toEqual([])

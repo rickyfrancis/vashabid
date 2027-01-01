@@ -404,7 +404,8 @@ test.describe('signing in', () => {
   })
 
   test('opens every page, and leaving for good ends at the sign-in page', async ({ page }) => {
-    test.slow()
+    // It walks every site page (72 s alone, more with each feature's pages and under load).
+    test.setTimeout(240_000)
     const { email } = await member('everywhere')
     const problems: string[] = []
     page.on('pageerror', (error) => problems.push(`${page.url()}: ${error.message}`))
