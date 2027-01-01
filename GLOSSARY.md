@@ -70,6 +70,16 @@ _Avoid_: worter.db, the source database
 Bringing one version of Wörter's content into Vashabid, either for the first time or as an update.
 _Avoid_: sync, migration, seed
 
+**Word type**:
+What a word is grammatically: one of Wörter's 12 parts of speech. With the lemma it makes the import key, so a word has
+exactly one.
+_Avoid_: category, class
+
+**Detailed word type**:
+One of Wörter's 40 German terms for everything a word is (*während*: Subjunktion and Präposition) or its exact type
+(*deshalb*: Konjunktionaladverb). A word has them only where they say more than its word type.
+_Avoid_: subtype, second word type
+
 **Headword**:
 How a word is shown to the learner: a noun with its article (*die Frau*), a word with several forms written out
 (*der / die / das*).
@@ -179,7 +189,7 @@ _Avoid_: translation status, progress, approval state
 
 **Meaning**:
 One sense of a word, with its definition and its terms in a support language. An example or synonym can belong to
-one meaning.
+one meaning. A meaning can have topics of its own, which are not the word's topics.
 _Avoid_: sense, definition, gloss
 
 **Meaning id**:

@@ -1631,6 +1631,9 @@ Wörter's 12 parts of speech in kebab-case (`article-determiner`,
 the Wörter import matches on. Usage labels hold any number of Wörter's 19 labels
 (vulgar, colloquial, formal, Austrian, `regional-gdr`, …); a neutral word has
 none. Phrases and idioms are not word types; they get their own collection.
+Where Wörter's German list says more than the word type, the word also has
+**detailed word types** (#236, `src/features/words/detailed-types.ts`); the import
+key, the slug and the word type filter use the word type alone.
 A word's **meanings** (`collections/words/meanings.ts`, from Wörter's `senses`)
 are an array in Wörter's order: German definition, English terms and gloss,
 qualifier, usage labels, homograph and a read-only **meaning id**. The id is

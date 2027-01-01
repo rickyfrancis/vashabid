@@ -44,6 +44,26 @@ test('synonyms that are list words link to their pages; the others are plain ter
   ).toHaveAttribute('href', '/en/words/machen')
 })
 
+test('a meaning with a topic of its own links to the words with that topic (#235)', async ({ page }) => {
+  await page.goto('/en/words/machen')
+
+  // The word itself is not about sport; only its twentieth meaning is.
+  await expect(page.getByRole('navigation', { name: 'Learning topics' })).not.toContainText('Sport')
+  const topics = page.getByRole('listitem', { name: 'Meaning 20', exact: true }).getByRole('list', { name: 'Topics of this meaning' })
+  await topics.getByRole('link', { name: 'Sport' }).click()
+  await expect(page).toHaveURL(/\/en\/words\?topic=sport$/)
+})
+
+test('a word that is more than its main type says so; the main type stays (#236)', async ({ page }) => {
+  await page.goto('/en/words/schon')
+  const facts = page.locator('dl', { has: page.getByText('In detail') })
+  await expect(facts).toContainText('Word typeAdverb')
+  await expect(facts).toContainText('In detailAdverb, Modal particle, Answer particle')
+
+  await page.goto('/en/words/machen')
+  await expect(page.getByText('In detail')).toHaveCount(0)
+})
+
 async function signInAsAdmin(request: APIRequestContext) {
   const login = await request.post('/api/users/login', {
     data: { email: 'admin@vashabid.local', password: 'change-me-in-development' },
