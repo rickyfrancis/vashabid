@@ -25,6 +25,7 @@ import { readGradedInputLinks } from './graded-input-links'
 import { readPhrases, selectPhrases } from './phrases'
 import { mainPhraseOf, readMainPhrases } from './main-phrases'
 import { pronunciationOf, readPronunciations } from './pronunciation'
+import { toDetailedWordTypes } from './detailed-word-types'
 import { readVerbForms } from './verb-forms'
 import { readWordForms } from './word-forms'
 import { noWordMeasures, prepareWordMeasures } from './word-measures'
@@ -77,6 +78,7 @@ interface WordRow {
   id: number
   lemma: string
   pos: string
+  pos_de: null | string
   rank: number
   usage: null | string
 }
@@ -188,7 +190,7 @@ function readWords(databasePath: string): WordRow[] {
   try {
     return database
       .prepare(
-        `SELECT id, rank, batch, lemma, display, pos, gender, english, cefr, cefr_source, usage
+        `SELECT id, rank, batch, lemma, display, pos, pos_de, gender, english, cefr, cefr_source, usage
          FROM words ORDER BY rank`,
       )
       .all() as unknown as WordRow[]
@@ -281,6 +283,7 @@ export function prepareBundle(options: PrepareOptions): PreparedBundle {
       ...verbFormsOf(verbForms, row.rank),
       ...mainPhraseOf(mainPhrases, row.rank),
       ...pronunciationOf(pronunciations, row.rank),
+      ...toDetailedWordTypes(jsonList(row.pos_de, 'detailed word types', row), wordType, row.display),
       batch: row.batch,
       // Wörter's provenance column is left out; only "estimated" survives.
       cefrEstimated: row.cefr_source === 'estimated_from_rank',

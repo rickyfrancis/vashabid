@@ -7,6 +7,11 @@
       "ipa": "[deːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/De-der.ogg/De-der.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "artikel",
+      "relativpronomen",
+      "demonstrativpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -497,6 +502,9 @@
       "ipa": "[zaɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c7/De-sein.ogg/De-sein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "hilfsverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2057,6 +2065,9 @@
       "ipa": "[ɪç]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/43/De-ich.ogg/De-ich.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2114,6 +2125,9 @@
       "ipa": "[ziː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/De-sie.ogg/De-sie.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -2546,6 +2560,9 @@
       "ipa": "[ˈhaːbn̩]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fc/De-haben.ogg/De-haben.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "hilfsverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4077,6 +4094,10 @@
       "ipa": "[aɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d8/De-ein.ogg/De-ein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen",
+      "numerale"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4217,6 +4238,9 @@
       "ipa": "[duː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/De-du.ogg/De-du.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4270,6 +4294,9 @@
       "ipa": "[nɪçt]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/69/De-nicht.ogg/De-nicht.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "negationspartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -4399,6 +4426,9 @@
       "ipa": "[ɛs]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/31/De-es.ogg/De-es.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5141,6 +5171,9 @@
       "ipa": "[viːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8a/De-wir.ogg/De-wir.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5608,6 +5641,9 @@
       "ipa": "[ˈveːɐ̯dn̩]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b4/De-werden.ogg/De-werden.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "hilfsverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -5945,6 +5981,11 @@
       "ipa": "[t͡suː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6b/DE-zu.OGG/DE-zu.OGG.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "gradpartikel",
+      "partikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -6281,6 +6322,9 @@
       "ipa": "[eːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/86/De-er.ogg/De-er.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7695,6 +7739,9 @@
       "ipa": "[maɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/01/De-mein.ogg/De-mein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "possessivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -7754,6 +7801,10 @@
       "ipa": "[iːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/De-ihr.ogg/De-ihr.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen",
+      "possessivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -7852,6 +7903,11 @@
       "ipa": "[jaː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/CPIDL_German_-_Ja.ogg/CPIDL_German_-_Ja.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "antwortpartikel",
+      "partikel",
+      "interjektion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8623,6 +8679,10 @@
       "ipa": "[miːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/De-mir.ogg/De-mir.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen",
+      "reflexivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -8718,6 +8778,10 @@
       "ipa": "[mɪt]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/00/De-mit.ogg/De-mit.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "praeposition",
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -8930,6 +8994,11 @@
       "ipa": "[viː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f4/De-wie.ogg/De-wie.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "vergleichspartikel",
+      "konjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9533,6 +9602,9 @@
       "ipa": "[das]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/De-dass.ogg/De-dass.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "subjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A2",
@@ -9724,6 +9796,9 @@
       "ipa": "[mɪç]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/De-mich.ogg/De-mich.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "reflexivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -9777,6 +9852,11 @@
       "ipa": "[ˈaːbɐ]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9d/De-aber.ogg/De-aber.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "konjunktion",
+      "adverb",
+      "modalpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -11523,6 +11603,11 @@
       "ipa": "[zoː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/De-so.ogg/De-so.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "gradpartikel",
+      "interjektion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -12686,6 +12771,9 @@
         "homograph": null,
         "meaningId": "7b75744c5e04f334",
         "qualifier": null,
+        "topics": [
+          "mind"
+        ],
         "usageLabels": []
       },
       {
@@ -14571,6 +14659,10 @@
       "ipa": "[aʊ̯f]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1c/De-auf.ogg/De-auf.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "praeposition",
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -15749,6 +15841,9 @@
         "homograph": null,
         "meaningId": "c3a5e8fb22ed663f",
         "qualifier": null,
+        "topics": [
+          "communication"
+        ],
         "usageLabels": []
       },
       {
@@ -18196,6 +18291,9 @@
         "homograph": null,
         "meaningId": "77110f027d488d02",
         "qualifier": null,
+        "topics": [
+          "movement"
+        ],
         "usageLabels": []
       },
       {
@@ -24033,6 +24131,10 @@
       "ipa": "[ˈalə]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/De-alle.ogg/De-alle.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen",
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24129,6 +24231,9 @@
       "ipa": "[vɛn]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/22/De-wenn.ogg/De-wenn.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "subjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -24346,6 +24451,9 @@
       "ipa": "[dɪç]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b6/De-dich.ogg/De-dich.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "reflexivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -25455,6 +25563,9 @@
         "homograph": null,
         "meaningId": "b6305dcd4c715cf8",
         "qualifier": null,
+        "topics": [
+          "actions"
+        ],
         "usageLabels": []
       },
       {
@@ -25656,6 +25767,9 @@
         "homograph": null,
         "meaningId": "910cf863317419a9",
         "qualifier": null,
+        "topics": [
+          "sport"
+        ],
         "usageLabels": [
           "colloquial"
         ]
@@ -28779,6 +28893,9 @@
         "homograph": null,
         "meaningId": "ebad450103a64363",
         "qualifier": null,
+        "topics": [
+          "movement"
+        ],
         "usageLabels": []
       },
       {
@@ -30722,6 +30839,9 @@
       "ipa": "[kaɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/67/De-kein.ogg/De-kein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -30804,6 +30924,11 @@
       "ipa": "[naɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/5f/CPIDL_German_-_Nein.ogg/CPIDL_German_-_Nein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "antwortpartikel",
+      "interjektion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -31164,6 +31289,9 @@
       "ipa": "[ˈdiːzɐ]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9e/De-dieser.ogg/De-dieser.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "demonstrativpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -31559,6 +31687,9 @@
       "ipa": "[nuːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/De-nur_fcm.ogg/De-nur_fcm.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "fokuspartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32330,6 +32461,15 @@
         "term": "unter anderem",
         "usageLabels": []
       }
+    ],
+    "compounds": [
+      {
+        "compoundWord": null,
+        "lemma": "nurmehr",
+        "linking": null,
+        "position": "first",
+        "wordType": "adverb"
+      }
     ]
   },
   {
@@ -32340,6 +32480,9 @@
       "ipa": "[diːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6e/De-dir.ogg/De-dir.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -32716,6 +32859,10 @@
       "ipa": "[tuːn]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/60/De-tun.ogg/De-tun.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "verb",
+      "hilfsverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -32772,6 +32919,9 @@
         "homograph": 1,
         "meaningId": "0e87664d78e4d790",
         "qualifier": null,
+        "topics": [
+          "actions"
+        ],
         "usageLabels": []
       },
       {
@@ -35130,6 +35280,9 @@
       "ipa": "[zɪç]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ea/De-sich.ogg/De-sich.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "reflexivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -35224,6 +35377,9 @@
       "ipa": "[daɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/De-dein.ogg/De-dein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "possessivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -35284,6 +35440,9 @@
       "ipa": "[ʊns]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/58/De-uns.ogg/De-uns.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -35366,6 +35525,10 @@
       "ipa": "[daː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/De-da.ogg/De-da.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "subjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -37082,6 +37245,15 @@
         "via": null,
         "wordType": "noun"
       }
+    ],
+    "compounds": [
+      {
+        "compoundWord": null,
+        "lemma": "Sollbruchstelle",
+        "linking": null,
+        "position": "first",
+        "wordType": "noun"
+      }
     ]
   },
   {
@@ -37475,6 +37647,9 @@
         "homograph": null,
         "meaningId": "1e2e2f17b2796c23",
         "qualifier": null,
+        "topics": [
+          "mind"
+        ],
         "usageLabels": []
       },
       {
@@ -40218,6 +40393,11 @@
       "ipa": "[ʃoːn]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/De-schon.ogg/De-schon.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "modalpartikel",
+      "antwortpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -40835,6 +41015,15 @@
           "colloquial"
         ]
       }
+    ],
+    "compounds": [
+      {
+        "compoundWord": null,
+        "lemma": "alsdann",
+        "linking": null,
+        "position": "first",
+        "wordType": "adverb"
+      }
     ]
   },
   {
@@ -41237,6 +41426,9 @@
       "ipa": "[iːn]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/98/De-ihn.ogg/De-ihn.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -42235,6 +42427,9 @@
         "homograph": null,
         "meaningId": "5612348379f64eb7",
         "qualifier": null,
+        "topics": [
+          "actions"
+        ],
         "usageLabels": []
       },
       {
@@ -44962,6 +45157,10 @@
       "ipa": "[an]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/ec/De-an.ogg/De-an.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "praeposition",
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -45207,6 +45406,9 @@
       "ipa": "[zaɪ̯n]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c7/De-sein.ogg/De-sein.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "possessivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -45308,6 +45510,10 @@
       "ipa": "[ʊm]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/05/De-um.ogg/De-um.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "subjunktion",
+      "praeposition"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -45440,7 +45646,16 @@
       }
     ],
     "synonyms": [],
-    "topSynonyms": []
+    "topSynonyms": [],
+    "compounds": [
+      {
+        "compoundWord": null,
+        "lemma": "reihum",
+        "linking": null,
+        "position": "last",
+        "wordType": "adverb"
+      }
+    ]
   },
   {
     "mainPhrase": null,
@@ -45450,6 +45665,11 @@
       "ipa": "[dɔx]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ac/De-doch.ogg/De-doch.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "konjunktionaladverb",
+      "antwortpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48408,6 +48628,9 @@
       "ipa": "[ˈoːdɐ]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/af/De-oder.ogg/De-oder.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "partikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48686,6 +48909,11 @@
       "ipa": "[maːl]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/91/De-mal.ogg/De-mal.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "partikel",
+      "konjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -48977,6 +49205,9 @@
       "ipa": "[fiːl]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/De-viel.ogg/De-viel.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -49381,6 +49612,10 @@
       "ipa": "[oˈkeː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/21/De-okay.ogg/De-okay.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adjektiv",
+      "antwortpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -49690,6 +49925,10 @@
       "ipa": "[naːx]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f5/De-nach.ogg/De-nach.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "postposition",
+      "praeposition"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -49864,6 +50103,9 @@
       "ipa": "[nɪçt͡s]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6d/De-nichts.ogg/De-nichts.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -50324,6 +50566,9 @@
         "homograph": null,
         "meaningId": "86d3911bbed9d3bb",
         "qualifier": null,
+        "topics": [
+          "mind"
+        ],
         "usageLabels": []
       },
       {
@@ -51928,6 +52173,9 @@
       "ipa": "[man]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/De-man2.ogg/De-man2.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -52052,6 +52300,9 @@
       "ipa": "[ˈiːnən]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9c/De-ihnen.ogg/De-ihnen.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -52106,6 +52357,11 @@
       "ipa": "[voː]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b8/De-Wo.OGG/De-Wo.OGG.mp3"
     },
+    "detailedWordTypes": [
+      "subjunktion",
+      "adverb",
+      "interjektion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -52601,6 +52857,9 @@
       "ipa": "[ˈɛtvas]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1c/De-etwas.ogg/De-etwas.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -52878,6 +53137,9 @@
         "homograph": null,
         "meaningId": "0249a299973b9b7e",
         "qualifier": null,
+        "topics": [
+          "people"
+        ],
         "usageLabels": []
       },
       {
@@ -55333,6 +55595,10 @@
       "ipa": "[meːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/45/De-mehr.ogg/De-mehr.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -55629,6 +55895,10 @@
       "ipa": "[ˈalzo]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/82/De-also.ogg/De-also.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "partikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -56400,6 +56670,10 @@
       "ipa": "[aʊ̯s]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/78/De-aus.ogg/De-aus.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "praeposition",
+      "adverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -57486,6 +57760,10 @@
       "ipa": "[ɡant͡s]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f0/De-ganz.ogg/De-ganz.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adjektiv",
+      "gradpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -59178,6 +59456,10 @@
       "ipa": "[ˈʊnzɐ]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/61/De-unser.ogg/De-unser.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen",
+      "possessivpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -59808,6 +60090,9 @@
         "homograph": null,
         "meaningId": "93d1466804621d95",
         "qualifier": null,
+        "topics": [
+          "mind"
+        ],
         "usageLabels": []
       },
       {
@@ -61717,6 +62002,9 @@
       "ipa": "[ˈbɪtə]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f4/De-bitte-2.ogg/De-bitte-2.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "antwortpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -62220,6 +62508,9 @@
         "homograph": null,
         "meaningId": "9f7137cbd6c268b4",
         "qualifier": null,
+        "topics": [
+          "mind"
+        ],
         "usageLabels": []
       },
       {
@@ -66030,6 +66321,9 @@
       "ipa": "[zeːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4a/De-sehr.ogg/De-sehr.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "gradpartikel"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -66589,6 +66883,11 @@
       "ipa": "[dɛn]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/91/De-denn.ogg/De-denn.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "adverb",
+      "partikel",
+      "konjunktion"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -67470,6 +67769,9 @@
       "ipa": "[iːm]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a0/De-ihm.ogg/De-ihm.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "personalpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": true,
     "cefrLevel": "A1",
@@ -67628,6 +67930,9 @@
       "ipa": "[fiˈlaɪ̯çt]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d1/De-vielleicht.ogg/De-vielleicht.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "modaladverb"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -68191,6 +68496,11 @@
       "ipa": "[veːɐ̯]",
       "recordingUrl": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3e/De-wer.ogg/De-wer.ogg.mp3"
     },
+    "detailedWordTypes": [
+      "interrogativpronomen",
+      "relativpronomen",
+      "indefinitpronomen"
+    ],
     "batch": 1,
     "cefrEstimated": false,
     "cefrLevel": "A1",
@@ -68449,6 +68759,9 @@
         "homograph": null,
         "meaningId": "51a8f199fc811c53",
         "qualifier": null,
+        "topics": [
+          "people"
+        ],
         "usageLabels": []
       },
       {
@@ -73817,6 +74130,9 @@
         "homograph": null,
         "meaningId": "97a50d97bfb205af",
         "qualifier": null,
+        "topics": [
+          "people"
+        ],
         "usageLabels": []
       },
       {
@@ -75735,6 +76051,9 @@
         "homograph": null,
         "meaningId": "d9f9d5169cdd0bfb",
         "qualifier": null,
+        "topics": [
+          "feelings"
+        ],
         "usageLabels": []
       }
     ],
@@ -76822,6 +77141,9 @@
         "homograph": 1,
         "meaningId": "e05256bee5938cce",
         "qualifier": null,
+        "topics": [
+          "time"
+        ],
         "usageLabels": []
       },
       {
@@ -80013,6 +80335,9 @@
         "homograph": null,
         "meaningId": "630e1af747510536",
         "qualifier": null,
+        "topics": [
+          "feelings"
+        ],
         "usageLabels": []
       },
       {
@@ -80024,6 +80349,9 @@
         "homograph": null,
         "meaningId": "5a56d67f4a4d4643",
         "qualifier": null,
+        "topics": [
+          "feelings"
+        ],
         "usageLabels": []
       },
       {

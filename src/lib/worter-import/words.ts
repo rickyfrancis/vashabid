@@ -3,6 +3,7 @@ import type { RequiredDataFromCollectionSlug } from 'payload'
 import type { PreparedWord } from './bundle'
 import type { ImportedCollection, ImportReferences } from './imported-collection'
 import { importedMeaningValues, meaningFieldsData } from './meanings'
+import { detailedWordTypesValues } from './detailed-word-types'
 import { verbFormsData, verbFormsValues } from './verb-forms'
 import { wordFormsData, wordFormsValues } from './word-forms'
 import { wordMeasuresValues } from './word-measures'
@@ -26,6 +27,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     batch: word.batch,
     cefrEstimated: word.cefrEstimated,
     cefrLevel: word.cefrLevel,
+    detailedWordTypes: [...(word.detailedWordTypes ?? [])],
     english: {
       meanings: word.englishTerms.map((meaning) => ({ meaning })),
     },
@@ -109,6 +111,7 @@ export const importedWords: ImportedCollection<PreparedWord> = {
     rank: source.rank ?? null,
     usageLabels: (source.usageLabels as unknown[] | null | undefined) ?? [],
     wordType: source.wordType ?? null,
+    ...detailedWordTypesValues(source),
     ...importedMeaningValues(source),
     ...wordFormsValues(source),
     ...verbFormsValues(source),

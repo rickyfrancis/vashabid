@@ -21,6 +21,7 @@ import {
   toRelationsViewModel,
   type RelationHiding,
 } from './relations-view-model'
+import { shownDetailedTypes } from './detailed-types'
 import { toTopicOption, toTopicOptions } from './topic-options'
 import { ExampleRepository } from './example-repository'
 import { linkedWordIDs } from './sentence-links-view-model'
@@ -377,6 +378,7 @@ export class WordService {
       cefrEstimated: word.cefrEstimated === true,
       cefrLevel: word.cefrLevel,
       coverage: wordCoverage(word),
+      detailedWordTypes: shownDetailedTypes(word.wordType, word.detailedWordTypes),
       frequency: wordFrequency(word),
       moreCommonIn: moreCommonIn(word),
       scenarios: scenarios

@@ -266,6 +266,8 @@ export interface WorterWordRow extends WorterVerbColumns {
   main_phrase?: null | string
   main_phrase_en?: null | string
   pos: string
+  /** Wörter's detailed German word types, a JSON list (#236). */
+  pos_de?: null | string
   rank: number
   review_note?: null | string
   antonyms?: null | string

@@ -530,6 +530,17 @@ function scenarioRepository(scenarios: unknown[] = []) {
 }
 
 describe('word detail orchestration', () => {
+  test('names the detailed word types, with the main type first where Wörter leaves it out (#236)', async () => {
+    const page = (overrides: Partial<Word>) => new WordService().toDetailPage(word(overrides), [], [])
+
+    expect(page({ detailedWordTypes: ['subjunktion', 'praeposition'], wordType: 'preposition' })).toMatchObject({
+      detailedWordTypes: ['subjunktion', 'praeposition'],
+      wordType: 'preposition',
+    })
+    expect(page({ detailedWordTypes: ['gradpartikel'], wordType: 'preposition' })?.detailedWordTypes).toEqual(['praeposition', 'gradpartikel'])
+    expect(page({})?.detailedWordTypes).toEqual([])
+  })
+
   test('loads one word and resolves only its related IDs', async () => {
     const detail = word({ relatedWords: [4, 2, 4] })
     const wordRepository = repository({

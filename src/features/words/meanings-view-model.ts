@@ -173,6 +173,8 @@ export const withoutMeaningFields = {
   meanings: false,
   synonyms: false,
   topSynonyms: false,
+  // Its detailed word types (#236) likewise.
+  detailedWordTypes: false,
   // A word's relations (#25): only its page shows them too.
   ...withoutRelationFields,
 } as const

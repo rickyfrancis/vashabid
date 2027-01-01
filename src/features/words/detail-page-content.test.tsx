@@ -24,6 +24,7 @@ const detail: WordDetailPageViewModel = {
   cefrEstimated: false,
   cefrLevel: 'A2',
   coverage: { spoken: 81.2, written: 61.5 },
+  detailedWordTypes: [],
   grammar: [
     { cefrLevel: 'B1', name: 'Relativsätze', slug: 'relativsaetze' },
   ],
@@ -271,6 +272,14 @@ describe('WordDetailPageContent', () => {
 
     expect(screen.queryByText('Usefulness')).not.toBeInTheDocument()
     expect(screen.queryByText(/out of 5/u)).not.toBeInTheDocument()
+  })
+
+  test('names everything the word is beside its main type, and nothing more where that says it all (#236)', () => {
+    renderDetail()
+    expect(screen.queryByText('In detail')).not.toBeInTheDocument()
+
+    renderDetail({ ...detail, detailedWordTypes: ['subjunktion', 'praeposition'], wordType: 'preposition' })
+    expect(screen.getByText('In detail').nextElementSibling).toHaveTextContent('Subordinating conjunction, Preposition')
   })
 
   test("shows the word's meanings with their synonyms", () => {

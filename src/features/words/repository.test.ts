@@ -10,6 +10,7 @@ import { WordRepository } from './repository'
 const lightWordFields = {
   collocations: false,
   compounds: false,
+  detailedWordTypes: false,
   fixedPrepositions: false,
   meanings: false,
   synonyms: false,
