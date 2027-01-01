@@ -10,7 +10,12 @@ const nounQuestions = ['Meaning', 'Article', 'Case', 'Fill the gap', 'Sentence o
 /** Places the words still left in the order they stand in: almost never the sentence's. */
 async function placeAll(page: Page) {
   const words = question(page, 'Sentence order').getByRole('list', { name: 'Words to place' }).getByRole('button')
-  for (const word of await words.all()) if ((await word.getAttribute('aria-pressed')) === 'false') await word.click()
+  // The quiz arrives after the top of the page, and `all()` doesn't wait for it.
+  await expect(words).not.toHaveCount(0)
+  for (const word of await words.all()) {
+    if ((await word.getAttribute('aria-pressed')) === 'false') await word.click()
+    await expect(word).toHaveAttribute('aria-pressed', 'true')
+  }
 }
 
 const titles = (page: Page) => quizOf(page).getByRole('heading', { level: 3 })
