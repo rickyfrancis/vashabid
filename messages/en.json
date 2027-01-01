@@ -322,6 +322,14 @@
     "cefrEstimatedTitle": "Estimated CEFR level",
     "coverageSpokenLabel": "Coverage of film and TV German",
     "coverageWrittenLabel": "Coverage of the news",
+    "usedInSpeech": "In speech (film and TV)",
+    "usedInWriting": "In writing (news)",
+    "commonness": {
+      "very-common": "Very common",
+      "common": "Common",
+      "less-common": "Less common",
+      "rare": "Rare"
+    },
     "moreCommonInSpeech": "More common in speech",
     "moreCommonInWriting": "More common in writing",
     "moreCommonInSource": "Measured by comparing film and TV subtitles with the news."

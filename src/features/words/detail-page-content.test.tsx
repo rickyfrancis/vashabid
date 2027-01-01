@@ -48,6 +48,7 @@ const detail: WordDetailPageViewModel = {
   dwdsUrl: null,
   lemma: 'Termin',
   moreCommonIn: null,
+  usedIn: null,
   pronunciation: { commonsFileUrl: null, hyphenation: 'Ter·min', ipa: '/tɛʁˈmiːn/', recordingUrl: null },
   meanings: [],
   adjective: null,
@@ -426,7 +427,7 @@ describe('WordDetailPageContent scenario links', () => {
         },
       ],
       fixedPrepositions: [
-        { display: 'die Angst vor + Dat', english: 'fear of', example: null, grammaticalCase: 'dative', preposition: 'vor' },
+        { display: 'die Angst vor + Dat', english: 'fear of', example: null, grammaticalCase: 'dative', pattern: null, preposition: 'vor' },
       ],
     })
 

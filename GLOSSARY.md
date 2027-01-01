@@ -313,6 +313,11 @@ _Avoid_: easy sentence, readable sentence
 The share of all words in film and TV German (spoken) or in the news (written) that a set of words accounts for.
 _Avoid_: comprehension, understanding rate
 
+**Commonness**:
+How common a word is in speech (film and TV) and in writing (news), in four levels: very common, common, less common,
+rare. Each level is ten times as frequent as the next.
+_Avoid_: frequency score, popularity
+
 **Progress snapshot**:
 A learner's coverage and vocabulary by learning stage as they stood on one day (a UTC day). The first time their
 state is loaded on a day it is kept, and later loads that day update it; a day without activity has none. The

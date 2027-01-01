@@ -10,6 +10,7 @@ import type { WordDetailExamplesViewModel } from './examples-view-model'
 import type { WordDetailVerbViewModel } from './verb-view-model'
 import type { WordDetailPronunciationViewModel } from './pronunciation-view-model'
 import type { CoverageViewModel } from '@/features/batches/types'
+import type { UsedInViewModel } from './commonness'
 
 export interface LearnerSupportViewModel {
   bangla: string | null
@@ -147,6 +148,8 @@ export interface WordDetailPageViewModel
    * the news; null when neither, or unmeasured. A measured figure.
    */
   moreCommonIn: 'spoken' | 'written' | null
+  /** How common it is in speech and in writing, in words (#272); null when unmeasured. */
+  usedIn: null | UsedInViewModel
   relatedWords: WordDetailRelatedWordViewModel[]
   scenarios: WordDetailScenarioViewModel[]
   slug: string

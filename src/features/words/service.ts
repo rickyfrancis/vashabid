@@ -14,6 +14,7 @@ import {
   type LinkedWord,
 } from './meanings-view-model'
 import { toPronunciationViewModel } from './pronunciation-view-model'
+import { toUsedIn } from './commonness'
 import { wordCoverage } from './coverage'
 import {
   relationHideKeys,
@@ -381,6 +382,7 @@ export class WordService {
       detailedWordTypes: shownDetailedTypes(word.wordType, word.detailedWordTypes),
       frequency: wordFrequency(word),
       moreCommonIn: moreCommonIn(word),
+      usedIn: toUsedIn(word.measures),
       scenarios: scenarios
         .map((scenario) => this.toScenarioLink(scenario))
         .filter((scenario) => scenario !== null),

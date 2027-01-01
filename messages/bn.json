@@ -322,6 +322,14 @@
     "cefrEstimatedTitle": "আনুমানিক CEFR স্তর",
     "coverageSpokenLabel": "চলচ্চিত্র ও টিভির জার্মানের কভারেজ",
     "coverageWrittenLabel": "সংবাদের কভারেজ",
+    "usedInSpeech": "কথাবার্তায় (চলচ্চিত্র ও টিভি)",
+    "usedInWriting": "লেখায় (সংবাদ)",
+    "commonness": {
+      "very-common": "খুব প্রচলিত",
+      "common": "প্রচলিত",
+      "less-common": "কম প্রচলিত",
+      "rare": "বিরল"
+    },
     "moreCommonInSpeech": "কথাবার্তায় বেশি দেখা যায়",
     "moreCommonInWriting": "লেখায় বেশি দেখা যায়",
     "moreCommonInSource": "চলচ্চিত্র ও টিভির সাবটাইটেলের সঙ্গে সংবাদের তুলনা করে মাপা।"

@@ -45,6 +45,26 @@ test('a word flagged spoken says it is more common in speech, also at 360 px', a
   await fitsTheScreen(page)
 })
 
+test('a word says how common it is in speech and in writing (#272)', async ({ page }) => {
+  await page.goto('/en/words/ich')
+
+  for (const label of ['In speech (film and TV)', 'In writing (news)']) {
+    await expect(atAGlance(page).locator('div').filter({ has: page.getByText(label, { exact: true }) })).toContainText('Very common')
+  }
+  await fitsTheScreen(page)
+
+  await page.goto('/bn/words/ich')
+  await expect(page.getByText('কথাবার্তায় (চলচ্চিত্র ও টিভি)', { exact: true })).toBeVisible()
+  await fitsTheScreen(page)
+})
+
+test("a fixed preposition shows no remark about its source (#273)", async ({ page }) => {
+  await page.goto('/en/words/gut')
+
+  await expect(page.getByRole('region', { name: 'Fixed prepositions' })).toContainText('gut in + Dat')
+  await expect(page.getByRole('main')).not.toContainText('Tatoeba')
+})
+
 test('the row passes the accessibility check, light and dark', async ({ page }) => {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
