@@ -13,7 +13,7 @@ describe('issue 235 migration: detailed word types and topics per meaning', () =
     expect(up).not.toMatch(/DROP |DELETE FROM|UPDATE "|RENAME/)
   })
 
-  test("rolls back the fingerprints of the words that have them, and the meanings' topic links, before the table goes: the import before #235 then adopts those words instead of counting them edited", () => {
+  test("rolls back the fingerprints of the words that have them, and the meanings' topic links, before the table goes, so the import before #235 can adopt those words", () => {
     const steps = [
       down.indexOf('UPDATE "words" SET "import_fingerprint" = NULL, "import_fingerprint_fields" = NULL WHERE'),
       down.indexOf(`DELETE FROM "words_rels" WHERE "path" LIKE 'meanings.%.topicTags'`),

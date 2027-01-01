@@ -18,7 +18,7 @@ re-import. The commits are one per issue.
 ### Topics per meaning
 
 Wörter's `votes` counts how many kinds of evidence agree. Labels with two votes or more were sound in a sample of 25.
-For the 12,384 with one vote I read about 45 per kind of evidence and counted the clearly wrong ones:
+For the 12,384 with one vote a reading of about 45 per kind of evidence (30 of `head`) counted the clearly wrong ones:
 
 | Evidence | What it is | Labels | Clearly wrong in the sample | Alone enough |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ For the 12,384 with one vote I read about 45 per kind of evidence and counted th
 | `de` | superordinate terms | 4,231 | 3 to 4 in 45 | yes |
 | `en` | category of the English entry | 3,685 | 5 to 6 in 45 | no |
 | `def` | a word in the definition | 2,502 | about 7 in 45 | no |
-| `head` | last part of a compound | 135 | about 5 in 29 | no |
+| `head` | last part of a compound | 135 | about 5 in 30 | no |
 
 The counts are one reader's judgement, so they rank the kinds rather than measure them. Typical errors of the kinds left
 out: *Dickkopf* (stubborn person) → body, *Kuckuck* (bird family) → family, *gleich* (equal) → time. They count when a
@@ -57,10 +57,19 @@ with a few odd ones (*Kopfballungeheuer*). A bar of 0.05, one occurrence, would 
 - Detailed types are a many-valued select with its own tables: the migration creates two tables and changes no stored data.
 - New fields are left out of the fingerprint's values when empty, so words imported earlier stay unedited.
 - Rolling the migration back clears the fingerprints of the words that have the new data and removes the meanings' topic
-  links, so an older import adopts them again. Such a word that also got rare compounds then becomes an import conflict,
-  because nothing stored tells rare compounds from common ones.
+  links, so an older import adopts them again. Such a word that also got rare compounds (1,014 words) then becomes an
+  import conflict, because nothing stored tells rare compounds from common ones. Nothing is lost; the conflicts need
+  accepting.
 
-@@CHECK@@
+## Checked against the Wörter snapshot
+
+- **Nothing else changes.** The full bundles of `main` and of this branch (15,033 words each) differ only in the three
+  additions: 6,860 words get something new, and none of the 2,164 words with rare compounds had any before.
+- **Upgrade.** 797 words (200 drawn at random per addition, 200 that get nothing, *während* and *schon*) were imported
+  with `main`'s code into a scratch database, which was then migrated and imported with this branch's: 597 updated, 200
+  untouched, as the bundles predict; no import conflict, no edited document. A second run left all 797 untouched.
+- **Rollback.** Migrated down and imported with `main`'s code again, the same database took 650 words back without a
+  conflict; 147 words became conflicts, for the reason above.
 
 ## Tests added
 
