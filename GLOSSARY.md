@@ -334,9 +334,10 @@ A word the learner has marked as already known: it counts as learnt but never co
 _Avoid_: skipped word, ignored word
 
 **Word quiz**:
-The practice questions at the end of a word page, made from the word's own data: its meaning, a noun's article, a gap
-in one of its examples, and its recording to write down, at most one of each. Practice only: an answer changes no
-review card, vocabulary or progress, and nothing is stored.
+The practice questions at the end of a word page, made from the word's own data: its meaning, a noun's article, a case
+(a noun's form, or the case the word takes), a gap in one of its examples, another example to put in order, and its
+recording to write down, at most one of each. Practice only: an answer changes no review card, vocabulary or progress,
+and nothing is stored. An order other than the example's is never called wrong, as German often allows several.
 _Avoid_: test, exercise, review, mini quiz
 
 **Review card**:

@@ -1,5 +1,6 @@
 import { isHiddenWord, type LabelledWord } from '@/features/learning-options/hidden-words'
 import type { LearningOptions } from '@/features/learning-options/options'
+import { grammaticalCaseNames, type GrammaticalCase, type GrammaticalNumber } from '@/features/words/forms'
 import type { WordDetailPageViewModel } from '@/features/words/types'
 
 type Article = 'das' | 'der' | 'die'
@@ -12,15 +13,23 @@ export interface QuizWord {
   examples: readonly (Pick<WordDetailPageViewModel['examples'][number], 'banglaTranslation' | 'englishTranslation' | 'germanSentence' | 'id'> & {
     segments: readonly { current?: true; text: string }[]
   })[]
+  fixedPrepositions: readonly Pick<
+    WordDetailPageViewModel['fixedPrepositions'][number],
+    'display' | 'english' | 'grammaticalCase' | 'preposition'
+  >[]
   headword: string
   lemma: string
   meanings: readonly { englishTerms: readonly string[]; synonyms: Synonyms }[]
-  noun: null | Pick<NonNullable<WordDetailPageViewModel['noun']>, 'allArticles' | 'pluralOnly'>
+  noun: null | Pick<NonNullable<WordDetailPageViewModel['noun']>, 'allArticles' | 'cases' | 'pluralIssue' | 'pluralOnly' | 'singularOnly'>
+  preposition: null | Pick<NonNullable<WordDetailPageViewModel['preposition']>, 'caseNote' | 'governedCases'>
   pronunciation: Pick<WordDetailPageViewModel['pronunciation'], 'commonsFileUrl' | 'recordingUrl'>
   slug: string
   support: { english: { meanings: readonly string[] } }
   topSynonyms: { synonyms: Synonyms }
-  verb: null | Pick<NonNullable<WordDetailPageViewModel['verb']>, 'separablePrefix'>
+  verb: null | Pick<
+    NonNullable<WordDetailPageViewModel['verb']>,
+    'meaningPatterns' | 'objectCases' | 'prepositions' | 'reflexive' | 'separablePrefix'
+  >
   wordSynonyms: { synonyms: Synonyms }
   wordType: WordDetailPageViewModel['wordType']
 }
@@ -45,6 +54,25 @@ export type WordQuizQuestion =
   | { answer: Article; noun: string; type: 'article' }
   | {
       accepted: string[]
+      /** Every accepted form, as the case table shows them. */
+      answer: string
+      grammaticalCase: GrammaticalCase
+      /** Without its article, which is part of the answer. */
+      noun: string
+      number: GrammaticalNumber
+      type: 'case-form'
+    }
+  | {
+      answer: string
+      german: string
+      /** In which meaning a verb or adjective takes the case. */
+      meaning: null | string
+      of: 'phrase' | 'preposition'
+      options: string[]
+      type: 'case'
+    }
+  | {
+      accepted: string[]
       after: string
       answer: string
       banglaTranslation?: string
@@ -53,6 +81,19 @@ export type WordQuizQuestion =
       hint: string
       translation: null | string
       type: 'gap'
+    }
+  | {
+      /** The words after the first, in the example's order. */
+      answer: string[]
+      banglaTranslation?: string
+      /** The closing mark. */
+      end: string
+      /** The first word, which is given. */
+      start: string
+      translation: string
+      type: 'order'
+      /** The words to put in order. */
+      words: string[]
     }
   | { accepted: string[]; answer: string; commonsFileUrl: null | string; recordingUrl: string; type: 'listening' }
 
@@ -182,6 +223,135 @@ function articleQuestion(word: QuizWord): null | WordQuizQuestion {
   return { answer: article, noun: word.headword, type: 'article' }
 }
 
+/** The forms of a case table's cell ("den Männern / den Mannen") that start with der, die or das. */
+function definiteForms(cell: null | string): string[] {
+  return (cell ?? '').split(' / ').filter((form) => /^(der|die|das|den|dem|des) \S+$/.test(form))
+}
+
+/** What a case question asks for. The genitive plural is left out: it is rare, and its noun is the nominative's. */
+const askedForms = [
+  ['accusative', 'singular'],
+  ['dative', 'singular'],
+  ['genitive', 'singular'],
+  ['dative', 'plural'],
+] as const
+
+/**
+ * A noun with its article in one case, where that differs from the
+ * nominative. A noun that changes in the accusative singular (den Menschen),
+ * which few do, is asked for its accusative or dative singular.
+ */
+function caseFormQuestion(word: QuizWord): null | WordQuizQuestion {
+  const { article, noun } = word
+  if (word.wordType !== 'noun' || !article || !noun) return null
+  if (noun.allArticles.some((other) => other !== article)) return null
+
+  const bare = noun.pluralOnly ? writtenForms(word).hint : word.headword
+  const formsOf = (grammaticalCase: GrammaticalCase, number: GrammaticalNumber) =>
+    definiteForms(noun.cases.find((row) => row.grammaticalCase === grammaticalCase)?.[number] ?? null)
+  // The table must be that of the noun the page shows.
+  if (!formsOf('nominative', noun.pluralOnly ? 'plural' : 'singular').includes(`${article} ${bare}`)) return null
+
+  const forms = askedForms
+    .filter(([, number]) => number === 'singular' || !(noun.singularOnly || noun.pluralIssue))
+    .map(([grammaticalCase, number]) => ({ accepted: formsOf(grammaticalCase, number), grammaticalCase, number }))
+    .filter(({ accepted, number }) => {
+      const nominative = formsOf('nominative', number)
+      return accepted.length > 0 && !accepted.some((form) => nominative.includes(form))
+    })
+  const accusative = formsOf('accusative', 'singular')
+  const changes = accusative.length > 0 && accusative.every((form) => !form.endsWith(` ${bare}`))
+  const pool = changes ? forms.filter((form) => form.number === 'singular' && form.grammaticalCase !== 'genitive') : forms
+  if (pool.length === 0) return null
+
+  const asked = pool[pick(`${word.slug}:case`, pool.length)]
+  return { ...asked, answer: asked.accepted.join(' / '), noun: bare, type: 'case-form' }
+}
+
+const caseName = (grammaticalCase: GrammaticalCase) => grammaticalCaseNames[grammaticalCase]
+const askedCases = ['accusative', 'dative', 'genitive'] as const
+const bothCases = `${caseName('accusative')} oder ${caseName('dative')}`
+
+/** The case a preposition takes. Without one clear answer, no question. */
+function prepositionCaseQuestion(word: QuizWord): null | WordQuizQuestion {
+  const { caseNote, governedCases } = word.preposition ?? { caseNote: null, governedCases: [] }
+  const twoWay = governedCases.length === 2 && governedCases.includes('accusative') && governedCases.includes('dative')
+  if (governedCases.length !== 1 && !twoWay) return null
+
+  // "In everyday speech often used with Dativ": not the answer, but not wrong either.
+  const noted = askedCases.filter((name) => !governedCases.includes(name) && caseNote?.includes(caseName(name)))
+  const fits = (name: (typeof askedCases)[number]) => noted.includes(name) || governedCases.includes(name)
+  const options = askedCases.filter((name) => !noted.includes(name)).map(caseName)
+  if (twoWay || !(fits('accusative') && fits('dative'))) options.push(bothCases)
+  if (options.length < 3) return null
+
+  return {
+    answer: twoWay ? bothCases : caseName(governedCases[0]),
+    german: word.headword,
+    meaning: null,
+    of: 'preposition',
+    options,
+    type: 'case',
+  }
+}
+
+const twoWayPrepositions = ['an', 'auf', 'hinter', 'in', 'neben', 'über', 'unter', 'vor', 'zwischen']
+/** A verb pattern of the dictionary that is one preposition with its case: "with auf (+ accusative) ‘someone’". */
+const prepositionPattern = /^with (\p{L}+) \(\+ (accusative|dative)\)( ‘[^’]*’)?$/u
+/** The longest meaning shown with a question. */
+const MAX_MEANING_LENGTH = 120
+
+/** The verb as the dictionary lists it; Wörter doesn't say which meanings of it are reflexive. */
+function verbName({ lemma, verb }: QuizWord): string {
+  if (!verb?.reflexive) return lemma
+  return `${verb.reflexive.use === 'only' ? 'sich' : '(sich)'} ${lemma}`
+}
+
+/** What a verb or an adjective takes a case with, as the dictionary gives it. */
+function phraseWithCase(word: QuizWord): null | { german: string; grammaticalCase: GrammaticalCase; meaning: null | string } {
+  const { fixedPrepositions, verb } = word
+  const patterns = (verb?.meaningPatterns ?? []).flatMap(({ englishMeaning, pattern }) =>
+    englishMeaning && englishMeaning.length <= MAX_MEANING_LENGTH ? [{ meaning: englishMeaning, pattern }] : [],
+  )
+  for (const { meaning, pattern } of patterns) {
+    const [, preposition, grammaticalCase] = prepositionPattern.exec(pattern) ?? []
+    if (!twoWayPrepositions.includes(preposition)) continue
+    // einziehen in: the dictionary says dative, the sentences accusative.
+    if (verb?.prepositions.some((row) => row.preposition === preposition && row.grammaticalCase && row.grammaticalCase !== grammaticalCase)) continue
+    return { german: `${verbName(word)} ${preposition}`, grammaticalCase: grammaticalCase as GrammaticalCase, meaning }
+  }
+
+  // The dictionary lists one object of several (erklären: dative), and the measured cases alone have mistakes: both must agree.
+  const [measured, ...others] = verb?.objectCases ?? []
+  if (measured && measured !== 'accusative' && others.length === 0) {
+    const found = patterns.find(({ pattern }) => {
+      const named = pattern.replace(/\([^)]*\)|‘[^’]*’/g, '').match(/\b(accusative|dative|genitive)\b/g) ?? []
+      return pattern.startsWith(`with ${measured}`) && named.every((name) => name === measured)
+    })
+    if (found) return { german: verbName(word), grammaticalCase: measured, meaning: found.meaning }
+  }
+
+  if (word.wordType !== 'adjective') return null
+  for (const { display, english, grammaticalCase, preposition } of fixedPrepositions) {
+    if (!grammaticalCase || !twoWayPrepositions.includes(preposition)) continue
+    return { german: display.replace(/ \+ \p{L}+$/u, ''), grammaticalCase, meaning: english }
+  }
+  return null
+}
+
+function phraseCaseQuestion(word: QuizWord): null | WordQuizQuestion {
+  const phrase = phraseWithCase(word)
+  if (!phrase) return null
+  return {
+    answer: caseName(phrase.grammaticalCase),
+    german: phrase.german,
+    meaning: phrase.meaning,
+    of: 'phrase',
+    options: askedCases.map(caseName),
+    type: 'case',
+  }
+}
+
 const letterOrHyphen = /[\p{L}\p{N}-]/u
 const oneWord = /^\p{L}+(-\p{L}+)*$/u
 
@@ -221,6 +391,40 @@ function gapQuestion(word: QuizWord): null | WordQuizQuestion {
   return { ...pool[pick(`${word.slug}:gap`, pool.length)], hint: writtenForms(word).hint, type: 'gap' }
 }
 
+const orderableSentence = /^[\p{L}\p{N}]+([-'’]\p{L}+)*( [\p{L}\p{N}]+([-'’]\p{L}+)*){3,7}[.!?]$/u
+/** Words whose two sides can change places. */
+const joiners = ['aber', 'denn', 'oder', 'sondern', 'sowie', 'und']
+
+/** The words in another order, always the same for the same word page. */
+function shuffled(words: readonly string[], text: string): string[] {
+  const left = [...words]
+  const order: string[] = []
+  while (left.length > 0) order.push(...left.splice(pick(`${text}:${order.length}`, left.length), 1))
+  while (order.join(' ') === words.join(' ')) order.push(order.shift()!)
+  return order
+}
+
+/**
+ * A shown example of 4 to 8 words to put in order. Its first word is given
+ * and it has one clause, so that few other orders are right; its translation
+ * says which one is meant. Never the sentence of the gap.
+ */
+function orderQuestion(word: QuizWord, gap: null | WordQuizQuestion): null | WordQuizQuestion {
+  const gapSentence = gap?.type === 'gap' ? `${gap.before}${gap.answer}${gap.after}`.trim() : null
+  const sentences = [...word.examples]
+    .sort((a, b) => a.id - b.id)
+    .flatMap(({ banglaTranslation, englishTranslation, germanSentence }) => {
+      const sentence = germanSentence.trim()
+      if (!englishTranslation || sentence === gapSentence || !orderableSentence.test(sentence)) return []
+      const [start, ...answer] = sentence.slice(0, -1).split(' ')
+      if (new Set(answer).size === 1 || answer.some((part) => joiners.includes(part))) return []
+      return [{ answer, ...(banglaTranslation ? { banglaTranslation } : {}), end: sentence.slice(-1), start, translation: englishTranslation }]
+    })
+  if (sentences.length === 0) return null
+  const sentence = sentences[pick(`${word.slug}:order`, sentences.length)]
+  return { ...sentence, type: 'order', words: shuffled(sentence.answer, `${word.slug}:words`) }
+}
+
 function listeningQuestion(word: QuizWord): null | WordQuizQuestion {
   const { commonsFileUrl, recordingUrl } = word.pronunciation
   if (!recordingUrl) return null
@@ -235,19 +439,22 @@ function listeningQuestion(word: QuizWord): null | WordQuizQuestion {
 }
 
 /**
- * The word page's quiz (#224): at most one question of each type, in order,
- * each only where the word has the data for it. `candidates` supply the
- * meaning question's wrong options.
+ * The word page's quiz (#224, #274): at most one question of each type and
+ * one about cases, in order, each only where the word has the data for it.
+ * `candidates` supply the meaning question's wrong options.
  */
 export function makeWordQuiz(
   word: QuizWord,
   candidates: readonly MeaningCandidate[],
   options: Pick<LearningOptions, 'hideVulgarAndOffensiveWords'> = { hideVulgarAndOffensiveWords: false },
 ): WordQuizQuestion[] {
+  const gap = gapQuestion(word)
   return [
     meaningQuestion(word, candidates, options.hideVulgarAndOffensiveWords),
     articleQuestion(word),
-    gapQuestion(word),
+    caseFormQuestion(word) ?? prepositionCaseQuestion(word) ?? phraseCaseQuestion(word),
+    gap,
+    orderQuestion(word, gap),
     listeningQuestion(word),
   ].filter((question) => question !== null)
 }
