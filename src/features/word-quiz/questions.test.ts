@@ -5,10 +5,12 @@ import { makeWordQuiz, type MeaningCandidate, type QuizWord } from './questions'
 const haus: QuizWord = {
   article: 'das',
   examples: [],
+  fixedPrepositions: [],
   headword: 'Haus',
   lemma: 'Haus',
   meanings: [{ englishTerms: ['home', 'building (dwelling)'], synonyms: [] }],
-  noun: { allArticles: ['das'], pluralOnly: false },
+  noun: { allArticles: ['das'], cases: [], pluralIssue: null, pluralOnly: false, singularOnly: false },
+  preposition: null,
   pronunciation: { commonsFileUrl: null, recordingUrl: null },
   slug: 'haus',
   topSynonyms: { synonyms: [] },
@@ -169,7 +171,7 @@ describe('a headword with "(pl.)" or a slash', () => {
     article: null,
     headword: 'die Eltern (pl.)',
     lemma: 'Eltern',
-    noun: { allArticles: [], pluralOnly: true },
+    noun: { ...haus.noun!, allArticles: [], pluralOnly: true },
     pronunciation: recording,
     slug: 'die-eltern-pl',
     support: { english: { meanings: ['parents'] } },
@@ -191,7 +193,7 @@ describe('a headword with "(pl.)" or a slash', () => {
   })
 
   test('takes die for a plural-only noun that has a gender', () => {
-    const pruegel: QuizWord = { ...eltern, article: 'der', headword: 'Prügel (pl.)', lemma: 'Prügel', noun: { allArticles: ['der'], pluralOnly: true } }
+    const pruegel: QuizWord = { ...eltern, article: 'der', headword: 'Prügel (pl.)', lemma: 'Prügel', noun: { ...haus.noun!, allArticles: ['der'], pluralOnly: true } }
 
     expect(listeningOf(pruegel)).toMatchObject({ accepted: ['Prügel', 'die Prügel'], answer: 'die Prügel' })
   })
@@ -221,8 +223,8 @@ describe('article question', () => {
   test.each([
     ['not a noun', { ...haus, article: null, noun: null, wordType: 'verb' as const }],
     ['a noun without an article', { ...haus, article: null }],
-    ['a plural-only noun', { ...haus, noun: { allArticles: ['die' as const], pluralOnly: true } }],
-    ['a noun with two genders', { ...haus, noun: { allArticles: ['das' as const, 'der' as const], pluralOnly: false } }],
+    ['a plural-only noun', { ...haus, noun: { ...haus.noun!, allArticles: ['die' as const], pluralOnly: true } }],
+    ['a noun with two genders', { ...haus, noun: { ...haus.noun!, allArticles: ['das' as const, 'der' as const] } }],
   ])('is left out: %s', (_, word) => {
     expect(articleOf(word)).toBeUndefined()
   })
@@ -244,7 +246,7 @@ const gehen: QuizWord = {
   lemma: 'gehen',
   noun: null,
   slug: 'gehen',
-  verb: { separablePrefix: null },
+  verb: { meaningPatterns: [], objectCases: [], prepositions: [], reflexive: null, separablePrefix: null },
   wordType: 'verb',
 }
 
@@ -303,7 +305,7 @@ describe('gap question', () => {
   })
 
   test('leaves out a separated verb, whose prefix stands elsewhere', () => {
-    const aufstehen: QuizWord = { ...gehen, lemma: 'aufstehen', headword: 'aufstehen', verb: { separablePrefix: 'auf' } }
+    const aufstehen: QuizWord = { ...gehen, lemma: 'aufstehen', headword: 'aufstehen', verb: { ...gehen.verb!, separablePrefix: 'auf' } }
 
     expect(gapOf({ ...aufstehen, examples: [example(1, 'Ich [stehe] um sieben auf.')] })).toBeUndefined()
     expect(gapOf({ ...aufstehen, examples: [example(1, 'Er ist [aufgestanden].')] })!.answer).toBe('aufgestanden')
@@ -324,7 +326,7 @@ describe('listening question', () => {
   })
 
   test('accepts either article of a noun with two', () => {
-    const question = listeningOf({ ...haus, noun: { allArticles: ['das', 'der'], pluralOnly: false }, pronunciation: recording })!
+    const question = listeningOf({ ...haus, noun: { ...haus.noun!, allArticles: ['das', 'der'] }, pronunciation: recording })!
 
     expect(question.accepted).toEqual(['Haus', 'das Haus', 'der Haus'])
   })
@@ -338,14 +340,339 @@ describe('listening question', () => {
   })
 })
 
+/** A case table as the word page has it: nominative, accusative, dative, genitive, each singular and plural. */
+function cases(...rows: [singular: null | string, plural: null | string][]) {
+  return (['nominative', 'accusative', 'dative', 'genitive'] as const).map((grammaticalCase, index) => ({
+    grammaticalCase,
+    plural: rows[index][1],
+    singular: rows[index][0],
+  }))
+}
+
+const mann: QuizWord = {
+  ...haus,
+  article: 'der',
+  headword: 'Mann',
+  lemma: 'Mann',
+  noun: {
+    allArticles: ['der'],
+    cases: cases(
+      ['der Mann', 'die Männer / die Mannen'],
+      ['den Mann', 'die Männer / die Mannen'],
+      ['dem Mann / dem Manne', 'den Männern / den Mannen'],
+      ['des Mannes / des Manns', 'der Männer / der Mannen'],
+    ),
+    pluralIssue: null,
+    pluralOnly: false,
+    singularOnly: false,
+  },
+  slug: 'der-mann',
+}
+
+const slugs = Array.from({ length: 40 }, (_, index) => `word-${index}`)
+
+describe("a noun's case question", () => {
+  const formOf = (word: QuizWord) => makeWordQuiz(word, []).find((question) => question.type === 'case-form')
+  const asked = (word: QuizWord) =>
+    new Set(slugs.map((slug) => formOf({ ...word, slug })).map((question) => question && `${question.grammaticalCase} ${question.number}`))
+
+  test('asks for a form that differs from the nominative, and never for the genitive plural', () => {
+    expect(asked(mann)).toEqual(new Set(['accusative singular', 'dative singular', 'genitive singular', 'dative plural']))
+  })
+
+  test('accepts every form of the table and shows them all; the noun stands without its article', () => {
+    const question = slugs.map((slug) => formOf({ ...mann, slug })!).find((q) => q.number === 'plural')
+
+    expect(question).toEqual({
+      accepted: ['den Männern', 'den Mannen'],
+      answer: 'den Männern / den Mannen',
+      grammaticalCase: 'dative',
+      noun: 'Mann',
+      number: 'plural',
+      type: 'case-form',
+    })
+  })
+
+  test("doesn't ask for an accusative that is the nominative", () => {
+    const frau: QuizWord = {
+      ...mann,
+      article: 'die',
+      headword: 'Frau',
+      noun: {
+        ...mann.noun!,
+        allArticles: ['die'],
+        cases: cases(['die Frau', 'die Frauen'], ['die Frau', 'die Frauen'], ['der Frau', 'den Frauen'], ['der Frau', 'der Frauen']),
+      },
+    }
+
+    expect(asked(frau)).toEqual(new Set(['dative singular', 'genitive singular', 'dative plural']))
+  })
+
+  test('asks a noun that changes in the accusative (den Menschen) for that change', () => {
+    const mensch: QuizWord = {
+      ...mann,
+      headword: 'Mensch',
+      noun: {
+        ...mann.noun!,
+        cases: cases(['der Mensch', 'die Menschen'], ['den Menschen', 'die Menschen'], ['dem Menschen', 'den Menschen'], ['des Menschen', 'der Menschen']),
+      },
+    }
+
+    expect(asked(mensch)).toEqual(new Set(['accusative singular', 'dative singular']))
+  })
+
+  test('takes only the forms with der, die or das of a noun that is declined like an adjective', () => {
+    const deutsche: QuizWord = {
+      ...mann,
+      headword: 'Deutsche',
+      noun: {
+        ...mann.noun!,
+        cases: cases(
+          ['Deutscher / der Deutsche / ein Deutscher', null],
+          ['Deutschen / den Deutschen / einen Deutschen', null],
+          ['Deutschem / dem Deutschen / einem Deutschen', null],
+          ['Deutschen / des Deutschen / eines Deutschen', null],
+        ),
+      },
+    }
+
+    for (const slug of slugs) {
+      expect(formOf({ ...deutsche, slug })!.accepted).toHaveLength(1)
+      expect(formOf({ ...deutsche, slug })!.answer).toMatch(/^de[nm] Deutschen$/)
+    }
+  })
+
+  test('asks a plural-only noun for its dative plural', () => {
+    const leute: QuizWord = {
+      ...mann,
+      article: 'die',
+      headword: 'Leute (pl.)',
+      lemma: 'Leute',
+      noun: {
+        ...mann.noun!,
+        allArticles: ['die'],
+        cases: cases([null, 'die Leute'], [null, 'die Leute'], [null, 'den Leuten'], [null, 'der Leute']),
+        pluralOnly: true,
+      },
+    }
+
+    expect(formOf(leute)).toMatchObject({ accepted: ['den Leuten'], noun: 'Leute', number: 'plural' })
+  })
+
+  test.each([
+    ['without a case table', { ...mann.noun!, cases: [] }],
+    ['with two genders', { ...mann.noun!, allArticles: ['der' as const, 'das' as const] }],
+    [
+      'whose table has another gender than the page',
+      { ...mann.noun!, cases: cases(['das Mann', null], ['das Mann', null], ['dem Mann', null], ['des Manns', null]) },
+    ],
+  ])('is left out for a noun %s', (_, noun) => {
+    expect(formOf({ ...mann, noun })).toBeUndefined()
+  })
+
+  test.each([
+    ['singular only', { singularOnly: true }],
+    ['a doubtful plural', { pluralIssue: 'rare' }],
+  ])('asks for no plural: %s', (_, extra) => {
+    expect([...asked({ ...mann, noun: { ...mann.noun!, ...extra } })].join()).not.toContain('plural')
+  })
+})
+
+describe('the case a word takes', () => {
+  const caseOf = (word: QuizWord) => makeWordQuiz(word, []).find((question) => question.type === 'case')
+  const preposition = (headword: string, governedCases: NonNullable<QuizWord['preposition']>['governedCases'], caseNote: null | string = null) =>
+    caseOf({ ...haus, article: null, headword, lemma: headword, noun: null, preposition: { caseNote, governedCases }, slug: headword, wordType: 'preposition' })
+
+  test('asks for the case of a preposition', () => {
+    expect(preposition('mit', ['dative'])).toEqual({
+      answer: 'Dativ',
+      german: 'mit',
+      meaning: null,
+      of: 'preposition',
+      options: ['Akkusativ', 'Dativ', 'Genitiv', 'Akkusativ oder Dativ'],
+      type: 'case',
+    })
+  })
+
+  test('takes both cases for a two-way preposition', () => {
+    expect(preposition('in', ['accusative', 'dative'], 'Akkusativ for movement, Dativ for location.')).toMatchObject({
+      answer: 'Akkusativ oder Dativ',
+    })
+  })
+
+  test('offers no case that the note says also occurs', () => {
+    expect(preposition('wegen', ['genitive'], 'In everyday speech often used with Dativ.')).toMatchObject({
+      answer: 'Genitiv',
+      options: ['Akkusativ', 'Genitiv', 'Akkusativ oder Dativ'],
+    })
+  })
+
+  test.each([
+    ['dank', ['dative' as const, 'genitive' as const], null],
+    ['entlang', ['accusative' as const], 'Akkusativ after the noun; Dativ or Genitiv before it.'],
+    ['gen', [], null],
+  ])('leaves out a preposition without one clear answer: %s', (headword, governed, note) => {
+    expect(preposition(headword, governed, note)).toBeUndefined()
+  })
+
+  const withPatterns = (
+    lemma: string,
+    patterns: [pattern: string, englishMeaning: null | string][],
+    verb: Partial<NonNullable<QuizWord['verb']>> = {},
+  ) =>
+    caseOf({
+      ...gehen,
+      headword: lemma,
+      lemma,
+      slug: lemma,
+      verb: { ...gehen.verb!, meaningPatterns: patterns.map(([pattern, englishMeaning]) => ({ englishMeaning, pattern })), ...verb },
+    })
+
+  test('asks for the case after a verb with a two-way preposition, in the meaning the dictionary gives', () => {
+    expect(withPatterns('warten', [['with auf (+ accusative)', 'to wait (for)']])).toEqual({
+      answer: 'Akkusativ',
+      german: 'warten auf',
+      meaning: 'to wait (for)',
+      of: 'phrase',
+      options: ['Akkusativ', 'Dativ', 'Genitiv'],
+      type: 'case',
+    })
+    expect(withPatterns('haften', [['with an (+ dative) ‘to someone/something’', 'to stick']])).toMatchObject({
+      answer: 'Dativ',
+      german: 'haften an',
+    })
+  })
+
+  test('leaves out a pattern whose case the measured one contradicts', () => {
+    const patterns: [string, string][] = [['with in (+ dative)', 'to move in']]
+    const measured = (preposition: string, grammaticalCase: 'accusative' | 'dative' | null) =>
+      withPatterns('einziehen', patterns, { prepositions: [{ grammaticalCase, preposition }] })
+
+    expect(measured('in', 'accusative')).toBeUndefined()
+    expect(measured('in', 'dative')).toMatchObject({ answer: 'Dativ' })
+    expect(measured('in', null)).toMatchObject({ answer: 'Dativ' })
+    expect(measured('auf', 'accusative')).toMatchObject({ answer: 'Dativ' })
+  })
+
+  test.each([
+    ['only' as const, 'sich freuen auf'],
+    ['often' as const, '(sich) freuen auf'],
+    ['also' as const, '(sich) freuen auf'],
+  ])('names a verb that is %s reflexive with sich', (use, german) => {
+    const reflexive = { infinitive: 'sich freuen', pronoun: 'accusative' as const, share: null, use }
+    expect(withPatterns('freuen', [['with auf (+ accusative)', 'to look forward to']], { reflexive })).toMatchObject({ german })
+  })
+
+  test('asks for the case of the one object of a verb where dictionary and measured cases agree', () => {
+    const patterns: [string, string][] = [['with dative ‘someone’ and bei (+ dative) ‘with’', 'to help']]
+
+    expect(withPatterns('helfen', patterns, { objectCases: ['dative'] })).toMatchObject({ answer: 'Dativ', german: 'helfen', meaning: 'to help' })
+    expect(withPatterns('helfen', patterns)).toBeUndefined()
+    expect(withPatterns('erklären', [['with dative ‘to someone’', 'to explain']], { objectCases: ['accusative', 'dative'] })).toBeUndefined()
+    expect(withPatterns('danken', [], { objectCases: ['dative'] })).toBeUndefined()
+  })
+
+  test('prefers the preposition to the object', () => {
+    const patterns: [string, string][] = [['with dative', 'to suit'], ['with auf (+ accusative) ‘someone’', 'to fancy']]
+    expect(withPatterns('stehen', patterns, { objectCases: ['dative'] })).toMatchObject({ german: 'stehen auf' })
+  })
+
+  test.each([
+    ['another preposition', 'with von (+ dative) ‘someone’', 'to say goodbye'],
+    ['a choice of cases', 'with accusative or dative ‘someone’', 'to benefit'],
+    ['a second part', 'with auf (+ accusative) or in (+ accusative) ‘a body part’', 'to be hard on'],
+    ['no meaning', 'with auf (+ accusative)', null],
+    ['a meaning too long to show', 'with auf (+ accusative)', 'to play '.repeat(20)],
+  ])('leaves out a verb pattern with %s', (_, pattern, meaning) => {
+    expect(withPatterns('verb', [[pattern, meaning]], { objectCases: ['dative'] })).toBeUndefined()
+  })
+
+  test('asks for the case after an adjective with a two-way preposition', () => {
+    const stolz: QuizWord = { ...gehen, headword: 'stolz', lemma: 'stolz', slug: 'stolz', verb: null, wordType: 'adjective' }
+    const row = (display: string, prep: string, grammaticalCase: 'accusative' | 'dative' | null) => ({ display, english: 'proud of', grammaticalCase, preposition: prep })
+
+    expect(caseOf({ ...stolz, fixedPrepositions: [row('stolz auf + Akk', 'auf', 'accusative')] })).toMatchObject({
+      answer: 'Akkusativ',
+      german: 'stolz auf',
+      meaning: 'proud of',
+      options: ['Akkusativ', 'Dativ', 'Genitiv'],
+    })
+    expect(caseOf({ ...stolz, fixedPrepositions: [row('zufrieden mit + Dat', 'mit', 'dative')] })).toBeUndefined()
+    expect(caseOf({ ...stolz, fixedPrepositions: [row('stolz auf', 'auf', null)] })).toBeUndefined()
+  })
+})
+
+describe('sentence order question', () => {
+  const orderOf = (word: QuizWord) => makeWordQuiz(word, []).find((question) => question.type === 'order')
+
+  test('shuffles all but the first word of a shown example, with its translation', () => {
+    const question = orderOf({ ...gehen, examples: [example(1, 'Wir wollen heute ins Kino gehen.', 'We want to go to the cinema today.')] })!
+
+    expect(question).toMatchObject({
+      answer: ['wollen', 'heute', 'ins', 'Kino', 'gehen'],
+      end: '.',
+      start: 'Wir',
+      translation: 'We want to go to the cinema today.',
+      type: 'order',
+    })
+    expect([...question.words].sort()).toEqual([...question.answer].sort())
+  })
+
+  test('never shows the words in their order already, and is the same every time', () => {
+    for (const slug of slugs) {
+      const word = { ...gehen, examples: [example(1, 'Er hat das das Buch.')], slug }
+      expect(orderOf(word)!.words.join(' ')).not.toBe('hat das das Buch')
+      expect(orderOf(word)).toEqual(orderOf(word))
+    }
+  })
+
+  test("takes another sentence than the gap's", () => {
+    for (const slug of slugs) {
+      const word = { ...gehen, examples: [example(1, 'Er [geht] jetzt nach Hause.'), example(2, 'Sie [geht] gern ins Kino.')], slug }
+      const gap = gapOf(word)!
+      const order = orderOf(word)!
+      expect(`${order.start} ${order.answer.join(' ')}${order.end}`).not.toBe(`${gap.before}${gap.answer}${gap.after}`)
+    }
+    expect(orderOf({ ...gehen, examples: [example(1, 'Er [geht] jetzt nach Hause.')] })).toBeUndefined()
+  })
+
+  test.each([
+    ['too short', 'Wir gehen jetzt.'],
+    ['too long', 'Wir gehen heute Abend mit allen unseren Freunden ins Kino.'],
+    ['two clauses', 'Ich weiß, dass er geht.'],
+    ['two sentences', 'Er geht. Sie bleibt noch hier.'],
+    ['a list whose parts can change places', 'Ich mag Kaffee und Tee.'],
+    ['a quotation', 'Er sagt „geh“ zu mir.'],
+    ['all the same word', 'Geh weiter weiter weiter.'],
+  ])('leaves out a sentence: %s', (_, sentence) => {
+    expect(orderOf({ ...gehen, examples: [example(1, sentence)] })).toBeUndefined()
+  })
+
+  test('leaves out a sentence without a translation, which says which order is meant', () => {
+    expect(orderOf({ ...gehen, examples: [example(1, 'Er geht jetzt nach Hause.', null)] })).toBeUndefined()
+  })
+
+  test('has the Bangla translation for a reader who has one', () => {
+    const sentence = { ...example(1, 'Wir wollen ins Kino gehen.'), banglaTranslation: 'অনুবাদ' }
+    expect(orderOf({ ...gehen, examples: [sentence] })).toMatchObject({ banglaTranslation: 'অনুবাদ' })
+  })
+})
+
 test('asks at most one question of each type, in order, and none for a word without data', () => {
   const full: QuizWord = {
-    ...haus,
-    examples: [example(1, 'Das [Haus] ist alt.')],
+    ...mann,
+    examples: [example(1, 'Der [Mann] ist alt.'), example(2, 'Das ist ein guter [Mann].')],
     pronunciation: { commonsFileUrl: null, recordingUrl: 'https://upload.wikimedia.org/x/De-Haus.ogg' },
   }
 
-  expect(makeWordQuiz(full, others).map((question) => question.type)).toEqual(['meaning', 'article', 'gap', 'listening'])
+  expect(makeWordQuiz(full, others).map((question) => question.type)).toEqual([
+    'meaning',
+    'article',
+    'case-form',
+    'gap',
+    'order',
+    'listening',
+  ])
   expect(
     makeWordQuiz({ ...gehen, support: { english: { meanings: [] } } }, others),
   ).toEqual([])

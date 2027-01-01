@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ListChecks, X } from 'lucide-react'
+import { Check, Info, ListChecks, X } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -10,17 +10,31 @@ import { isAccepted, MAX_ANSWER_LENGTH } from '@/features/grammar/exercises/grad
 import { Translation } from '@/features/i18n/translation'
 import { GermanLetters } from '@/features/learning/german-letters'
 import { CommonsCredit } from '@/features/recordings/recording-credit'
+import { grammaticalCaseNames } from '@/features/words/forms'
 import { cn } from '@/lib/cn'
 import type { WordQuizQuestion } from './questions'
 
 type Question<Type extends WordQuizQuestion['type']> = Extract<WordQuizQuestion, { type: Type }>
 
-interface QuestionProps<Type extends WordQuizQuestion['type']> {
-  /** True or false once checked; null while the question is open. */
-  onVerdict: (right: boolean | null) => void
-  question: Question<Type>
-  verdict: boolean | null
+/** `other`: another order than the example's, which may be right too; it doesn't count. */
+type Verdict = 'other' | 'right' | 'wrong'
+
+interface VerdictProps {
+  /** Null opens the question again. */
+  onVerdict: (verdict: null | Verdict) => void
+  /** Null while the question is open. */
+  verdict: null | Verdict
 }
+
+interface QuestionProps<Type extends WordQuizQuestion['type']> extends VerdictProps {
+  question: Question<Type>
+}
+
+const verdictLooks = {
+  other: { Icon: Info, style: 'border-border-strong bg-surface-muted' },
+  right: { Icon: Check, style: verdictStyles.right },
+  wrong: { Icon: X, style: verdictStyles.wrong },
+} as const
 
 const articles = ['der', 'die', 'das'] as const
 
@@ -41,6 +55,7 @@ function QuestionFrame({
   revealed,
   title,
   verdict,
+  verdictTexts = { other: 'wrong', right: 'right', wrong: 'wrong' },
 }: {
   answer: string
   answerLang: 'de' | 'en'
@@ -52,12 +67,14 @@ function QuestionFrame({
   /** What appears with the answer. */
   revealed?: ReactNode
   title: string
-  verdict: boolean | null
+  verdict: null | Verdict
+  /** The message that says each verdict. */
+  verdictTexts?: Record<Verdict, 'orderOther' | 'orderRight' | 'right' | 'wrong'>
 }) {
   const t = useTranslations('WordQuiz')
   const titleID = useId()
   const checked = verdict !== null
-  const Icon = verdict ? Check : X
+  const look = verdict && verdictLooks[verdict]
 
   return (
     <div aria-labelledby={titleID} role="group">
@@ -72,16 +89,16 @@ function QuestionFrame({
         <p
           className={cn(
             'flex items-start gap-2 text-base font-semibold leading-7 text-foreground',
-            checked && cn('rounded-xl border px-4 py-3', verdict ? verdictStyles.right : verdictStyles.wrong),
+            look && cn('rounded-xl border px-4 py-3', look.style),
             !checked && !notice && 'sr-only',
           )}
           role="status"
         >
-          {checked ? (
+          {look ? (
             <>
-              <Icon aria-hidden="true" className="mt-1 shrink-0" size={18} />
+              <look.Icon aria-hidden="true" className="mt-1 shrink-0" size={18} />
               <span>
-                {t.rich(verdict ? 'right' : 'wrong', { answer: () => <span lang={answerLang}>{answer}</span> })}
+                {t.rich(verdictTexts[verdict], { answer: () => <span lang={answerLang}>{answer}</span> })}
               </span>
             </>
           ) : (
@@ -106,12 +123,10 @@ function Choice({
 }: {
   answer: string
   answerLang: 'de' | 'en'
-  onVerdict: (right: boolean | null) => void
   options: readonly string[]
   prompt: ReactNode
   title: string
-  verdict: boolean | null
-}) {
+} & VerdictProps) {
   const t = useTranslations('WordQuiz')
   const name = useId()
   const promptID = useId()
@@ -121,7 +136,7 @@ function Choice({
 
   const check = () => {
     if (choice === null) return setNotice(t('chooseFirst'))
-    onVerdict(choice === answer)
+    onVerdict(choice === answer ? 'right' : 'wrong')
   }
 
   return (
@@ -148,7 +163,7 @@ function Choice({
               className={cn(
                 'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2 text-base text-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus',
                 selected && 'border-brand-500',
-                checked && selected && (verdict ? verdictStyles.right : verdictStyles.wrong),
+                verdict && selected && verdictLooks[verdict].style,
                 checked && 'cursor-default',
               )}
               key={option}
@@ -197,12 +212,10 @@ function Written({
   /** The element with what the question shows, read out with the field. */
   describedBy: string
   label: string
-  onVerdict: (right: boolean | null) => void
   prompt: ReactNode
   revealed?: ReactNode
   title: string
-  verdict: boolean | null
-}) {
+} & VerdictProps) {
   const t = useTranslations('WordQuiz')
   const id = useId()
   const field = useRef<HTMLInputElement>(null)
@@ -213,7 +226,7 @@ function Written({
     const given = field.current?.value ?? ''
     if (given.trim() === '') return setNotice(t('writeFirst'))
     setNotice(null)
-    onVerdict(isAccepted(given, { accepted }))
+    onVerdict(isAccepted(given, { accepted }) ? 'right' : 'wrong')
   }
 
   return (
@@ -237,7 +250,7 @@ function Written({
         </label>
         <Input
           aria-describedby={describedBy}
-          aria-invalid={checked ? !verdict : undefined}
+          aria-invalid={checked ? verdict === 'wrong' : undefined}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
@@ -291,6 +304,59 @@ function Article({ onVerdict, question, verdict }: QuestionProps<'article'>) {
   )
 }
 
+function CaseForm({ onVerdict, question, verdict }: QuestionProps<'case-form'>) {
+  const t = useTranslations('WordQuiz')
+  const promptID = useId()
+  return (
+    <Written
+      accepted={question.accepted}
+      answer={question.answer}
+      describedBy={promptID}
+      label={t('caseFormLabel')}
+      onVerdict={onVerdict}
+      prompt={
+        <p className="text-lg leading-8 text-foreground" id={promptID}>
+          {t.rich('caseFormPrompt', {
+            german: germanText,
+            grammaticalCase: grammaticalCaseNames[question.grammaticalCase],
+            noun: question.noun,
+            number: question.number,
+          })}
+        </p>
+      }
+      title={t('caseTitle')}
+      verdict={verdict}
+    />
+  )
+}
+
+function Case({ onVerdict, question, verdict }: QuestionProps<'case'>) {
+  const t = useTranslations('WordQuiz')
+  return (
+    <Choice
+      answer={question.answer}
+      answerLang="de"
+      onVerdict={onVerdict}
+      options={question.options}
+      prompt={
+        <>
+          {t.rich(question.of === 'preposition' ? 'casePrepositionPrompt' : 'casePhrasePrompt', {
+            german: germanText,
+            word: question.german,
+          })}
+          {question.meaning ? (
+            <span className="block text-base leading-7 text-muted">
+              {t.rich('caseMeaning', { english: (chunks) => <span lang="en">{chunks}</span>, meaning: question.meaning })}
+            </span>
+          ) : null}
+        </>
+      }
+      title={t('caseTitle')}
+      verdict={verdict}
+    />
+  )
+}
+
 function Gap({ onVerdict, question, verdict }: QuestionProps<'gap'>) {
   const t = useTranslations('WordQuiz')
   const sentenceID = useId()
@@ -325,6 +391,80 @@ function Gap({ onVerdict, question, verdict }: QuestionProps<'gap'>) {
   )
 }
 
+/**
+ * Words to put in order by choosing them one after another: a button each, in
+ * place whether its word is placed or not, so that the keyboard and a screen
+ * reader never lose it.
+ */
+function Order({ onVerdict, question, verdict }: QuestionProps<'order'>) {
+  const t = useTranslations('WordQuiz')
+  /** The places of the chosen words in `question.words`. */
+  const [placed, setPlaced] = useState<readonly number[]>([])
+  const [notice, setNotice] = useState<null | string>(null)
+  const checked = verdict !== null
+  const left = question.words.length - placed.length
+  const sentenceOf = (words: readonly string[]) => `${[question.start, ...words].join(' ')}${question.end}`
+  const given = placed.map((index) => question.words[index])
+
+  return (
+    <QuestionFrame
+      answer={sentenceOf(question.answer)}
+      answerLang="de"
+      notice={notice}
+      onCheck={() => {
+        if (left > 0) return setNotice(t('orderFirst'))
+        onVerdict(sentenceOf(given) === sentenceOf(question.answer) ? 'right' : 'other')
+      }}
+      onTryAgain={() => {
+        setPlaced([])
+        onVerdict(null)
+      }}
+      title={t('orderTitle')}
+      verdict={verdict}
+      verdictTexts={{ other: 'orderOther', right: 'orderRight', wrong: 'orderOther' }}
+    >
+      <p className="text-base leading-7 text-foreground">{t('orderHelp')}</p>
+      <Translation bangla={question.banglaTranslation} className="text-base leading-7 text-muted" english={question.translation} />
+      <div
+        aria-label={t('orderSentence')}
+        aria-live="polite"
+        className="min-h-14 rounded-xl border-2 border-dashed border-border-strong px-4 py-3 text-lg leading-8 text-foreground"
+        role="group"
+      >
+        <span lang="de">{left === 0 ? sentenceOf(given) : [question.start, ...given].join(' ')}</span>
+        {left > 0 ? <span className="ml-3 text-sm text-muted">{t('orderPlacesLeft', { count: left })}</span> : null}
+      </div>
+      <ul aria-label={t('orderWords')} className="flex flex-wrap gap-2">
+        {question.words.map((word, index) => {
+          const chosen = placed.includes(index)
+          return (
+            <li key={index}>
+              <button
+                aria-disabled={checked}
+                aria-pressed={chosen}
+                className={cn(
+                  'min-h-11 min-w-11 cursor-pointer rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-base font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus',
+                  chosen && 'border-dashed bg-surface-muted text-muted shadow-none',
+                  checked && 'cursor-default',
+                )}
+                lang="de"
+                onClick={() => {
+                  if (checked) return
+                  setNotice(null)
+                  setPlaced(chosen ? placed.filter((other) => other !== index) : [...placed, index])
+                }}
+                type="button"
+              >
+                {word}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </QuestionFrame>
+  )
+}
+
 function Listening({ onVerdict, question, verdict }: QuestionProps<'listening'>) {
   const t = useTranslations('WordQuiz')
   const promptID = useId()
@@ -352,18 +492,19 @@ function Listening({ onVerdict, question, verdict }: QuestionProps<'listening'>)
 }
 
 /**
- * The quiz at the end of a word page (#224). Practice only: nothing is sent
+ * The quiz at the end of a word page (#224, #274). Practice only: nothing is sent
  * or stored, and each question is checked on its own.
  */
 export function WordQuiz({ questions }: { questions: readonly WordQuizQuestion[] }) {
   const t = useTranslations('WordQuiz')
-  const [verdicts, setVerdicts] = useState<Partial<Record<WordQuizQuestion['type'], boolean | null>>>({})
+  const [verdicts, setVerdicts] = useState<Partial<Record<WordQuizQuestion['type'], null | Verdict>>>({})
   if (questions.length === 0) return null
 
   const results = questions.map((question) => verdicts[question.type] ?? null)
-  const done = results.every((result) => result !== null)
+  const counted = results.filter((result) => result !== 'other')
+  const done = counted.length > 0 && results.every((result) => result !== null)
   const shared = (type: WordQuizQuestion['type']) => ({
-    onVerdict: (right: boolean | null) => setVerdicts((current) => ({ ...current, [type]: right })),
+    onVerdict: (verdict: null | Verdict) => setVerdicts((current) => ({ ...current, [type]: verdict })),
     verdict: verdicts[type] ?? null,
   })
 
@@ -385,15 +526,21 @@ export function WordQuiz({ questions }: { questions: readonly WordQuizQuestion[]
               return <Meaning key={question.type} question={question} {...shared(question.type)} />
             case 'article':
               return <Article key={question.type} question={question} {...shared(question.type)} />
+            case 'case-form':
+              return <CaseForm key={question.type} question={question} {...shared(question.type)} />
+            case 'case':
+              return <Case key={question.type} question={question} {...shared(question.type)} />
             case 'gap':
               return <Gap key={question.type} question={question} {...shared(question.type)} />
+            case 'order':
+              return <Order key={question.type} question={question} {...shared(question.type)} />
             case 'listening':
               return <Listening key={question.type} question={question} {...shared(question.type)} />
           }
         })}
       </div>
       <p className="mt-4 text-lg font-semibold text-foreground" role="status">
-        {done ? t('sum', { right: results.filter(Boolean).length, total: results.length }) : null}
+        {done ? t('sum', { right: counted.filter((result) => result === 'right').length, total: counted.length }) : null}
       </p>
     </section>
   )
