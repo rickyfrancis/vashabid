@@ -286,6 +286,7 @@ describe('WordDetailPageContent', () => {
           meaningId: 'aaaaaaaaaaaaaaa1',
           qualifier: null,
           synonyms: [{ flagged: false, slug: 'die-verabredung', term: 'Verabredung', usageLabels: [] }],
+          topics: [],
           usageLabels: ['formal'],
         },
       ],

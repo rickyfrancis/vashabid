@@ -139,6 +139,18 @@ const meaningFields: Field[] = [
     label: 'English gloss',
   },
   usageLabelsField('Labels that warn how the word is used in this meaning (vulgar, colloquial…).'),
+  {
+    name: 'topicTags',
+    type: 'relationship',
+    admin: {
+      description:
+        "The topics of this meaning alone. They don't count as the word's topics, which are on the Relationships tab.",
+    },
+    hasMany: true,
+    label: 'Topic tags',
+    maxDepth: 1,
+    relationTo: 'topic-tags',
+  },
 ]
 
 /** The admin tab with the meaning fields, imported by `collections/Words.ts`. */

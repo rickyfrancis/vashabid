@@ -202,6 +202,57 @@ describe('load: meanings', () => {
     expect(wordCounts(importRun)).toMatchObject({ conflicts: 0, updated: 1 })
     expect(storedMachen(fake).meanings).toHaveLength(2)
   })
+
+  const sport = { englishDescription: 'Sport', englishName: 'Sport', importKey: 'sport', name: 'Sport', slug: 'sport', sortOrder: 1 }
+  const withTopic: PreparedWord = {
+    ...machen,
+    meanings: [{ ...machen.meanings![0], topics: ['sport'] }, machen.meanings![1]],
+  }
+
+  test('links a meaning to its topic tags (#235)', async () => {
+    const fake = versionedFake()
+
+    await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [sport], words: [withTopic] }), { now })
+
+    const [tag] = fake.docs('topic-tags')
+    expect((storedMachen(fake).meanings as Row[]).map((meaning) => meaning.topicTags)).toEqual([[tag.id], []])
+    expect(storedMachen(fake).topicTags).toEqual([])
+  })
+
+  test('a word imported before meanings had topics is unedited: the import adds them as an update, then leaves it', async () => {
+    const before = versionedFake()
+    await loadBundle(before.payload, preparedBundle({ 'topic-tags': [sport], words: [machen] }), { now })
+    const doc = storedMachen(before)
+    // As the import before #235 stored it: no topics on a meaning.
+    const stored = { ...doc, meanings: (doc.meanings as Row[]).map((meaning) => without(meaning, 'topicTags')) }
+    const fake = versionedFake({ 'topic-tags': before.docs('topic-tags'), words: [stored] })
+    const bundle = preparedBundle({ 'topic-tags': [sport], words: [withTopic] })
+
+    const first = await loadBundle(fake.payload, bundle, { now })
+    const second = await loadBundle(fake.payload, bundle, { now })
+
+    expect(wordCounts(first.importRun)).toMatchObject({ conflicts: 0, updated: 1 })
+    expect(storedMachen(fake).edited).toBe(false)
+    expect(wordCounts(second.importRun)).toMatchObject({ conflicts: 0, untouched: 1, updated: 0 })
+  })
+
+  test("a topic an editor adds to a meaning makes the word edited", async () => {
+    const fake = versionedFake()
+    await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [sport], words: [machen] }), { now })
+    const stored = storedMachen(fake)
+    const [first, second] = stored.meanings as Row[]
+    const [tag] = fake.docs('topic-tags')
+
+    await fake.payload.update({
+      collection: 'words',
+      data: { meanings: [{ ...first, topicTags: [tag.id] }, second] },
+      id: stored.id,
+    })
+
+    const { importRun } = await loadBundle(fake.payload, preparedBundle({ 'topic-tags': [sport], words: [withTopic] }), { now })
+    expect(wordCounts(importRun)).toMatchObject({ updated: 0 })
+    expect((storedMachen(fake).meanings as Row[])[0].topicTags).toEqual([tag.id])
+  })
 })
 
 /** The fingerprint stored before #22: identity fields and measured figures (#18, #27). */

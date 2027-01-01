@@ -63,7 +63,7 @@ const machen = word({
   ],
 })
 
-function serviceFor(found: Word, linked: Word[]) {
+function serviceFor(found: Word, linked: Word[], topics: unknown[] = []) {
   const wordRepository = {
     findPublishedByIDs: vi.fn().mockResolvedValue([]),
     findPublishedBySlug: vi.fn().mockResolvedValue(found),
@@ -72,7 +72,7 @@ function serviceFor(found: Word, linked: Word[]) {
   const linkedWords = { findLinkedWords: vi.fn().mockResolvedValue(linked) }
   const service = new WordService(
     wordRepository,
-    { findForBrowse: vi.fn().mockResolvedValue([]) },
+    { findForBrowse: vi.fn().mockResolvedValue(topics) },
     { findPublishedByRelatedWordID: vi.fn().mockResolvedValue([]) } as never,
     { findPublishedByKeyWordID: vi.fn().mockResolvedValue([]) } as never,
     { findPublishedByIDs: vi.fn().mockResolvedValue([]) },
@@ -104,6 +104,7 @@ describe('word page: meanings', () => {
           { flagged: false, slug: 'tun', term: 'tun', usageLabels: [] },
           { flagged: true, slug: null, term: 'werkeln', usageLabels: ['colloquial'] },
         ],
+        topics: [],
         usageLabels: [],
       },
       {
@@ -115,9 +116,34 @@ describe('word page: meanings', () => {
         meaningId: 'aaaaaaaaaaaaaaa2',
         qualifier: 'of a child',
         synonyms: [],
+        topics: [],
         usageLabels: ['euphemistic', 'colloquial'],
       },
     ])
+  })
+
+  test("names a meaning's topics that are published, in the topics' order, and leaves the word's own topics alone", async () => {
+    const [first, ...others] = machen.meanings ?? []
+    const { service } = serviceFor(
+      word({ ...machen, meanings: [{ ...first, topicTags: [9, 7, 8] }, ...others], topicTags: [8] }),
+      [],
+      // 9 is archived or unpublished, so the repository does not return it.
+      [
+        { id: 8, name: 'Arbeit & Beruf', slug: 'arbeit-und-beruf' },
+        { id: 7, name: 'Sport', slug: 'sport' },
+      ],
+    )
+
+    const page = await service.getDetailPage('machen')
+
+    expect(page?.meanings.map((meaning) => meaning.topics)).toEqual([
+      [
+        { name: 'Arbeit & Beruf', slug: 'arbeit-und-beruf' },
+        { name: 'Sport', slug: 'sport' },
+      ],
+      [],
+    ])
+    expect(page?.topics).toEqual([{ name: 'Arbeit & Beruf', slug: 'arbeit-und-beruf' }])
   })
 
   test("links synonyms that are published list words and shows the others, and the word itself, as plain terms", async () => {

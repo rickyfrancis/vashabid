@@ -37,7 +37,7 @@ function importedWordFields(word: PreparedWord, references: ImportReferences) {
     rank: word.rank,
     usageLabels: [...word.usageLabels],
     wordType: word.wordType,
-    ...meaningFieldsData(word),
+    ...meaningFieldsData(word, references),
     ...wordRelationsData(word, references),
     ...mainPhraseData(word),
     ...pronunciationData(word),

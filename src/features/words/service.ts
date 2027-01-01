@@ -21,6 +21,7 @@ import {
   toRelationsViewModel,
   type RelationHiding,
 } from './relations-view-model'
+import { toTopicOption, toTopicOptions } from './topic-options'
 import { ExampleRepository } from './example-repository'
 import { linkedWordIDs } from './sentence-links-view-model'
 import { HiddenWordRepository, SentenceWordRepository, type SentenceWord } from './sentence-word-repository'
@@ -36,7 +37,6 @@ import type {
   WordBrowseFilters,
   WordBrowseResult,
   WordBrowseSearchParams,
-  WordBrowseTopicViewModel,
   WordDetailBanglaViewModel,
   WordDetailLanguageViewModel,
   WordDetailGrammarViewModel,
@@ -135,12 +135,6 @@ function isCefrLevel(value: string): value is CefrLevel {
 
 function isWordType(value: string): value is WordType {
   return wordTypes.some((wordType) => wordType === value)
-}
-
-function toTopicOption(topic: TopicTag): WordBrowseTopicViewModel | null {
-  const name = topic.name.trim()
-  const slug = topic.slug.trim()
-  return name && slug ? { name, slug } : null
 }
 
 export function toWordBrowseQuery(
@@ -299,15 +293,7 @@ export class WordService {
     if (!storedHeadword) return null
 
     const { article, headword } = splitGermanHeadword(word)
-    const relatedTopicIds = new Set(
-      (word.topicTags ?? []).map((topic) =>
-        typeof topic === 'number' ? topic : topic.id,
-      ),
-    )
-    const topics = publishedTopics
-      .filter((topic) => relatedTopicIds.has(topic.id))
-      .map(toTopicOption)
-      .filter((topic) => topic !== null)
+    const topics = toTopicOptions(word.topicTags, publishedTopics)
 
     return {
       article,
@@ -370,15 +356,7 @@ export class WordService {
 
     if (!lemma || !headword) return null
 
-    const relatedTopicIDs = new Set(
-      (word.topicTags ?? []).map((topic) =>
-        typeof topic === 'number' ? topic : topic.id,
-      ),
-    )
-    const topics = publishedTopics
-      .filter((topic) => relatedTopicIDs.has(topic.id))
-      .map(toTopicOption)
-      .filter((topic) => topic !== null)
+    const topics = toTopicOptions(word.topicTags, publishedTopics)
     const expectedRelatedIDs = (word.relatedWords ?? []).map(relationshipID)
     const relatedByID = new Map(relatedWords.map((related) => [related.id, related]))
     const seen = new Set<number>([word.id])
@@ -392,7 +370,7 @@ export class WordService {
       .filter((related) => related !== null)
 
     return {
-      ...toMeaningsViewModel(word, linkedWords),
+      ...toMeaningsViewModel(word, linkedWords, publishedTopics),
       ...toRelationsViewModel(word, linkedWords, relationHiding),
       ...toExamplesViewModel(word, examples, options, sentenceWords, knownWords),
       article,

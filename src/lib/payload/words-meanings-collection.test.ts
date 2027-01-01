@@ -86,6 +86,14 @@ describe('words collection: meanings', () => {
     })
   })
 
+  test('a meaning holds its topic tags (#235)', () => {
+    expect(subField(arrayField(Words.fields, 'meanings').fields, 'topicTags')).toMatchObject({
+      hasMany: true,
+      relationTo: 'topic-tags',
+      type: 'relationship',
+    })
+  })
+
   test("holds the word's synonyms and antonyms, each pointing at its meaning id (none for the word as a whole)", () => {
     const synonyms = arrayField(Words.fields, 'synonyms')
 

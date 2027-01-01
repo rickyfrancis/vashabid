@@ -760,6 +760,10 @@ export interface Word {
               | 'regional-gdr'
             )[]
           | null;
+        /**
+         * The topics of this meaning alone. They don't count as the word's topics, which are on the Relationships tab.
+         */
+        topicTags?: (number | TopicTag)[] | null;
         id?: string | null;
       }[]
     | null;
@@ -6427,6 +6431,7 @@ export interface WordsSelect<T extends boolean = true> {
             };
         englishGloss?: T;
         usageLabels?: T;
+        topicTags?: T;
         id?: T;
       };
   synonyms?:

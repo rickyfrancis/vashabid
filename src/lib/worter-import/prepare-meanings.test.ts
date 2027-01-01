@@ -168,6 +168,53 @@ describe('prepare: meanings', () => {
   })
 })
 
+describe('prepare: topics of a meaning', () => {
+  const topics = [
+    { id: 'sport', name: 'Sport', name_de: 'Sport', sort: 2 },
+    { id: 'work', name: 'Work & jobs', name_de: 'Arbeit & Beruf', sort: 1 },
+    { id: 'family', name: 'Family', name_de: 'Familie', sort: 0 },
+  ]
+  const label = (sense_id: number, topic_id: string, evidence: string[]) => ({
+    evidence: JSON.stringify(evidence),
+    sense_id,
+    topic_id,
+    votes: new Set(evidence.map((entry) => entry.split(':')[0])).size,
+    word_id: 41,
+  })
+  const topicsOf = (sense_topics: ReturnType<typeof label>[]) => {
+    const databasePath = createWorterDatabase([machen], { senses: machenSenses, topics, sense_topics })
+    return prepareBundle({ databasePath, source }).collections.words[0].meanings?.map((meaning) => meaning.topics)
+  }
+
+  test("gives a meaning its topics in the topics' order, and a meaning without one no topic list", () => {
+    expect(
+      topicsOf([label(333, 'sport', ['de:Sportart', 'en:Sports']), label(333, 'work', ['de:Beruf', 'head:Arbeit'])]),
+    ).toEqual([['work', 'sport'], undefined, undefined])
+  })
+
+  test.each(['de-label:sports', 'de:Sportart', 'map:machen'])('keeps a topic with one vote from a sound source (%s)', (evidence) => {
+    expect(topicsOf([label(333, 'sport', [evidence])])).toEqual([['sport'], undefined, undefined])
+  })
+
+  test.each(['en:Sports', 'def:Spiel', 'head:Spiel'])('leaves out a topic that rests on one weak guess (%s)', (evidence) => {
+    expect(topicsOf([label(333, 'sport', [evidence])])).toEqual([undefined, undefined, undefined])
+  })
+
+  test('two weak guesses that agree are enough', () => {
+    expect(topicsOf([label(334, 'sport', ['en:Sports', 'head:Spiel'])])).toEqual([undefined, ['sport'], undefined])
+  })
+
+  test("a meaning's topic does not become a topic of the word", () => {
+    const databasePath = createWorterDatabase([machen], {
+      senses: machenSenses,
+      topics,
+      sense_topics: [label(333, 'sport', ['de:Sportart'])],
+    })
+
+    expect(prepareBundle({ databasePath, source }).collections.words[0].topics).toBeUndefined()
+  })
+})
+
 describe('prepare: meaning ids', () => {
   const ids = (senses: WorterSenseRow[], words: WorterWordRow[] = [machen], importKey = 'machen|verb') =>
     meaningsOf(words, senses, importKey).map((meaning) => meaning.meaningId)

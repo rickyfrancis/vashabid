@@ -290,6 +290,7 @@
     "meaningLabel": "অর্থ {number}",
     "homographLabel": "সমবানান শব্দ {number}",
     "usageLabelsLabel": "ব্যবহারের চিহ্ন",
+    "topicsLabel": "এই অর্থের বিষয়সমূহ",
     "synonymsLabel": "সমার্থক শব্দ",
     "antonymsLabel": "বিপরীত শব্দ",
     "flaggedTitle": "বিশেষ ব্যবহার",

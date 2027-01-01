@@ -290,6 +290,7 @@
     "meaningLabel": "Meaning {number}",
     "homographLabel": "Homograph {number}",
     "usageLabelsLabel": "Usage labels",
+    "topicsLabel": "Topics of this meaning",
     "synonymsLabel": "Synonyms",
     "antonymsLabel": "Antonyms",
     "flaggedTitle": "Marked use",

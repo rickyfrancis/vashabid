@@ -190,7 +190,8 @@ export interface PreparedWordRelations {
 
 type Data = Record<string, unknown>
 
-function topicTagID(word: { importKey: string }, topic: string, references: ImportReferences): number {
+/** The topic tag of a Wörter topic id, for a word or one of its meanings (#235). */
+export function topicTagID(word: { importKey: string }, topic: string, references: ImportReferences): number {
   const id = references['topic-tags']?.get(topic)
   if (id === undefined) throw new Error(`${word.importKey} has the topic ${topic}, which is not loaded`)
   return id
@@ -223,7 +224,7 @@ export function wordRelationsData(
   }
 }
 
-function relationshipID(value: unknown): unknown {
+export function relationshipID(value: unknown): unknown {
   return value !== null && typeof value === 'object' ? (value as { id?: unknown }).id : value
 }
 
