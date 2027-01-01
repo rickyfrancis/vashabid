@@ -1,17 +1,24 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-/** The quiz at the end of a word page (#224), for a visitor on the seed's words. */
+/** The quiz at the end of a word page (#224, #274), for a visitor on the seed's words. */
 
 const quizOf = (page: Page) => page.getByRole('main').getByRole('region', { name: 'Practise this word' })
-const questionsOf = (page: Page) => quizOf(page).getByRole('group')
 const question = (page: Page, name: string) => quizOf(page).getByRole('group', { exact: true, name })
+const nounQuestions = ['Meaning', 'Article', 'Case', 'Fill the gap', 'Sentence order', 'Listening']
+
+/** Places the words still left in the order they stand in: almost never the sentence's. */
+async function placeAll(page: Page) {
+  const words = question(page, 'Sentence order').getByRole('list', { name: 'Words to place' }).getByRole('button')
+  for (const word of await words.all()) if ((await word.getAttribute('aria-pressed')) === 'false') await word.click()
+}
+
 const titles = (page: Page) => quizOf(page).getByRole('heading', { level: 3 })
 
-test("a noun's quiz asks four questions, checked one by one, with the right answer and a sum", async ({ page }) => {
+test("a noun's quiz asks six questions, checked one by one, with the right answer and a sum", async ({ page }) => {
   await page.goto('/en/words/die-frau')
   await expect(quizOf(page)).toContainText("your answers don't change your reviews")
-  await expect(titles(page)).toHaveText(['Meaning', 'Article', 'Fill the gap', 'Listening'])
+  await expect(titles(page)).toHaveText(nounQuestions)
 
   // Nothing is loaded before play, and nothing names the word.
   const audio = question(page, 'Listening').locator('audio')
@@ -37,6 +44,17 @@ test("a noun's quiz asks four questions, checked one by one, with the right answ
   await article.getByRole('radio', { name: 'die' }).check()
   await article.getByRole('button', { name: 'Check' }).click()
 
+  const caseForm = question(page, 'Case')
+  await expect(caseForm).toContainText('Write Frau with its definite article')
+  await caseForm.getByRole('textbox', { name: 'Article and noun' }).fill('die Frau')
+  await caseForm.getByRole('textbox').press('Enter')
+  // die Frau is never the answer: only forms that differ from the nominative are asked.
+  await expect(caseForm.getByRole('status')).toHaveText(/^Not right\. The answer is (der Frau|den Frauen)\.$/)
+  const form = (await caseForm.getByRole('status').textContent())!.match(/is (.+)\.$/)![1]
+  await caseForm.getByRole('button', { name: 'Try again' }).click()
+  await caseForm.getByRole('textbox').fill(form)
+  await caseForm.getByRole('textbox').press('Enter')
+
   const gap = question(page, 'Fill the gap')
   await gap.getByRole('textbox', { name: 'Missing word' }).fill('nichts')
   await gap.getByRole('textbox').press('Enter')
@@ -47,21 +65,28 @@ test("a noun's quiz asks four questions, checked one by one, with the right answ
   await gap.getByRole('textbox').press('Enter')
   await expect(gap.getByRole('status')).toHaveText(`Right. The answer is ${answer}.`)
 
+  const order = question(page, 'Sentence order')
+  await order.getByRole('button', { name: 'Check' }).click()
+  await expect(order.getByRole('status')).toHaveText('Place every word first.')
+  await placeAll(page)
+  await order.getByRole('button', { name: 'Check' }).click()
+  await expect(order.getByRole('status')).toContainText("The example's order is: ")
+
   const listening = question(page, 'Listening')
-  await expect(quizOf(page)).not.toContainText('of 4 right')
+  await expect(quizOf(page)).not.toContainText('of 5 right')
   await listening.getByRole('textbox', { name: 'The word you hear' }).fill('Frau')
   await listening.getByRole('button', { name: 'Check' }).click()
   await expect(listening.getByRole('status')).toHaveText('Right. The answer is die Frau.')
   await expect(listening.getByRole('link', { name: /Wikimedia Commons/ })).toBeVisible()
-  await expect(quizOf(page)).toContainText('4 of 4 right.')
+  await expect(quizOf(page)).toContainText('5 of 5 right.')
 })
 
 test('the quiz is the same after a reload, and stands before the outside links', async ({ page }) => {
   await page.goto('/en/words/die-frau')
-  await expect(titles(page)).toHaveCount(4)
+  await expect(titles(page)).toHaveCount(6)
   const shown = await quizOf(page).innerText()
   await page.reload()
-  await expect(titles(page)).toHaveCount(4)
+  await expect(titles(page)).toHaveCount(6)
   expect(await quizOf(page).innerText()).toBe(shown)
 
   const order = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
@@ -70,13 +95,42 @@ test('the quiz is the same after a reload, and stands before the outside links',
 
 test('a verb has no article question, and German letters write into its gap', async ({ page }) => {
   await page.goto('/en/words/gehen')
-  await expect(titles(page)).toHaveText(['Meaning', 'Fill the gap', 'Listening'])
+  await expect(titles(page)).toHaveText(['Meaning', 'Case', 'Fill the gap', 'Sentence order', 'Listening'])
 
   const gap = question(page, 'Fill the gap')
   await gap.getByRole('textbox').fill('g')
   await gap.getByRole('toolbar', { name: 'German letters' }).getByRole('button', { name: 'ä' }).click()
   await expect(gap.getByRole('textbox')).toHaveValue('gä')
   await expect(gap.getByRole('textbox')).toBeFocused()
+})
+
+test('a sentence is put in order by keyboard; the right order is right', async ({ page }) => {
+  await page.goto('/en/words/die-frau')
+  const order = question(page, 'Sentence order')
+  await placeAll(page)
+  await order.getByRole('button', { name: 'Check' }).click()
+  const verdict = (await order.getByRole('status').textContent())!
+  const sentence = verdict.match(/^The example's order is: (.+?[.!?]) Compare it/)![1]
+  await order.getByRole('button', { name: 'Try again' }).press('Enter')
+
+  for (const word of sentence.slice(0, -1).split(' ').slice(1)) {
+    const button = order.getByRole('button', { exact: true, name: word, pressed: false }).first()
+    await button.focus()
+    await page.keyboard.press('Space')
+  }
+  await expect(order.getByRole('group', { name: 'Your sentence' })).toHaveText(sentence)
+
+  await order.getByRole('button', { name: 'Check' }).press('Enter')
+  await expect(order.getByRole('status')).toHaveText(`Right: ${sentence}`)
+})
+
+test('a two-way preposition takes both cases', async ({ page }) => {
+  await page.goto('/en/words/in')
+  const grammaticalCase = question(page, 'Case')
+  await expect(grammaticalCase).toContainText('Which case does in take as a preposition?')
+  await grammaticalCase.getByRole('radio', { name: 'Akkusativ oder Dativ' }).check()
+  await grammaticalCase.getByRole('button', { name: 'Check' }).click()
+  await expect(grammaticalCase.getByRole('status')).toHaveText('Right. The answer is Akkusativ oder Dativ.')
 })
 
 test('answering sends no request and stores nothing', async ({ page }) => {
@@ -102,7 +156,7 @@ test('answering sends no request and stores nothing', async ({ page }) => {
 test('in Bangla', async ({ page }) => {
   await page.goto('/bn/words/die-frau')
   const quiz = page.getByRole('main').getByRole('region', { name: 'এই শব্দটি অনুশীলন করুন' })
-  await expect(quiz.getByRole('heading', { level: 3 })).toHaveText(['অর্থ', 'আর্টিকেল', 'ফাঁকা ঘর পূরণ', 'শোনা'])
+  await expect(quiz.getByRole('heading', { level: 3 })).toHaveText(['অর্থ', 'আর্টিকেল', 'কারক', 'ফাঁকা ঘর পূরণ', 'বাক্যের ক্রম', 'শোনা'])
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -110,9 +164,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     await page.setViewportSize({ height: 800, width: 360 })
     await page.goto('/en/words/die-frau')
-    await expect(questionsOf(page)).toHaveCount(4)
+    // The sentence is a group in its question.
+    await expect(titles(page)).toHaveCount(6)
     await question(page, 'Article').getByRole('radio', { name: 'der' }).check()
     await question(page, 'Article').getByRole('button', { name: 'Check' }).click()
+    await placeAll(page)
+    await question(page, 'Sentence order').getByRole('button', { name: 'Check' }).click()
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     for (const target of await quizOf(page).locator('button, label:has(input), input[type="text"], audio').all()) {
