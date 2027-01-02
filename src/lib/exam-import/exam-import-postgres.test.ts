@@ -333,6 +333,84 @@ describe.skipIf(!url)('the exam import (real Postgres)', () => {
       expect(await letter()).toMatchObject({ title: 'Die Heizung ist kalt' })
     })
 
+    const credit = (file: string, name: string | undefined) => copy.change(file, (value) => (value.topicIdea = name))
+    const tips = (order = 1, body = 'Tipp.') => `---\npart: schreiben\npage: tips\norder: ${order}\nlanguage: en\ntitle: Tips\n---\n\n${body}\n`
+    const task = async () =>
+      (await payload.find({ collection: 'exam-tasks', depth: 0, draft: true, overrideAccess: true, where: { importKey: { equals: 'beispiel-schreiben' } } })).docs[0] as unknown as Data & { id: number }
+    const schreiben = 'tasks/beispiel-schreiben.json'
+
+    test('the topic credit of a letter and of a Schreiben task is stored, updated and removed again (#282)', async () => {
+      credit('study/beispiel-heizung.json', 'Beispiel-Verlag')
+      credit(schreiben, 'Beispiel-Verlag')
+      await load()
+      expect((await letter()).topicIdea).toBe('Beispiel-Verlag')
+      expect((await task()).topicIdea).toBe('Beispiel-Verlag')
+      const again = await load()
+      expect(of(again, 'exam-study-letters')).toEqual({ ...none, untouched: 1 })
+      expect(of(again, 'exam-tasks')).toEqual({ ...none, untouched: 15 })
+
+      credit('study/beispiel-heizung.json', undefined)
+      credit(schreiben, undefined)
+      const without = await load()
+      expect(of(without, 'exam-study-letters')).toEqual({ ...none, updated: 1 })
+      expect(of(without, 'exam-tasks')).toEqual({ ...none, untouched: 14, updated: 1 })
+      expect([(await letter()).topicIdea ?? null, (await task()).topicIdea ?? null]).toEqual([null, null])
+    })
+
+    test('documents from before the topic credit and further pages are re-imported unchanged or updated, never as a conflict (#282)', async () => {
+      await load()
+      // What the import before this change wrote: a fingerprint over the fields there were, and empty new columns.
+      for (const doc of [await letter(), await task(), await page('schreiben.en')]) {
+        expect(doc.importFingerprintFields).not.toEqual(expect.arrayContaining(['topicIdea']))
+        expect(doc.importFingerprintFields).not.toEqual(expect.arrayContaining(['page']))
+        expect(doc.edited ?? false).toBe(false)
+      }
+      const same = await load()
+      for (const collection of ['exam-study-letters', 'exam-strategy-pages', 'exam-tasks']) {
+        expect(of(same, collection)).toMatchObject({ conflicts: 0, created: 0, updated: 0 })
+      }
+      // An editor saving such a letter unchanged does not make it an edited one.
+      await payload.update({ collection: 'exam-study-letters', data: { title: 'Die Heizung ist kalt' } as never, id: (await letter()).id, overrideAccess: true })
+      expect((await letter()).edited ?? false).toBe(false)
+
+      credit('study/beispiel-heizung.json', 'Beispiel-Verlag')
+      credit(schreiben, 'Beispiel-Verlag')
+      const credited = await load()
+      expect(of(credited, 'exam-study-letters')).toEqual({ ...none, updated: 1 })
+      expect(of(credited, 'exam-tasks')).toEqual({ ...none, untouched: 14, updated: 1 })
+    })
+
+    test('a credit an editor wrote or changed is kept, and counts as their edit (#282)', async () => {
+      await load()
+      await payload.update({ collection: 'exam-study-letters', data: { topicIdea: 'Beispiel-Verlag' } as never, id: (await letter()).id, overrideAccess: true })
+      await payload.update({ collection: 'exam-tasks', data: { topicIdea: 'Beispiel-Verlag' } as never, id: (await task()).id, overrideAccess: true })
+      const result = await load()
+      expect(of(result, 'exam-study-letters')).toEqual({ ...none, untouched: 1 })
+      expect([(await letter()).topicIdea, (await task()).topicIdea, (await letter()).edited]).toEqual(['Beispiel-Verlag', 'Beispiel-Verlag', true])
+    })
+
+    test('a published document keeps to the rules of its credit and page in the admin area (#282)', async () => {
+      await load()
+      const update = async (collection: 'exam-study-letters' | 'exam-strategy-pages' | 'exam-tasks', id: number, data: Data) =>
+        payload.update({ collection, data: { ...data, _status: 'published' } as never, id, overrideAccess: true })
+      await expect(update('exam-study-letters', (await letter()).id, { topicIdea: 'x'.repeat(61) })).rejects.toThrow(/Topic/i)
+      await expect(update('exam-tasks', (await task()).id, { topicIdea: 'Beispiel\nVerlag' })).rejects.toThrow()
+      await expect(update('exam-strategy-pages', (await page('schreiben.en')).id, { page: 'tips' })).rejects.toThrow(/order/i)
+    })
+
+    test('further strategy pages are stored beside the main page under their own keys (#282)', async () => {
+      copy.write('strategy/schreiben.tips.en.md', tips(2))
+      const result = await load()
+      expect(of(result, 'exam-strategy-pages')).toEqual({ ...none, created: 3 })
+      expect(await page('schreiben.tips.en')).toMatchObject({ order: 2, page: 'tips', part: 'schreiben', title: 'Tips' })
+      expect((await page('schreiben.en')).page ?? null).toBeNull()
+
+      copy.write('strategy/schreiben.tips.en.md', tips(1))
+      expect(of(await load(), 'exam-strategy-pages')).toEqual({ ...none, untouched: 2, updated: 1 })
+      copy.remove('strategy/schreiben.tips.en.md')
+      expect(of(await load(), 'exam-strategy-pages')).toEqual({ ...none, archived: 1, untouched: 2 })
+    })
+
     test('only admins and editors read either collection through the API', async () => {
       await load()
       const as = (role?: string) => ({ overrideAccess: false as const, ...(role ? { user: { accountStatus: 'active', collection: 'users', id: 1, role } as never } : {}) })

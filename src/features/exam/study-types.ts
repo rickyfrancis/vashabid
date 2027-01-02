@@ -33,8 +33,12 @@ export type StudyLetter = {
   situation: string
   title: string
   topic: ExamTopic
+  /** Where the idea for the topic came from (#282), where it is named. */
+  topicIdea?: string
 }
-export type StudyLetterSummary = Pick<StudyLetter, 'key' | 'order' | 'register' | 'title' | 'topic'>
+export type StudyLetterSummary = Pick<StudyLetter, 'key' | 'order' | 'register' | 'title' | 'topic' | 'topicIdea'>
 export type StrategyPage = { body: string; language: 'de' | 'en'; part: string; title: string }
+/** A page of a part beside its main page (#282), at its place among them. */
+export type FurtherStrategyPage = StrategyPage & { order: number; page: string }
 /** What the study letter page gets: the letter and the exam phrases its sentences link to, by key. */
 export type StudyLetterView = { letter: StudyLetter; phrases: Record<string, ExamPhrase> }

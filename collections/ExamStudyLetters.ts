@@ -10,6 +10,7 @@ import { enforceStudyLetterPublication } from './hooks/exam-study'
 import { createEditedFlagHook } from './hooks/imported'
 import { importedSidebar } from './imported-sidebar'
 import { examField } from './exam-field'
+import { topicIdeaField } from './topic-idea-field'
 
 const json = (name: string, label: string, description: string): Field => ({
   name,
@@ -69,6 +70,7 @@ export const ExamStudyLetters: CollectionConfig = {
         { name: 'order', type: 'number', admin: { step: 1, width: '33%' }, index: true, label: 'Order', min: 1, required: true },
       ],
     },
+    topicIdeaField(),
     { name: 'situation', type: 'textarea', label: 'Situation', required: true },
     {
       name: 'points',

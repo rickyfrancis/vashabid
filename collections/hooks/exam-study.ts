@@ -1,7 +1,7 @@
 import type { CollectionBeforeValidateHook } from 'payload'
 import { ValidationError } from 'payload'
 
-import { studyLetterOfDocument } from '../../src/lib/exam-import/imported-exam'
+import { strategyPageOfDocument, studyLetterOfDocument } from '../../src/lib/exam-import/imported-exam'
 import { checkStrategyPage, checkStudyLetter } from '../../src/lib/exam-import/study-schema'
 import { isWorterImport } from '../../src/lib/worter-import/context'
 import { valueFromUpdate } from './content'
@@ -32,4 +32,4 @@ export const enforceStudyLetterPublication = enforcing((document) =>
 )
 
 /** A published strategy page keeps to the allowed Markdown (#193). */
-export const enforceStrategyPagePublication = enforcing(({ body, language, part, title }) => checkStrategyPage({ body, language, part, title }))
+export const enforceStrategyPagePublication = enforcing((document) => checkStrategyPage(strategyPageOfDocument(document)))

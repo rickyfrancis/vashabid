@@ -12,8 +12,8 @@ import { importedSidebar } from './imported-sidebar'
 import { examField } from './exam-field'
 
 /**
- * Strategy pages (#193): one page per exam part and language, from the exam bundle (ADR 0008). The body is Markdown
- * limited to `##` headings, paragraphs, lists, bold and italic.
+ * Strategy pages (#193): one page per exam part, page (#282) and language, from the exam bundle (ADR 0008). The body is
+ * Markdown limited to `##` headings, paragraphs, lists, tables, bold and italic.
  */
 export const ExamStrategyPages: CollectionConfig = {
   slug: 'exam-strategy-pages',
@@ -59,16 +59,23 @@ export const ExamStrategyPages: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      fields: [
+        { name: 'page', type: 'text', admin: { description: 'A further page of the part, such as linking-words. Empty for the main page.', width: '50%' }, label: 'Page' },
+        { name: 'order', type: 'number', admin: { description: 'The place of a further page: 1, 2, 3 …', step: 1, width: '50%' }, label: 'Order' },
+      ],
+    },
+    {
       name: 'body',
       type: 'textarea',
-      admin: { description: 'Markdown: ## headings, paragraphs, lists with - or 1., **bold** and *italic*. No HTML, links or images.' },
+      admin: { description: 'Markdown: ## headings (## + for a folded section), paragraphs, lists with - or 1., tables with |, **bold** and *italic*. No HTML, links or images.' },
       label: 'Body',
       required: true,
     },
     importedSidebar({
       uniquePerExam: true,
       archived: 'archived strategy pages are no longer shown.',
-      importKey: 'The page’s key in the exam bundle (part and language): how the exam import recognises it. Empty for pages written here.',
+      importKey: 'The page’s key in the exam bundle (part, page and language): how the exam import recognises it. Empty for pages written here.',
       names: { importName: 'exam import', source: 'exam bundle' },
     }),
   ],

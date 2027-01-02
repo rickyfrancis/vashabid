@@ -20,6 +20,7 @@ import {
   importedExamTasks,
   type ExamTaskRow,
 } from './imported-exam'
+import { strategyPageKey } from './study-schema'
 import type { ExamPhoto, ExamTaskFile } from './schema'
 
 interface LoadedCollection extends Pick<CollectionLoadResult, 'archived' | 'conflicts' | 'counts'> {
@@ -162,7 +163,7 @@ async function loadLocked(payload: Payload, bundle: ExamBundle, archiveMissing: 
   const strategyPages = await loadImportedCollection(
     payload,
     importedExamStrategyPages,
-    bundle.strategyPages.map((page) => ({ importKey: `${page.part}.${page.language}`, page })),
+    bundle.strategyPages.map((page) => ({ importKey: strategyPageKey(page), page })),
     { archiveMissing, exam, importKeyIDs: {}, worterVersion: version },
   )
 

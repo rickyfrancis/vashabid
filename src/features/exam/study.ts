@@ -6,7 +6,7 @@ import type { ExamKey } from '@/features/exams/registry'
 import { isStudyAudioOf } from '@/lib/exam-audio/study-audio-name'
 
 import type { ExamPhrase } from './phrases'
-import type { StrategyPage, StudyLetter, StudyLetterSummary, StudyLetterView } from './study-types'
+import type { FurtherStrategyPage, StrategyPage, StudyLetter, StudyLetterSummary, StudyLetterView } from './study-types'
 
 export * from './study-types'
 
@@ -31,6 +31,7 @@ const summaryOf = (doc: Stored): StudyLetterSummary => ({
   register: doc.register as StudyLetter['register'],
   title: doc.title as string,
   topic: doc.topic as StudyLetter['topic'],
+  ...(doc.topicIdea ? { topicIdea: doc.topicIdea as string } : {}),
 })
 
 /** The published, active study letters, in `order`. */
@@ -40,7 +41,7 @@ export async function studyLetters(payload: Payload, exam: ExamKey = 'dtz-b1'): 
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    select: { importKey: true, order: true, register: true, title: true, topic: true },
+    select: { importKey: true, order: true, register: true, title: true, topic: true, topicIdea: true },
     sort: ['order', 'importKey'],
     where: givenOf(exam),
   })
@@ -89,6 +90,7 @@ export async function studyLetter(payload: Payload, key: string, exam: ExamKey =
     situation: doc.situation,
     title: doc.title,
     topic: doc.topic,
+    ...(doc.topicIdea ? { topicIdea: doc.topicIdea } : {}),
   } as StudyLetter
   // A recording belongs to the text it was made from: a sentence changed since has none (#197).
   for (const sentence of sentencesOf(letter)) {
@@ -120,8 +122,10 @@ export async function studyLetterView(payload: Payload, key: string, exam: ExamK
   return { letter, phrases }
 }
 
-/** The strategy page of an exam part in a language; the English one where the language has none; null where the part has no page. */
-export async function strategyPage(payload: Payload, part: string, language: string, exam: ExamKey = 'dtz-b1'): Promise<null | StrategyPage> {
+type StoredPage = StrategyPage & { order?: null | number; page?: null | string }
+
+/** The published, active strategy pages of a part, the main page and the further ones. */
+async function pagesOf(payload: Payload, part: string, exam: ExamKey): Promise<StoredPage[]> {
   const { docs } = await payload.find({
     collection: 'exam-strategy-pages',
     depth: 0,
@@ -129,7 +133,28 @@ export async function strategyPage(payload: Payload, part: string, language: str
     pagination: false,
     where: { and: [givenOf(exam), { part: { equals: part as never } }] },
   })
-  const pages = docs as unknown as StrategyPage[]
-  const page = pages.find((candidate) => candidate.language === language) ?? pages.find((candidate) => candidate.language === 'en')
-  return page ? { body: page.body, language: page.language, part: page.part, title: page.title } : null
+  return docs as unknown as StoredPage[]
+}
+
+/** The version in the language asked for, or else the English one. */
+const inLanguage = (pages: StoredPage[], language: string) =>
+  pages.find((candidate) => candidate.language === language) ?? pages.find((candidate) => candidate.language === 'en')
+
+const textOf = ({ body, language, part, title }: StoredPage): StrategyPage => ({ body, language, part, title })
+
+/** The main strategy page of an exam part in a language; the English one where the language has none; null where the part has no page. */
+export async function strategyPage(payload: Payload, part: string, language: string, exam: ExamKey = 'dtz-b1'): Promise<null | StrategyPage> {
+  const page = inLanguage((await pagesOf(payload, part, exam)).filter((candidate) => !candidate.page), language)
+  return page ? textOf(page) : null
+}
+
+/** The further pages of a part (#282) in their order, each in the language asked for or else in English. */
+export async function furtherStrategyPages(payload: Payload, part: string, language: string, exam: ExamKey = 'dtz-b1'): Promise<FurtherStrategyPage[]> {
+  const further = (await pagesOf(payload, part, exam)).filter((candidate) => candidate.page)
+  return [...new Set(further.map(({ page }) => page!))]
+    .flatMap((name) => {
+      const page = inLanguage(further.filter((candidate) => candidate.page === name), language)
+      return page ? [{ ...textOf(page), order: page.order ?? 0, page: name }] : []
+    })
+    .sort((a, b) => a.order - b.order || (a.page < b.page ? -1 : 1))
 }

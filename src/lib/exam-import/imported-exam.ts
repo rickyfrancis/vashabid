@@ -55,6 +55,7 @@ function taskFields(task: StoredExamTask) {
     texts: rows(given.texts).map(({ body, heading }) => ({ body, heading: heading ?? null })),
     title: task.title,
     topic: task.topic,
+    topicIdea: given.topicIdea ?? null,
     transcript: {
       place: transcript.place ?? null,
       speakers: rows(transcript.speakers).map(({ ageGroup, gender, key, name }) => ({ ageGroup, gender, key, name })),
@@ -79,7 +80,7 @@ export function taskOfDocument(source: Data): Data {
   const transcript = group(source.transcript)
   return (
     filled({
-      ...pick(source, 'level', 'modelAnswer', 'part', 'pool', 'situation', 'title', 'topic'),
+      ...pick(source, 'level', 'modelAnswer', 'part', 'pool', 'situation', 'title', 'topic', 'topicIdea'),
       example: filled(pick(group(source.example), 'answer', 'speaker')),
       explanation: filled(pick(group(source.explanation), 'english', 'german')),
       items: rows(source.items).map((item) =>
@@ -179,12 +180,14 @@ function letterFields({ letter }: StudyLetterRow) {
     situation: letter.situation,
     title: letter.title,
     topic: letter.topic,
+    topicIdea: letter.topicIdea ?? null,
   }
 }
 
 /** A stored study letter as its file would hold it, without the key. */
 export const studyLetterOfDocument = (source: Data): Data => ({
   ...pick(source, 'closing', 'criteria', 'greeting', 'opening', 'order', 'phraseTable', 'register', 'sections', 'signature', 'signOff', 'situation', 'title', 'topic'),
+  ...filled(pick(source, 'topicIdea')),
   points: texts(source.points),
 })
 
@@ -201,13 +204,16 @@ export interface StrategyPageRow {
   page: StrategyPageFile
 }
 
-const pageFields = ({ page: { body, language, part, title } }: StrategyPageRow) => ({ body, language, part, title })
+const pageFields = ({ page: { body, language, order, page, part, title } }: StrategyPageRow) => ({ body, language, order: order ?? null, page: page ?? null, part, title })
 
-/** A strategy page (#193): one per part and language, its key `schreiben.en`. */
+/** A stored strategy page as its file would hold it: what only a further page has (#282) is left out of the main one. */
+export const strategyPageOfDocument = (source: Data): Data => ({ ...pick(source, 'body', 'language', 'part', 'title'), ...filled(pick(source, 'order', 'page')) })
+
+/** A strategy page (#193): one per part, page (#282) and language, its key `schreiben.en` or `schreiben.<page>.en`. */
 export const importedExamStrategyPages: ImportedCollection<StrategyPageRow> = {
   collection: 'exam-strategy-pages',
   createData: (row) => ({ ...pageFields(row), ...created(row.importKey) }),
-  importedValues: (source) => pick(source, 'body', 'language', 'part', 'title'),
+  importedValues: strategyPageOfDocument,
   title,
   updateData: pageFields,
 }

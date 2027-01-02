@@ -10,7 +10,7 @@ import { readExamBundle } from '@/lib/exam-import/bundle'
 import { loadExamBundle } from '@/lib/exam-import/load'
 import { bundleCopy } from '@/lib/exam-import/test-support/bundle-copy'
 import { realPayload } from '@/lib/worter-import/test-support/real-payload'
-import { strategyPage, studyLetters, studyLetterView } from './study'
+import { furtherStrategyPages, strategyPage, studyLetter, studyLetters, studyLetterView } from './study'
 
 /** The reader of study letters and strategy pages (#193), on a real Postgres with the example bundle. */
 const url = process.env.DATABASE_URL
@@ -127,5 +127,38 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
   test('a retired strategy page is not given, and the English one stands in', async () => {
     await payload.update({ collection: 'exam-strategy-pages', data: { lifecycleStatus: 'archived' } as never, id: await idOf('exam-strategy-pages', 'schreiben.de'), overrideAccess: true })
     expect(await strategyPage(payload, 'schreiben', 'de')).toMatchObject({ language: 'en' })
+  })
+
+  const further = (name: string, order: number, language: 'de' | 'en', title: string) =>
+    copy.write(`strategy/schreiben.${name}.${language}.md`, `---\npart: schreiben\npage: ${name}\norder: ${order}\nlanguage: ${language}\ntitle: ${title}\n---\n\nText.\n`)
+
+  test('gives the further pages of a part in order, each in the language asked for or in English; the main page is never one of them (#282)', async () => {
+    further('mistakes', 2, 'en', 'Typical mistakes')
+    further('blocks', 1, 'en', 'Building blocks')
+    further('blocks', 1, 'de', 'Bausteine')
+    await loadExamBundle(payload, readExamBundle(copy.directory))
+    expect((await furtherStrategyPages(payload, 'schreiben', 'de')).map(({ language, order, page, title }) => [page, order, language, title])).toEqual([
+      ['blocks', 1, 'de', 'Bausteine'],
+      ['mistakes', 2, 'en', 'Typical mistakes'],
+    ])
+    expect((await furtherStrategyPages(payload, 'schreiben', 'en')).map(({ title }) => title)).toEqual(['Building blocks', 'Typical mistakes'])
+    expect(await furtherStrategyPages(payload, 'lesen-1', 'en')).toEqual([])
+    expect(await strategyPage(payload, 'schreiben', 'en')).toMatchObject({ title: 'How the writing part works' })
+    expect(await strategyPage(payload, 'schreiben', 'de')).toMatchObject({ title: 'So funktioniert der Teil Schreiben' })
+
+    await payload.update({ collection: 'exam-strategy-pages', data: { lifecycleStatus: 'archived' } as never, id: await idOf('exam-strategy-pages', 'schreiben.en'), overrideAccess: true })
+    expect(await strategyPage(payload, 'schreiben', 'en')).toBeNull()
+  })
+
+  test('a letter and its summary carry the topic credit, where it has one (#282)', async () => {
+    copy.change('study/spaeter.json', (letter) => (letter.topicIdea = 'Beispiel-Verlag'))
+    await loadExamBundle(payload, readExamBundle(copy.directory))
+    expect((await studyLetters(payload)).map(({ key, topicIdea }) => [key, topicIdea])).toEqual([
+      ['beispiel-heizung', undefined],
+      ['frueher', undefined],
+      ['spaeter', 'Beispiel-Verlag'],
+    ])
+    expect((await studyLetter(payload, 'spaeter'))?.topicIdea).toBe('Beispiel-Verlag')
+    expect(await studyLetter(payload, 'frueher')).not.toHaveProperty('topicIdea')
   })
 })

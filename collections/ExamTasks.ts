@@ -18,6 +18,7 @@ import { contentVersions } from '../src/lib/payload/fields'
 import { enforceEditorDrafts } from './hooks/content'
 import { enforceExamTaskPublication, explainRefusedExamTaskDelete, keepAnsweredExamTask, markExamTaskRestoredAsDraft } from './hooks/exam-tasks'
 import { createEditedFlagHook } from './hooks/imported'
+import { topicIdeaField } from './topic-idea-field'
 import { importedSidebar } from './imported-sidebar'
 import { examField } from './exam-field'
 
@@ -277,6 +278,7 @@ export const ExamTasks: CollectionConfig = {
       ],
       label: 'Items',
     },
+    topicIdeaField({ condition: onlyFor((part) => part === 'schreiben') }),
     {
       name: 'modelAnswer',
       type: 'textarea',

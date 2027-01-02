@@ -3218,6 +3218,10 @@ export interface ExamTask {
       }[]
     | null;
   /**
+   * Where the idea for the topic came from: a short name, shown to learners. The text is always our own. Empty shows nothing.
+   */
+  topicIdea?: string | null;
+  /**
    * A letter a good learner could write. Learners see it after they have written theirs.
    */
   modelAnswer?: string | null;
@@ -4640,6 +4644,10 @@ export interface ExamStudyLetter {
     | 'wohnen';
   register: 'formal' | 'semi-formal' | 'informal';
   order: number;
+  /**
+   * Where the idea for the topic came from: a short name, shown to learners. The text is always our own. Empty shows nothing.
+   */
+  topicIdea?: string | null;
   situation: string;
   /**
    * The four points of the task.
@@ -4788,7 +4796,15 @@ export interface ExamStrategyPage {
     | 'sprechen-3';
   language: 'en' | 'de';
   /**
-   * Markdown: ## headings, paragraphs, lists with - or 1., **bold** and *italic*. No HTML, links or images.
+   * A further page of the part, such as linking-words. Empty for the main page.
+   */
+  page?: string | null;
+  /**
+   * The place of a further page: 1, 2, 3 …
+   */
+  order?: number | null;
+  /**
+   * Markdown: ## headings (## + for a folded section), paragraphs, lists with - or 1., tables with |, **bold** and *italic*. No HTML, links or images.
    */
   body: string;
   /**
@@ -4796,7 +4812,7 @@ export interface ExamStrategyPage {
    */
   lifecycleStatus: 'active' | 'archived';
   /**
-   * The page’s key in the exam bundle (part and language): how the exam import recognises it. Empty for pages written here.
+   * The page’s key in the exam bundle (part, page and language): how the exam import recognises it. Empty for pages written here.
    */
   importKey?: string | null;
   /**
@@ -7449,6 +7465,7 @@ export interface ExamTasksSelect<T extends boolean = true> {
         grammarTopic?: T;
         id?: T;
       };
+  topicIdea?: T;
   modelAnswer?: T;
   explanation?:
     | T
@@ -7568,6 +7585,7 @@ export interface ExamStudyLettersSelect<T extends boolean = true> {
   topic?: T;
   register?: T;
   order?: T;
+  topicIdea?: T;
   situation?: T;
   points?:
     | T
@@ -7603,6 +7621,8 @@ export interface ExamStrategyPagesSelect<T extends boolean = true> {
   title?: T;
   part?: T;
   language?: T;
+  page?: T;
+  order?: T;
   body?: T;
   lifecycleStatus?: T;
   importKey?: T;
