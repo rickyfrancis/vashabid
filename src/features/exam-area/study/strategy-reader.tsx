@@ -30,7 +30,7 @@ export function StrategyReader({ pages }: { pages: StrategyPage[] }) {
       ) : null}
       {pages.map((page) => (
         <div data-study-text={pages.length > 1 ? page.language : 'only'} key={page.language} lang={page.language}>
-          <StrategyMarkdown body={page.body} title={page.title} />
+          <StrategyMarkdown body={page.body} language={page.language} title={page.title} />
         </div>
       ))}
     </>

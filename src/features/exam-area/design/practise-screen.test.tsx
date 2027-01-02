@@ -99,6 +99,13 @@ describe('PractiseScreen', () => {
     expect(links.map((link) => link.textContent).join(' ')).toContain('14 of 20 points from a person')
   })
 
+  test('the row of a letter task shows where the idea for its topic came from, where it is named (#282)', () => {
+    const letter = { isRetired: false, points: null, pointsBy: null, status: 'new' }
+    show({ letters: [{ ...letter, id: 31, topic: 'arbeit', topicIdea: 'Beispiel-Verlag' }, { ...letter, id: 32, topic: 'wohnen', topicIdea: null }] })
+    const rows = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.includes('/writing/3') && link.closest('details'))
+    expect(rows.map((row) => row.textContent?.includes('Topic idea: Beispiel-Verlag'))).toEqual([true, false])
+  })
+
   test('offers dictation only where there are listening tasks (G8)', () => {
     const { unmount } = show()
     expect(screen.queryByRole('link', { name: 'Dictation' })).toBeNull()

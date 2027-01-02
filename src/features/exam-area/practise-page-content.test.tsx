@@ -59,6 +59,11 @@ describe('the page Practise (#136)', () => {
     ])
   })
 
+  test('the row of a letter task shows where the idea for its topic came from (#282)', () => {
+    show([], 'en', [{ id: 8, isRetired: false, points: null, pointsBy: null, status: 'new', topic: 'wohnen', topicIdea: 'Beispiel-Verlag' }])
+    expect(within(screen.getByRole('region', { name: /^Schreiben/ })).getByRole('listitem')).toHaveTextContent('Topic idea: Beispiel-Verlag')
+  })
+
   test('offers no task again that is given no more, but its letter can be read (#140)', () => {
     show([], 'en', [{ id: 8, isRetired: true, points: 12, pointsBy: 'ai', status: 'done', topic: 'wohnen' }])
     const letters = screen.getByRole('region', { name: /^Schreiben/ })

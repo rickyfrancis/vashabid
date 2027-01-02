@@ -3691,6 +3691,7 @@
     "entryProgress": "{total}টির মধ্যে {studied}টি পড়া হয়েছে",
     "strategyLink": "লেখার অংশ কীভাবে কাজ করে",
     "strategyHint": "আগে এটি পড়ুন",
+    "topicIdea": "বিষয়ের ধারণা: {source}",
     "none": "এখনও কোনো স্টাডি লেটার নেই।",
     "studied": "পড়া হয়েছে",
     "notStudied": "এখনও পড়া হয়নি",

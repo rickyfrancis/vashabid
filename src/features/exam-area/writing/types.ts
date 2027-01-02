@@ -16,6 +16,8 @@ export interface ListedWritingTask {
   /** `open`: begun, and there is something left to do. A letter that was finished without a grade is done too. */
   status: 'done' | 'new' | 'open'
   topic: ExamTopic
+  /** Where the idea for the topic came from (#282), where it is named. */
+  topicIdea?: null | string
 }
 
 /** A grammar topic, for its link. */
@@ -97,7 +99,7 @@ export interface WritingView {
   second: LetterView | null
   /** Under exam conditions, while the letter is being written. */
   secondsLeft: null | number
-  task: { id: number; points: string[]; situation: string; topic: ExamTopic }
+  task: { id: number; points: string[]; situation: string; topic: ExamTopic; topicIdea?: null | string }
   /** The published A2 and B1 grammar topics a correction can be about; empty when no correction shown may get one. */
   topics: { id: number; name: string }[]
 }

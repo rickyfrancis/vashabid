@@ -5,7 +5,7 @@ import type { Payload } from 'payload'
 import { cache } from 'react'
 
 import { getSession } from '@/features/auth/session.server'
-import { strategyPage, studyLetters, studyLetterView } from '@/features/exam/study'
+import { furtherStrategyPages, strategyPage, studyLetters, studyLetterView } from '@/features/exam/study'
 import type { ExamKey } from '@/features/exams/registry'
 import { actingUser } from '@/features/learning/learner-state.server'
 import { fsrs } from '@/features/learning/fsrs-scheduler'
@@ -23,7 +23,9 @@ const letters = cache(async () => studyLetters(await getPayloadClient()))
 const letterView = cache(async (key: string) => studyLetterView(await getPayloadClient(), key))
 const strategy = cache(async (part: string, language: 'de' | 'en') => strategyPage(await getPayloadClient(), part, language))
 
-export const studySource = (): StudySource => ({ letters, letterView, strategyPage: strategy })
+const furtherPages = cache(async (part: string, language: 'de' | 'en') => furtherStrategyPages(await getPayloadClient(), part, language))
+
+export const studySource = (): StudySource => ({ furtherPages, letters, letterView, strategyPage: strategy })
 
 export const studyMarkService = () => new StudyMarkService((reader) => new PayloadStudyMarks(reader), studySource())
 
@@ -64,6 +66,6 @@ async function studyProgressFor(): Promise<StudyProgress> {
 
 /** What the Learning tab (#206) lists of each part, and Practise links to. */
 export async function learningMaterial(): Promise<LearningMaterial> {
-  const [progress, page] = await Promise.all([studyProgressFor(), strategy('schreiben', 'en')])
-  return { schreiben: { letters: progress, strategy: page !== null } }
+  const [progress, page, further] = await Promise.all([studyProgressFor(), strategy('schreiben', 'en'), furtherPages('schreiben', 'en')])
+  return { schreiben: { letters: progress, strategy: page !== null || further.length > 0 } }
 }

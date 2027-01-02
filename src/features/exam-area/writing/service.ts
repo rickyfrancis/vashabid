@@ -21,7 +21,7 @@ import type { TopicChoice } from './correction-topics'
 import { gradingObstacle, gradingOffer } from './offer'
 import { parsePersonPoints, personPointsView } from './person/points'
 import type { Rehearsal } from '../rehearsal'
-import { findLetterTasks, findTopicChoices, RehearsedSubmissions, SubmissionRepository, type HandedIn, type Submission } from './repository'
+import { findLetterTasks, findTopicChoices, findTopicIdea, RehearsedSubmissions, SubmissionRepository, type HandedIn, type Submission } from './repository'
 import { GradingRunner } from './runner'
 import { submissionModes, type GradingFailure, type SubmissionMode } from './states'
 import type {
@@ -101,13 +101,13 @@ export class WritingService {
     const [listed, letters] = await Promise.all([this.payload().then(findLetterTasks), this.submissions.find()])
     const order = { done: 2, new: 1, open: 0 }
     return listed
-      .flatMap(({ id, isRetired, topic }) => {
+      .flatMap(({ id, isRetired, topic, topicIdea }) => {
         const own = letters.filter(({ task }) => task === id)
         if (isRetired && own.length === 0) return []
         const { points, pointsBy } = pointsOfLatest(own)
         const status = !own[0] ? ('new' as const) : isFinished(own[0]) ? ('done' as const) : ('open' as const)
         const rank = isRetired && status === 'done' ? 3 : order[status]
-        return [{ at: own[0]?.savedAt ?? 0, rank, task: { id, isRetired, points, pointsBy, status, topic } }]
+        return [{ at: own[0]?.savedAt ?? 0, rank, task: { id, isRetired, points, pointsBy, status, topic, topicIdea } }]
       })
       .sort((a, b) => a.rank - b.rank || a.at - b.at)
       .map(({ task }) => task)
@@ -145,7 +145,7 @@ export class WritingService {
       mode: first?.mode ?? null,
       model: isOver && modelAnswer ? { explanation, text: modelAnswer } : null,
       secondsLeft: first?.mode === 'exam' && first.state === 'draft' ? Math.max(0, EXAM_MINUTES * 60 - first.secondsOld) : null,
-      task: { id: task.id, points: task.points, situation: task.situation ?? '', topic: task.topic },
+      task: { id: task.id, points: task.points, situation: task.situation ?? '', topic: task.topic, topicIdea: await this.payload().then((payload) => findTopicIdea(payload, task.id)) },
       topics: choosable ? choices.map(({ id, name }) => ({ id, name })) : [],
     }
   }

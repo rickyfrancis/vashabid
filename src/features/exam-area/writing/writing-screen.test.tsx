@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { asksBeforeLeaving, describeBothDesigns, inDesign, isPlayer } from '@/test/designs'
 import { act, fireEvent, render, screen, within } from '@/test/render'
+import { cleanup } from '@testing-library/react'
 import bnMessages from '../../../../messages/bn.json'
 import enMessages from '../../../../messages/en.json'
 import { ConnectionContext } from '@/features/installable-app/connection'
@@ -72,6 +73,15 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers())
 
 describeBothDesigns('writing a letter (#140)', () => {
+  test('shows where the idea for the topic came from by the heading, and nothing without it (#282)', async () => {
+    await show({ task: { ...empty.task, topicIdea: 'Beispiel-Verlag' } })
+    expect(screen.getByText('Topic idea: Beispiel-Verlag')).toBeVisible()
+    cleanup()
+    actions.readWriting.mockReset()
+    await show()
+    expect(screen.queryByText(/Topic idea/)).toBeNull()
+  })
+
   test('begins with the task, as practice or as in the exam', async () => {
     actions.beginWriting.mockResolvedValue({ ...empty, first: letter(), mode: 'practice' })
     await show()

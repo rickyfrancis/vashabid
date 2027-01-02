@@ -14,10 +14,10 @@ export async function generateMetadata({ params }: StudyPageProps): Promise<Meta
   return { description: t('writingDescription'), title: `Schreiben | ${t('title')}` }
 }
 
-/** Learning → Schreiben (#195, #206): the strategy page first, then the study letters. */
+/** Learning → Schreiben (#195, #206): the strategy pages first, then the study letters. */
 export default async function StudyListPage() {
   await requireExam('dtz-b1')
   const source = studySource()
-  const [letters, strategy, studied] = await Promise.all([source.letters(), source.strategyPage('schreiben', 'en'), studiedKeys()])
-  return <StudyListScreen letters={letters} strategy={strategy} studied={studied} />
+  const [letters, strategy, further, studied] = await Promise.all([source.letters(), source.strategyPage('schreiben', 'en'), source.furtherPages('schreiben', 'en'), studiedKeys()])
+  return <StudyListScreen further={further} letters={letters} strategy={strategy} studied={studied} />
 }

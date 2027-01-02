@@ -3691,6 +3691,7 @@
     "entryProgress": "{studied} of {total} studied",
     "strategyLink": "How the writing part works",
     "strategyHint": "Read this first",
+    "topicIdea": "Topic idea: {source}",
     "none": "There are no study letters yet.",
     "studied": "Studied",
     "notStudied": "Not studied yet",

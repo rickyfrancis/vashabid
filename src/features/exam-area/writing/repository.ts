@@ -219,6 +219,7 @@ export interface ListedLetterTask {
   id: number
   isRetired: boolean
   topic: ExamTopic
+  topicIdea: null | string
 }
 
 /** The letter tasks for practice: published, and not in a practice exam. The retired ones are for who has begun them. */
@@ -228,7 +229,7 @@ export async function findLetterTasks(payload: Payload, exam: ExamKey = 'dtz-b1'
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    select: { lifecycleStatus: true, topic: true },
+    select: { lifecycleStatus: true, topic: true, topicIdea: true },
     sort: 'id',
     where: {
       and: [
@@ -239,7 +240,16 @@ export async function findLetterTasks(payload: Payload, exam: ExamKey = 'dtz-b1'
       ],
     },
   })
-  return docs.map(({ id, lifecycleStatus, topic }) => ({ id, isRetired: lifecycleStatus !== 'active', topic }))
+  return docs.map(({ id, lifecycleStatus, topic, topicIdea }) => ({ id, isRetired: lifecycleStatus !== 'active', topic, topicIdea: topicIdea ?? null }))
+}
+
+/**
+ * Where the idea for a letter task's topic came from (#282). Read apart from the task: only letter practice shows it,
+ * so a mock exam is never given it.
+ */
+export async function findTopicIdea(payload: Payload, id: number): Promise<null | string> {
+  const { docs } = await payload.find({ collection: 'exam-tasks', depth: 0, limit: 1, overrideAccess: true, pagination: false, select: { topicIdea: true }, where: { id: { equals: id } } })
+  return docs[0]?.topicIdea ?? null
 }
 
 /** The published and not retired A2 and B1 grammar topics, in the grammar path's order: what a correction of a letter can be about (#147). */

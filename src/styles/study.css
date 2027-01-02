@@ -104,10 +104,29 @@
 .study-phrase-sheet dt { font: 650 13px / 1.3 var(--font-ui); color: var(--color-fg-muted); }
 .study-phrase-sheet dd { margin: 0; }
 
-.study-prose { display: grid; gap: 12px; line-height: 1.7; }
+.study-prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; line-height: 1.7; }
 .study-prose h2, .study-prose h3, .study-prose h4 { font-weight: 650; margin-top: 8px; }
 .study-prose ul { list-style: disc; padding-inline-start: 1.4em; display: grid; gap: 4px; }
 .study-prose ol { list-style: decimal; padding-inline-start: 1.4em; display: grid; gap: 4px; }
+
+/* Where the idea for a topic came from (#282): it wraps in a narrow row and never pushes it wider. */
+.study-idea { white-space: normal; max-width: 100%; min-width: 0; overflow-wrap: anywhere; padding-block: 3px; vertical-align: middle; }
+
+/* Tables of a strategy page (#282): a long word breaks rather than making the page scroll sideways. */
+.study-table { width: 100%; border-collapse: collapse; }
+.study-table :is(th, td) { text-align: start; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--color-border-subtle); overflow-wrap: anywhere; hyphens: auto; }
+.study-table th { font-weight: 650; color: var(--color-fg-muted); }
+
+/* A folded section: its summary is a control, a full line high enough for a finger, with a chevron. */
+.study-fold { min-width: 0; }
+.study-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 14px; cursor: pointer; list-style: none; font-weight: 650; background: var(--color-ds-surface); border: 1px solid var(--color-border-control); border-radius: 8px; overflow-wrap: anywhere; }
+.study-fold > summary::-webkit-details-marker { display: none; }
+.study-fold > summary:focus-visible { outline: 2px solid var(--color-ds-focus); outline-offset: 2px; }
+.study-fold > summary .ds-icon { flex: none; }
+.study-fold[open] > summary .ds-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) { .study-fold > summary .ds-icon { transition: transform 0.15s; } }
+.study-fold-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; padding-top: 12px; }
+.study-prose > * { min-width: 0; }
 
 /* The full letter: the same sentences as normal paragraphs, without the blocks, headings, badges and comparisons. */
 html[data-study-view="full"] .study-block-head,

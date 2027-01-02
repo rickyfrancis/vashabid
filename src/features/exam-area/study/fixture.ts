@@ -122,6 +122,7 @@ export function fixtureStudySource(letters: StudyLetter[] = fixtureLetters): Stu
       const letter = letters.find((each) => each.key === key)
       return letter ? { letter, phrases } : null
     },
+    furtherPages: async () => [],
     strategyPage: async (part, language) => (part === strategy.part && language === strategy.language ? strategy : null),
   }
 }

@@ -26,6 +26,7 @@ import { ForAPerson, PersonPoints } from './person/for-a-person'
 import { beginSecondVersion, beginWriting, readWriting, whyRefused } from './requests'
 import type { SubmissionMode } from './states'
 import { TaskSheet } from './task-sheet'
+import { TopicIdea } from '../study/topic-idea'
 import type { GradingOffer, LetterView, RefusedWhy, WritingView } from './types'
 import { examPath } from '@/features/exams/paths'
 
@@ -88,6 +89,7 @@ export function WritingScreen({ account, offer: firstOffer, view: firstView }: {
         </div>
       )}
       <TaskTitle className="font-display text-3xl font-semibold tracking-tight text-foreground">{t('chooseTitle')}</TaskTitle>
+      {task.topicIdea ? <p><TopicIdea source={task.topicIdea} /></p> : null}
       <TaskSheet task={task} />
       {isRetired ? <p className="leading-7 text-muted">{t('retired')}</p> : null}
       {/* Always there, so that a screen reader says what comes into it. */}

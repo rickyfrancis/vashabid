@@ -14,6 +14,7 @@ import { listeningParts } from '../listening/types'
 import { readingParts } from '../reading/types'
 import type { PractisedSpeakingTask } from '../speaking/order'
 import { speakingParts } from '../speaking/run'
+import { TopicIdea } from '../study/topic-idea'
 import type { ListedWritingTask } from '../writing/types'
 import { partsWithMaterial, type WritingMaterial } from '../learning/parts'
 import { writingHref } from '../study/progress'
@@ -39,7 +40,7 @@ interface Row {
   /** The part's name in the interface's language. */
   name: null | string
   /** Every task of the part, to choose from. */
-  tasks: { detail: string; href: string; id: number; topic: ExamTopic }[]
+  tasks: { detail: string; href: string; id: number; topic: ExamTopic; topicIdea?: null | string }[]
   total: number
 }
 
@@ -93,7 +94,7 @@ export function PractiseList({ letters, listening, mock, reading, sheets = [], s
             // The first is the one to go on with or to do next; a retired one that is done is not offered again.
             href: letters[0].isRetired && letters[0].status === 'done' ? null : examPath('dtz-b1', 'practise', 'writing', letters[0].id),
             label: examParts.schreiben.label, name: t('writingPart'), total: letters.length,
-            tasks: letters.map((letter) => ({ detail: letterDetail(letter), href: examPath('dtz-b1', 'practise', 'writing', letter.id), id: letter.id, topic: letter.topic })),
+            tasks: letters.map((letter) => ({ detail: letterDetail(letter), topicIdea: letter.topicIdea, href: examPath('dtz-b1', 'practise', 'writing', letter.id), id: letter.id, topic: letter.topic })),
           }]
         : [],
     },
@@ -200,12 +201,12 @@ export function PractiseList({ letters, listening, mock, reading, sheets = [], s
                 {rows.length > 1 ? <span aria-hidden="true" lang="de"> · {row.label}</span> : null}
               </summary>
               <ul className="ds-list">
-                {row.tasks.map(({ detail, href, id, topic }) => (
+                {row.tasks.map(({ detail, href, id, topic, topicIdea }) => (
                   <li className="ds-list-item" key={id}>
                     <Link className="ds-row" href={href}>
                       <span className="ds-row-text">
                         <span className="ds-row-title" lang="de">{examTopics[topic]}</span>
-                        <span className="ds-row-description">{detail}</span>
+                        <span className="ds-row-description">{detail}{topicIdea ? <> <TopicIdea source={topicIdea} /></> : null}</span>
                       </span>
                     </Link>
                   </li>

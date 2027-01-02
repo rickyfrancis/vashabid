@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { render, screen } from '@/test/render'
+import { fireEvent, render, screen, within } from '@/test/render'
 import { StrategyMarkdown } from './strategy-markdown'
 
 describe('the strategy page text (#195)', () => {
@@ -31,5 +31,44 @@ describe('the strategy page text (#195)', () => {
     expect(screen.getByText('Rules:').tagName).toBe('P')
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['one goes on', 'two', 'a', 'b'])
     expect(screen.getByText('Then:').tagName).toBe('P')
+  })
+})
+
+describe('tables, folded sections and German in a strategy page (#282)', () => {
+  const table = '## Words\n\n| German | English |\n| --- | :--: |\n| **weil** | *because* |\n| dann |  |'
+
+  test('a table has column headers, its cells keep bold and italic, and it is a named region when it scrolls', () => {
+    render(<StrategyMarkdown body={table} />)
+    const shown = screen.getByRole('table')
+    expect(within(shown).getAllByRole('columnheader').map((cell) => [cell.textContent, cell.getAttribute('scope')])).toEqual([['German', 'col'], ['English', 'col']])
+    expect(within(shown).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([['weil', 'because'], ['dann', '']])
+    expect(within(shown).getByText('weil').tagName).toBe('STRONG')
+    expect(within(shown).getByText('because').tagName).toBe('EM')
+    expect(shown).toHaveAccessibleName('German English')
+    expect(screen.getByRole('region', { name: 'German English' })).toHaveAttribute('tabindex', '0')
+    expect(screen.queryByText(/\|/)).toBeNull()
+  })
+
+  test('a folded section is closed at first, holds all up to the next heading, and opens with its summary', () => {
+    render(<StrategyMarkdown body={'Do it.\n\n## + Answers\n\n1. weil\n\n| a |\n| - |\n| b |\n## Next\n\nAfter.'} />)
+    const summary = screen.getByText('Answers')
+    const details = summary.closest('details')!
+    expect(summary.closest('summary')).not.toBeNull()
+    expect(details.open).toBe(false)
+    expect(details).toContainElement(screen.getByText('weil'))
+    expect(details.querySelector('table')).not.toBeNull()
+    expect(details).not.toContainElement(screen.getByText('After.'))
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Next'])
+    fireEvent.click(summary)
+    expect(details.open).toBe(true)
+  })
+
+  test('italic text in an English page is German; a German page needs no mark', () => {
+    const { unmount } = render(<StrategyMarkdown body={'Use *Sie*.\n\n| *du* |\n| - |\n| x |'} language="en" />)
+    expect(screen.getByText('Sie')).toHaveAttribute('lang', 'de')
+    expect(screen.getByText('du')).toHaveAttribute('lang', 'de')
+    unmount()
+    render(<StrategyMarkdown body="Nehmen Sie *Sie*." language="de" />)
+    expect(screen.getByText('Sie', { selector: 'em' })).not.toHaveAttribute('lang')
   })
 })
