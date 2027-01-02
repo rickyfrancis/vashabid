@@ -166,7 +166,8 @@ describe.skipIf(!url)('who publishes, over REST (real Postgres)', () => {
     }),
     // A study letter that reads back as its file (#193): the example's.
     'exam-study-letters': () => {
-      const { key: _key, ...letter } = JSON.parse(readFileSync(path.resolve('src/lib/exam-import/example/study/beispiel-heizung.json'), 'utf8'))
+      // The topic credit may be left out (#282).
+      const { key: _key, topicIdea: _idea, ...letter } = JSON.parse(readFileSync(path.resolve('src/lib/exam-import/example/study/beispiel-heizung.json'), 'utf8'))
       return { ...letter, order: (made += 1), points: letter.points.map((text: string) => ({ text })) }
     },
     'exam-tasks': () => ({

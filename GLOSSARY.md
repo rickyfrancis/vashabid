@@ -716,9 +716,16 @@ exam task, and is never graded or counted for readiness, attempts or the plan fo
 _Avoid_: sample letter, model letter, example answer
 
 **Strategy page**:
-One page per exam part, in English or German: what the part asks, the traps, the time to spend and a worked example. It
-comes from the exam bundle; a language without a page gets the English one.
+A page of one exam part, in English or German: what the part asks, the traps, the time to spend and a worked example. It
+comes from the exam bundle; a language without a page gets the English one. A part has one main page and may have
+**further pages** (for example linking words or typical mistakes), each with a name and a place among them, listed under
+the main page. It may hold tables and folded sections (the answers of an exercise).
 _Avoid_: tips page, guide, tutorial
+
+**Topic idea**:
+Who suggested the topic of a study letter or of a Schreiben task, as a short name. It is shown to learners as a small
+badge, never in a mock exam. It credits the idea of the topic only: the text is always our own (ADR 0008).
+_Avoid_: source, author, copied from
 
 **Handwritten letter**:
 A letter's first version written on paper. Up to three **photos** of its pages stay private on our server until it is handed

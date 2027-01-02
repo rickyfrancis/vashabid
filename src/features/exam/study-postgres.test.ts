@@ -45,6 +45,7 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
     // Two more letters, written in the opposite order of their `order`.
     for (const [key, order] of [['spaeter', 3], ['frueher', 2]] as const) {
       const letter = copy.read('study/beispiel-heizung.json')
+      delete letter.topicIdea
       copy.write(`study/${key}.json`, { ...letter, key, order, situation: `Eine andere Lage: ${key}.`, title: `Brief ${key}` })
     }
     await loadExamBundle(payload, readExamBundle(copy.directory))
@@ -56,7 +57,7 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
 
   test('lists the published, active letters in order, as summaries', async () => {
     expect(await studyLetters(payload)).toEqual([
-      { key: 'beispiel-heizung', order: 1, register: 'formal', title: 'Die Heizung ist kalt', topic: 'wohnen' },
+      { key: 'beispiel-heizung', order: 1, register: 'formal', title: 'Die Heizung ist kalt', topic: 'wohnen', topicIdea: 'Beispiel-Verlag' },
       { key: 'frueher', order: 2, register: 'formal', title: 'Brief frueher', topic: 'wohnen' },
       { key: 'spaeter', order: 3, register: 'formal', title: 'Brief spaeter', topic: 'wohnen' },
     ])
@@ -139,9 +140,10 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
     await loadExamBundle(payload, readExamBundle(copy.directory))
     expect((await furtherStrategyPages(payload, 'schreiben', 'de')).map(({ language, order, page, title }) => [page, order, language, title])).toEqual([
       ['blocks', 1, 'de', 'Bausteine'],
+      ['linking-words', 1, 'de', 'Verbindungswörter'],
       ['mistakes', 2, 'en', 'Typical mistakes'],
     ])
-    expect((await furtherStrategyPages(payload, 'schreiben', 'en')).map(({ title }) => title)).toEqual(['Building blocks', 'Typical mistakes'])
+    expect((await furtherStrategyPages(payload, 'schreiben', 'en')).map(({ title }) => title)).toEqual(['Building blocks', 'Linking words', 'Typical mistakes'])
     expect(await furtherStrategyPages(payload, 'lesen-1', 'en')).toEqual([])
     expect(await strategyPage(payload, 'schreiben', 'en')).toMatchObject({ title: 'How the writing part works' })
     expect(await strategyPage(payload, 'schreiben', 'de')).toMatchObject({ title: 'So funktioniert der Teil Schreiben' })
@@ -151,6 +153,7 @@ describe.skipIf(!url)('reading study letters and strategy pages (real Postgres)'
   })
 
   test('a letter and its summary carry the topic credit, where it has one (#282)', async () => {
+    copy.change('study/beispiel-heizung.json', (letter) => delete letter.topicIdea)
     copy.change('study/spaeter.json', (letter) => (letter.topicIdea = 'Beispiel-Verlag'))
     await loadExamBundle(payload, readExamBundle(copy.directory))
     expect((await studyLetters(payload)).map(({ key, topicIdea }) => [key, topicIdea])).toEqual([

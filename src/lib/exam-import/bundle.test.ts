@@ -340,6 +340,8 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     expect(strategyPages.map(({ part, language, title }) => [part, language, title])).toEqual([
       ['schreiben', 'de', 'So funktioniert der Teil Schreiben'],
       ['schreiben', 'en', 'How the writing part works'],
+      ['schreiben', 'de', 'Verbindungswörter'],
+      ['schreiben', 'en', 'Linking words'],
     ])
     expect(strategyPages[1].body).toMatch(/^## What is asked\n/)
     expect(studyFindings()).toEqual([])
@@ -434,13 +436,15 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
   const strategyPage = (front: string, body = 'Text\n') => `---\npart: schreiben\nlanguage: en\ntitle: T\n${front}---\n\n${body}`
 
   test('a part may have further pages: page and order in the front matter, the page in the file name (#282)', () => {
-    copy.write('strategy/schreiben.linking-words.en.md', strategyPage('page: linking-words\norder: 2\n'))
+    copy.write('strategy/schreiben.tips.en.md', strategyPage('page: tips\norder: 2\n'))
     copy.write('strategy/schreiben.mistakes.en.md', strategyPage('page: mistakes\norder: 1\n'))
     const { strategyPages } = readExamBundle(copy.directory)
     expect(errors()).toEqual([])
     expect(strategyPages.filter(({ page }) => page).map(({ language, order, page, part }) => [part, page, language, order])).toEqual([
-      ['schreiben', 'linking-words', 'en', 2],
+      ['schreiben', 'linking-words', 'de', 1],
+      ['schreiben', 'linking-words', 'en', 1],
       ['schreiben', 'mistakes', 'en', 1],
+      ['schreiben', 'tips', 'en', 2],
     ])
     expect(strategyPages.find(({ language, page }) => language === 'en' && !page)).not.toHaveProperty('order')
   })
@@ -478,7 +482,7 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     copy.write('strategy/.rewrites/schreiben.en.md', 'no front matter')
     copy.write('strategy/.rewrites/x.bak', 'x')
     const { studyLetters, strategyPages } = readExamBundle(copy.directory)
-    expect([studyLetters.length, strategyPages.length]).toEqual([1, 2])
+    expect([studyLetters.length, strategyPages.length]).toEqual([1, 4])
     expect(studyFindings()).toEqual([])
     expect(errors()).toEqual([])
   })

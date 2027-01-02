@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { describe, expect, test } from 'vitest'
@@ -256,8 +256,8 @@ describe('the document of the format', () => {
     expect(shown).toContainEqual(withoutAudio(letter()))
   })
 
-  test('shows both example strategy pages as they are in the folder', () => {
-    for (const file of ['schreiben.en.md', 'schreiben.de.md']) {
+  test('shows the example strategy pages as they are in the folder', () => {
+    for (const file of readdirSync(path.join(example, 'strategy'))) {
       expect(document).toContain('````markdown\n' + readFileSync(path.join(example, 'strategy', file), 'utf8') + '````')
     }
   })

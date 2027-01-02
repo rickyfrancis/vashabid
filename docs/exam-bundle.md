@@ -764,7 +764,8 @@ options and has no `prompt`. Items here name their grammar topic (see "Grammar t
 
 One (semi-)formal letter or email with 4 `points` to cover. In the exam the learner chooses between two, so a form has two
 of these tasks: the first is task A, the second task B. The `modelAnswer` is a letter a good learner could write, and the
-`explanation` says what makes it good.
+`explanation` says what makes it good. A task of Schreiben may also name `topicIdea` (see "Where the idea for a topic
+came from" below).
 
 ```json
 {
@@ -772,6 +773,7 @@ of these tasks: the first is task A, the second task B. The `modelAnswer` is a l
   "part": "schreiben",
   "title": "Den Kurs verpassen",
   "topic": "unterricht",
+  "topicIdea": "Beispiel-Verlag",
   "level": "B1",
   "pool": "practice",
   "situation": "Sie besuchen einen Nähkurs an der Volkshochschule. Nächste Woche können Sie nicht kommen. Schreiben Sie an Ihre Kursleiterin, Frau Lorenz.",
@@ -788,6 +790,13 @@ of these tasks: the first is task A, the second task B. The `modelAnswer` is a l
   }
 }
 ```
+
+### Where the idea for a topic came from
+
+A study letter and a task of Schreiben may name, in the one optional field `topicIdea`, who suggested its topic: a short
+name of 1 to 60 characters on one line. Learners see a small badge "Topic idea: {name}" beside the letter or the task in
+practice, never in a mock exam. It says that the **topic** was suggested by that source; the text is always your own
+(ADR 0008). In any other part the field is an error, as every unknown field is.
 
 ## Sprechen
 
@@ -1136,6 +1145,7 @@ letters are private (ADR 0008); only the invented example below is in the reposi
 | `key` | Lower-case letters, digits and hyphens, unique in the folder. Never change it. |
 | `order` | 1, 2, 3 …: the place in the list, unique in the folder |
 | `title`, `topic` | The title in German; one of the 14 topics of a task |
+| `topicIdea` | Optional: who suggested the topic, 1 to 60 characters on one line (see Schreiben above) |
 | `register` | `formal`, `semi-formal` or `informal` |
 | `situation` | The task as a task states it, in German |
 | `points` | Exactly 4 texts: the points to answer |
@@ -1161,6 +1171,7 @@ plain and short; the learner sees it marked as an AI translation.
   "order": 1,
   "title": "Die Heizung ist kalt",
   "topic": "wohnen",
+  "topicIdea": "Beispiel-Verlag",
   "register": "formal",
   "situation": "Seit einer Woche funktioniert die Heizung in Ihrer Wohnung nicht. Schreiben Sie an die Hausverwaltung.",
   "points": [
@@ -1400,10 +1411,30 @@ spend and a worked example. A file is named `<part>.<language>.md` (`schreiben.e
 | `part` | An exam part: `hoeren-1` … `sprechen-3`, `schreiben` |
 | `language` | `en` or `de`; a learner whose language has no page gets the English one |
 | `title` | The page's heading |
+| `page` | Only on a **further page**: its name, lower-case letters, digits and hyphens, not a language code (`en`, `de`, `bn`) |
+| `order` | Only on a further page: its place among them, 1, 2, 3 … |
 
-The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**` and `*italic*`, and nothing else: no `<` or `>`
-(so no HTML or quotes), links (also reference links), images, code, indented lines, `1)` lists, `__bold__` or `_italic_`,
-underlined headings, horizontal rules, tables (any `|`), `~~strikethrough~~`, backticks or nested lists. A folder or file whose name starts with a dot (`.git`, the generator's `.rewrites`) is neither read nor warned about. A part and language have one page.
+Beside its main page a part may have **further pages**, for example building blocks for a letter, linking words or typical
+mistakes. A further page has both `page` and `order`, and its file is named `<part>.<page>.<language>.md`
+(`schreiben.linking-words.en.md`). There is one page per part, `page` and language. Learning → Schreiben lists them under the
+strategy page, in `order`; each has its own address, with the same choice of English or German.
+
+The body may hold `##` headings, paragraphs, lists (`-` or `1.`), `**bold**`, `*italic*`, `***both***`, tables and folded
+sections, and nothing else: no `<` or `>` (so no HTML or quotes), links (also reference links), images, code, indented lines,
+`1)` lists, `__bold__` or `_italic_`, underlined headings, horizontal rules, `~~strikethrough~~`, backticks or nested lists.
+A folder or file whose name starts with a dot (`.git`, the generator's `.rewrites`) is neither read nor warned about.
+
+**Tables** are GitHub's pipe form: a header row, a line of dashes, then at least one row. Every line starts and ends with `|`
+and has as many cells as the header; alignment colons are allowed and mean nothing. Cells may hold bold and italic. A `|`
+inside a cell is not supported. A table that is not well-formed is an error that names its line.
+
+**Folded sections**: a heading `## + Answers` is closed until the reader opens it, and holds what follows up to the next
+`##` heading (the answers of an exercise).
+
+**Italic text in an English page is German** (`*weil*`, and `***weil***`, which is bold and italic): the page marks it as
+German for screen readers. Do not use italics for English there. In a table or list, German stands upright in the text's
+colour and a `***word***` in the accent colour, so write German and English side by side there, as in
+`*Deshalb* ***war*** *ich zu spät.*`
 
 ````markdown
 ---
@@ -1461,12 +1492,76 @@ Sie schreiben einen Brief oder eine E-Mail mit etwa 80 Wörtern. Die Aufgabe nen
 Aufgabe: Die Heizung ist kaputt, Sie schreiben an die Hausverwaltung. Punkt 3 heißt „Bitte um Reparatur bis zu einem Termin“. Ein guter Satz: „Deshalb bitte ich Sie, die Heizung bis nächsten Freitag reparieren zu lassen.“
 ````
 
+A further page, in both languages:
+
+````markdown
+---
+part: schreiben
+page: linking-words
+order: 1
+language: en
+title: Linking words
+---
+
+## Reasons and results
+
+A linking word shows how two sentences belong together. After *weil* the verb goes to the end.
+
+| German | English |
+| --- | --- |
+| *Ich komme später,* ***weil*** *der Bus ausfällt.* | I am coming later **because** the bus is cancelled. |
+| *Der Bus fällt aus.* ***Deshalb*** *komme ich später.* | The bus is cancelled. **That is why** I am coming later. |
+
+## Exercise
+
+Join the two sentences.
+
+1. *Ich rufe an. Ich habe eine Frage.* (weil)
+2. *Es regnet. Wir bleiben zu Hause.* (deshalb)
+
+## + Answers
+
+1. *Ich rufe an,* ***weil*** *ich eine Frage habe.*
+2. *Es regnet.* ***Deshalb*** *bleiben wir zu Hause.*
+````
+
+````markdown
+---
+part: schreiben
+page: linking-words
+order: 1
+language: de
+title: Verbindungswörter
+---
+
+## Grund und Folge
+
+Ein Verbindungswort zeigt, wie zwei Sätze zusammengehören. Nach *weil* steht das Verb am Ende.
+
+| Wort | Beispiel |
+| --- | --- |
+| **weil** | *Ich komme später,* ***weil*** *der Bus ausfällt.* |
+| **deshalb** | *Der Bus fällt aus.* ***Deshalb*** *komme ich später.* |
+
+## Übung
+
+Verbinden Sie die zwei Sätze.
+
+1. *Ich rufe an. Ich habe eine Frage.* (weil)
+2. *Es regnet. Wir bleiben zu Hause.* (deshalb)
+
+## + Lösungen
+
+1. *Ich rufe an,* ***weil*** *ich eine Frage habe.*
+2. *Es regnet.* ***Deshalb*** *bleiben wir zu Hause.*
+````
+
 ## What the checker says
 
 `pnpm exam:check <folder>` lists its findings per file, with the field. **Errors** stop the import, and nothing of the folder
 is imported: a file that can't be read, a missing or unknown field, a wrong number of items or options, a missing explanation,
 an answer that is not among the options, the same option twice in one item, a speaker without a turn, Hören 4 items out of the order the people speak in, a key used twice, a
-form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts (missing, twice in the sentence or overlapping), phrase keys (in any sentence, A2 too) or phrase table do not fit, a strategy page with a part or language that is not allowed, a file name that is not its part and language, a repeated front matter key, with Markdown beyond the allowed, or a second page for a part and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
+form that doesn't fit its tasks, a study letter whose sections, sentence counts, ids, phrase or variant texts (missing, twice in the sentence or overlapping), phrase keys (in any sentence, A2 too) or phrase table do not fit, a strategy page with a part or language that is not allowed, `page` without `order` or the reverse, a file name that is not its part, page and language, a repeated front matter key, with Markdown beyond the allowed (a table that is not well-formed among it), or a second page for a part, page and language, a missing photo, a link instead of a file, audio that was made from an older transcript or
 sentence, a study letter's `audio` that names no recording made for the sentence, or one whose file is missing or changed (run `pnpm exam:audio` again). **Warnings**
 don't stop it, but look at them:
 

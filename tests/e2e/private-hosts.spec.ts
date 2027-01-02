@@ -25,6 +25,7 @@ const FOR_OTHERS = [
   'exams/dtz-b1/practise/learning',
   'exams/dtz-b1/practise/learning/writing',
   'exams/dtz-b1/practise/learning/writing/how',
+  'exams/dtz-b1/practise/learning/writing/how/linking-words',
   'exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung',
   'exams/dtz-b1/practise/listening/1',
   'exams/dtz-b1/practise/listening/attempt/1',
