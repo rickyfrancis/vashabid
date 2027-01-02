@@ -18,7 +18,7 @@ test.afterAll(async ({ browser }) => {
   })
 })
 
-test('the topic credit stands on the letter row, the letter page, the practice task and its row, and not in a mock exam', async ({ browser }) => {
+test('the topic credit stands on the letter row, the letter page, the practice task and its row', async ({ browser }) => {
   const page = await signedIn(browser, base, 'learner', { viewport: phone })
   await page.goto(study)
   const row = page.getByRole('link', { name: /Die Heizung ist kalt/ })
@@ -29,7 +29,7 @@ test('the topic credit stands on the letter row, the letter page, the practice t
   expect(await overflow(page)).toBe(0)
 
   await page.goto('/en/exams/dtz-b1/practise')
-  await page.getByText(/All \d+ tasks/).filter({ visible: true }).first().waitFor()
+  await page.getByText(/All tasks \(\d+\)/).filter({ visible: true }).first().waitFor()
   const task = page.locator('a[href*="/practise/writing/"]').filter({ hasText: credit }).first()
   await task.evaluate((link) => void (link.closest('details')!.open = true))
   await expect(task).toBeVisible()

@@ -293,10 +293,14 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     expect(view.tasks).toHaveLength(2)
     expect(JSON.stringify(view)).not.toContain('Mit freundlichen Grüßen\nDaniela')
 
+    // A mock never shows where the idea for a topic came from (#282): the tasks have a credit, no page is given it.
+    for (const { id } of view.tasks) expect((await payload.findByID({ collection: 'exam-tasks', id, overrideAccess: true })).topicIdea).toBe('Beispiel-Verlag')
+    expect(JSON.stringify(view)).not.toContain('Beispiel-Verlag')
     await service.chooseLetter(mock, view.tasks[1].id, later(now, 4000))
     await service.chooseLetter(mock, view.tasks[0].id, later(now, 4500))
     const chosen = sectionOf(await service.view(mock, later(now, 5000)))
     if (chosen.section !== 'schreiben' || !chosen.letter) throw new Error('no letter')
+    expect(JSON.stringify(chosen)).not.toContain('Beispiel-Verlag')
     const { id, revision } = chosen.letter
     const letter = (text: string) => ({ plan: { closing: '', greeting: '', points: ['', '', '', ''] }, text })
     const written = 'Sehr geehrte Frau Lorenz, ich kann nächste Woche leider nicht kommen, weil ich arbeiten muss. Ich fehle nur einmal. Was kann ich zu Hause üben? Welches Material brauche ich? Mit freundlichen Grüßen'
@@ -308,6 +312,7 @@ describe.skipIf(!process.env.DATABASE_URL)('mock exams (real Postgres)', () => {
     const result = resultOf(await service.view(mock, new Date(end + 7000)))
     expect(result.letter).toMatchObject({ task: { id: view.tasks[1].id }, text: written })
     expect(result.letter?.model?.text).toBeTruthy()
+    expect(JSON.stringify(result)).not.toContain('Beispiel-Verlag')
     expect(result.schreiben).toEqual({ kind: 'open', why: 'no-ai' })
     expect(result.points.schreiben).toBeNull()
 

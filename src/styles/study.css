@@ -115,7 +115,7 @@
 /* In lists and tables nearly every German example is italic: there it stands upright in the text's colour (the markup
    says it is German), and a word marked bold and italic takes the accent colour. In running text italics stay. */
 .study-prose :is(li, th, td) em { font-style: normal; color: var(--color-fg); }
-.study-prose :is(li, th, td) em strong { color: var(--color-primary); }
+.study-prose :is(li, th, td) em strong { color: var(--color-accent); }
 
 /* Tables of a strategy page (#282): a long word breaks rather than making the page scroll sideways. */
 .study-table { width: 100%; border-collapse: collapse; }

@@ -20,6 +20,7 @@ const EXAMPLES: Record<string, string> = {
   'exams/dtz-b1/practise/speaking/[task]': 'exams/dtz-b1/practise/speaking/1',
   'exams/dtz-b1/practise/speaking/[task]/record': 'exams/dtz-b1/practise/speaking/1/record',
   'exams/dtz-b1/practise/writing/[task]': 'exams/dtz-b1/practise/writing/1',
+  'exams/dtz-b1/practise/learning/writing/how/[page]': 'exams/dtz-b1/practise/learning/writing/how/linking-words',
   'exams/dtz-b1/practise/learning/writing/letters/[key]': 'exams/dtz-b1/practise/learning/writing/letters/beispiel-heizung',
   'exams/dtz-b1/words/[topic]': 'exams/dtz-b1/words/wohnen',
   'grammar/[slug]': 'grammar/articles',
