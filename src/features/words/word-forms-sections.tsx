@@ -61,6 +61,34 @@ function CaseName({ grammaticalCase }: { grammaticalCase: GrammaticalCase }) {
 function GenderRuleNote({ headword, noun }: { headword: string; noun: WordDetailNounViewModel }) {
   const t = useTranslations('WordForms')
   const rule = noun.genderRule
+  const tendency = noun.genderTendency
+  const linkTo = (anchor: string) =>
+    function RuleLink(chunks: ReactNode) {
+      return (
+        <Link
+          className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300"
+          href={`/gender-rules#${anchor}`}
+          lang="de"
+        >
+          {chunks}
+        </Link>
+      )
+    }
+
+  if (!rule && tendency) {
+    return (
+      <p className="text-base leading-7 text-foreground" data-testid="noun-gender-rule">
+        {t.rich(tendency.exception ? 'genderTendencyException' : 'genderTendency', {
+          article: tendency.article,
+          ending: tendency.ending,
+          headword,
+          nounArticle: noun.article ?? '',
+          rule: linkTo(tendency.anchor),
+          share: tendency.share,
+        })}
+      </p>
+    )
+  }
 
   if (!rule) {
     return (
@@ -77,15 +105,7 @@ function GenderRuleNote({ headword, noun }: { headword: string; noun: WordDetail
     )
   }
 
-  const ruleLink = (chunks: ReactNode) => (
-    <Link
-      className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-300"
-      href={`/gender-rules#${rule.anchor}`}
-      lang="de"
-    >
-      {chunks}
-    </Link>
-  )
+  const ruleLink = linkTo(rule.anchor)
 
   return (
     <p className="text-base leading-7 text-foreground" data-testid="noun-gender-rule">

@@ -133,6 +133,11 @@ A noun ending that predicts a noun's gender (*-ung* → *die*), with Wörter's m
 A noun that has the ending but another gender (*der Moment*) is an exception to the rule.
 _Avoid_: suffix rule, gender pattern
 
+**Gender tendency**:
+A noun ending that only hints at a gender (*-er* → *der*, 78% of our nouns with it), too weak for a gender rule. A noun
+that follows a gender rule shows no tendency.
+_Avoid_: weak rule, soft rule
+
 **Pronunciation recording**:
 A recording of a word said aloud, from Wikimedia Commons. Vashabid stores only its link; the word page plays it.
 _Avoid_: audio file, sound

@@ -15,11 +15,11 @@ function Fact({ children, label }: { children: ReactNode; label: string }) {
   )
 }
 
-function GermanList({ items, label }: { items: string[]; label: string }) {
+function GermanList({ heading: Heading, items, label }: { heading: 'h3' | 'h4'; items: string[]; label: string }) {
   if (items.length === 0) return null
   return (
     <div>
-      <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{label}</h3>
+      <Heading className="text-xs font-bold uppercase tracking-[0.14em] text-muted">{label}</Heading>
       <ul className="mt-2 flex flex-wrap gap-2">
         {items.map((item) => (
           <li
@@ -35,7 +35,10 @@ function GermanList({ items, label }: { items: string[]; label: string }) {
   )
 }
 
-function RuleCard({ rule }: { rule: GenderRuleViewModel }) {
+/** `nested`: the card stands under a heading of its own section. */
+function RuleCard({ nested = false, rule }: { nested?: boolean; rule: GenderRuleViewModel }) {
+  const Heading = nested ? 'h3' : 'h2'
+  const ListHeading = nested ? 'h4' : 'h3'
   const t = useTranslations('GenderRules')
   const format = useFormatter()
 
@@ -43,9 +46,9 @@ function RuleCard({ rule }: { rule: GenderRuleViewModel }) {
     <article className="scroll-mt-24" id={rule.anchor}>
       <Card className="space-y-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-3xl font-semibold text-foreground" lang="de">
+          <Heading className="font-display text-3xl font-semibold text-foreground" lang="de">
             {rule.ending} → {rule.article}
-          </h2>
+          </Heading>
           {rule.listedOnWikipedia ? <Badge>{t('listedOnWikipedia')}</Badge> : null}
         </div>
         {rule.note ? <p className="text-sm leading-6 text-muted">{rule.note}</p> : null}
@@ -64,8 +67,8 @@ function RuleCard({ rule }: { rule: GenderRuleViewModel }) {
             <Fact label={t('nounsLabel')}>{format.number(rule.nouns)}</Fact>
           ) : null}
         </dl>
-        <GermanList items={rule.examples} label={t('examplesLabel')} />
-        <GermanList items={rule.exceptions} label={t('exceptionsLabel')} />
+        <GermanList heading={ListHeading} items={rule.examples} label={t('examplesLabel')} />
+        <GermanList heading={ListHeading} items={rule.exceptions} label={t('exceptionsLabel')} />
       </Card>
     </article>
   )
@@ -111,6 +114,22 @@ export function GenderRulesPageContent({ page }: { page: GenderRulesPageViewMode
           ))}
         </div>
       )}
+      {page.tendencies.length > 0 ? (
+        <section aria-labelledby="gender-tendencies-title" className="mt-16 border-t border-border pt-10">
+          <h2
+            className="text-balance font-display text-4xl font-semibold tracking-[-0.03em] text-foreground"
+            id="gender-tendencies-title"
+          >
+            {t('tendenciesTitle')}
+          </h2>
+          <p className="mt-4 max-w-2xl text-pretty text-lg leading-8 text-muted">{t('tendenciesIntro')}</p>
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+            {page.tendencies.map((tendency) => (
+              <RuleCard key={tendency.anchor} nested rule={tendency} />
+            ))}
+          </div>
+        </section>
+      ) : null}
     </PageContainer>
   )
 }

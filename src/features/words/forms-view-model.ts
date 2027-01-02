@@ -1,6 +1,7 @@
 import type { GenderRule, Word } from '@payload-types'
 
 import { genderRuleAnchor } from '@/features/gender-rules/anchor'
+import { genderTendencyOf, tendencyShare } from '@/features/gender-rules/tendencies'
 import { cleanText } from '@/lib/content'
 import {
   adjectiveDeclensions,
@@ -21,6 +22,18 @@ export interface WordDetailGenderRuleViewModel {
   reliability: null | number
 }
 
+/** The weaker hint a noun's ending gives, when it follows no gender rule (#280). */
+export interface WordDetailGenderTendencyViewModel {
+  /** The ending's id on the gender rules page. */
+  anchor: string
+  article: NounArticle
+  ending: string
+  /** The noun has another gender than most with its ending. */
+  exception: boolean
+  /** The share of nouns with the ending that have its article. */
+  share: number
+}
+
 export interface WordDetailNounCaseViewModel {
   grammaticalCase: GrammaticalCase
   plural: null | string
@@ -35,6 +48,7 @@ export interface WordDetailNounViewModel {
   gender: NounArticle | null
   genderException: boolean
   genderRule: null | WordDetailGenderRuleViewModel
+  genderTendency: null | WordDetailGenderTendencyViewModel
   genitive: null | string
   pluralForm: null | string
   pluralIssue: null | string
@@ -95,6 +109,21 @@ function toGenderRule(rule: GenderRule | undefined): null | WordDetailGenderRule
   }
 }
 
+/** Nothing for a noun with a gender rule, without a singular article, or with two genders. */
+function toGenderTendency(word: Word): null | WordDetailGenderTendencyViewModel {
+  const article = word.noun?.article ?? word.gender
+  if (!article || word.noun?.pluralOnly || (word.noun?.allArticles?.length ?? 0) > 1) return null
+  if (nounGenderRuleID(word) !== null) return null
+  const tendency = genderTendencyOf(word.headword.trim().replace(/^(der|die|das) /, ''))
+  return tendency && {
+    anchor: genderRuleAnchor(tendency.ending),
+    article: tendency.article,
+    ending: tendency.ending,
+    exception: tendency.article !== article,
+    share: tendencyShare(tendency),
+  }
+}
+
 function toNounDetail(word: Word, genderRules: GenderRule[]): WordDetailNounViewModel {
   const noun = word.noun ?? {}
   const cases = grammaticalCases
@@ -116,6 +145,7 @@ function toNounDetail(word: Word, genderRules: GenderRule[]): WordDetailNounView
     gender: word.gender ?? null,
     genderException: noun.genderException === true,
     genderRule: toGenderRule(genderRules.find((rule) => rule.id === ruleID)),
+    genderTendency: toGenderTendency(word),
     genitive: cleanText(noun.genitive),
     pluralForm: cleanText(word.pluralForm),
     pluralIssue: cleanText(noun.pluralIssue),

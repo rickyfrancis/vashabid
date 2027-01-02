@@ -440,6 +440,8 @@
     "genderRuleTitle": "লিঙ্গের নিয়ম",
     "genderRule": "<rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য {article} ({reliability, number, percent} ক্ষেত্রে)।",
     "genderException": "ব্যতিক্রম: <rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্য সাধারণত {article}, কিন্তু {headword} হলো {nounArticle}।",
+    "genderTendency": "এটি ইঙ্গিত, নিয়ম নয়: আমাদের তালিকায় <rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্যের {share, number, percent} {article}।",
+    "genderTendencyException": "খেয়াল করুন: আমাদের তালিকায় <rule>{ending}</rule> দিয়ে শেষ হওয়া বিশেষ্যের {share, number, percent} {article}, কিন্তু {headword} হলো {nounArticle}।",
     "noGenderRule": "এই বিশেষ্যের লিঙ্গ কোনো শেষাংশের নিয়মে বোঝা যায় না: আর্টিকেলসহ শিখুন।",
     "allGenderRules": "সব লিঙ্গের নিয়ম",
     "adjectiveTitle": "তুলনা ও বিভক্তি",
@@ -513,7 +515,9 @@
     "listedOnWikipedia": "উইকিপিডিয়ার তালিকায় আছে",
     "referenceLink": "উইকিপিডিয়া: Grammatical gender in German",
     "emptyTitle": "এখনও কোনো লিঙ্গের নিয়ম নেই।",
-    "emptyDescription": "পরের Wörter ইমপোর্টের পরে লিঙ্গের নিয়ম এখানে দেখা যাবে।"
+    "emptyDescription": "পরের Wörter ইমপোর্টের পরে লিঙ্গের নিয়ম এখানে দেখা যাবে।",
+    "tendenciesTitle": "প্রায়ই, তবে সব সময় নয়",
+    "tendenciesIntro": "এই শেষাংশগুলো লিঙ্গের শুধু ইঙ্গিত দেয়। নিশ্চিত না হলে অনুমান করতে কাজে লাগান, আর প্রচলিত ব্যতিক্রমগুলো শিখে নিন।"
   },
   "Grammar": {
     "eyebrow": "প্যাটার্ন ওয়ার্কবুক",
