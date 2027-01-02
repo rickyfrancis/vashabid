@@ -245,3 +245,15 @@ describe('the document of the format', () => {
     }
   })
 })
+
+describe('the topic credit (#282)', () => {
+  const credited = (topicIdea: unknown) => problems({ ...letter(), topicIdea })
+
+  test('a study letter may name where the idea for its topic came from, in 1 to 60 characters on one line', () => {
+    expect(credited('Beispiel-Verlag')).toEqual([])
+    expect(credited('x'.repeat(60))).toEqual([])
+    expect(credited('  ')).toEqual([{ field: 'topicIdea', message: 'is empty' }])
+    expect(credited('x'.repeat(61))).toEqual([{ field: 'topicIdea', message: 'must be 60 characters at most' }])
+    expect(credited('Beispiel\nVerlag')).toEqual([{ field: 'topicIdea', message: 'must be one line' }])
+  })
+})

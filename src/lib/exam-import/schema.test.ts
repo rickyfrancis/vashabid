@@ -154,3 +154,13 @@ describe('the folder format of exam tasks', () => {
     expect(problems(photo)).toEqual([{ field: 'script', message: 'has no line of the partner for 2B' }])
   })
 })
+
+describe('the topic credit of a task (#282)', () => {
+  const task = (file: string) => JSON.parse(readFileSync(path.join(import.meta.dirname, 'example/tasks', file), 'utf8'))
+
+  test('a Schreiben task may have a topicIdea; in a task of another part it is an unknown field', () => {
+    expect(checkExamTask({ ...task('beispiel-schreiben.json'), topicIdea: 'Beispiel-Verlag' })).toHaveProperty('value.topicIdea', 'Beispiel-Verlag')
+    expect(checkExamTask({ ...task('beispiel-hoeren-1.json'), topicIdea: 'Beispiel-Verlag' })).toEqual({ problems: [{ field: '', message: expect.stringContaining('topicIdea') }] })
+    expect(checkExamTask({ ...task('beispiel-schreiben.json'), topicIdea: '' })).toEqual({ problems: [{ field: 'topicIdea', message: 'is empty' }] })
+  })
+})

@@ -37,6 +37,14 @@ export const between = <Item extends z.ZodType>(item: Item, min: number, max: nu
   return z.array(item).min(min, { error }).max(max, { error })
 }
 
+export const topicIdeaMaxLength = 60
+
+/** Where the idea for a topic came from (#282): a short name, shown to learners as it is. */
+export const topicIdea = text
+  .max(topicIdeaMaxLength, `must be ${topicIdeaMaxLength} characters at most`)
+  .regex(/^[^\n\r\u2028\u2029]*$/, 'must be one line')
+  .optional()
+
 const explanation = z.strictObject({ english: text, german: text })
 
 /** The grammar topic an item tests (#147), by Wörter's topic id, which is a grammar topic's import key. */
@@ -193,6 +201,7 @@ const taskSchema = <Photo extends z.ZodType>(photoSchema: Photo) =>
         points: exactly(text, 4, 'points'),
         modelAnswer: text,
         explanation,
+        topicIdea,
       }),
       z.strictObject({ part: z.literal('sprechen-1'), ...common, points: between(text, 4, 10, 'points'), script }),
       z.strictObject({ part: z.literal('sprechen-2'), ...common, photo: photoSchema, script }),

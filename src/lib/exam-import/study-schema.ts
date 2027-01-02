@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { examPartKeys, examTopicKeys } from '@/features/exam/parts'
 import { examPhrasePurposes } from '@/features/exam/phrases'
 import { studyCriteria, studyRegisters, type StudyLetter } from '@/features/exam/study-types'
-import { between, exactly, name, parsed, text, type Checked, type Problem } from './schema'
+import { between, exactly, name, parsed, text, topicIdea, type Checked, type Problem } from './schema'
 import { words } from './warnings'
 
 /**
@@ -47,6 +47,7 @@ const studyLetterSchema = z.strictObject({
   situation: text,
   title: text,
   topic: z.enum(examTopicKeys),
+  topicIdea,
 })
 
 /** A study letter as its file in the exam bundle holds it. */
