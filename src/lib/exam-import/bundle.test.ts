@@ -431,6 +431,44 @@ describe('study letters and strategy pages in the bundle (#193)', () => {
     ])
   })
 
+  const strategyPage = (front: string, body = 'Text\n') => `---\npart: schreiben\nlanguage: en\ntitle: T\n${front}---\n\n${body}`
+
+  test('a part may have further pages: page and order in the front matter, the page in the file name (#282)', () => {
+    copy.write('strategy/schreiben.linking-words.en.md', strategyPage('page: linking-words\norder: 2\n'))
+    copy.write('strategy/schreiben.mistakes.en.md', strategyPage('page: mistakes\norder: 1\n'))
+    const { strategyPages } = readExamBundle(copy.directory)
+    expect(errors()).toEqual([])
+    expect(strategyPages.filter(({ page }) => page).map(({ language, order, page, part }) => [part, page, language, order])).toEqual([
+      ['schreiben', 'linking-words', 'en', 2],
+      ['schreiben', 'mistakes', 'en', 1],
+    ])
+    expect(strategyPages.find(({ language, page }) => language === 'en' && !page)).not.toHaveProperty('order')
+  })
+
+  test.each([
+    ['a page without order', 'page: tips\n', 'schreiben.tips.en.md', 'order', 'is missing: a further page has both page and order'],
+    ['an order without page', 'order: 1\n', 'schreiben.en.md', 'page', 'is missing: a further page has both page and order'],
+    ['a page name with a capital', 'page: Tips\norder: 1\n', 'schreiben.Tips.en.md', 'page', 'must be lower-case letters, digits and hyphens'],
+    ['a page named like a language', 'page: de\norder: 1\n', 'schreiben.de.en.md', 'page', 'must not be a language code'],
+    ['an order of 0', 'page: tips\norder: 0\n', 'schreiben.tips.en.md', 'order', 'must be a whole number, 1 or more'],
+    ['an order that is a word', 'page: tips\norder: first\n', 'schreiben.tips.en.md', 'order', 'must be a whole number, 1 or more'],
+  ])('%s is an error (#282)', (_name, front, file, field, message) => {
+    copy.remove('strategy/schreiben.en.md')
+    copy.write(`strategy/${file}`, strategyPage(front))
+    expect(errors().map((error) => [error.field, error.message])).toEqual([[field, message]])
+  })
+
+  test('a further page is named after part, page and language, and there is one per part, page and language (#282)', () => {
+    mkdirSync(path.join(copy.directory, 'strategy/zweite'))
+    copy.write('strategy/tips.en.md', strategyPage('page: tips\norder: 1\n'))
+    copy.write('strategy/schreiben.more.en.md', strategyPage('page: more\norder: 2\n'))
+    copy.write('strategy/zweite/schreiben.more.en.md', strategyPage('page: more\norder: 3\n'))
+    expect(errors().map(({ file, message }) => [file, message])).toEqual([
+      ['strategy/tips.en.md', 'must be named schreiben.tips.en.md, after its part, page and language'],
+      ['strategy/zweite/schreiben.more.en.md', 'is already the language of the page "more" of schreiben in strategy/schreiben.more.en.md'],
+    ])
+  })
+
   test('dot folders and dotfiles in the two folders are neither read nor warned about, whatever they hold', () => {
     for (const folder of ['study/.rewrites', 'study/.git', 'strategy/.rewrites']) mkdirSync(path.join(copy.directory, folder))
     copy.write('study/.rewrites/heizung.json', '{ not json')

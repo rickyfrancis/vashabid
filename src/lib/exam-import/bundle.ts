@@ -6,7 +6,7 @@ import { examKeys, exams, isExamKey, type ExamKey } from '@/features/exams/regis
 import { imageTypeOf, maxImageBytes } from '../../../collections/media/image-files'
 import { audioFindings } from '../exam-audio/check-audio'
 import { checkExamForm, checkExamPhrase, checkExamTask, type ExamFormFile, type ExamPhraseFile, type ExamTaskFile, type Problem } from './schema'
-import { checkStrategyPage, checkStudyLetter, everySentence, type StrategyPageFile, type StudyLetterFile } from './study-schema'
+import { checkStrategyPage, checkStudyLetter, everySentence, strategyPageKey, type StrategyPageFile, type StudyLetterFile } from './study-schema'
 import { contentWarnings, studyWarnings } from './warnings'
 
 /** What the checker found: an error stops the import, a warning does not. */
@@ -297,7 +297,7 @@ function frontMatter(source: string): { body: string; fields: Record<string, str
   return { body: (match[2] ?? '').replace(/\r\n/g, '\n'), fields }
 }
 
-/** The strategy pages of the `strategy/` folder (#193): a Markdown file each, one page per part and language. */
+/** The strategy pages of the `strategy/` folder (#193): a Markdown file each, one per part, page (#282) and language. */
 function readStrategyPages(directory: string, error: (file: string, message: string, rest?: Partial<Finding>) => void): StrategyPageFile[] {
   const fileOf = new Map<string, string>()
   const pages: StrategyPageFile[] = []
@@ -307,20 +307,23 @@ function readStrategyPages(directory: string, error: (file: string, message: str
       error(file, read)
       continue
     }
-    const result = checkStrategyPage({ ...read.fields, body: read.body })
+    // Front matter is text; an order is a number.
+    const { order } = read.fields
+    const result = checkStrategyPage({ ...read.fields, ...(/^\d+$/.test(order ?? '') ? { order: Number(order) } : {}), body: read.body })
     if ('problems' in result) {
       for (const { field, message } of result.problems) error(file, message, { field })
       continue
     }
-    const expected = `${result.value.part}.${result.value.language}.md`
+    const { page, part } = result.value
+    const id = strategyPageKey(result.value)
+    const expected = `${id}.md`
     if (path.basename(file) !== expected) {
-      error(file, `must be named ${expected}, after its part and language`)
+      error(file, `must be named ${expected}, after its part${page ? ', page' : ''} and language`)
       continue
     }
-    const id = `${result.value.part} ${result.value.language}`
     const first = fileOf.get(id)
     if (first) {
-      error(file, `is already the language of the ${result.value.part} page in ${first}`, { field: 'language' })
+      error(file, `is already the language of the ${page ? `page "${page}" of ${part}` : `${part} page`} in ${first}`, { field: 'language' })
       continue
     }
     fileOf.set(id, file)

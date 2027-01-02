@@ -236,12 +236,23 @@ export function markdownProblems(body: string): string[] {
   return problems
 }
 
+/** What a further page's name may not be: the file name would read as a language. */
+const languageCodes: readonly string[] = [...strategyLanguages, 'bn']
+const wholeFromOne = 'must be a whole number, 1 or more'
+
 const strategySchema = z.strictObject({
   part: z.enum(examPartKeys),
+  /** A further page of the part (#282): its name and its place among them. The main page has neither. */
+  page: name.refine((value) => !languageCodes.includes(value), 'must not be a language code').optional(),
+  order: z.number({ error: wholeFromOne }).int(wholeFromOne).min(1, wholeFromOne).optional(),
   language: z.enum(strategyLanguages),
   title: text,
   body: text,
 })
+/** The import key of a strategy page, and what there is one of: `schreiben.en`, or `schreiben.<page>.en`. */
+export const strategyPageKey = ({ language, page, part }: { language: string; page?: string; part: string }) =>
+  [part, ...(page ? [page] : []), language].join('.')
+
 /** A strategy page as its file holds it: the front matter and the Markdown body. */
 export type StrategyPageFile = z.infer<typeof strategySchema>
 
@@ -249,5 +260,9 @@ export function checkStrategyPage(value: unknown): Checked<StrategyPageFile> {
   const result = parsed(strategySchema, value)
   if ('problems' in result) return result
   const problems = markdownProblems(result.value.body).map((message) => ({ field: 'body', message }))
+  const { order, page } = result.value
+  if ((page === undefined) !== (order === undefined)) {
+    problems.unshift({ field: page === undefined ? 'page' : 'order', message: 'is missing: a further page has both page and order' })
+  }
   return problems.length > 0 ? { problems } : result
 }
