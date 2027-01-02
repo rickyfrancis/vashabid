@@ -188,6 +188,11 @@ describe('the folder format of strategy pages', () => {
     expect(pageProblems(page())).toEqual([])
   })
 
+  test('tables with or without alignment colons, bold and italic in cells, and folded sections are allowed (#282)', () => {
+    const body = '## Words\n\n| German | English |\n| --- | :---: |\n| **weil** | *because* |\n|trotzdem||\n\n## + Answers\n\n1. weil\n\n| a |\n|:-|\n| b |\n\n## Next\n\nText.\n'
+    expect(pageProblems({ ...page(), body })).toEqual([])
+  })
+
   test('an unknown part is an error that names the parts', () => {
     expect(pageProblems({ ...page(), part: 'kochen' })).toEqual([{ field: 'part', message: expect.stringContaining('schreiben') }])
   })
@@ -203,8 +208,20 @@ describe('the folder format of strategy pages', () => {
     ['a link', 'See [here](https://example.com)\n', 'line 1: links are not allowed'],
     ['an image', '![alt](a.png)\n', 'line 1: images are not allowed'],
     ['a backtick', 'Use `this` word\n', 'line 1: code is not allowed'],
-    ['a table with pipes', 'a | b\n', 'line 1: tables are not allowed'],
-    ['a table with a leading pipe', '| a | b |\n', 'line 1: tables are not allowed'],
+    ['a pipe in a line of text', 'a | b\n', 'line 1: a table row starts and ends with |'],
+    ['a row without its last pipe', '| a | b\n| --- | --- |\n| c | d |\n', 'line 1: a table row starts and ends with |'],
+    ['a table without a line of dashes', '| a | b |\n', 'line 1: a table needs a line of dashes under its header row'],
+    ['a second row that is no line of dashes', '| a | b |\n| c | d |\n', 'line 2: a table needs a line of dashes under its header row'],
+    ['a line of dashes of another width', '| a | b |\n| --- |\n| c | d |\n', 'line 2: has 1 cells, the header row has 2'],
+    ['a short row', '| a | b |\n| --- | --- |\n| c |\n', 'line 3: has 1 cells, the header row has 2'],
+    ['a long row', 'Text\n\n| a |\n| - |\n| c | d |\n', 'line 5: has 2 cells, the header row has 1'],
+    ['a table without rows', '| a | b |\n| --- | --- |\n', 'line 2: a table needs a row under its line of dashes'],
+    ['a literal pipe in a cell', '| a | b |\n| --- | --- |\n| c \\| d | e |\n', 'line 3: a | inside a cell is not supported'],
+    ['a link in a cell', '| a |\n| - |\n| [x](y) |\n', 'line 3: links are not allowed'],
+    ['code in a cell', '| a |\n| - |\n| `x` |\n', 'line 3: code is not allowed'],
+    ['HTML in a header', '| <b>a</b> |\n| - |\n| x |\n', 'line 1: HTML is not allowed'],
+    ['a folded section without a title', '## +\n\nText\n', 'line 1: a folded section needs a title'],
+    ['a folded heading of another depth', '### + Answers\n', 'line 1: only ## headings are allowed'],
     ['strikethrough', 'a ~~gone~~ word\n', 'line 1: strikethrough is not allowed'],
     ['a nested list', '- one\n  - two\n', 'line 2: nested lists are not allowed'],
     ['a nested numbered list', '1. one\n   1. two\n', 'line 2: nested lists are not allowed'],

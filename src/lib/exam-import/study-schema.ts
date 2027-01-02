@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { examPartKeys, examTopicKeys } from '@/features/exam/parts'
 import { examPhrasePurposes } from '@/features/exam/phrases'
+import { foldedHeading, isTableLine, isTableRule, tableCells } from '@/features/exam/strategy-markdown'
 import { studyCriteria, studyRegisters, type StudyLetter } from '@/features/exam/study-types'
 import { between, exactly, name, parsed, text, topicIdea, type Checked, type Problem } from './schema'
 import { words } from './warnings'
@@ -148,25 +149,76 @@ export const asStudyLetter = (file: StudyLetterFile): StudyLetter => file as Stu
 
 export const strategyLanguages = ['en', 'de'] as const
 
-/** The Markdown a strategy page may use: `##` headings, paragraphs, `-` and `1.` lists, `**bold**` and `*italic*`. */
+/** What is not allowed in any text of a line, a table's cells included. */
+const textProblems: [RegExp, string][] = [
+  [/!\[/, 'images are not allowed'],
+  [/\[[^\]]*\]\s*[(\[]|^\s*\[[^\]]*\]:|\bhttps?:\/\/|\bwww\./i, 'links are not allowed'],
+  [/<\/?[a-zA-Z!][^>]*>/, 'HTML is not allowed'],
+  [/[<>]/, '< and > are not allowed'],
+]
+const emphasisProblem: [RegExp, string] = [/(^|[^\p{L}\p{N}_])_{1,2}[^_\s][^_]*_{1,2}(?![\p{L}\p{N}_])/u, 'write bold with ** and italic with *']
+const otherProblems: [RegExp, string][] = [
+  [/~~/, 'strikethrough is not allowed'],
+  [/`/, 'code is not allowed'],
+]
+const firstProblem = (rules: [RegExp, string][], line: string) => rules.find(([pattern]) => pattern.test(line))?.[1]
+
+const noRule = 'a table needs a line of dashes under its header row'
+
+/** What is wrong with one table: lines that start with a pipe, one after the other. `first` is the header's line. */
+function tableProblems(lines: readonly string[], first: number): string[] {
+  const problems: string[] = []
+  const found = (at: number, message: string) => problems.push(`line ${first + at}: ${message}`)
+  const rows = lines.map(tableCells)
+  rows.forEach((cells, at) => {
+    const line = lines[at]
+    const message =
+      cells === null ? 'a table row starts and ends with |'
+        : line.includes('\\|') ? 'a | inside a cell is not supported'
+          : firstProblem([...textProblems, emphasisProblem, ...otherProblems], line)
+    if (message) found(at, message)
+  })
+  if (problems.length > 0) return problems
+  const [header, rule, ...body] = rows as string[][]
+  if (!rule) return [`line ${first}: ${noRule}`]
+  if (!isTableRule(rule)) return [`line ${first + 1}: ${noRule}`]
+  ;[rule, ...body].forEach((cells, at) => {
+    if (cells.length !== header.length) found(at + 1, `has ${cells.length} cells, the header row has ${header.length}`)
+  })
+  if (problems.length === 0 && body.length === 0) found(1, 'a table needs a row under its line of dashes')
+  return problems
+}
+
+/**
+ * The Markdown a strategy page may use: `##` headings (`## +` for a folded section), paragraphs, `-` and `1.` lists,
+ * `**bold**`, `*italic*` and tables in GitHub's pipe form.
+ */
 export function markdownProblems(body: string): string[] {
   const problems: string[] = []
   const lines = body.split('\n')
   let fenced = false
-  lines.forEach((line, index) => {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
     const at = `line ${index + 1}: `
     const before = lines[index - 1] ?? ''
-    if (/^\s*(```|~~~)/.test(line)) {
-      if (!fenced) problems.push(`${at}code is not allowed`)
-      fenced = !fenced
-      return
-    }
-    if (fenced) return
     const found = (message: string) => problems.push(`${at}${message}`)
-    if (/!\[/.test(line)) found('images are not allowed')
-    else if (/\[[^\]]*\]\s*[(\[]|^\s*\[[^\]]*\]:|\bhttps?:\/\/|\bwww\./i.test(line)) found('links are not allowed')
-    else if (/<\/?[a-zA-Z!][^>]*>/.test(line)) found('HTML is not allowed')
-    else if (/[<>]/.test(line)) found('< and > are not allowed')
+    if (/^\s*(```|~~~)/.test(line)) {
+      if (!fenced) found('code is not allowed')
+      fenced = !fenced
+      continue
+    }
+    if (fenced) continue
+    if (isTableLine(line)) {
+      let end = index + 1
+      while (end < lines.length && isTableLine(lines[end])) end += 1
+      problems.push(...tableProblems(lines.slice(index, end), index + 1))
+      index = end - 1
+      continue
+    }
+    const text = firstProblem(textProblems, line)
+    const folded = foldedHeading.exec(line)
+    if (text) found(text)
+    else if (folded && !folded[1]) found('a folded section needs a title')
     else if (/^#/.test(line) && !/^## \S/.test(line)) found('only ## headings are allowed')
     else if (/^\s*=+\s*$/.test(line) || (/^\s*-+\s*$/.test(line) && before.trim() !== '')) found('setext headings are not allowed')
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) found('horizontal rules are not allowed')
@@ -174,11 +226,13 @@ export function markdownProblems(body: string): string[] {
     else if (/^ {2,3}([-*+]|\d+\.) /.test(line)) found('nested lists are not allowed')
     else if (/^\s*[*+] /.test(line)) found('write lists with "-"')
     else if (/^\s*\d+\)\s/.test(line)) found('write numbered lists with "1."')
-    else if (/(^|[^\p{L}\p{N}_])_{1,2}[^_\s][^_]*_{1,2}(?![\p{L}\p{N}_])/u.test(line)) found('write bold with ** and italic with *')
-    else if (/\|/.test(line)) found('tables are not allowed')
-    else if (/~~/.test(line)) found('strikethrough is not allowed')
-    else if (/`/.test(line)) found('code is not allowed')
-  })
+    else if (emphasisProblem[0].test(line)) found(emphasisProblem[1])
+    else if (/\|/.test(line)) found('a table row starts and ends with |')
+    else {
+      const other = firstProblem(otherProblems, line)
+      if (other) found(other)
+    }
+  }
   return problems
 }
 
