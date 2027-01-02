@@ -4,10 +4,11 @@ import { useId, type ReactNode } from 'react'
 import { ScrollRegion } from '@/components/ui/scroll-region'
 import { foldedHeading, isTableLine, tableCells } from '@/features/exam/strategy-markdown'
 
-/** `**bold**` and `*italic*`; every other character is text, so nothing in the body becomes markup or a link. */
+/** `**bold**`, `*italic*` and `***both***`; every other character is text, so nothing in the body becomes markup or a link. */
 function inline(text: string, italic: 'de' | undefined): ReactNode[] {
-  return text.split(/(\*\*.+?\*\*|\*[^*\s][^*]*\*)/g).map((part, index) => {
+  return text.split(/(\*\*\*[^*\s][^*]*\*\*\*|\*\*.+?\*\*|\*[^*\s][^*]*\*)/g).map((part, index) => {
     if (index % 2 === 0) return part
+    if (part.startsWith('***')) return <em key={index} lang={italic}><strong>{part.slice(3, -3)}</strong></em>
     return part.startsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : <em key={index} lang={italic}>{part.slice(1, -1)}</em>
   })
 }

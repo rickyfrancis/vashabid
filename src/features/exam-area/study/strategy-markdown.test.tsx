@@ -72,3 +72,17 @@ describe('tables, folded sections and German in a strategy page (#282)', () => {
     expect(screen.getByText('Sie', { selector: 'em' })).not.toHaveAttribute('lang')
   })
 })
+
+describe('bold and italic together (#282)', () => {
+  const line = '*Deshalb* ***war*** *ich zu spät.*'
+
+  test.each([['a paragraph', line], ['a list', `- ${line}`], ['a table cell', `| a |\n| - |\n| ${line} |`]])('***word*** in %s is strong inside em, between italic runs, and German in an English page', (_where, body) => {
+    render(<StrategyMarkdown body={body} language="en" />)
+    const word = screen.getByText('war')
+    expect(word.tagName).toBe('STRONG')
+    expect(word.parentElement!.tagName).toBe('EM')
+    expect(word.parentElement).toHaveAttribute('lang', 'de')
+    expect([...document.querySelectorAll('em')].map((em) => em.textContent)).toEqual(['Deshalb', 'war', 'ich zu spät.'])
+    expect(document.body.textContent).not.toContain('*')
+  })
+})
