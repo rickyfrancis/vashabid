@@ -72,6 +72,7 @@ import * as migration_20261227_135104_issue_43_bangla_indexes from './20261227_1
 import * as migration_20261229_183305_issue_256_answer_sheet from './20261229_183305_issue_256_answer_sheet';
 import * as migration_20261230_083930_issue_264_study_attempts from './20261230_083930_issue_264_study_attempts';
 import * as migration_20270101_150522_issue_235_word_details from './20270101_150522_issue_235_word_details';
+import * as migration_20270102_121509_issue_282_topic_credit_further_pages from './20270102_121509_issue_282_topic_credit_further_pages';
 
 export const migrations = [
   {
@@ -442,6 +443,11 @@ export const migrations = [
   {
     up: migration_20270101_150522_issue_235_word_details.up,
     down: migration_20270101_150522_issue_235_word_details.down,
-    name: '20270101_150522_issue_235_word_details'
+    name: '20270101_150522_issue_235_word_details',
+  },
+  {
+    up: migration_20270102_121509_issue_282_topic_credit_further_pages.up,
+    down: migration_20270102_121509_issue_282_topic_credit_further_pages.down,
+    name: '20270102_121509_issue_282_topic_credit_further_pages'
   },
 ];
