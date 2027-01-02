@@ -2,6 +2,8 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import type { CoverageViewModel } from '@/features/batches/types'
 import { Link } from '@/features/i18n/navigation'
+import { cn } from '@/lib/cn'
+import { commonnessLevels, type Commonness, type UsedInViewModel } from './commonness'
 import type { WordFrequencyViewModel } from './types'
 
 /** Percent figures (Wörter stores percent), to two decimals. */
@@ -24,19 +26,43 @@ function Fact({ children, label }: { children: React.ReactNode; label: string })
   )
 }
 
+/** How common a word is, in words, with a bar of four steps beside it. */
+function CommonnessFact({ commonness, label }: { commonness: Commonness; label: string }) {
+  const t = useTranslations('WordFigures.commonness')
+  const level = commonnessLevels.indexOf(commonness) + 1
+  return (
+    <Fact label={label}>
+      <span className="flex items-center justify-end gap-2 whitespace-nowrap">
+        {t(commonness)}
+        <span aria-hidden="true" className="flex shrink-0 gap-0.5" data-level={level}>
+          {commonnessLevels.map((step, index) => (
+            <span
+              className={cn('h-3 w-2 rounded-sm border border-brand-700 dark:border-brand-300', index < level && 'bg-brand-700 dark:bg-brand-300')}
+              key={step}
+            />
+          ))}
+        </span>
+      </span>
+    </Fact>
+  )
+}
+
 /**
  * A word's measured figures at a glance: rank, batch (linking to the batch
- * page), the coverage of the words up to it and, for a flagged word, whether
- * it is more common in speech or in writing. Rows of a `<dl>`.
+ * page), the coverage of the words up to it, how common it is in speech and in
+ * writing and, for a flagged word, in which it is more common. Rows of a
+ * `<dl>`.
  */
 export function WordFrequencyFacts({
   coverage,
   frequency,
   moreCommonIn = null,
+  usedIn = null,
 }: {
   coverage: CoverageViewModel | null
   frequency: WordFrequencyViewModel | null
   moreCommonIn?: 'spoken' | 'written' | null
+  usedIn?: null | UsedInViewModel
 }) {
   const t = useTranslations('WordFigures')
   const percent = useCoveragePercent()
@@ -60,6 +86,12 @@ export function WordFrequencyFacts({
         <>
           <Fact label={t('coverageSpokenLabel')}>{percent(coverage.spoken)}</Fact>
           <Fact label={t('coverageWrittenLabel')}>{percent(coverage.written)}</Fact>
+        </>
+      ) : null}
+      {usedIn ? (
+        <>
+          <CommonnessFact commonness={usedIn.spoken} label={t('usedInSpeech')} />
+          <CommonnessFact commonness={usedIn.written} label={t('usedInWriting')} />
         </>
       ) : null}
       {moreCommonIn ? (

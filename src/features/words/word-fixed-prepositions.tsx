@@ -31,6 +31,11 @@ export function WordFixedPrepositions({
                   ? `${row.preposition} + ${grammaticalCaseNames[row.grammaticalCase]}`
                   : row.preposition}
               </p>
+              {row.pattern ? (
+                <p className="mt-1 text-base text-foreground" lang="de">
+                  {row.pattern}
+                </p>
+              ) : null}
               {row.english ? (
                 <p className="mt-1 text-sm text-muted" lang="en">
                   {row.english}

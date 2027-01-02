@@ -157,10 +157,23 @@ describe('word page: relations', () => {
         english: 'fear of',
         example: { englishTranslation: 'She is not afraid of anything.', germanSentence: 'Sie hat vor nichts Angst.' },
         grammaticalCase: 'dative',
+        pattern: null,
         preposition: 'vor',
       },
-      { display: 'die Angst um + Akk', english: null, example: null, grammaticalCase: 'accusative', preposition: 'um' },
+      { display: 'die Angst um + Akk', english: null, example: null, grammaticalCase: 'accusative', pattern: null, preposition: 'um' },
     ])
+  })
+
+  test.each([
+    ['Wiktionary (de): im Einklang mit etwas', 'im Einklang mit etwas'],
+    ['seen 3x in Tatoeba, below the corpus bar', null],
+    ['case not measured', null],
+    [null, null],
+  ])("of a fixed preposition's note %s, shows the pattern %s (#273)", async (note, pattern) => {
+    const [row] = angst.fixedPrepositions!
+    const { service } = serviceFor({ ...angst, fixedPrepositions: [{ ...row, note }] }, [haben, vor])
+
+    expect((await service.getDetailPage('die-angst'))?.fixedPrepositions).toEqual([expect.objectContaining({ pattern })])
   })
 
   test('shows the non-weak collocations with pattern, preposition and case, the example, and the partner linked while it is a published list word', async () => {

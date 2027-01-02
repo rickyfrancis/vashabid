@@ -69,4 +69,20 @@ describe('WordFrequencyFacts', () => {
 
     expect(screen.queryByText(/More common in/)).not.toBeInTheDocument()
   })
+
+  test('says in words how common a word is in speech and in writing; the bars are decoration', () => {
+    const { container } = renderFacts({
+      coverage: null,
+      frequency: null,
+      usedIn: { spoken: 'very-common', written: 'rare' },
+    })
+
+    expect(screen.getByText('In speech (film and TV)').nextSibling).toHaveTextContent('Very common')
+    expect(screen.getByText('In writing (news)').nextSibling).toHaveTextContent('Rare')
+    const bars = [...container.querySelectorAll('[data-level]')]
+    expect(bars.map((bar) => [bar.getAttribute('data-level'), bar.getAttribute('aria-hidden')])).toEqual([
+      ['4', 'true'],
+      ['1', 'true'],
+    ])
+  })
 })

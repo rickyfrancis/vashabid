@@ -176,6 +176,13 @@ describe('WordService', () => {
     ).toBe(moreCommonIn)
   })
 
+  test('says how common a word is in speech and in writing (#272)', () => {
+    const measures = { spokenPerMillion: 25.98, writtenPerMillion: 0.4 }
+
+    expect(service.toDetailPage(word({ measures }), [], [])?.usedIn).toEqual({ spoken: 'common', written: 'rare' })
+    expect(service.toDetailPage(word({}), [], [])?.usedIn).toBeNull()
+  })
+
   test('rejects a malformed document without a headword', () => {
     expect(service.toHomeCard(word({ headword: '  ' }))).toBeNull()
     expect(service.toBrowseCard(word({ headword: '  ' }), [])).toBeNull()

@@ -37,6 +37,7 @@ describe('the word page sections of a word relations (#25)', () => {
             english: 'fear of',
             example: { englishTranslation: 'She is not afraid of anything.', germanSentence: 'Sie hat vor nichts Angst.' },
             grammaticalCase: 'dative',
+            pattern: 'vor etwas Angst haben',
             preposition: 'vor',
           },
         ]}
@@ -44,6 +45,7 @@ describe('the word page sections of a word relations (#25)', () => {
     )
 
     const section = screen.getByRole('region', { name: 'Fixed prepositions' })
+    expect(within(section).getByText('vor etwas Angst haben')).toHaveAttribute('lang', 'de')
     expect(within(section).getByText('die Angst vor + Dat')).toHaveAttribute('lang', 'de')
     expect(within(section).getByText('vor + Dativ')).toHaveAttribute('lang', 'de')
     expect(within(section).getByText('fear of')).toHaveAttribute('lang', 'en')

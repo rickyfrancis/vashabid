@@ -24,6 +24,8 @@ export interface WordDetailFixedPrepositionViewModel {
   english: null | string
   example: null | WordDetailRelationExampleViewModel
   grammaticalCase: GrammaticalCase | null
+  /** How it is used, as Wiktionary writes it: im Einklang mit etwas (#273). */
+  pattern: null | string
   preposition: string
 }
 
@@ -78,6 +80,14 @@ export interface WordDetailRelationsViewModel {
 }
 
 type RelationWord = Pick<Word, 'collocations' | 'compounds' | 'fixedPrepositions' | 'wordFamily' | 'wordParts'>
+
+/**
+ * The pattern a fixed preposition's note quotes (#273). Every other note is a
+ * remark about the source ("seen 3x in Tatoeba"), for editors only.
+ */
+function notedPattern(note: null | string | undefined): null | string {
+  return cleanText(/^Wiktionary \(de\): (.+)$/.exec(note?.trim() ?? '')?.[1])
+}
 
 /** A word whose collocations are all weak shows no more than this many of them (#230). */
 const MAX_WEAK_COLLOCATIONS = 3
@@ -233,6 +243,7 @@ export function toRelationsViewModel(
           // The fixed preposition stays; a hidden example goes.
           example: hidesExample(row.example) ? null : toExample(row.example),
           grammaticalCase: row.grammaticalCase ?? null,
+          pattern: notedPattern(row.note),
           preposition,
         },
       ]
